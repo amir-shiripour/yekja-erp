@@ -5,7 +5,6 @@ namespace Modules\Booking\App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Log;
 use Modules\Booking\Entities\BookingCategory;
 use Modules\Booking\Entities\BookingService;
 use Modules\Booking\Entities\BookingSetting;
@@ -15,14 +14,13 @@ use Modules\Clients\Entities\Client;
 class CureController extends Controller
 {
 
-    private function getInstallmentTypes(?BookingSetting $settings = null): array
+    private function getInstallmentTypes(BookingSetting $settings = null): array
     {
         $installmentTypes = [];
 
         // 1. Try via BookingSetting model first (if it has the property)
-        $modelValue = $settings?->installment_types;
-        if (!empty($modelValue)) {
-            $decoded = json_decode($modelValue, true);
+        if ($settings && !empty($settings->installment_types)) {
+            $decoded = json_decode($settings->installment_types, true);
             if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
                 return $decoded;
             }
@@ -30,24 +28,24 @@ class CureController extends Controller
 
         // 2. Direct query from 'settings' table (reliable method)
         try {
-            $rawValue = DB::table('settings')
+            $settingRow = DB::table('settings')
                 ->where('key', 'installment_types')
-                ->value('value');
+                ->first();
 
-            if (!empty($rawValue) && is_string($rawValue)) {
-                $decoded = json_decode($rawValue, true);
+            if ($settingRow && !empty($settingRow->value)) {
+                $decoded = json_decode($settingRow->value, true);
 
                 if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
                     return $decoded;
+                } else {
+                    \Log::error('Installment Types JSON Decode Error', [
+                        'error' => json_last_error_msg(),
+                        'raw_value' => $settingRow->value
+                    ]);
                 }
-
-                Log::error('Installment Types JSON Decode Error', [
-                    'error' => json_last_error_msg(),
-                    'raw_value' => $rawValue,
-                ]);
             }
-        } catch (\Throwable $e) {
-            Log::error('Failed to load installment_types setting', [
+        } catch (\Exception $e) {
+            \Log::error('Failed to load installment_types setting', [
                 'error' => $e->getMessage()
             ]);
         }
@@ -277,6 +275,74 @@ class CureController extends Controller
         ];
     }
 
+    /**
+     * Get sorted categories for cure treatment plan by display order.
+     */
+    private function getCategoriesForCure(BookingSetting $settings): \Illuminate\Database\Eloquent\Collection
+    {
+        $allowedCategories = $settings->cure_allowed_categories ?? [];
+        $categoriesQuery = BookingCategory::orderBy('sort_order', 'asc')
+            ->orderBy('name', 'asc');
+
+        if (!empty($allowedCategories)) {
+            $categoriesQuery->whereIn('id', $allowedCategories);
+        }
+
+        return $categoriesQuery->get();
+    }
+
+    /**
+     * Get sorted services for cure treatment plan ordered by category sort_order, category name, service sort_order, service name.
+     */
+    private function getServicesForCure(BookingSetting $settings): \Illuminate\Support\Collection
+    {
+        $allowedCategories = $settings->cure_allowed_categories ?? [];
+        $servicesQuery = BookingService::with(['category', 'categories']);
+
+        if (!empty($allowedCategories)) {
+            $servicesQuery->where(function ($q) use ($allowedCategories) {
+                $q->whereIn('category_id', $allowedCategories)
+                  ->orWhereHas('categories', function ($q2) use ($allowedCategories) {
+                      $q2->whereIn('booking_categories.id', $allowedCategories);
+                  });
+            });
+        }
+
+        return $servicesQuery->get()
+            ->sortBy([
+                fn ($a, $b) => ($a->category?->sort_order ?? 999999) <=> ($b->category?->sort_order ?? 999999),
+                fn ($a, $b) => strcmp($a->category?->name ?? '', $b->category?->name ?? ''),
+                fn ($a, $b) => ($a->sort_order ?? 0) <=> ($b->sort_order ?? 0),
+                fn ($a, $b) => strcmp($a->name, $b->name),
+            ])
+            ->values()
+            ->map(function ($s) {
+                $cp = $s->custom_prices ?? [];
+                if (!isset($cp['tabs']) && !isset($cp->tabs)) {
+                    $cp = ['tabs' => []];
+                }
+
+                $categoryIds = $s->categories->pluck('id')->toArray();
+                if ($s->category_id && !in_array((int)$s->category_id, $categoryIds)) {
+                    $categoryIds[] = (int)$s->category_id;
+                }
+
+                return [
+                    'id' => $s->id,
+                    'name' => $s->name,
+                    'base_price' => (float)$s->base_price,
+                    'base_price_mode' => $s->base_price_mode ?? 'per_unit',
+                    'requires_tooth_selection' => $s->requires_tooth_selection !== false,
+                    'category_id' => $s->category_id,
+                    'category_ids' => $categoryIds,
+                    'category_name' => $s->category?->name,
+                    'category_sort_order' => (int)($s->category?->sort_order ?? 0),
+                    'sort_order' => (int)($s->sort_order ?? 0),
+                    'custom_prices' => $cp,
+                ];
+            });
+    }
+
     public function index(Request $request)
     {
         abort_unless(
@@ -288,47 +354,8 @@ class CureController extends Controller
         $settings = $this->applyRoundingSettings($settings);
         $installmentTypes = $this->getInstallmentTypes($settings);
 
-        $allowedCategories = is_array($settings->cure_allowed_categories) ? $settings->cure_allowed_categories : [];
-        $servicesQuery = BookingService::with(['category', 'categories'])->orderBy('name');
-        if (!empty($allowedCategories)) {
-            $servicesQuery->where(function ($q) use ($allowedCategories) {
-                $q->whereIn('category_id', $allowedCategories)
-                  ->orWhereHas('categories', function ($q2) use ($allowedCategories) {
-                      $q2->whereIn('booking_categories.id', $allowedCategories);
-                  });
-            });
-        }
-
-        $services = $servicesQuery->get()
-            ->map(function ($s) {
-                $cp = $s->custom_prices ?? [];
-                if (!isset($cp['tabs']) && !isset($cp->tabs)) {
-                    $cp = ['tabs' => []];
-                }
-
-                $categoryIds = $s->categories ? $s->categories->pluck('id')->toArray() : [];
-                if ($s->category_id && !in_array((int)$s->category_id, $categoryIds)) {
-                    $categoryIds[] = (int)$s->category_id;
-                }
-
-                return [
-                    'id' => $s->id,
-                    'name' => $s->name,
-                    'base_price' => (float)$s->base_price,
-                    'base_price_mode' => $s->base_price_mode ?? 'per_unit',
-                    'requires_tooth_selection' => ($s->requires_tooth_selection ?? true) !== false,
-                    'category_id' => $s->category_id,
-                    'category_ids' => $categoryIds,
-                    'category_name' => $s->category?->name,
-                    'custom_prices' => $cp,
-                ];
-            });
-
-        $categoriesQuery = BookingCategory::orderBy('name');
-        if (!empty($allowedCategories)) {
-            $categoriesQuery->whereIn('id', $allowedCategories);
-        }
-        $categories = $categoriesQuery->get();
+        $services = $this->getServicesForCure($settings);
+        $categories = $this->getCategoriesForCure($settings);
 
         $clients = [];
 
@@ -343,7 +370,7 @@ class CureController extends Controller
             'settings' => $settings,
             'installmentTypes' => $installmentTypes,
             'assignableRolesWithUsers' => $assignableRolesWithUsers,
-            'cureStatuses' => is_array($settings->cure_statuses) ? $settings->cure_statuses : [],
+            'cureStatuses' => $settings->cure_statuses ?? [],
         ]);
     }
 
@@ -536,9 +563,9 @@ class CureController extends Controller
             try {
                 app(\Modules\Booking\App\Observers\TreatmentPlanObserver::class)->triggerBindings($plan, null);
             } catch (\Exception $e) {
-                Log::error("[CureController] Failed to manually trigger bindings: " . $e->getMessage());
+                \Log::error("[CureController] Failed to manually trigger bindings: " . $e->getMessage());
             }
-
+            
             // Create initial snapshot of the plan state upon creation
             \Modules\Booking\App\Models\TreatmentPlanSnapshot::create([
                 'treatment_plan_id' => $plan->id,
@@ -604,40 +631,8 @@ class CureController extends Controller
         $settings = $this->applyRoundingSettings($settings);
         $installmentTypes = $this->getInstallmentTypes($settings);
 
-        $allowedCategories = $settings->cure_allowed_categories ?? [];
-        $servicesQuery = BookingService::with('category')->orderBy('name');
-        if (!empty($allowedCategories)) {
-            $servicesQuery->where(function ($q) use ($allowedCategories) {
-                $q->whereIn('category_id', $allowedCategories)
-                  ->orWhereHas('categories', function ($q2) use ($allowedCategories) {
-                      $q2->whereIn('booking_categories.id', $allowedCategories);
-                  });
-            });
-        }
-
-        $services = $servicesQuery->get()
-            ->map(function ($s) {
-                $cp = $s->custom_prices ?? [];
-                if (!isset($cp['tabs']) && !isset($cp->tabs)) {
-                    $cp = ['tabs' => []];
-                }
-                return [
-                    'id' => $s->id,
-                    'name' => $s->name,
-                    'base_price' => (float)$s->base_price,
-                    'base_price_mode' => $s->base_price_mode ?? 'per_unit',
-                    'requires_tooth_selection' => $s->requires_tooth_selection !== false,
-                    'category_id' => $s->category_id,
-                    'category_name' => $s->category?->name,
-                    'custom_prices' => $cp,
-                ];
-            });
-
-        $categoriesQuery = BookingCategory::orderBy('name');
-        if (!empty($allowedCategories)) {
-            $categoriesQuery->whereIn('id', $allowedCategories);
-        }
-        $categories = $categoriesQuery->get();
+        $services = $this->getServicesForCure($settings);
+        $categories = $this->getCategoriesForCure($settings);
 
         $clients = [];
         if ($cure->client) {
@@ -789,40 +784,8 @@ class CureController extends Controller
 
         $installmentTypes = $this->getInstallmentTypes($settings);
 
-        $allowedCategories = $settings->cure_allowed_categories ?? [];
-        $servicesQuery = BookingService::with('category')->orderBy('name');
-        if (!empty($allowedCategories)) {
-            $servicesQuery->where(function ($q) use ($allowedCategories) {
-                $q->whereIn('category_id', $allowedCategories)
-                  ->orWhereHas('categories', function ($q2) use ($allowedCategories) {
-                      $q2->whereIn('booking_categories.id', $allowedCategories);
-                  });
-            });
-        }
-
-        $services = $servicesQuery->get()
-            ->map(function ($s) {
-                $cp = $s->custom_prices ?? [];
-                if (!isset($cp['tabs']) && !isset($cp->tabs)) {
-                    $cp = ['tabs' => []];
-                }
-                return [
-                    'id' => $s->id,
-                    'name' => $s->name,
-                    'base_price' => (float)$s->base_price,
-                    'base_price_mode' => $s->base_price_mode ?? 'per_unit',
-                    'requires_tooth_selection' => $s->requires_tooth_selection !== false,
-                    'category_id' => $s->category_id,
-                    'category_name' => $s->category?->name,
-                    'custom_prices' => $cp,
-                ];
-            });
-
-        $categoriesQuery = BookingCategory::orderBy('name');
-        if (!empty($allowedCategories)) {
-            $categoriesQuery->whereIn('id', $allowedCategories);
-        }
-        $categories = $categoriesQuery->get();
+        $services = $this->getServicesForCure($settings);
+        $categories = $this->getCategoriesForCure($settings);
 
         $clients = [];
         if ($cure->client) {
@@ -863,7 +826,7 @@ class CureController extends Controller
             'installment_fee_value' => $s->data['installment_fee_value'] ?? 0,
             'installment_months' => $s->data['installment_months'] ?? 0,
         ]);
-
+        
         if (is_array($planJs)) {
             $planJs['snapshots'] = $snapshots;
         }
@@ -938,40 +901,8 @@ class CureController extends Controller
 
         $installmentTypes = $this->getInstallmentTypes($settings);
 
-        $allowedCategories = $settings->cure_allowed_categories ?? [];
-        $servicesQuery = BookingService::with('category')->orderBy('name');
-        if (!empty($allowedCategories)) {
-            $servicesQuery->where(function ($q) use ($allowedCategories) {
-                $q->whereIn('category_id', $allowedCategories)
-                  ->orWhereHas('categories', function ($q2) use ($allowedCategories) {
-                      $q2->whereIn('booking_categories.id', $allowedCategories);
-                  });
-            });
-        }
-
-        $services = $servicesQuery->get()
-            ->map(function ($s) {
-                $cp = $s->custom_prices ?? [];
-                if (!isset($cp['tabs']) && !isset($cp->tabs)) {
-                    $cp = ['tabs' => []];
-                }
-                return [
-                    'id' => $s->id,
-                    'name' => $s->name,
-                    'base_price' => (float)$s->base_price,
-                    'base_price_mode' => $s->base_price_mode ?? 'per_unit',
-                    'requires_tooth_selection' => $s->requires_tooth_selection !== false,
-                    'category_id' => $s->category_id,
-                    'category_name' => $s->category?->name,
-                    'custom_prices' => $cp,
-                ];
-            });
-
-        $categoriesQuery = BookingCategory::orderBy('name');
-        if (!empty($allowedCategories)) {
-            $categoriesQuery->whereIn('id', $allowedCategories);
-        }
-        $categories = $categoriesQuery->get();
+        $services = $this->getServicesForCure($settings);
+        $categories = $this->getCategoriesForCure($settings);
 
         $clients = [];
         if ($cure->client) {
@@ -1092,7 +1023,7 @@ class CureController extends Controller
 
         try {
             $cure->update($planData);
-
+            
             // Capture the snapshot AFTER updating the DB so it captures the actual post-save state.
             $freshCure = $cure->fresh();
             $snapshotData = $this->mapPlanToJs($freshCure);
@@ -1240,22 +1171,17 @@ class CureController extends Controller
         ];
     }
 
-    private function getAssignableRolesWithUsers(?BookingSetting $settings): array
+    private function getAssignableRolesWithUsers(BookingSetting $settings): array
     {
-        if (!$settings) {
-            return [];
-        }
-
-        $assignableRoleIds = is_array($settings->cure_assignable_roles) ? $settings->cure_assignable_roles : [];
+        $assignableRoleIds = $settings->cure_assignable_roles ?? [];
         $assignableRolesWithUsers = [];
         if (!empty($assignableRoleIds)) {
             $roles = \Spatie\Permission\Models\Role::whereIn('id', $assignableRoleIds)->get();
             foreach ($roles as $role) {
-                $users = $role->users()->get()->map(fn($u) => [
+                $users = \App\Models\User::role($role->name)->get()->map(fn($u) => [
                     'id' => $u->id,
                     'name' => $u->name ?? $u->full_name ?? $u->username ?? 'کاربر ' . $u->id,
                 ]);
-
                 $assignableRolesWithUsers[] = [
                     'role_id' => $role->id,
                     'role_name' => $role->name,
@@ -1348,9 +1274,9 @@ class CureController extends Controller
         }
 
         $oldStatus = $cure->status;
-
+        
         $cure->update(['status' => $newStatus]);
-
+        
         $freshCure = $cure->fresh();
         $snapshotData = $this->mapPlanToJs($freshCure);
 

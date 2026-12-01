@@ -205,6 +205,7 @@ class SettingsController extends Controller
             'show_provider_info' => ['nullable'],
             'queue_enabled' => ['nullable'],
             'queue_max_size' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'client_schedule_enabled' => ['nullable'],
             'monitoring_quick_status_enabled' => ['nullable'],
             'monitoring_refresh_interval_seconds' => ['nullable', 'integer', 'min:5', 'max:3600'],
             'laboratory_enabled' => ['nullable'],
@@ -214,6 +215,7 @@ class SettingsController extends Controller
         $generalData['global_online_booking_enabled'] = (bool) $generalData['global_online_booking_enabled'];
         $generalData['queue_enabled'] = $request->boolean('queue_enabled');
         $generalData['queue_max_size'] = $request->filled('queue_max_size') ? (int) $request->input('queue_max_size') : null;
+        $generalData['client_schedule_enabled'] = $request->boolean('client_schedule_enabled');
         $generalData['allow_role_service_creation'] = (bool) $generalData['allow_role_service_creation'];
         $generalData['allow_appointment_entry_exit_times'] = (bool) $generalData['allow_appointment_entry_exit_times'];
         $generalData['allow_manual_time_override'] = (bool) $generalData['allow_manual_time_override'];
@@ -261,6 +263,7 @@ class SettingsController extends Controller
                     'order' => (int) ($st['order'] ?? 1),
                     'step_booking_enabled' => !empty($st['step_booking_enabled']),
                     'schedule_booking_enabled' => !empty($st['schedule_booking_enabled']),
+                    'widget_enabled' => !empty($st['widget_enabled']),
                 ];
             }
             if (!empty($formattedAppointmentStatuses)) {
@@ -287,6 +290,7 @@ class SettingsController extends Controller
         $settings->cure_tooth_numbering_system = $request->input('cure_tooth_numbering_system', 'universal');
         $settings->cure_auto_highlight_teeth = $request->boolean('cure_auto_highlight_teeth');
         $settings->cure_show_tooth_filter = $request->boolean('cure_show_tooth_filter');
+        $settings->cure_dental_chart_enabled = $request->boolean('cure_dental_chart_enabled');
 
         $cureAllowedCategories = $request->input('cure_allowed_categories', []);
         if (is_array($cureAllowedCategories)) {
@@ -550,11 +554,17 @@ class SettingsController extends Controller
         $settings->ads = $currentAds;
         $settings->save();
 
+        $successMessage = 'تنظیمات با موفقیت ذخیره شد.';
+        if ($request->boolean('sync_laboratory_active_orders')) {
+            $syncStats = app(\Modules\Booking\Services\LaboratoryService::class)->syncActiveOrdersWithSettings();
+            $successMessage .= " ({$syncStats['updated_orders']} سفارش فعال با مراحل جدید همگام‌سازی شد.)";
+        }
+
         // ═══════════════════════════════════════
         //  PART 7: Redirect back to the same tab
         // ═══════════════════════════════════════
         $activeTab = $request->input('_active_tab', 'general');
         return redirect()->route('user.booking.settings.edit', ['tab' => $activeTab])
-            ->with('success', 'تنظیمات با موفقیت ذخیره شد.');
+            ->with('success', $successMessage);
     }
 }

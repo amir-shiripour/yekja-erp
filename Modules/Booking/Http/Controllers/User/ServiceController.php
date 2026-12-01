@@ -146,6 +146,7 @@ class ServiceController extends Controller
             'sort_order'  => ['nullable', 'integer', 'min:0'],
 
             'base_price'     => ['required', 'numeric', 'min:0'],
+            'base_price_mode'=> ['nullable', 'in:per_unit,fixed'],
             'discount_price' => ['nullable', 'numeric', 'min:0'],
             'discount_from'  => ['nullable', 'string'],
             'discount_to'    => ['nullable', 'string'],
@@ -175,6 +176,7 @@ class ServiceController extends Controller
             'appointment_form_id'   => ['nullable', 'integer', 'exists:booking_forms,id'],
             'provider_can_customize'=> ['nullable', 'boolean'],
             'custom_schedule_enabled' => ['nullable', 'boolean'],
+            'requires_tooth_selection'=> ['nullable', 'boolean'],
             'buffer_before_minutes' => ['nullable', 'integer', 'min:0', 'max:240'],
             'buffer_after_minutes'  => ['nullable', 'integer', 'min:0', 'max:240'],
             'provider_ids'          => ['nullable', 'array'],
@@ -187,6 +189,10 @@ class ServiceController extends Controller
         }
         $data['category_id'] = !empty($categoryIds) ? $categoryIds[0] : null;
         $data['sort_order'] = isset($data['sort_order']) ? (int) $data['sort_order'] : 0;
+        $data['base_price_mode'] = in_array($request->input('base_price_mode'), ['per_unit', 'fixed']) ? $request->input('base_price_mode') : 'per_unit';
+        $data['requires_tooth_selection'] = $request->has('requires_tooth_selection')
+            ? $request->boolean('requires_tooth_selection')
+            : true;
 
         // Provider اجازه تغییر این گزینه را ندارد
         if (! $isAdminUser) {
@@ -400,6 +406,7 @@ class ServiceController extends Controller
             'sort_order'  => ['nullable', 'integer', 'min:0'],
 
             'base_price'     => ['required', 'numeric', 'min:0'],
+            'base_price_mode'=> ['nullable', 'in:per_unit,fixed'],
             'discount_price' => ['nullable', 'numeric', 'min:0'],
             'discount_from'  => ['nullable', 'string'],
             'discount_to'    => ['nullable', 'string'],
@@ -428,6 +435,7 @@ class ServiceController extends Controller
 
             'appointment_form_id'   => ['nullable', 'integer', 'exists:booking_forms,id'],
             'custom_schedule_enabled' => ['nullable', 'boolean'],
+            'requires_tooth_selection'=> ['nullable', 'boolean'],
             'buffer_before_minutes' => ['nullable', 'integer', 'min:0', 'max:240'],
             'buffer_after_minutes'  => ['nullable', 'integer', 'min:0', 'max:240'],
         ];
@@ -449,6 +457,10 @@ class ServiceController extends Controller
         if (array_key_exists('sort_order', $data)) {
             $data['sort_order'] = isset($data['sort_order']) ? (int) $data['sort_order'] : 0;
         }
+        $data['base_price_mode'] = in_array($request->input('base_price_mode'), ['per_unit', 'fixed']) ? $request->input('base_price_mode') : 'per_unit';
+        $data['requires_tooth_selection'] = $request->has('requires_tooth_selection')
+            ? $request->boolean('requires_tooth_selection')
+            : (bool) ($service->requires_tooth_selection ?? true);
 
         $data['discount_from'] = $this->parseJalaliDateTime($data['discount_from'] ?? null);
         $data['discount_to']   = $this->parseJalaliDateTime($data['discount_to'] ?? null);
@@ -543,6 +555,9 @@ class ServiceController extends Controller
             'tabs.*.sections.*.brands.*.name' => ['nullable', 'string', 'max:255'],
             'tabs.*.sections.*.brands.*.price' => ['nullable', 'numeric', 'min:0'],
             'tabs.*.sections.*.brands.*.is_installment' => ['nullable', 'in:0,1,true,false'],
+            'tabs.*.sections.*.brands.*.brand_uuid' => ['nullable', 'string', 'max:64'],
+            'tabs.*.sections.*.brands.*.teeth' => ['nullable', 'array'],
+            'tabs.*.sections.*.brands.*.teeth.*' => ['nullable', 'integer', 'min:1', 'max:28'],
         ]);
 
         $sanitizedTabs = [];
@@ -555,10 +570,19 @@ class ServiceController extends Controller
 
                 foreach ($section['brands'] ?? [] as $brand) {
                     if (!empty($brand['name']) || isset($brand['price'])) {
+                        $brandUuid = !empty($brand['brand_uuid']) ? trim($brand['brand_uuid']) : (string) \Illuminate\Support\Str::uuid();
+                        $teeth = [];
+                        if (!empty($brand['teeth']) && is_array($brand['teeth'])) {
+                            $teeth = array_values(array_unique(array_map('intval', array_filter($brand['teeth']))));
+                            sort($teeth);
+                        }
                         $brands[] = [
                             'name'  => $brand['name'] ?? '',
                             'price' => $brand['price'] !== null ? (float)$brand['price'] : 0,
-                            'is_installment' => isset($brand['is_installment']) ? (bool)$brand['is_installment'] : false,                        ];
+                            'is_installment' => isset($brand['is_installment']) ? (bool)$brand['is_installment'] : false,
+                            'brand_uuid' => $brandUuid,
+                            'teeth' => $teeth,
+                        ];
                     }
                 }
 

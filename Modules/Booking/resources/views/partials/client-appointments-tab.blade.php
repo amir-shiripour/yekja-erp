@@ -115,6 +115,44 @@
         </div>
     </div>
 
+    {{-- Patient Weekly Availability Quick-Glance Card --}}
+    @if((isset($isClientScheduleEnabled) && $isClientScheduleEnabled) || (!isset($isClientScheduleEnabled) && \Modules\Booking\Entities\BookingSetting::isClientScheduleEnabled()))
+    @php
+        $clientSchedule = $client->weeklySchedule;
+    @endphp
+    <div class="p-4 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200/70 dark:border-indigo-900/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
+        <div class="flex items-center gap-3">
+            <span class="p-2.5 rounded-xl bg-indigo-600 text-white dark:bg-indigo-500/20 dark:text-indigo-300 border border-indigo-500/30 shrink-0">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </span>
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-slate-800 dark:text-slate-100">وضعیت دسترسی و برنامه هفتگی بیمار:</span>
+                    @if($clientSchedule && $clientSchedule->isInTemporaryAbsence())
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                            عدم حضور موقت
+                        </span>
+                    @endif
+                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5 font-medium">
+                    {{ $clientSchedule ? $clientSchedule->summary_text : 'پیش‌فرض: شنبه تا پنجشنبه آزاد کامل (جمعه تعطیل) — بدون محدودیت اختصاصی' }}
+                </p>
+            </div>
+        </div>
+
+        <button type="button"
+                @click="setTab('schedule')"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-indigo-700 dark:text-indigo-300 bg-white dark:bg-indigo-900/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-700/60 transition-all cursor-pointer shrink-0 self-end sm:self-center active:scale-95">
+            <span>مدیریت و مشاهده برنامه کامل</span>
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+            </svg>
+        </button>
+    </div>
+    @endif
+
     {{-- Stats Cards (KPIs) --}}
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {{-- Total --}}
@@ -331,6 +369,26 @@
                             {{-- Operations --}}
                             <td class="px-4 py-3.5 text-left pl-5">
                                 <div class="flex items-center justify-end gap-1.5">
+                                    {{-- Restore Auto-Canceled Pending Payment --}}
+                                    @can('booking.appointments.edit')
+                                        @if($a->isAutoCanceledPendingPayment())
+                                            <form method="POST"
+                                                  action="{{ route('user.booking.appointments.restore-pending-payment', $a->id) }}"
+                                                  class="inline-flex"
+                                                  onsubmit="return confirm('آیا از بازگردانی این نوبت به حالت «در انتظار پرداخت» اطمینان دارید؟');">
+                                                @csrf
+                                                <button type="submit"
+                                                        class="p-1.5 rounded-lg text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:text-amber-400 dark:hover:text-amber-300 dark:hover:bg-amber-500/15 transition"
+                                                        title="بازگردانی به در انتظار پرداخت"
+                                                        aria-label="بازگردانی به در انتظار پرداخت">
+                                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
+                                                    </svg>
+                                                </button>
+                                            </form>
+                                        @endif
+                                    @endcan
+
                                     {{-- View Details --}}
                                     <a href="{{ route('user.booking.appointments.show', $a->id) }}"
                                        class="p-1.5 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition"

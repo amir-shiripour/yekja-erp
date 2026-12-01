@@ -7,7 +7,6 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
-use InvalidArgumentException;
 use Modules\Booking\Entities\Appointment;
 use Modules\Booking\Entities\BookingDayLock;
 use Modules\Booking\Entities\BookingPayment;
@@ -16,20 +15,16 @@ use Modules\Booking\Entities\BookingServiceProvider;
 use Modules\Booking\Entities\BookingSetting;
 use Modules\Booking\Entities\BookingSlotHold;
 use Modules\Booking\Entities\BookingSlotLock;
-use RuntimeException;
-use Throwable;
 
 class AppointmentService
 {
     public function __construct(
-        protected BookingEngine        $engine,
+        protected BookingEngine $engine,
         protected ClientProfileService $clientProfileService,
-        protected PaymentService       $paymentService,
-        protected AuditLogger          $audit,
-    )
-    {
+        protected PaymentService $paymentService,
+        protected AuditLogger $audit,
+    ) {
     }
-
     /**
      * لیست تریگرهای قابل انتخاب برای ماژول Workflows
      * (همان event هایی که در همین سرویس triggerWorkflow(...) می‌شوند یا برای workflow-based reminders استفاده می‌شوند)
@@ -38,31 +33,31 @@ class AppointmentService
     {
         return [
             // رویدادهای اصلی
-            'appointment_created' => 'ایجاد نوبت (کلی - هر روشی)',
+            'appointment_created'          => 'ایجاد نوبت (کلی - هر روشی)',
 
             // --- رویدادهای دقیق ایجاد (بر اساس منبع و وضعیت اولیه) ---
-            'created_online_pending' => 'رزرو آنلاین: در انتظار تایید (نیاز به بررسی)',
+            'created_online_pending'       => 'رزرو آنلاین: در انتظار تایید (نیاز به بررسی)',
             'created_online_pending_payment' => 'رزرو آنلاین: در انتظار پرداخت',
-            'created_online_confirmed' => 'رزرو آنلاین: تایید شده (اتوماتیک)',
-            'created_operator_confirmed' => 'ثبت توسط اپراتور/ادمین (تایید شده)',
+            'created_online_confirmed'     => 'رزرو آنلاین: تایید شده (اتوماتیک)',
+            'created_operator_confirmed'   => 'ثبت توسط اپراتور/ادمین (تایید شده)',
 
             // --- تغییر وضعیت‌ها (Status Changes) ---
-            'appointment_status_changed' => 'تغییر وضعیت (کلی - هر تغییری)',
-            'status_pending' => 'تغییر وضعیت به: در انتظار تایید',
-            'status_pending_payment' => 'تغییر وضعیت به: در انتظار پرداخت',
-            'status_confirmed' => 'تغییر وضعیت به: تایید شده',
-            'status_done' => 'تغییر وضعیت به: انجام شده',
-            'status_no_show' => 'تغییر وضعیت به: عدم حضور',
-            'status_canceled' => 'تغییر وضعیت به: لغو شده (کلی)',
-            'status_rescheduled' => 'تغییر وضعیت به: جابجا شده',
+            'appointment_status_changed'   => 'تغییر وضعیت (کلی - هر تغییری)',
+            'status_pending'               => 'تغییر وضعیت به: در انتظار تایید',
+            'status_pending_payment'       => 'تغییر وضعیت به: در انتظار پرداخت',
+            'status_confirmed'             => 'تغییر وضعیت به: تایید شده',
+            'status_done'                  => 'تغییر وضعیت به: انجام شده',
+            'status_no_show'               => 'تغییر وضعیت به: عدم حضور',
+            'status_canceled'              => 'تغییر وضعیت به: لغو شده (کلی)',
+            'status_rescheduled'           => 'تغییر وضعیت به: جابجا شده',
 
             // یادآوری‌های زمان‌دار (Time-based Triggers)
-            'appointment_reminder_1_hour_before' => 'یادآوری: ۱ ساعت قبل از نوبت',
+            'appointment_reminder_1_hour_before'  => 'یادآوری: ۱ ساعت قبل از نوبت',
             'appointment_reminder_2_hours_before' => 'یادآوری: ۲ ساعت قبل از نوبت',
-            'appointment_reminder_1_day_before' => 'یادآوری: ۱ روز قبل از نوبت',
-            'appointment_reminder_2_days_before' => 'یادآوری: ۲ روز قبل از نوبت',
-            'appointment_reminder_3_days_before' => 'یادآوری: ۳ روز قبل از نوبت',
-            'appointment_reminder_7_days_before' => 'یادآوری: ۷ روز قبل از نوبت',
+            'appointment_reminder_1_day_before'   => 'یادآوری: ۱ روز قبل از نوبت',
+            'appointment_reminder_2_days_before'  => 'یادآوری: ۲ روز قبل از نوبت',
+            'appointment_reminder_3_days_before'  => 'یادآوری: ۳ روز قبل از نوبت',
+            'appointment_reminder_7_days_before'  => 'یادآوری: ۷ روز قبل از نوبت',
         ];
     }
 
@@ -71,28 +66,27 @@ class AppointmentService
      * Prevents overbooking by acquiring day+slot locks and checking capacity.
      */
     public function startOnlineHold(
-        int     $serviceId,
-        int     $providerUserId,
-        string  $startAtUtcIso,
-        string  $endAtUtcIso,
+        int $serviceId,
+        int $providerUserId,
+        string $startAtUtcIso,
+        string $endAtUtcIso,
         ?string $clientTempKey = null
-    ): BookingSlotHold
-    {
+    ): BookingSlotHold {
         if (!$this->engine->isOnlineBookingEnabled($serviceId, $providerUserId)) {
-            throw new RuntimeException('Online booking is disabled for this service/provider.');
+            throw new \RuntimeException('Online booking is disabled for this service/provider.');
         }
 
         $startUtc = Carbon::parse($startAtUtcIso);
-        $endUtc = Carbon::parse($endAtUtcIso);
+        $endUtc   = Carbon::parse($endAtUtcIso);
 
         if ($endUtc->lte($startUtc)) {
-            throw new InvalidArgumentException('Invalid slot time range.');
+            throw new \InvalidArgumentException('Invalid slot time range.');
         }
 
         $scheduleTz = config('booking.timezones.schedule', 'Asia/Tehran');
-        $localDate = $startUtc->copy()->timezone($scheduleTz)->toDateString();
+        $localDate  = $startUtc->copy()->timezone($scheduleTz)->toDateString();
 
-        $ttl = (int)config('booking.slot_hold_ttl_minutes', 10);
+        $ttl = (int) config('booking.slot_hold_ttl_minutes', 10);
 
         return DB::transaction(function () use ($serviceId, $providerUserId, $startUtc, $endUtc, $localDate, $ttl, $clientTempKey) {
             $this->lockDayAndSlot($serviceId, $providerUserId, $localDate, $startUtc, $endUtc);
@@ -119,12 +113,11 @@ class AppointmentService
      * Returns: ['appointment' => Appointment, 'payment' => ?BookingPayment, 'gateway' => array]
      */
     public function confirmOnlineHold(
-        int    $holdId,
-        array  $clientInput,
+        int $holdId,
+        array $clientInput,
         ?array $appointmentFormResponse = null,
-        bool   $payNow = true
-    ): array
-    {
+        bool $payNow = true
+    ): array {
         $scheduleTz = config('booking.timezones.schedule', 'Asia/Tehran');
 
         return DB::transaction(function () use ($holdId, $clientInput, $appointmentFormResponse, $payNow, $scheduleTz) {
@@ -132,12 +125,12 @@ class AppointmentService
             $hold = BookingSlotHold::query()->whereKey($holdId)->lockForUpdate()->firstOrFail();
 
             if ($hold->isExpired()) {
-                throw new RuntimeException('Slot hold expired.');
+                throw new \RuntimeException('Slot hold expired.');
             }
 
             // Correctly interpret stored times as UTC
             $startUtc = Carbon::parse($hold->getRawOriginal('start_at_utc'), 'UTC');
-            $endUtc = Carbon::parse($hold->getRawOriginal('end_at_utc'), 'UTC');
+            $endUtc   = Carbon::parse($hold->getRawOriginal('end_at_utc'), 'UTC');
 
             $localDate = $startUtc->copy()->timezone($scheduleTz)->toDateString();
 
@@ -162,7 +155,7 @@ class AppointmentService
             $service = BookingService::query()->findOrFail($hold->service_id);
             $sp = $this->engine->getServiceProvider($hold->service_id, $hold->provider_user_id);
             if (!$sp) {
-                throw new RuntimeException('Provider is not attached to service.');
+                throw new \RuntimeException('Provider is not attached to service.');
             }
 
             $settings = BookingSetting::current();
@@ -305,26 +298,25 @@ class AppointmentService
      * Operator/Admin creates appointment without hold (still capacity-safe).
      */
     public function createAppointmentByOperator(
-        int     $serviceId,
-        int     $providerUserId,
-        int     $clientId,
-        string  $startAtUtcIso,
-        string  $endAtUtcIso,
-        ?int    $createdByUserId = null,
+        int $serviceId,
+        int $providerUserId,
+        int $clientId,
+        string $startAtUtcIso,
+        string $endAtUtcIso,
+        ?int $createdByUserId = null,
         ?string $notes = null,
-        ?array  $appointmentFormResponse = null,
+        ?array $appointmentFormResponse = null,
         ?string $status = null
-    ): Appointment
-    {
+    ): Appointment {
         $startUtc = Carbon::parse($startAtUtcIso);
-        $endUtc = Carbon::parse($endAtUtcIso);
+        $endUtc   = Carbon::parse($endAtUtcIso);
 
         if ($endUtc->lte($startUtc)) {
-            throw new InvalidArgumentException('Invalid slot time range.');
+            throw new \InvalidArgumentException('Invalid slot time range.');
         }
 
         $scheduleTz = config('booking.timezones.schedule', 'Asia/Tehran');
-        $localDate = $startUtc->copy()->timezone($scheduleTz)->toDateString();
+        $localDate  = $startUtc->copy()->timezone($scheduleTz)->toDateString();
 
         return DB::transaction(function () use ($serviceId, $providerUserId, $clientId, $startUtc, $endUtc, $localDate, $createdByUserId, $notes, $appointmentFormResponse, $status) {
             $this->lockDayAndSlot($serviceId, $providerUserId, $localDate, $startUtc, $endUtc);
@@ -434,6 +426,131 @@ class AppointmentService
     }
 
     /**
+     * Restore an appointment auto-canceled due to payment timeout back to PENDING_PAYMENT,
+     * re-validating slot/day capacity, restoring or creating its pending payment row,
+     * resetting the timeout clock, and re-triggering pending-payment workflows.
+     */
+    public function restoreAutoCanceledPendingPayment(Appointment $appointment, ?int $authUserId = null): Appointment
+    {
+        return DB::transaction(function () use ($appointment, $authUserId) {
+            $appointment = Appointment::query()->whereKey($appointment->id)->lockForUpdate()->firstOrFail();
+
+            if ($appointment->status !== Appointment::STATUS_CANCELED_BY_ADMIN) {
+                throw new \InvalidArgumentException('Appointment is not canceled by admin.');
+            }
+
+            $reason = (string) ($appointment->cancel_reason ?? '');
+            if (!str_contains($reason, 'Timeout پرداخت') && !str_contains($reason, 'auto-cancel')) {
+                throw new \InvalidArgumentException('Appointment was not auto-canceled due to payment timeout.');
+            }
+
+            $hasPaidPayment = BookingPayment::query()
+                ->where('appointment_id', $appointment->id)
+                ->where('status', BookingPayment::STATUS_PAID)
+                ->lockForUpdate()
+                ->exists();
+
+            if ($hasPaidPayment) {
+                throw new \RuntimeException('Appointment already has a paid payment.');
+            }
+
+            if (!$appointment->start_at_utc || !$appointment->end_at_utc) {
+                throw new \InvalidArgumentException('Appointment time range is missing.');
+            }
+
+            $scheduleTz = config('booking.timezones.schedule', 'Asia/Tehran');
+            $startUtc = $appointment->start_at_utc->copy()->timezone('UTC');
+            $endUtc = $appointment->end_at_utc->copy()->timezone('UTC');
+            $localDate = $startUtc->copy()->timezone($scheduleTz)->toDateString();
+
+            $this->lockDayAndSlot(
+                (int) $appointment->service_id,
+                (int) $appointment->provider_user_id,
+                $localDate,
+                $startUtc,
+                $endUtc
+            );
+
+            $this->validateSlotAvailableForUpdate(
+                (int) $appointment->service_id,
+                (int) $appointment->provider_user_id,
+                $localDate,
+                $startUtc,
+                $endUtc,
+                $appointment->id
+            );
+
+            $before = $appointment->toArray();
+            $previousStatus = $appointment->status;
+
+            $appointment->status = Appointment::STATUS_PENDING_PAYMENT;
+            $appointment->cancel_reason = null;
+            $appointment->payment_pending_since = now();
+            $appointment->save();
+
+            // Synchronize BookingPayment: restore latest canceled/failed payment or create pending payment if needed
+            $restoredPayment = BookingPayment::query()
+                ->where('appointment_id', $appointment->id)
+                ->where('status', BookingPayment::STATUS_PENDING)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$restoredPayment) {
+                $canceledPayment = BookingPayment::query()
+                    ->where('appointment_id', $appointment->id)
+                    ->whereIn('status', [BookingPayment::STATUS_CANCELLED, BookingPayment::STATUS_FAILED])
+                    ->orderByDesc('id')
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($canceledPayment) {
+                    $canceledPayment->status = BookingPayment::STATUS_PENDING;
+                    $canceledPayment->gateway_ref = null;
+                    $canceledPayment->save();
+                    $restoredPayment = $canceledPayment;
+                } else {
+                    $service = BookingService::query()->find($appointment->service_id);
+                    $sp = $this->engine->getServiceProvider((int) $appointment->service_id, (int) $appointment->provider_user_id);
+                    $settings = BookingSetting::current();
+                    $amount = ($service && $sp) ? $this->paymentService->calculateAmount($service, $sp) : 0;
+
+                    if ($amount > 0) {
+                        $restoredPayment = $this->paymentService->createPendingPayment(
+                            $appointment->id,
+                            (int) $appointment->client_id,
+                            $amount,
+                            $settings->currency_unit ?? config('booking.defaults.currency_unit', 'IRR')
+                        );
+                    }
+                }
+            }
+
+            // Re-trigger workflows as in normal flow without running the same workflow twice
+            $triggeredWorkflowIds = [];
+            $this->triggerStatusWorkflows($appointment, $previousStatus, $triggeredWorkflowIds);
+
+            if ($appointment->created_by_type === Appointment::CREATED_BY_CLIENT_ONLINE) {
+                $this->triggerWorkflow('created_online_pending_payment', $appointment, $triggeredWorkflowIds);
+            }
+
+            $this->audit->log(
+                action: 'APPOINTMENT_RESTORED_PENDING_PAYMENT',
+                entityType: 'APPOINTMENT',
+                entityId: $appointment->id,
+                userId: $authUserId,
+                before: $before,
+                after: $appointment->toArray(),
+                meta: [
+                    'previous_status' => $previousStatus,
+                    'restored_payment_id' => $restoredPayment?->id,
+                ]
+            );
+
+            return $appointment->fresh(['service', 'provider', 'client', 'payments']);
+        });
+    }
+
+    /**
      * Mark as no-show and optionally create follow-up task.
      */
     public function markNoShow(Appointment $appointment, ?int $authUserId): Appointment
@@ -476,17 +593,16 @@ class AppointmentService
         string $newStartAtUtcIso,
         string $newEndAtUtcIso,
         ?int $authUserId
-    ): Appointment
-    {
+    ): Appointment {
         $newStartUtc = Carbon::parse($newStartAtUtcIso);
-        $newEndUtc = Carbon::parse($newEndAtUtcIso);
+        $newEndUtc   = Carbon::parse($newEndAtUtcIso);
 
         if ($newEndUtc->lte($newStartUtc)) {
-            throw new InvalidArgumentException('Invalid slot time range.');
+            throw new \InvalidArgumentException('Invalid slot time range.');
         }
 
         $scheduleTz = config('booking.timezones.schedule', 'Asia/Tehran');
-        $localDate = $newStartUtc->copy()->timezone($scheduleTz)->toDateString();
+        $localDate  = $newStartUtc->copy()->timezone($scheduleTz)->toDateString();
 
         return DB::transaction(function () use ($appointment, $newStartUtc, $newEndUtc, $localDate, $authUserId) {
             $appointment = Appointment::query()->whereKey($appointment->id)->lockForUpdate()->firstOrFail();
@@ -577,35 +693,35 @@ class AppointmentService
     }
 
     protected function assertCapacityAvailable(
-        int    $serviceId,
-        int    $providerUserId,
+        int $serviceId,
+        int $providerUserId,
         string $localDate,
         Carbon $startUtc,
         Carbon $endUtc,
-        ?int   $excludeHoldId = null
-    ): void
-    {
+        ?int $excludeHoldId = null
+    ): void {
         $scheduleTz = config('booking.timezones.schedule', 'Asia/Tehran');
         $day = Carbon::createFromFormat('Y-m-d', $localDate, $scheduleTz)->startOfDay();
         $policy = $this->engine->resolveDayPolicy($serviceId, $providerUserId, $day);
 
         if ($policy['is_closed']) {
-            throw new RuntimeException('This day is closed.');
+            throw new \RuntimeException('This day is closed.');
         }
 
         $this->assertTimeWithinPolicy($localDate, $scheduleTz, $startUtc, $endUtc, $policy);
 
-        $capSlot = (int)($policy['capacity_per_slot'] ?? 0); // 0 => unlimited
-        $capDay = $policy['capacity_per_day'] !== null ? (int)$policy['capacity_per_day'] : null; // null => unlimited
+        $capSlot = (int) ($policy['capacity_per_slot'] ?? 0); // 0 => unlimited
+        $capDay  = $policy['capacity_per_day'] !== null ? (int) $policy['capacity_per_day'] : null; // null => unlimited
 
-        $bufBefore = (int)($policy['buffer_before_minutes'] ?? 0);
-        $bufAfter = (int)($policy['buffer_after_minutes'] ?? 0);
+        $bufBefore = (int) ($policy['buffer_before_minutes'] ?? 0);
+        $bufAfter  = (int) ($policy['buffer_after_minutes'] ?? 0);
 
         $checkStartUtc = $startUtc->copy()->subMinutes($bufBefore);
-        $checkEndUtc = $endUtc->copy()->addMinutes($bufAfter);
+        $checkEndUtc   = $endUtc->copy()->addMinutes($bufAfter);
 
-        $statuses = (array)config('booking.capacity_consuming_statuses', [
+        $statuses = (array) config('booking.capacity_consuming_statuses', [
             Appointment::STATUS_CONFIRMED,
+            Appointment::STATUS_IN_PROGRESS,
             Appointment::STATUS_PENDING_PAYMENT,
             Appointment::STATUS_PENDING,
             Appointment::STATUS_DRAFT,
@@ -636,20 +752,20 @@ class AppointmentService
         // Check synchronized service rows
         $syncService = app(\Modules\Booking\Services\ServiceSyncService::class);
         if ($syncService->isSyncBlocked($serviceId, $providerUserId, $checkStartUtc, $checkEndUtc, $statuses, excludeHoldId: $excludeHoldId)) {
-            throw new RuntimeException('Slot is occupied by a synchronized service.');
+            throw new \RuntimeException('Slot is occupied by a synchronized service.');
         }
 
         // Slot capacity check (skip if unlimited)
         if ($capSlot > 0) {
             if (($slotBooked + $slotHeld) >= $capSlot) {
-                throw new RuntimeException('Slot capacity is full.');
+                throw new \RuntimeException('Slot capacity is full.');
             }
         }
 
         // Day capacity check (skip if unlimited)
         if ($capDay !== null && $capDay > 0) {
             $dayStartUtc = $day->copy()->timezone('UTC');
-            $dayEndUtc = $day->copy()->addDay()->timezone('UTC');
+            $dayEndUtc   = $day->copy()->addDay()->timezone('UTC');
 
             $dayBooked = Appointment::query()
                 ->where('service_id', $serviceId)
@@ -673,41 +789,41 @@ class AppointmentService
             $dayHeld = $dayHeldQ->count();
 
             if (($dayBooked + $dayHeld) >= $capDay) {
-                throw new RuntimeException('Day capacity is full.');
+                throw new \RuntimeException('Day capacity is full.');
             }
         }
     }
 
     public function validateSlotAvailableForUpdate(
-        int    $serviceId,
-        int    $providerUserId,
+        int $serviceId,
+        int $providerUserId,
         string $localDate,
         Carbon $startUtc,
         Carbon $endUtc,
-        ?int   $excludeAppointmentId = null
-    ): void
-    {
+        ?int $excludeAppointmentId = null
+    ): void {
         $scheduleTz = config('booking.timezones.schedule', 'Asia/Tehran');
         $day = Carbon::createFromFormat('Y-m-d', $localDate, $scheduleTz)->startOfDay();
         $policy = $this->engine->resolveDayPolicy($serviceId, $providerUserId, $day);
 
         if ($policy['is_closed']) {
-            throw new RuntimeException('This day is closed.');
+            throw new \RuntimeException('This day is closed.');
         }
 
         $this->assertTimeWithinPolicy($localDate, $scheduleTz, $startUtc, $endUtc, $policy);
 
-        $capSlot = (int)($policy['capacity_per_slot'] ?? 0);
-        $capDay = $policy['capacity_per_day'] !== null ? (int)$policy['capacity_per_day'] : null;
+        $capSlot = (int) ($policy['capacity_per_slot'] ?? 0);
+        $capDay  = $policy['capacity_per_day'] !== null ? (int) $policy['capacity_per_day'] : null;
 
-        $bufBefore = (int)($policy['buffer_before_minutes'] ?? 0);
-        $bufAfter = (int)($policy['buffer_after_minutes'] ?? 0);
+        $bufBefore = (int) ($policy['buffer_before_minutes'] ?? 0);
+        $bufAfter  = (int) ($policy['buffer_after_minutes'] ?? 0);
 
         $checkStartUtc = $startUtc->copy()->subMinutes($bufBefore);
-        $checkEndUtc = $endUtc->copy()->addMinutes($bufAfter);
+        $checkEndUtc   = $endUtc->copy()->addMinutes($bufAfter);
 
-        $statuses = (array)config('booking.capacity_consuming_statuses', [
+        $statuses = (array) config('booking.capacity_consuming_statuses', [
             Appointment::STATUS_CONFIRMED,
+            Appointment::STATUS_IN_PROGRESS,
             Appointment::STATUS_PENDING_PAYMENT,
             Appointment::STATUS_PENDING,
             Appointment::STATUS_DRAFT,
@@ -717,7 +833,7 @@ class AppointmentService
         // Check synchronized service rows
         $syncService = app(\Modules\Booking\Services\ServiceSyncService::class);
         if ($syncService->isSyncBlocked($serviceId, $providerUserId, $checkStartUtc, $checkEndUtc, $statuses, excludeAppointmentId: $excludeAppointmentId)) {
-            throw new RuntimeException('Slot is occupied by a synchronized service.');
+            throw new \RuntimeException('Slot is occupied by a synchronized service.');
         }
 
         $slotBookedQ = Appointment::query()
@@ -742,12 +858,12 @@ class AppointmentService
             ->count();
 
         if ($capSlot > 0 && ($slotBooked + $slotHeld) >= $capSlot) {
-            throw new RuntimeException('Slot capacity is full.');
+            throw new \RuntimeException('Slot capacity is full.');
         }
 
         if ($capDay !== null && $capDay > 0) {
             $dayStartUtc = $day->copy()->timezone('UTC');
-            $dayEndUtc = $day->copy()->addDay()->timezone('UTC');
+            $dayEndUtc   = $day->copy()->addDay()->timezone('UTC');
 
             $dayBookedQ = Appointment::query()
                 ->where('service_id', $serviceId)
@@ -771,7 +887,7 @@ class AppointmentService
                 ->count();
 
             if (($dayBooked + $dayHeld) >= $capDay) {
-                throw new RuntimeException('Day capacity is full.');
+                throw new \RuntimeException('Day capacity is full.');
             }
         }
     }
@@ -781,16 +897,15 @@ class AppointmentService
         string $scheduleTz,
         Carbon $startUtc,
         Carbon $endUtc,
-        array  $policy
-    ): void
-    {
+        array $policy
+    ): void {
         $startLocal = $startUtc->copy()->timezone($scheduleTz);
-        $endLocal = $endUtc->copy()->timezone($scheduleTz);
+        $endLocal   = $endUtc->copy()->timezone($scheduleTz);
 
         // Debug log removed
 
         if ($startLocal->toDateString() !== $localDate || $endLocal->toDateString() !== $localDate) {
-            throw new RuntimeException('Slot crosses day boundary.');
+            throw new \RuntimeException('Slot crosses day boundary.');
         }
 
         $windows = $policy['work_windows'] ?? [];
@@ -832,20 +947,20 @@ class AppointmentService
         }
 
         if (!$withinWindow) {
-            throw new RuntimeException('Slot is outside work windows.');
+            throw new \RuntimeException('Slot is outside work windows.');
         }
 
         foreach (($policy['breaks'] ?? []) as $break) {
             $bStartStr = $break['start_local'] ?? $break['start'] ?? null;
-            $bEndStr = $break['end_local'] ?? $break['end'] ?? null;
+            $bEndStr   = $break['end_local'] ?? $break['end'] ?? null;
             if (empty($bStartStr) || empty($bEndStr)) {
                 continue;
             }
             $breakStart = Carbon::createFromFormat('Y-m-d H:i', "{$localDate} {$bStartStr}", $scheduleTz);
-            $breakEnd = Carbon::createFromFormat('Y-m-d H:i', "{$localDate} {$bEndStr}", $scheduleTz);
+            $breakEnd   = Carbon::createFromFormat('Y-m-d H:i', "{$localDate} {$bEndStr}", $scheduleTz);
 
             if ($startLocal->lt($breakEnd) && $endLocal->gt($breakStart)) {
-                throw new RuntimeException('Slot overlaps with break.');
+                throw new \RuntimeException('Slot overlaps with break.');
             }
         }
     }
@@ -881,23 +996,23 @@ class AppointmentService
                 // یا دارای تریگر APPOINTMENT_REMINDER هستند
                 $activeWorkflows = $Workflow::query()
                     ->where('is_active', true)
-                    ->where(function ($q) {
+                    ->where(function($q) {
                         $q->where('key', 'like', 'appointment_reminder_%')
-                            ->orWhereHas('triggers', function ($q2) {
-                                $q2->where('type', 'APPOINTMENT_REMINDER');
-                            });
+                          ->orWhereHas('triggers', function($q2) {
+                              $q2->where('type', 'APPOINTMENT_REMINDER');
+                          });
                     })
                     ->with('triggers')
                     ->get();
 
                 // نگاشت کلیدها به دقیقه (آفست) - برای پشتیبانی از ورک‌فلوهای قدیمی بدون تریگر صریح
                 $offsetMap = [
-                    'appointment_reminder_1_hour_before' => -60,
+                    'appointment_reminder_1_hour_before'  => -60,
                     'appointment_reminder_2_hours_before' => -120,
-                    'appointment_reminder_1_day_before' => -1440,
-                    'appointment_reminder_2_days_before' => -2880,
-                    'appointment_reminder_3_days_before' => -4320,
-                    'appointment_reminder_7_days_before' => -10080,
+                    'appointment_reminder_1_day_before'   => -1440,
+                    'appointment_reminder_2_days_before'  => -2880,
+                    'appointment_reminder_3_days_before'  => -4320,
+                    'appointment_reminder_7_days_before'  => -10080,
                 ];
 
                 foreach ($activeWorkflows as $wf) {
@@ -933,7 +1048,8 @@ class AppointmentService
 
                             if ($applies) break;
                         }
-                    } // 2. پشتیبانی از حالت قدیمی (بر اساس کلید) اگر تریگر صریح نداشت
+                    }
+                    // 2. پشتیبانی از حالت قدیمی (بر اساس کلید) اگر تریگر صریح نداشت
                     elseif (str_starts_with($wf->key, 'appointment_reminder_')) {
                         $applies = true;
                         $offset = $offsetMap[$wf->key] ?? null;
@@ -945,20 +1061,20 @@ class AppointmentService
                         // اگر زمان یادآوری نگذشته باشد، ایجاد کن
                         if ($remindAt->gt(now())) {
                             $Reminder::query()->create([
-                                'user_id' => $appointment->provider_user_id, // معمولاً سیستم پردازش می‌کند، کاربر مهم نیست
+                                'user_id'      => $appointment->provider_user_id, // معمولاً سیستم پردازش می‌کند، کاربر مهم نیست
                                 'related_type' => 'APPOINTMENT',
-                                'related_id' => $appointment->id,
-                                'remind_at' => $remindAt,
-                                'channel' => 'WORKFLOW',
-                                'message' => $wf->key, // کلید ورک‌فلو به عنوان پیام ذخیره می‌شود تا بعداً تریگر شود
-                                'status' => $Reminder::STATUS_OPEN,
-                                'is_sent' => false,
+                                'related_id'   => $appointment->id,
+                                'remind_at'    => $remindAt,
+                                'channel'      => 'WORKFLOW',
+                                'message'      => $wf->key, // کلید ورک‌فلو به عنوان پیام ذخیره می‌شود تا بعداً تریگر شود
+                                'status'       => $Reminder::STATUS_OPEN,
+                                'is_sent'      => false,
                             ]);
                         }
                     }
                 }
             }
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
             Log::warning('[Booking] syncReminders warning: ' . $e->getMessage());
         }
     }
@@ -990,7 +1106,7 @@ class AppointmentService
                     ->where('remind_at', '>', now())
                     ->delete();
             }
-        } catch (Throwable $e) {
+        } catch (\Throwable $e) {
             Log::warning('[Booking] cancelFutureReminders warning: ' . $e->getMessage());
         }
     }
@@ -1087,7 +1203,7 @@ class AppointmentService
         return true;
     }
 
-    public function triggerWorkflow(string $key, Appointment $appointment): void
+    public function triggerWorkflow(string $key, Appointment $appointment, ?array &$triggeredWorkflowIds = null): void
     {
         if (!$this->isWorkflowModuleReady()) {
             return;
@@ -1186,6 +1302,12 @@ class AppointmentService
 
         if (!empty($matchedWorkflows)) {
             foreach ($matchedWorkflows as $wf) {
+                if ($triggeredWorkflowIds !== null) {
+                    if (in_array((int) $wf->id, $triggeredWorkflowIds, true)) {
+                        continue;
+                    }
+                    $triggeredWorkflowIds[] = (int) $wf->id;
+                }
                 Log::info("[Booking] Triggering workflow '{$wf->name}' (ID: {$wf->id}) for key '$key'");
                 $engine->startWorkflow($wf, 'APPOINTMENT', $appointment->id);
             }
@@ -1196,43 +1318,49 @@ class AppointmentService
         // 2. Legacy: Check for workflow key mapping in config
         $workflowKey = config("booking.integrations.workflows.workflow_keys.{$key}") ?: $key;
         if ($workflowKey && $workflowKey !== $key) { // Only if mapped to something else
-            $legacyWf = $WorkflowClass::where('key', $workflowKey)->where('is_active', true)->first();
-            if ($legacyWf) {
-                $engine->startWorkflow($legacyWf, 'APPOINTMENT', $appointment->id);
-            }
+             $legacyWf = $WorkflowClass::where('key', $workflowKey)->where('is_active', true)->first();
+             if ($legacyWf) {
+                 if ($triggeredWorkflowIds !== null) {
+                     if (in_array((int) $legacyWf->id, $triggeredWorkflowIds, true)) {
+                         return;
+                     }
+                     $triggeredWorkflowIds[] = (int) $legacyWf->id;
+                 }
+                 $engine->startWorkflow($legacyWf, 'APPOINTMENT', $appointment->id);
+             }
         }
     }
 
-    public function triggerStatusWorkflows(Appointment $appointment, ?string $previousStatus = null): void
+    public function triggerStatusWorkflows(Appointment $appointment, ?string $previousStatus = null, ?array &$triggeredWorkflowIds = null): void
     {
         Log::info("[Booking] triggerStatusWorkflows called. Status: {$appointment->status}, Previous: {$previousStatus}");
 
         // 1. تریگر کلی تغییر وضعیت
-        $this->triggerWorkflow('appointment_status_changed', $appointment);
+        $this->triggerWorkflow('appointment_status_changed', $appointment, $triggeredWorkflowIds);
 
         // 2. تریگر اختصاصی برای وضعیت جدید
         if ($appointment->status === Appointment::STATUS_CONFIRMED) {
             $this->onAppointmentConfirmed($appointment);
         } else {
-            $this->triggerWorkflow('status_' . $appointment->status, $appointment);
+            $this->triggerWorkflow('status_' . $appointment->status, $appointment, $triggeredWorkflowIds);
         }
 
         // 3. تریگرهای گروهی (برای سازگاری با قبل یا گروه‌بندی منطقی)
         if (in_array($appointment->status, [Appointment::STATUS_CANCELED_BY_ADMIN, Appointment::STATUS_CANCELED_BY_CLIENT])) {
-            $this->triggerWorkflow('status_canceled', $appointment);
-            $this->triggerWorkflow('appointment_canceled', $appointment); // Legacy
+            $this->triggerWorkflow('status_canceled', $appointment, $triggeredWorkflowIds);
+            $this->triggerWorkflow('appointment_canceled', $appointment, $triggeredWorkflowIds); // Legacy
         }
 
         if ($appointment->status === Appointment::STATUS_NO_SHOW) {
-            $this->triggerWorkflow('appointment_no_show', $appointment); // Legacy
+            $this->triggerWorkflow('appointment_no_show', $appointment, $triggeredWorkflowIds); // Legacy
         }
 
         if ($appointment->status === Appointment::STATUS_DONE) {
-            $this->triggerWorkflow('appointment_done', $appointment); // Legacy
+            $this->triggerWorkflow('appointment_done', $appointment, $triggeredWorkflowIds); // Legacy
         }
 
         if ($appointment->status === Appointment::STATUS_RESCHEDULED) {
-            $this->triggerWorkflow('appointment_rescheduled', $appointment); // Legacy
+            $this->triggerWorkflow('appointment_rescheduled', $appointment, $triggeredWorkflowIds); // Legacy
         }
     }
 }

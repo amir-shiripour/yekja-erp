@@ -36,6 +36,7 @@ return [
         'Modules\\Booking\\Entities\\BookingAvailabilityException',
         'Modules\\Booking\\Entities\\BookingAvailabilityRule',
         'Modules\\Booking\\Entities\\BookingCategory',
+        'Modules\\Booking\\Entities\\BookingClientSchedule',
         'Modules\\Booking\\Entities\\BookingDayLock',
         'Modules\\Booking\\Entities\\BookingForm',
         'Modules\\Booking\\Entities\\BookingLaboratoryDailyLog',

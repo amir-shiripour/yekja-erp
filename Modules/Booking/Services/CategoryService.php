@@ -28,7 +28,7 @@ class CategoryService
     public function create(User $user, array $data): BookingCategory
     {
         $data['creator_id'] = $user->id;
-        $data['sort_order'] = isset($data['sort_order']) ? (int)$data['sort_order'] : 0;
+        $data['sort_order'] = isset($data['sort_order']) ? (int) $data['sort_order'] : 0;
 
         $category = BookingCategory::query()->create($data);
 
@@ -75,7 +75,7 @@ class CategoryService
 
     private function ensureCanManage(User $user, BookingCategory $category): void
     {
-        if ($this->isOwnOnlyScope($user, BookingSetting::current()) && (int)$category->creator_id !== (int)$user->id) {
+        if ($this->isOwnOnlyScope($user, BookingSetting::current()) && (int) $category->creator_id !== (int) $user->id) {
             throw new HttpException(403, 'Access denied (own-only).');
         }
     }

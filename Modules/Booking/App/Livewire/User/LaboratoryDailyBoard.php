@@ -8,6 +8,7 @@ use Livewire\Attributes\Layout;
 use Modules\Booking\Entities\BookingLaboratoryOrder;
 use Modules\Booking\Entities\BookingLaboratoryStage;
 use Modules\Booking\Entities\BookingLaboratoryDailyLog;
+use Modules\Booking\Entities\BookingSetting;
 use Modules\Booking\Services\LaboratoryService;
 use App\Models\User;
 use Carbon\Carbon;
@@ -45,6 +46,14 @@ class LaboratoryDailyBoard extends Component
     public bool $showStageModal = false;
     public ?int $stageToCompleteId = null;
     public string $stageNote = '';
+    public string $stageCompletionAction = 'complete';
+    public string $selectedStageOptionKey = '';
+    public string $selectedStageSubOptionKey = '';
+
+    // Quick Stage Revert Modal
+    public bool $showRevertStageModal = false;
+    public ?int $stageToRevertId = null;
+    public string $revertStageNote = '';
 
     // Receive Order Modal (Make green)
     public bool $showReceiveModal = false;
@@ -52,9 +61,18 @@ class LaboratoryDailyBoard extends Component
     public string $receiveNote = '';
 
     public ?string $toastSuccess = null;
+    public ?string $toastError = null;
 
     public function mount(): void
     {
+        if (!BookingSetting::isLaboratoryEnabled()) {
+            abort(403, 'بخش لابراتوار در تنظیمات نوبت‌دهی فعال نیست.');
+        }
+
+        if (!auth()->user()?->can('booking.laboratory.access')) {
+            abort(403, 'شما مجوز دسترسی به بخش لابراتوار را ندارید.');
+        }
+
         $this->selectedDateJalali = Jalalian::now()->format('Y/m/d');
     }
 
@@ -80,6 +98,12 @@ class LaboratoryDailyBoard extends Component
 
     public function openLogModal(int $orderId, ?int $stageId = null): void
     {
+        $user = auth()->user();
+        if (!$user || (!$user->hasRole('super-admin') && !$user->canAny(['booking.laboratory.stages.manage', 'booking.laboratory.manage']))) {
+            $this->toastError = 'شما مجوز ثبت لاگ و پیگیری مراحل لابراتوار را ندارید.';
+            return;
+        }
+
         $order = BookingLaboratoryOrder::with(['stages', 'dailyLogs.operator', 'client', 'doctor'])->find($orderId);
         if (!$order) return;
 
@@ -94,16 +118,25 @@ class LaboratoryDailyBoard extends Component
         $this->modalResult = '';
         $this->modalActionType = 'log_only';
         $this->modalPostponeDays = 2;
+        $this->stageCompletionAction = 'complete';
+        $this->selectedStageOptionKey = '';
+        $this->selectedStageSubOptionKey = '';
 
         $this->showLogModal = true;
     }
 
     public function saveDailyLog(): void
     {
+        $user = auth()->user();
+        if (!$user || (!$user->hasRole('super-admin') && !$user->canAny(['booking.laboratory.stages.manage', 'booking.laboratory.manage']))) {
+            $this->toastError = 'شما مجوز ثبت پیگیری و مدیریت مراحل لابراتوار را ندارید.';
+            return;
+        }
+
         if (!$this->activeOrderId) return;
 
         $order = BookingLaboratoryOrder::with('stages')->find($this->activeOrderId);
-        $stage = $this->activeStageId ? BookingLaboratoryStage::find($this->activeStageId) : null;
+        $stage = $this->activeStageId ? BookingLaboratoryStage::with('order')->find($this->activeStageId) : null;
 
         if (!$stage && $order) {
             $stage = $order->stages->where('is_completed', false)->first();
@@ -114,8 +147,19 @@ class LaboratoryDailyBoard extends Component
             $note = trim($this->modalResult) ?: 'پیگیری و تماس انجام شد.';
 
             if ($this->modalActionType === 'complete_stage' && $stage) {
-                $service->completeStage($stage, $note, auth()->id());
-                $this->toastSuccess = "مرحله «{$stage->stage_title}» برای {$order->patient_name} با موفقیت تایید و پیگیری ثبت شد.";
+                try {
+                    $service->completeStage($stage, $note, auth()->id(), [
+                        'action'         => $this->stageCompletionAction,
+                        'option_key'     => $this->selectedStageOptionKey,
+                        'sub_option_key' => $this->selectedStageSubOptionKey,
+                    ]);
+                    $this->toastSuccess = $this->stageCompletionAction === 'skip'
+                        ? "مرحله «{$stage->stage_title}» با وضعیت عدم نیاز رد شد."
+                        : "مرحله «{$stage->stage_title}» برای {$order->patient_name} با موفقیت تایید و پیگیری ثبت شد.";
+                } catch (\Throwable $e) {
+                    $this->toastError = $e->getMessage();
+                    return;
+                }
             } elseif ($this->modalActionType === 'postpone_stage' && $stage) {
                 $service->postponeStage($stage, $this->modalPostponeDays, $note, auth()->id());
                 $this->toastSuccess = "موعد مرحله «{$stage->stage_title}» به مدت {$this->modalPostponeDays} روز تمدید و نتیجه تماس ثبت شد.";
@@ -135,31 +179,109 @@ class LaboratoryDailyBoard extends Component
         $this->activeOrderId = null;
         $this->activeStageId = null;
         $this->modalOrder = null;
+        $this->stageCompletionAction = 'complete';
+        $this->selectedStageOptionKey = '';
+        $this->selectedStageSubOptionKey = '';
     }
 
     public function openStageModal(int $stageId): void
     {
+        $user = auth()->user();
+        if (!$user || (!$user->hasRole('super-admin') && !$user->canAny(['booking.laboratory.stages.manage', 'booking.laboratory.manage']))) {
+            $this->toastError = 'شما مجوز مدیریت مراحل سفارش را ندارید.';
+            return;
+        }
+
         $this->stageToCompleteId = $stageId;
         $this->stageNote = '';
+        $this->stageCompletionAction = 'complete';
+        $this->selectedStageOptionKey = '';
+        $this->selectedStageSubOptionKey = '';
         $this->showStageModal = true;
     }
 
     public function confirmStageCompletion(): void
     {
+        $user = auth()->user();
+        if (!$user || (!$user->hasRole('super-admin') && !$user->canAny(['booking.laboratory.stages.manage', 'booking.laboratory.manage']))) {
+            $this->toastError = 'شما مجوز مدیریت مراحل سفارش را ندارید.';
+            return;
+        }
+
         if (!$this->stageToCompleteId) return;
 
         $stage = BookingLaboratoryStage::with('order')->find($this->stageToCompleteId);
         if ($stage) {
-            app(LaboratoryService::class)->completeStage($stage, $this->stageNote ?: null, auth()->id());
-            $this->toastSuccess = "مرحله «{$stage->stage_title}» با موفقیت تکمیل شد.";
+            try {
+                app(LaboratoryService::class)->completeStage($stage, $this->stageNote ?: null, auth()->id(), [
+                    'action'         => $this->stageCompletionAction,
+                    'option_key'     => $this->selectedStageOptionKey,
+                    'sub_option_key' => $this->selectedStageSubOptionKey,
+                ]);
+                $this->toastSuccess = $this->stageCompletionAction === 'skip'
+                    ? "مرحله «{$stage->stage_title}» با وضعیت عدم نیاز رد شد."
+                    : "مرحله «{$stage->stage_title}» با موفقیت تکمیل شد.";
+            } catch (\Throwable $e) {
+                $this->toastError = $e->getMessage();
+                return;
+            }
         }
 
         $this->showStageModal = false;
         $this->stageToCompleteId = null;
+        $this->stageCompletionAction = 'complete';
+        $this->selectedStageOptionKey = '';
+        $this->selectedStageSubOptionKey = '';
+    }
+
+    public function openRevertStageModal(int $stageId): void
+    {
+        $user = auth()->user();
+        if (!$user || (!$user->hasRole('super-admin') && !$user->canAny(['booking.laboratory.stages.manage', 'booking.laboratory.manage']))) {
+            $this->toastError = 'شما مجوز مدیریت مراحل سفارش را ندارید.';
+            return;
+        }
+
+        $this->stageToRevertId = $stageId;
+        $this->revertStageNote = '';
+        $this->showRevertStageModal = true;
+    }
+
+    public function confirmStageRevert(): void
+    {
+        $user = auth()->user();
+        if (!$user || (!$user->hasRole('super-admin') && !$user->canAny(['booking.laboratory.stages.manage', 'booking.laboratory.manage']))) {
+            $this->toastError = 'شما مجوز مدیریت مراحل سفارش را ندارید.';
+            return;
+        }
+
+        if (!$this->stageToRevertId) return;
+
+        $stage = BookingLaboratoryStage::with('order')->find($this->stageToRevertId);
+        if ($stage && $stage->is_completed) {
+            try {
+                app(LaboratoryService::class)->revertStage($stage, trim($this->revertStageNote) ?: null, auth()->id());
+                $this->toastSuccess = "مرحله «{$stage->stage_title}» به حالت در انتظار بازگردانده شد و در تاریخچه ثبت گردید.";
+            } catch (\Throwable $e) {
+                $this->toastError = $e->getMessage();
+                $this->showRevertStageModal = false;
+                $this->stageToRevertId = null;
+                return;
+            }
+        }
+
+        $this->showRevertStageModal = false;
+        $this->stageToRevertId = null;
     }
 
     public function openReceiveModal(int $orderId): void
     {
+        $user = auth()->user();
+        if (!$user || (!$user->hasRole('super-admin') && !$user->canAny(['booking.laboratory.receive', 'booking.laboratory.manage']))) {
+            $this->toastError = 'شما مجوز ثبت دریافت سفارش از لابراتوار را ندارید.';
+            return;
+        }
+
         $this->orderToReceiveId = $orderId;
         $this->receiveNote = '';
         $this->showReceiveModal = true;
@@ -167,6 +289,12 @@ class LaboratoryDailyBoard extends Component
 
     public function confirmReceiveOrder(): void
     {
+        $user = auth()->user();
+        if (!$user || (!$user->hasRole('super-admin') && !$user->canAny(['booking.laboratory.receive', 'booking.laboratory.manage']))) {
+            $this->toastError = 'شما مجوز ثبت دریافت سفارش از لابراتوار را ندارید.';
+            return;
+        }
+
         if (!$this->orderToReceiveId) return;
 
         $order = BookingLaboratoryOrder::find($this->orderToReceiveId);
@@ -215,11 +343,25 @@ class LaboratoryDailyBoard extends Component
             $selectedCarbon = Carbon::today()->startOfDay();
         }
 
+        // تفکیک دسترسی مشاهده سفارشات خود vs همه سفارشات در کارتابل روزانه
+        $user = auth()->user();
+        $canViewAll = $user && ($user->hasRole('super-admin') || $user->can('booking.laboratory.view.all') || $user->can('booking.laboratory.manage'));
+        $canViewOwn = $user && $user->can('booking.laboratory.view.own');
+
         // Base active orders query
-        $activeOrders = BookingLaboratoryOrder::with(['stages', 'client', 'doctor', 'dailyLogs.operator'])
+        $ordersQuery = BookingLaboratoryOrder::with(['stages', 'client', 'doctor', 'dailyLogs.operator'])
             ->where('status', '!=', BookingLaboratoryOrder::STATUS_RECEIVED)
-            ->where('status', '!=', BookingLaboratoryOrder::STATUS_CANCELED)
-            ->get();
+            ->where('status', '!=', BookingLaboratoryOrder::STATUS_CANCELED);
+
+        if (!$canViewAll && $canViewOwn) {
+            $ordersQuery->where(function ($q) use ($user) {
+                $q->where('doctor_id', $user->id)
+                  ->orWhere('technician_id', $user->id)
+                  ->orWhere('created_by_user_id', $user->id);
+            });
+        }
+
+        $activeOrders = $ordersQuery->get();
 
         // Process all active orders against the selected date
         $allRows = $activeOrders->map(function ($order) use ($selectedCarbon) {
@@ -235,7 +377,12 @@ class LaboratoryDailyBoard extends Component
 
             if ($currentStage && $currentStage->due_at) {
                 $due = $currentStage->due_at;
-                if ($due->isSameDay($selectedCarbon)) {
+                if ($currentStage->offset_unit === 'hours' && $due->lt(now()) && $selectedCarbon->isToday()) {
+                    $isOverdue = true;
+                    $statusType = 'overdue';
+                    $statusText = ($currentStage->live_delay_label ?: '۱ ساعت') . ' تاخیر';
+                    $priority = 1;
+                } elseif ($due->isSameDay($selectedCarbon)) {
                     $isDueOnDate = true;
                     $statusType = 'due_today';
                     $statusText = 'موعد امروز';
@@ -244,7 +391,9 @@ class LaboratoryDailyBoard extends Component
                     $isOverdue = true;
                     $statusType = 'overdue';
                     $diffDays = $due->copy()->startOfDay()->diffInDays($selectedCarbon);
-                    $statusText = ($diffDays ?: 1) . ' روز تاخیر';
+                    $statusText = ($currentStage->offset_unit === 'hours' && $selectedCarbon->isToday())
+                        ? (($currentStage->live_delay_label ?: '۱ ساعت') . ' تاخیر')
+                        : (($diffDays ?: 1) . ' روز تاخیر');
                     $priority = 1;
                 } else {
                     $statusType = 'upcoming';
@@ -363,6 +512,18 @@ class LaboratoryDailyBoard extends Component
         // Sort by priority (Overdue 1 -> Due Today 2 -> Completed 3 -> Upcoming 4)
         $rows = $rows->sortBy('priority');
 
+        // Load stage for stage completion modal & log modal
+        $stageToCompleteModel = ($this->showStageModal && $this->stageToCompleteId)
+            ? BookingLaboratoryStage::with('order')->find($this->stageToCompleteId)
+            : null;
+
+        $logModalStageModel = null;
+        if ($this->showLogModal && $this->modalOrder) {
+            $logModalStageModel = $this->activeStageId
+                ? BookingLaboratoryStage::with('order')->find($this->activeStageId)
+                : $this->modalOrder->stages->where('is_completed', false)->first();
+        }
+
         // Load detail order if modal is open
         $detailOrder = null;
         if ($this->showDetailModal && $this->detailOrderId) {
@@ -371,16 +532,18 @@ class LaboratoryDailyBoard extends Component
         }
 
         return view('booking::user.laboratory.daily-board', [
-            'rows'                => $rows,
-            'overdueCount'        => $overdueCount,
-            'dueTodayCount'       => $dueTodayCount,
-            'completedTodayCount' => $completedTodayCount,
-            'dailyTotalCount'     => $dailyTotalCount,
-            'upcomingCount'       => $upcomingCount,
-            'allActiveCount'      => $allActiveCount,
-            'labPartners'         => $labPartners,
-            'doctors'             => $doctors,
-            'detailOrder'         => $detailOrder,
+            'rows'                 => $rows,
+            'overdueCount'         => $overdueCount,
+            'dueTodayCount'        => $dueTodayCount,
+            'completedTodayCount'  => $completedTodayCount,
+            'dailyTotalCount'      => $dailyTotalCount,
+            'upcomingCount'        => $upcomingCount,
+            'allActiveCount'       => $allActiveCount,
+            'labPartners'          => $labPartners,
+            'doctors'              => $doctors,
+            'detailOrder'          => $detailOrder,
+            'stageToCompleteModel' => $stageToCompleteModel,
+            'logModalStageModel'   => $logModalStageModel,
         ]);
     }
 }

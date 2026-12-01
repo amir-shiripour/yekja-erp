@@ -3,9 +3,11 @@
 namespace Modules\Booking\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Gate;
 use App\Services\Modules\BaseModuleInstaller;
 use Modules\Booking\Entities\BookingSetting;
 use Illuminate\Support\Facades\Schema;
+use App\Support\WidgetRegistry;
 
 class BookingServiceProvider extends ServiceProvider
 {
@@ -18,11 +20,64 @@ class BookingServiceProvider extends ServiceProvider
         $this->registerViews();
         $this->registerTranslations();
 
+        // 👈 گیت دسترسی مستقل به بخش لابراتوار (بدون وابستگی به سایر بخش‌های نوبت‌دهی)
+        Gate::define('booking.laboratory.access', function ($user) {
+            if (!$user) {
+                return false;
+            }
+            return $user->hasRole('super-admin') ||
+                   $user->canAny([
+                       'booking.laboratory.view',
+                       'booking.laboratory.view.all',
+                       'booking.laboratory.view.own',
+                       'booking.laboratory.manage',
+                   ]);
+        });
+
+        // 👈 گیت دسترسی به مانیتورینگ زنده (پشتیبانی از دسترسی سراسری یا پزشکان با دسترسی اختصاصی)
+        Gate::define('booking.monitoring.access', function ($user) {
+            if (!$user) {
+                return false;
+            }
+            return $user->hasRole(['super-admin', 'admin']) ||
+                   $user->canAny([
+                       'booking.manage',
+                       'booking.appointments.manage',
+                       'booking.appointments.view',
+                       'booking.appointments.view.all',
+                       'booking.appointments.view.own',
+                   ]);
+        });
+
+        // 👈 گیت دسترسی به صف انتظار (مشروط به فعال بودن صف در تنظیمات و داشتن مجوز نوبت‌دهی)
+        Gate::define('booking.queue.access', function ($user) {
+            if (!$user) {
+                return false;
+            }
+            if (!\Modules\Booking\Entities\BookingSetting::isQueueEnabled()) {
+                return false;
+            }
+            return $user->can('booking.monitoring.access');
+        });
+
         \Livewire\Livewire::component('booking.user.schedule-manager', \Modules\Booking\App\Livewire\User\ScheduleManager::class);
         \Livewire\Livewire::component('booking.user.booking-waitlist-manager', \Modules\Booking\App\Livewire\User\BookingWaitlistManager::class);
         \Livewire\Livewire::component('booking.user.booking-waitlist-modal', \Modules\Booking\App\Livewire\User\BookingWaitlistModal::class);
         \Livewire\Livewire::component('booking.user.clinic-live-monitoring', \Modules\Booking\App\Livewire\User\ClinicLiveMonitoring::class);
         \Livewire\Livewire::component('modules.booking.app.livewire.user.clinic-live-monitoring', \Modules\Booking\App\Livewire\User\ClinicLiveMonitoring::class);
+        \Livewire\Livewire::component('booking.user.laboratory-manager', \Modules\Booking\App\Livewire\User\LaboratoryManager::class);
+        \Livewire\Livewire::component('booking.user.laboratory-daily-board', \Modules\Booking\App\Livewire\User\LaboratoryDailyBoard::class);
+        \Livewire\Livewire::component('booking.user.client-weekly-schedule', \Modules\Booking\App\Livewire\User\ClientWeeklySchedule::class);
+
+        $widgetsFile = __DIR__ . '/../Config/widgets.php';
+        if (file_exists($widgetsFile)) {
+            $widgets = require $widgetsFile;
+            foreach ($widgets as $key => $definition) {
+                WidgetRegistry::register($key, $definition);
+            }
+        }
+        \Livewire\Livewire::component('booking.user.daily-appointments-widget', \Modules\Booking\App\Livewire\Widgets\DailyAppointmentsWidget::class);
+        \Livewire\Livewire::component('booking::widgets.daily-appointments', \Modules\Booking\App\Livewire\Widgets\DailyAppointmentsWidget::class);
 
         if (class_exists(\Modules\Booking\App\Models\TreatmentPlan::class)) {
             \Modules\Booking\App\Models\TreatmentPlan::observe(\Modules\Booking\App\Observers\TreatmentPlanObserver::class);
@@ -31,6 +86,12 @@ class BookingServiceProvider extends ServiceProvider
         \Modules\Booking\Entities\BookingPayment::observe(\Modules\Booking\App\Observers\BookingPaymentObserver::class);
         \Modules\Booking\Entities\Appointment::observe(\Modules\Booking\App\Observers\AppointmentObserver::class);
         \Modules\Booking\Entities\BookingService::observe(\Modules\Booking\App\Observers\BookingServiceObserver::class);
+
+        if (class_exists(\Modules\Clients\Entities\Client::class)) {
+            \Modules\Clients\Entities\Client::resolveRelationUsing('weeklySchedule', function ($clientModel) {
+                return $clientModel->hasOne(\Modules\Booking\Entities\BookingClientSchedule::class, 'client_id');
+            });
+        }
 
         // Load migrations unconditionally
         $this->loadMigrationsFrom(module_path($this->moduleName, 'Database/Migrations'));
@@ -42,6 +103,8 @@ class BookingServiceProvider extends ServiceProvider
                 $labelProviders = BookingSetting::getValue('label_providers');
                 $labelService = BookingSetting::getValue('label_service');
                 $labelServices = BookingSetting::getValue('label_services');
+                $labelClient = BookingSetting::getValue('label_client');
+                $labelClients = BookingSetting::getValue('label_clients');
 
                 if ($labelProvider) {
                     config(['booking.labels.provider' => $labelProvider]);
@@ -54,6 +117,12 @@ class BookingServiceProvider extends ServiceProvider
                 }
                 if ($labelServices) {
                     config(['booking.labels.services' => $labelServices]);
+                }
+                if ($labelClient) {
+                    config(['booking.labels.client' => $labelClient]);
+                }
+                if ($labelClients) {
+                    config(['booking.labels.clients' => $labelClients]);
                 }
             }
         } catch (\Throwable $e) {

@@ -51,7 +51,7 @@ class BookingCategory extends Model
 
         $slug = $base;
         $i = 1;
-        while (static::query()->where('slug', $slug)->exists()) {
+        while (static::withoutGlobalScope(\App\Tenancy\Scopes\TenantScope::class)->where('slug', $slug)->exists()) {
             $slug = $base . '-' . $i;
             $i++;
         }

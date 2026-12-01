@@ -49,9 +49,8 @@
             'installment_rounding_factor' => $roundingFactor
         ];
     }
-    $allWorkflows = class_exists(\Modules\Workflows\Entities\Workflow::class)
-        ? \Modules\Workflows\Entities\Workflow::where('is_active', true)->get(['id', 'name'])
-        : collect();
+    $allWorkflows = \Modules\Workflows\Entities\Workflow::where('is_active', true)->get(['id', 'name']);
+    $clientLabel = config('clients.labels.singular', 'مشتری');
 @endphp
 @section('content')
     <style>
@@ -567,7 +566,7 @@
                 </a>
                 @endif
 
-                <a href="{{ \Illuminate\Support\Facades\Route::has('user.booking.cure.list') ? route('user.booking.cure.list') : '#' }}"
+                <a href="{{ route('user.booking.cure.list') }}"
                    class="flex items-center gap-2 px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-600
                           bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-sm font-medium
                           hover:bg-gray-50 dark:hover:bg-gray-600 transition-all">
@@ -577,8 +576,9 @@
                     لیست طرح‌ها
                 </a>
 
+                @if(\Modules\Booking\Entities\BookingSetting::isLaboratoryEnabled() && (auth()->user()?->can('booking.laboratory.create') || auth()->user()?->can('booking.laboratory.manage')))
                 <template x-if="clientId">
-                    <a :href="'{{ \Illuminate\Support\Facades\Route::has('user.booking.laboratory.index') ? route('user.booking.laboratory.index') : '#' }}?client_id=' + clientId + '&action=create&teeth=' + (selectedTeeth ? selectedTeeth.join(',') : '')"
+                    <a :href="'{{ route('user.booking.laboratory.index') }}?client_id=' + clientId + '&action=create&teeth=' + (selectedTeeth ? selectedTeeth.join(',') : '')"
                        target="_blank"
                        title="ثبت سفارش ساخت پروتز یا قطعات لابراتواری برای این بیمار و دندان‌ها"
                        class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-indigo-200 dark:border-indigo-800
@@ -590,8 +590,20 @@
                         <span>ارسال به لابراتوار</span>
                     </a>
                 </template>
+                @endif
 
-                <div class="relative" x-data="{ clientDdOpen: false, clientSearch: '' }">
+                <button type="button"
+                        x-show="!isReadOnly"
+                        @click="showQuickClientModal = true"
+                        class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-all shadow-2xs shrink-0"
+                        title="ثبت سریع {{ $clientLabel }} جدید">
+                    <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                    <span>{{ $clientLabel }} جدید</span>
+                </button>
+
+                <div class="relative">
                     <div @click="isReadOnly ? null : clientDdOpen = !clientDdOpen"
                          class="flex items-center gap-2 px-4 py-2 rounded-xl border transition-all min-w-50"
                          :class="isReadOnly
@@ -607,12 +619,12 @@
                         </svg>
                         <div class="flex-1 truncate font-semibold">
                             <template x-if="!clientId">
-                                <span class="text-sm text-gray-400 dark:text-gray-500">انتخاب بیمار</span>
+                                <span class="text-sm text-gray-400 dark:text-gray-500">انتخاب {{ $clientLabel }}</span>
                             </template>
                             <template x-if="clientId">
                                 <div class="flex flex-col text-right">
                                     <span class="text-sm font-bold text-gray-800 dark:text-gray-100"
-                                          x-text="clients.find(c => c.id === clientId)?.full_name || 'بیمار'"></span>
+                                          x-text="clients.find(c => c.id === clientId)?.full_name || '{{ $clientLabel }}'"></span>
                                     <span class="text-[10px] text-gray-400 dark:text-gray-500 font-normal mt-0.5"
                                           x-show="clients.find(c => c.id === clientId)?.national_code || clients.find(c => c.id === clientId)?.case_number"
                                           x-text="(clients.find(c => c.id === clientId)?.case_number ? 'پرونده: ' + clients.find(c => c.id === clientId).case_number : '') + (clients.find(c => c.id === clientId)?.national_code ? ' | کد ملی: ' + clients.find(c => c.id === clientId).national_code : '')"></span>
@@ -643,12 +655,23 @@
                                      fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                                 </svg>
-                                <input x-model="clientSearch" @input.debounce.300ms="searchClientsBackend($el.value)" type="text" placeholder="جستجوی بیمار..." @click.stop
+                                <input x-model="clientSearch" @input.debounce.300ms="searchClientsBackend($el.value)" type="text" placeholder="جستجوی {{ $clientLabel }}..." @click.stop
                                        class="w-full pr-9 pl-3 py-2 text-sm rounded-xl border border-gray-200 dark:border-gray-600
                                               bg-gray-50 dark:bg-gray-700/50 text-gray-800 dark:text-gray-100
                                               placeholder-gray-400 focus:outline-none focus:border-indigo-400
                                               focus:ring-2 focus:ring-indigo-100 dark:focus:ring-indigo-900/30 transition-all"/>
                             </div>
+                        </div>
+                        <div class="px-3 py-2 border-b border-gray-100 dark:border-gray-700 bg-emerald-50/30 dark:bg-emerald-950/20 flex items-center justify-between">
+                            <span class="text-[11px] text-gray-500 dark:text-gray-400 font-medium">یا ثبت سریع:</span>
+                            <button type="button"
+                                    @click="clientDdOpen = false; showQuickClientModal = true"
+                                    class="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors">
+                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                                </svg>
+                                <span>ثبت سریع {{ $clientLabel }}</span>
+                            </button>
                         </div>
                         <div class="max-h-56 overflow-y-auto sc-thin">
                             <!-- Loading Indicator -->
@@ -679,13 +702,23 @@
                                 </button>
                             </template>
                             <template x-if="filteredClients(clientSearch).length === 0">
-                                <div class="py-8 text-center text-sm text-gray-400 dark:text-gray-500">مشتری‌ای پیدا نشد</div>
+                                <div class="py-6 px-4 text-center space-y-2">
+                                    <div class="text-xs text-gray-400 dark:text-gray-500">{{ $clientLabel }}‌ای پیدا نشد</div>
+                                    <button type="button"
+                                            @click="clientDdOpen = false; showQuickClientModal = true"
+                                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all">
+                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                                        </svg>
+                                        <span>ثبت سریع این {{ $clientLabel }}</span>
+                                    </button>
+                                </div>
                             </template>
                         </div>
                         <div x-show="clientId" class="p-3 border-t border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
                             <button @click="clientId = null; patientName = ''; clientDdOpen = false; clientSearch = ''"
                                     class="w-full py-2 rounded-xl text-sm font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-900/20 hover:bg-rose-100 dark:hover:bg-rose-900/30 transition-all">
-                                حذف مشتری انتخاب شده
+                                حذف {{ $clientLabel }} انتخاب شده
                             </button>
                         </div>
                     </div>
@@ -853,7 +886,7 @@
             <div class="xl:col-span-2 space-y-5">
 
                 {{-- Dental chart --}}
-                <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+                <div x-show="settings.cure.dental_chart_enabled" class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
                     <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100 dark:border-gray-700 flex-wrap gap-3">
                         <div class="flex items-center gap-2">
                             <span class="w-2 h-5 rounded-full bg-rose-500 shrink-0"></span>
@@ -942,24 +975,36 @@
                                 <p class="text-sm font-bold text-indigo-800 dark:text-indigo-200" x-text="selectedService?.name ?? ''"></p>
                                 <p class="text-[11px] text-indigo-500 dark:text-indigo-400 mt-0.5" x-text="selectedService?.category_name ?? ''"></p>
                             </div>
-                            <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-900/30">
-                                <span class="text-sm font-black text-indigo-600 dark:text-indigo-400" x-text="selectedTeeth.length"></span>
-                                <span class="text-[10px] text-indigo-500 dark:text-indigo-400">دندان</span>
-                            </div>
+                            <template x-if="requiresToothForService(selectedService)">
+                                <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-900/30">
+                                    <span class="text-sm font-black text-indigo-600 dark:text-indigo-400" x-text="selectedTeeth.length"></span>
+                                    <span class="text-[10px] text-indigo-500 dark:text-indigo-400">دندان</span>
+                                </div>
+                            </template>
+                            <template x-if="!requiresToothForService(selectedService)">
+                                <div class="flex items-center gap-2 px-3 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50">
+                                    <span class="text-xs font-bold text-emerald-700 dark:text-emerald-300">تعداد واحد:</span>
+                                    <input type="number" min="1" max="1000" x-model.number="generalQuantity" class="w-16 px-2 py-0.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-gray-800 text-center font-black text-sm text-emerald-700 dark:text-emerald-300 focus:outline-none">
+                                </div>
+                            </template>
                         </div>
                         <div class="flex items-center gap-3">
-                            <span class="text-xs font-medium text-gray-500 dark:text-gray-400">تنظیم دقیق هر دندان</span>
-                            <label class="relative inline-flex items-center cursor-pointer">
-                                <input type="checkbox" x-model="showPerToothDetail" class="sr-only peer">
-                                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 dark:peer-focus:ring-indigo-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left:0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-gradient-to-r peer-checked:from-violet-500 peer-checked:to-indigo-600"></div>
-                            </label>
+                            <template x-if="requiresToothForService(selectedService)">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-xs font-medium text-gray-500 dark:text-gray-400">تنظیم دقیق هر دندان</span>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" x-model="showPerToothDetail" class="sr-only peer">
+                                        <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 dark:peer-focus:ring-indigo-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left:0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-gradient-to-r peer-checked:from-violet-500 peer-checked:to-indigo-600"></div>
+                                    </label>
+                                </div>
+                            </template>
                         </div>
                         <button @click="cancelAssignment()" class="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-all">
                             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                         </button>
                     </div>
 
-                    <template x-if="selectedTeeth.length === 0">
+                    <template x-if="requiresToothForService(selectedService) && selectedTeeth.length === 0">
                         <div class="flex items-center gap-2 px-5 py-3 bg-rose-50 dark:bg-rose-900/10 border-b border-rose-100 dark:border-rose-900/20">
                             <svg class="w-4 h-4 text-rose-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
@@ -969,7 +1014,7 @@
                     </template>
 
                     {{-- Batch apply --}}
-                    <template x-if="selectedTeeth.length > 0 && (selectedService?.custom_prices?.tabs?.length > 0)">
+                    <template x-if="(!requiresToothForService(selectedService) || selectedTeeth.length > 0) && (selectedService?.custom_prices?.tabs?.length > 0)">
                         <div class="border-b border-gray-100 dark:border-gray-700/50 bg-gray-50/30 dark:bg-gray-800/20">
                             <div class="relative overflow-hidden px-5 py-4 bg-white dark:bg-gray-800 flex items-center gap-4 border-b border-gray-100 dark:border-gray-700/50">
                                 <div class="absolute -right-6 -top-6 w-28 h-28 bg-indigo-400/15 dark:bg-indigo-500/10 rounded-full blur-2xl pointer-events-none"></div>
@@ -996,65 +1041,94 @@
                                                 <div x-show="section.title" class="text-xs font-semibold text-violet-600 dark:text-violet-400 mb-2">
                                                     <span x-text="section.title"></span>
                                                 </div>
-                                                <div class="relative" x-data="{ ddOpen: false }">
-                                                    <div @click="ddOpen = !ddOpen" class="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/50 text-sm cursor-pointer flex justify-between items-center">
-                                                        <div class="truncate">
-                                                            <template x-if="getSelectedCountForTabAndSection(tIdx, sIdx) === 0">
-                                                                <span class="text-gray-500">انتخاب برند...</span>
-                                                            </template>
-                                                            <template x-if="getSelectedCountForTabAndSection(tIdx, sIdx) > 0">
-                                                                <span class="font-bold text-indigo-600" x-text="getSelectedCountForTabAndSection(tIdx, sIdx) + ' برند انتخاب شده'"></span>
+                                                <template x-if="section.type === 'براساس نقشه دندانی'">
+                                                    <div class="p-4 rounded-2xl border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50/40 dark:bg-indigo-950/20 space-y-2.5">
+                                                        <div class="flex items-center justify-between text-xs flex-wrap gap-2">
+                                                            <div class="flex items-center gap-1.5 font-bold text-indigo-700 dark:text-indigo-300">
+                                                                <svg class="w-4 h-4 text-indigo-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                                                </svg>
+                                                                <span>محاسبه خودکار براساس نقشه دندانی فعال است</span>
+                                                            </div>
+                                                            <span class="text-[11px] text-slate-500 dark:text-slate-400">با انتخاب دندان‌ها روی نقشه، تعرفه هر دندان خودکار محاسبه می‌شود</span>
+                                                        </div>
+                                                        <div class="flex flex-wrap gap-1.5 pt-1">
+                                                            <template x-for="(brand, bIdx) in (section.brands || [])" :key="bIdx">
+                                                                <button type="button"
+                                                                        @click="selectDentalGroupTeeth(brand)"
+                                                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border bg-white dark:bg-slate-800 border-indigo-200 dark:border-indigo-700/60 text-slate-700 dark:text-slate-200 hover:border-indigo-500 transition-colors shadow-xs">
+                                                                    <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                                                                    <span class="font-bold" x-text="brand.name"></span>
+                                                                    <span class="text-indigo-600 dark:text-indigo-400 font-semibold" x-text="`(${formatPrice(brand.price)})`"></span>
+                                                                    <span class="text-[10px] bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 rounded text-slate-500 dark:text-slate-300 font-medium" x-text="`${(brand.teeth || []).length} دندان`"></span>
+                                                                </button>
                                                             </template>
                                                         </div>
-                                                        <svg class="w-4 h-4 transition-transform" :class="ddOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                                                        </svg>
                                                     </div>
-                                                    <div x-show="ddOpen" @click.away="ddOpen = false" class="absolute z-50 w-full mt-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-xl max-h-60 overflow-y-auto sc-thin">
-                                                        <template x-for="(brand, bIdx) in (section.brands || [])" :key="bIdx">
-                                                            <label class="flex items-center gap-3 px-4 py-3 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 cursor-pointer border-b border-gray-100 dark:border-gray-700 last:border-0">
-                                                                <input type="checkbox" :checked="isBrandSelectedInBatch(tIdx, sIdx, bIdx)" @change="toggleBatchBrand(tIdx, sIdx, bIdx)" class="w-5 h-5 text-indigo-600 rounded border-gray-300">
-                                                                <div class="flex-1">
-                                                                    <div class="flex items-center gap-2">
-                                                                        <p class="font-medium" x-text="brand.name"></p>
-                                                                        <span x-show="brand.is_installment && getInstallmentPlansForBrand(selectedService?.id, tab.title, section.title, brand.name).length > 0" class="inst-badge">
-                                                                            <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
-                                                                            </svg>
-                                                                            اقساطی
-                                                                        </span>
-                                                                    </div>
-                                                                    <p class="text-xs text-gray-500" x-text="(Number(brand.price)||0).toLocaleString('fa-IR') + ' ' + currencyLabel"></p>
-                                                                    <template x-if="brand.is_installment && isBrandSelectedInBatch(tIdx, sIdx, bIdx)">
-                                                                        <div class="mt-2 space-y-1">
-                                                                            <template x-for="instPlan in getInstallmentPlansForBrand(selectedService?.id, tab.title, section.title, brand.name)" :key="instPlan.id">
-                                                                                <div class="text-[10px] text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/20 px-2 py-1 rounded-lg">
-                                                                                    <span x-text="instPlan.title"></span>
-                                                                                    <span class="mx-1">·</span>
-                                                                                    <span x-text="getEffectiveDownPayment(instPlan, selectedService?.id, tab.title, section.title, brand.name) + '% پیش‌پرداخت'"></span>
-                                                                                    <span class="mx-1">·</span>
-                                                                                    <span x-text="getEffectiveMonths(instPlan, selectedService?.id, tab.title, section.title, brand.name) + ' ماه'"></span>
-                                                                                </div>
-                                                                            </template>
+                                                </template>
+                                                <template x-if="section.type !== 'براساس نقشه دندانی'">
+                                                    <div class="relative" x-data="{ ddOpen: false }">
+                                                        <div @click="ddOpen = !ddOpen" class="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/50 text-sm cursor-pointer flex justify-between items-center">
+                                                            <div class="truncate">
+                                                                <template x-if="getSelectedCountForTabAndSection(tIdx, sIdx) === 0">
+                                                                    <span class="text-gray-500">انتخاب برند...</span>
+                                                                </template>
+                                                                <template x-if="getSelectedCountForTabAndSection(tIdx, sIdx) > 0">
+                                                                    <span class="font-bold text-indigo-600" x-text="getSelectedCountForTabAndSection(tIdx, sIdx) + ' برند انتخاب شده'"></span>
+                                                                </template>
+                                                            </div>
+                                                            <svg class="w-4 h-4 transition-transform" :class="ddOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                                            </svg>
+                                                        </div>
+                                                        <div x-show="ddOpen" @click.away="ddOpen = false" class="absolute z-50 w-full mt-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-xl max-h-60 overflow-y-auto sc-thin">
+                                                            <template x-for="(brand, bIdx) in (section.brands || [])" :key="bIdx">
+                                                                <label class="flex items-center gap-3 px-4 py-3 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 cursor-pointer border-b border-gray-100 dark:border-gray-700 last:border-0">
+                                                                    <input type="checkbox" :checked="isBrandSelectedInBatch(tIdx, sIdx, bIdx)" @change="toggleBatchBrand(tIdx, sIdx, bIdx)" class="w-5 h-5 text-indigo-600 rounded border-gray-300">
+                                                                    <div class="flex-1">
+                                                                        <div class="flex items-center gap-2">
+                                                                            <p class="font-medium" x-text="brand.name"></p>
+                                                                            <span x-show="brand.is_installment && getInstallmentPlansForBrand(selectedService?.id, tab.title, section.title, brand.name).length > 0" class="inst-badge">
+                                                                                <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                                                                                </svg>
+                                                                                اقساطی
+                                                                            </span>
                                                                         </div>
-                                                                    </template>
-                                                                </div>
-                                                            </label>
-                                                        </template>
+                                                                        <p class="text-xs text-gray-500" x-text="(Number(brand.price)||0).toLocaleString('fa-IR') + ' ' + currencyLabel"></p>
+                                                                        <template x-if="brand.is_installment && isBrandSelectedInBatch(tIdx, sIdx, bIdx)">
+                                                                            <div class="mt-2 space-y-1">
+                                                                                <template x-for="instPlan in getInstallmentPlansForBrand(selectedService?.id, tab.title, section.title, brand.name)" :key="instPlan.id">
+                                                                                    <div class="text-[10px] text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/20 px-2 py-1 rounded-lg">
+                                                                                        <span x-text="instPlan.title"></span>
+                                                                                        <span class="mx-1">·</span>
+                                                                                        <span x-text="getEffectiveDownPayment(instPlan, selectedService?.id, tab.title, section.title, brand.name) + '% پیش‌پرداخت'"></span>
+                                                                                        <span class="mx-1">·</span>
+                                                                                        <span x-text="getEffectiveMonths(instPlan, selectedService?.id, tab.title, section.title, brand.name) + ' ماه'"></span>
+                                                                                    </div>
+                                                                                </template>
+                                                                            </div>
+                                                                        </template>
+                                                                    </div>
+                                                                </label>
+                                                            </template>
+                                                        </div>
                                                     </div>
-                                                </div>
+                                                </template>
                                             </div>
                                         </template>
                                     </div>
                                 </template>
                                 <div class="flex items-center justify-between bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-4">
                                     <div>
-                                        <span class="text-sm text-gray-500">مبلغ کل اعمال شده:</span>
-                                        <span class="block text-xl font-black text-emerald-600" x-text="formatPrice((batchManualPrice * selectedTeeth.length) + (selectedService ? Number(selectedService.base_price) || 0 : 0))"></span>
+                                        <span class="text-sm text-gray-500">مبلغ کل این افزودنی:</span>
+                                        <span class="block text-xl font-black text-emerald-600" x-text="formatPrice(assignmentTotal)"></span>
                                     </div>
-                                    <button @click="applyBatchToAll()" class="flex items-center gap-2 px-8 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 text-white font-bold">
-                                        اعمال روی همه دندان‌ها
-                                    </button>
+                                    <template x-if="requiresToothForService(selectedService)">
+                                        <button @click="applyBatchToAll()" class="flex items-center gap-2 px-8 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 text-white font-bold">
+                                            اعمال روی همه دندان‌ها
+                                        </button>
+                                    </template>
                                 </div>
                             </div>
                         </div>
@@ -1101,7 +1175,13 @@
                                                                             <span class="text-gray-400">انتخاب برند از این بخش...</span>
                                                                         </template>
                                                                         <template x-if="getToothSelectedCountForTabAndSection(aIdx, tIdx, sIdx) > 0">
-                                                                            <span class="font-bold text-violet-600" x-text="getToothSelectedCountForTabAndSection(aIdx, tIdx, sIdx) + ' برند انتخاب شده'"></span>
+                                                                            <div class="flex items-center gap-1.5 truncate">
+                                                                                <span :class="section.type === 'براساس نقشه دندانی' ? 'font-bold text-indigo-600 dark:text-indigo-400' : 'font-bold text-violet-600 dark:text-violet-400'"
+                                                                                      x-text="getToothSelectedBrandNames(aIdx, tIdx, sIdx) || (getToothSelectedCountForTabAndSection(aIdx, tIdx, sIdx) + ' برند انتخاب شده')"></span>
+                                                                                <template x-if="section.type === 'براساس نقشه دندانی'">
+                                                                                    <span class="text-[9px] px-1.5 py-0.5 rounded-md font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 shrink-0">محاسبه خودکار</span>
+                                                                                </template>
+                                                                            </div>
                                                                         </template>
                                                                     </div>
                                                                     <svg class="w-4 h-4 text-gray-400 transition-transform" :class="ddOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1115,6 +1195,9 @@
                                                                             <div class="flex-1">
                                                                                 <div class="flex items-center gap-2">
                                                                                     <p class="font-medium" x-text="brand.name"></p>
+                                                                                    <template x-if="section.type === 'براساس نقشه دندانی' && Array.isArray(brand.teeth) && brand.teeth.map(Number).includes(Number(assignment.toothId))">
+                                                                                        <span class="text-[9px] text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/40 px-1.5 py-0.5 rounded font-bold">مطابق با این دندان</span>
+                                                                                    </template>
                                                                                     <span x-show="brand.is_installment && getInstallmentPlansForBrand(selectedService?.id, tab.title, section.title, brand.name).length > 0" class="inst-badge">اقساطی</span>
                                                                                 </div>
                                                                                 <p class="text-xs text-gray-500" x-text="(Number(brand.price)||0).toLocaleString('fa-IR') + ' ' + currencyLabel"></p>
@@ -1177,7 +1260,7 @@
                     </template>
 
                     {{-- WARRANTY / GUARANTEE SECTION --}}
-                    <template x-if="selectedTeeth.length > 0 && settings.cure.warranty_enabled">
+                    <template x-if="(!requiresToothForService(selectedService) || selectedTeeth.length > 0) && settings.cure.warranty_enabled">
                         <div>
                             <div class="step-label">
                                 <svg class="w-3 h-3 text-teal-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -1753,18 +1836,18 @@
                                                 <!-- Raw Total -->
                                                 <div class="bg-white dark:bg-gray-900/40 p-4 rounded-2xl border border-gray-100 dark:border-gray-700/60 flex flex-col justify-between">
                                                     <span class="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase">جمع کل خدمات</span>
-                                                    <span class="font-mono text-base font-black text-gray-700 dark:text-gray-300 mt-1" x-text="formatPrice(rawTotal) + ' ' + currencyLabel"></span>
+                                                    <span class="font-sans text-base font-black text-gray-700 dark:text-gray-300 mt-1" x-text="formatPrice(rawTotal) + ' ' + currencyLabel"></span>
                                                 </div>
                                                 <!-- Discount -->
                                                 <div class="bg-rose-50/30 dark:bg-rose-950/15 p-4 rounded-2xl border border-rose-100/50 dark:border-rose-900/20 flex flex-col justify-between">
                                                     <span class="text-[10px] font-bold text-rose-500 dark:text-rose-450 uppercase">تخفیف اعمال شده</span>
-                                                    <span class="font-mono text-base font-black text-rose-600 dark:text-rose-400 mt-1" x-text="'−' + formatPrice(discountVal) + ' ' + currencyLabel"></span>
+                                                    <span class="font-sans text-base font-black text-rose-600 dark:text-rose-400 mt-1" x-text="'−' + formatPrice(discountVal) + ' ' + currencyLabel"></span>
                                                 </div>
                                                 <!-- Final Payable -->
                                                 <div class="payable-spotlight p-4 rounded-2xl flex flex-col justify-between relative overflow-hidden">
                                                     <div class="absolute -right-6 -top-6 w-16 h-16 bg-emerald-500/10 dark:bg-emerald-500/15 rounded-full blur-xl pointer-events-none"></div>
                                                     <span class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 relative">مبلغ نهایی قابل پرداخت</span>
-                                                    <span class="font-mono text-lg font-black text-emerald-600 dark:text-emerald-400 mt-1 relative" x-text="formatPrice(finalTotal) + ' ' + currencyLabel"></span>
+                                                    <span class="font-sans text-lg font-black text-emerald-600 dark:text-emerald-400 mt-1 relative" x-text="formatPrice(finalTotal) + ' ' + currencyLabel"></span>
                                                 </div>
                                             </div>
 
@@ -2697,6 +2780,68 @@
                 </div>
             </div>
         </div>
+
+        {{-- ══════════════════ MODAL: QUICK CREATE CLIENT ══════════════════ --}}
+        <div x-show="showQuickClientModal"
+             x-cloak
+             class="fixed inset-0 z-[70] overflow-y-auto"
+             aria-labelledby="modal-quick-client-title" role="dialog" aria-modal="true"
+             x-on:keydown.escape.window="showQuickClientModal = false">
+
+            {{-- Backdrop --}}
+            <div x-show="showQuickClientModal"
+                 x-transition:enter="ease-out duration-300"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100"
+                 x-transition:leave="ease-in duration-200"
+                 x-transition:leave-start="opacity-100"
+                 x-transition:leave-end="opacity-0"
+                 class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"
+                 @click="showQuickClientModal = false"></div>
+
+            <div class="flex min-h-dvh items-center justify-center p-4 text-center sm:p-6">
+                <div x-show="showQuickClientModal"
+                     x-transition:enter="ease-out duration-300"
+                     x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                     x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+                     x-transition:leave="ease-in duration-200"
+                     x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+                     x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                     class="relative transform overflow-hidden rounded-2xl bg-white dark:bg-gray-800 text-right shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-xl border border-gray-200 dark:border-gray-700">
+
+                    {{-- Modal Header --}}
+                    <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100 dark:border-gray-700/80 bg-gray-50/70 dark:bg-gray-800/80">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 id="modal-quick-client-title" class="text-sm font-bold text-gray-900 dark:text-white">
+                                    ثبت سریع {{ $clientLabel }} جدید
+                                </h3>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                    اطلاعات را وارد کنید؛ پس از ثبت به طور خودکار در طرح درمان انتخاب می‌شود.
+                                </p>
+                            </div>
+                        </div>
+                        <button type="button"
+                                @click="showQuickClientModal = false"
+                                class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition">
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    {{-- Modal Body --}}
+                    <div class="p-5 max-h-[75vh] overflow-y-auto">
+                        @includeIf('clients::widgets.client-quick-create')
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>{{-- /x-data --}}
 
     <script>
@@ -2843,6 +2988,9 @@ snapshots: existingPlan?.snapshots || [],
                 },
                 clients: clients,
                 clientSearchLoading: false,
+                clientDdOpen: false,
+                clientSearch: '',
+                showQuickClientModal: false,
                 clientId: null,
                 patientName: '',
                 planItems: [],
@@ -2868,6 +3016,7 @@ snapshots: existingPlan?.snapshots || [],
                 perToothAssignments: [],
                 batchBrandSelections: {},
                 batchManualPrice: 0,
+                generalQuantity: 1,
                 warrantyMonths: 0,
                 warrantyText: '',
 
@@ -2892,6 +3041,7 @@ snapshots: existingPlan?.snapshots || [],
                         tooth_numbering_system:   appSettings?.cure_tooth_numbering_system ?? 'universal',
                         auto_highlight_teeth:     Number(appSettings?.cure_auto_highlight_teeth) === 1,
                         show_tooth_filter:        Number(appSettings?.cure_show_tooth_filter) === 1,
+                        dental_chart_enabled:     appSettings?.cure_dental_chart_enabled !== undefined ? (Number(appSettings.cure_dental_chart_enabled) === 1) : true,
                     },
                     rounding_mode: String(appSettings?.installment_rounding_mode ?? 'none').trim().toLowerCase(),
                     rounding_factor: Number(appSettings?.installment_rounding_factor) || 0,
@@ -2930,14 +3080,26 @@ snapshots: existingPlan?.snapshots || [],
                 manualChequeCalMonth: null,
                 manualChequeCalDays: [],
 
-                makeBrandKey(serviceId, tabTitle, sectionTitle, brandName) {
+                makeBrandKey(serviceId, tabTitle, sectionTitle, brandName, brandUuid = null) {
+                    if (brandUuid) return `uuid__${String(brandUuid).trim()}`;
                     const clean = (v) => String(v || '').trim();
                     return `${clean(serviceId)}__${clean(tabTitle)}__${clean(sectionTitle)}__${clean(brandName)}`;
                 },
 
                 isSingleChoiceType(type) {
-                    const singleTypes = ['دو گزینه‌ای دارد یا ندارد', 'به ازای هر واحد', 'به ازای هر دندان', 'به ازای هر فک', 'به ازای کوادران', 'به ازای واحد دندان‌دار'];
+                    const singleTypes = ['براساس نقشه دندانی', 'دو گزینه‌ای دارد یا ندارد', 'به ازای هر واحد', 'به ازای هر دندان', 'به ازای هر فک', 'به ازای کوادران', 'به ازای واحد دندان‌دار'];
                     return singleTypes.includes(type);
+                },
+
+                isGroupPriceType(type) {
+                    const groupTypes = ['به ازای هر فک', 'به ازای کوادران', 'به ازای واحد دندان‌دار'];
+                    return groupTypes.includes(type);
+                },
+
+                requiresToothForService(service) {
+                    if (!service) return true;
+                    if (!this.settings.cure.dental_chart_enabled) return false;
+                    return service.requires_tooth_selection !== false;
                 },
 
                 getEffectiveTierForBrand(plan, brandKey, amount) {
@@ -3205,7 +3367,7 @@ snapshots: existingPlan?.snapshots || [],
 
                         (item.brands || []).forEach(b => {
                             if (!b.is_installment) return;
-                            const key = this.makeBrandKey(item.service.id, b.tabTitle || '', b.sectionTitle || '', b.name);
+                            const key = this.makeBrandKey(item.service.id, b.tabTitle || '', b.sectionTitle || '', b.name, b.brand_uuid);
                             result.push({
                                 key,
                                 serviceId: item.service.id,
@@ -3213,6 +3375,7 @@ snapshots: existingPlan?.snapshots || [],
                                 tabTitle: b.tabTitle || '',
                                 sectionTitle: b.sectionTitle || '',
                                 brandName: b.name,
+                                brand_uuid: b.brand_uuid || null,
                                 price: Number(b.price) || 0,
                                 quantity: item.quantity,
                             });
@@ -3356,6 +3519,10 @@ snapshots: existingPlan?.snapshots || [],
                     return [svc?.name, tabTitle, sectionTitle].filter(Boolean).join(' › ');
                 },
 
+                get discountRatio() {
+                    return this.subtotal > 0 ? (this.finalPayable / this.subtotal) : 1;
+                },
+
                 get installmentBrandBreakdown() {
                     if (!this.selectedInstallmentOption) return [];
                     const opt = this.selectedInstallmentOption;
@@ -3368,7 +3535,8 @@ snapshots: existingPlan?.snapshots || [],
 
                     if (eligibleKeys.size > 0) {
                         planBrands.filter(b => eligibleKeys.has(b.key)).forEach(b => {
-                            const totalPrice = this.getEffectivePrice(opt, b.serviceId, b.tabTitle, b.sectionTitle, b.brandName, b.price) * b.quantity;
+                            const rawPrice = this.getEffectivePrice(opt, b.serviceId, b.tabTitle, b.sectionTitle, b.brandName, b.price) * b.quantity;
+                            const totalPrice = rawPrice * this.discountRatio;
                             if (!resultMap[b.brandName]) {
                                 const tier = this.getEffectiveTierForBrand(opt, b.key, this.finalPayable);
                                 const downPct = tier && tier.down_payments_map && tier.down_payments_map[String(selectedMonths)] !== undefined
@@ -3743,9 +3911,9 @@ snapshots: existingPlan?.snapshots || [],
                         const itemCoveredBrands = [], itemUncoveredBrands = [];
 
                         (item.brands || []).forEach(b => {
-                            const key = this.makeBrandKey(item.service.id, b.tabTitle || '', b.sectionTitle || '', b.name);
+                            const key = this.makeBrandKey(item.service.id, b.tabTitle || '', b.sectionTitle || '', b.name, b.brand_uuid);
                             const isCovered = this.selectedPlanCoveredKeys.has(key);
-                            const totalPrice = (Number(b.price) || 0) * item.quantity;
+                            const totalPrice = (Number(b.price) || 0) * item.quantity * this.discountRatio;
                             if (isCovered) {
                                 itemHasCoveredBrand = true;
                                 itemCoveredBrands.push({ brandName: b.name, price: totalPrice });
@@ -3754,13 +3922,13 @@ snapshots: existingPlan?.snapshots || [],
                             }
                         });
 
-                        const itemBasePrice = (Number(item.base_price) || 0);
+                        const itemBasePrice = (Number(item.base_price) || 0) * this.discountRatio;
 
                         if (itemBasePrice > 0) {
                             if (itemHasCoveredBrand) itemCoveredBrands.push({ brandName: 'قیمت پایه', price: itemBasePrice });
                             else itemUncoveredBrands.push({ brandName: 'قیمت پایه', price: itemBasePrice });
                         } else if (!item.brands || item.brands.length === 0) {
-                            const totalPrice = (Number(item.price) || 0) * item.quantity;
+                            const totalPrice = (Number(item.price) || 0) * item.quantity * this.discountRatio;
                             if (totalPrice > 0) itemUncoveredBrands.push({ brandName: item.service.name, price: totalPrice });
                         }
 
@@ -3779,7 +3947,8 @@ snapshots: existingPlan?.snapshots || [],
                             }
                             coveredMap[b.brandName].price += b.price;
                             const remPrincipal = coveredMap[b.brandName].price - (coveredMap[b.brandName].price * (coveredMap[b.brandName].downPaymentPercent / 100));
-                            coveredMap[b.brandName].feeValue = Math.round(remPrincipal * (coveredMap[b.brandName].feePercent / 100));                        });
+                            coveredMap[b.brandName].feeValue = Math.round(remPrincipal * (coveredMap[b.brandName].feePercent / 100));
+                        });
                         itemUncoveredBrands.forEach(b => {
                             if (!uncoveredMap[b.brandName]) uncoveredMap[b.brandName] = { brandName: b.brandName, price: 0 };
                             uncoveredMap[b.brandName].price += b.price;
@@ -4207,6 +4376,71 @@ snapshots: existingPlan?.snapshots || [],
                     });
                     this.initInstCalendar();
                     this.initWorkflows();
+
+                    window.addEventListener('client-quick-saved', async (e) => {
+                        const newId = e?.detail?.clientId;
+                        const newName = e?.detail?.clientName;
+                        if (!newId) return;
+
+                        this.clientSearch = '';
+
+                        try {
+                            const res = await fetch(`/user/clients/search?ids=${encodeURIComponent(newId)}`);
+                            const data = await res.json();
+                            if (data && data.results && data.results.length > 0) {
+                                const clientData = data.results[0];
+                                const formatted = {
+                                    id: clientData.id,
+                                    full_name: clientData.full_name,
+                                    phone: clientData.phone || '',
+                                    email: clientData.email || '',
+                                    national_code: clientData.national_code || '',
+                                    case_number: clientData.case_number || ''
+                                };
+                                const existingIdx = this.clients.findIndex(c => String(c.id) === String(newId));
+                                if (existingIdx >= 0) {
+                                    this.clients[existingIdx] = formatted;
+                                } else {
+                                    this.clients.unshift(formatted);
+                                }
+                                this.patientName = formatted.full_name;
+                            } else {
+                                if (!this.clients.some(c => String(c.id) === String(newId))) {
+                                    this.clients.unshift({
+                                        id: newId,
+                                        full_name: newName || '{{ $clientLabel }} جدید',
+                                        phone: '',
+                                        email: '',
+                                        national_code: '',
+                                        case_number: ''
+                                    });
+                                }
+                                this.patientName = newName || '';
+                            }
+                        } catch(err) {
+                            console.error('Failed to load new client details:', err);
+                            if (!this.clients.some(c => String(c.id) === String(newId))) {
+                                this.clients.unshift({
+                                    id: newId,
+                                    full_name: newName || '{{ $clientLabel }} جدید',
+                                    phone: '',
+                                    email: '',
+                                    national_code: '',
+                                    case_number: ''
+                                });
+                            }
+                            this.patientName = newName || '';
+                        }
+
+                        this.clientId = Number(newId) || newId;
+                        this.showQuickClientModal = false;
+                        this.clientDdOpen = false;
+
+                        if (typeof showToast === 'function') {
+                            showToast((this.patientName ? `«${this.patientName}»` : '{{ $clientLabel }} جدید') + ' با موفقیت ایجاد و انتخاب شد.', 'success');
+                        }
+                    });
+
                     this.$nextTick(() => { this.isInitializing = false; });
                 },
 
@@ -4719,6 +4953,11 @@ snapshots: existingPlan?.snapshots || [],
                     if (this.serviceDragMoved) return;
                     if (this.selectedService && this.selectedService.id === service.id) { this.cancelAssignment(); return; }
                     this.selectedService = service;
+                    this.perToothAssignments = [];
+                    this.batchBrandSelections = {};
+                    if (this.selectedTeeth.length > 0) {
+                        this.buildPerToothAssignments();
+                    }
                 },
 
                 cancelAssignment() {
@@ -4735,12 +4974,97 @@ snapshots: existingPlan?.snapshots || [],
                     return counts;
                 },
 
+                get hasDentalChartPricing() {
+                    return (this.selectedService?.custom_prices?.tabs ?? []).some(t =>
+                        (t.sections ?? []).some(s => s.type === 'براساس نقشه دندانی')
+                    );
+                },
+
+                get dentalChartPricingItems() {
+                    const items = [];
+                    (this.selectedService?.custom_prices?.tabs ?? []).forEach((tab, tIdx) => {
+                        (tab.sections ?? []).forEach((section, sIdx) => {
+                            if (section.type === 'براساس نقشه دندانی') {
+                                (section.brands ?? []).forEach((brand, bIdx) => {
+                                    items.push({
+                                        tabTitle: tab.title,
+                                        sectionTitle: section.title,
+                                        name: brand.name,
+                                        price: Number(brand.price) || 0,
+                                        teeth: Array.isArray(brand.teeth) ? brand.teeth.map(Number) : [],
+                                        is_installment: !!brand.is_installment,
+                                        tabIdx: tIdx,
+                                        sectionIdx: sIdx,
+                                        brandIdx: bIdx
+                                    });
+                                });
+                            }
+                        });
+                    });
+                    return items;
+                },
+
+                selectDentalGroupTeeth(brand) {
+                    if (this.isReadOnly || !brand || !Array.isArray(brand.teeth) || brand.teeth.length === 0) return;
+                    const brandTeeth = brand.teeth.map(Number);
+                    brandTeeth.forEach(t => {
+                        if (!this.selectedTeeth.includes(t)) {
+                            this.selectedTeeth.push(t);
+                        }
+                    });
+                    this.selectedTeeth.sort((a, b) => a - b);
+                    this.preset = 'none';
+                    this.buildPerToothAssignments();
+                    showToast(`دندان‌های تعرفه «${brand.name || ''}» روی نقشه انتخاب شدند`, 'info');
+                },
 
                 buildPerToothAssignments() {
                     if (this.isReadOnly) return;
                     const basePrice = Number(this.selectedService?.base_price) || 0;
                     const existing = this.perToothAssignments.reduce((acc, a) => { acc[a.toothId] = a; return acc; }, {});
-                    this.perToothAssignments = this.selectedTeeth.map(id => existing[id] || { toothId: id, brands: [], brandSelections: {}, price: 0, modified: false });
+
+                    const hasDentalChartSections = (this.selectedService?.custom_prices?.tabs ?? []).some(t =>
+                        (t.sections ?? []).some(s => s.type === 'براساس نقشه دندانی')
+                    );
+
+                    this.perToothAssignments = this.selectedTeeth.map(id => {
+                        if (existing[id]) {
+                            return existing[id];
+                        }
+
+                        const assignment = { toothId: id, brands: [], brandSelections: {}, price: 0, modified: false, autoMatched: false };
+
+                        if (hasDentalChartSections) {
+                            (this.selectedService?.custom_prices?.tabs ?? []).forEach((tab, tIdx) => {
+                                (tab.sections ?? []).forEach((section, sIdx) => {
+                                    if (section.type === 'براساس نقشه دندانی') {
+                                        const key = `${tIdx}-${sIdx}`;
+                                        const matchBIdx = (section.brands ?? []).findIndex(b =>
+                                            Array.isArray(b.teeth) && b.teeth.map(Number).includes(Number(id))
+                                        );
+                                        if (matchBIdx !== -1) {
+                                            assignment.brandSelections[key] = [matchBIdx];
+                                            assignment.modified = true;
+                                            assignment.autoMatched = true;
+                                        }
+                                    }
+                                });
+                            });
+                        }
+
+                        return assignment;
+                    });
+
+                    this.perToothAssignments.forEach((_, aIdx) => {
+                        this.recalculateToothPrice(aIdx);
+                    });
+                },
+
+                getToothSelectedBrandNames(aIdx, tIdx, sIdx) {
+                    const a = this.perToothAssignments[aIdx];
+                    const sel = (a?.brandSelections?.[`${tIdx}-${sIdx}`] || []).map(Number);
+                    const section = this.selectedService?.custom_prices?.tabs?.[tIdx]?.sections?.[sIdx];
+                    return sel.map(bIdx => section?.brands?.[bIdx]?.name).filter(Boolean).join('، ');
                 },
 
                 isBrandSelectedForTooth(aIdx, tabIdx, sectionIdx, brandIdx) {
@@ -4773,23 +5097,29 @@ snapshots: existingPlan?.snapshots || [],
 
                 recalculateToothPrice(aIdx) {
                     const a = this.perToothAssignments[aIdx];
-                    const basePrice = Number(this.selectedService?.base_price || 0);
                     let total = 0;
                     a.brands = [];
+                    const selectedTeethCount = Math.max(1, this.selectedTeeth.length);
                     (this.selectedService?.custom_prices?.tabs ?? []).forEach((tab, tIdx) => {
                         const sections = tab.sections || [];
                         sections.forEach((section, sIdx) => {
                             const sel = ((a.brandSelections?.[`${tIdx}-${sIdx}`]) || []).map(Number);
+                            const isGroup = this.isGroupPriceType(section?.type);
                             sel.forEach(bIdx => {
                                 const brand = section.brands?.[bIdx];
                                 if (brand) {
-                                    if (brand.price) total += Number(brand.price);
+                                    const fullBrandPrice = Number(brand.price) || 0;
+                                    const toothBrandPrice = isGroup ? (fullBrandPrice / selectedTeethCount) : fullBrandPrice;
+                                    total += toothBrandPrice;
                                     a.brands.push({
                                         name: brand.name,
-                                        price: Number(brand.price) || 0,
+                                        price: toothBrandPrice,
+                                        raw_price: fullBrandPrice,
                                         sectionTitle: section.title,
                                         tabTitle: tab.title,
                                         is_installment: !!brand.is_installment,
+                                        is_group: isGroup,
+                                        brand_uuid: brand.brand_uuid || null,
                                     });
                                 }
                             });
@@ -4826,7 +5156,6 @@ snapshots: existingPlan?.snapshots || [],
                 },
 
                 recalculateBatchPrice() {
-                    const basePrice = Number(this.selectedService?.base_price || 0);
                     let total = 0;
                     (this.selectedService?.custom_prices?.tabs ?? []).forEach((tab, tIdx) => {
                         const sections = tab.sections || [];
@@ -4865,7 +5194,24 @@ snapshots: existingPlan?.snapshots || [],
 
                 get assignmentTotal() {
                     const basePrice = Number(this.selectedService?.base_price || 0);
-                    return this.perToothAssignments.reduce((s, a) => s + (Number(a.price) || 0), 0) + basePrice;
+                    const basePriceMode = this.selectedService?.base_price_mode || 'per_unit';
+                    const isFixed = basePriceMode === 'fixed';
+                    if (!this.requiresToothForService(this.selectedService)) {
+                        const qty = Math.max(1, Number(this.generalQuantity) || 1);
+                        let unitBrandSum = 0;
+                        (this.selectedService?.custom_prices?.tabs ?? []).forEach((tab, tIdx) => {
+                            (tab.sections ?? []).forEach((section, sIdx) => {
+                                const sel = (this.batchBrandSelections[`${tIdx}-${sIdx}`] || []).map(Number);
+                                sel.forEach(bIdx => {
+                                    const brand = section.brands?.[bIdx];
+                                    if (brand) unitBrandSum += Number(brand.price || 0);
+                                });
+                            });
+                        });
+                        return isFixed ? (unitBrandSum * qty + basePrice) : ((unitBrandSum + basePrice) * qty);
+                    }
+                    const teethSum = this.perToothAssignments.reduce((s, a) => s + (Number(a.price) || 0), 0);
+                    return isFixed ? (teethSum + basePrice) : (teethSum + (basePrice * this.selectedTeeth.length));
                 },
                 get groupedPlanItems() {
                     const groups = {};
@@ -4876,21 +5222,20 @@ snapshots: existingPlan?.snapshots || [],
                     return Object.values(groups);
                 },
 
-                get canAdd() { return !this.isReadOnly && this.selectedService !== null && this.selectedTeeth.length > 0; },
+                get canAdd() {
+                    if (this.isReadOnly || this.selectedService === null) return false;
+                    const needsTeeth = this.requiresToothForService(this.selectedService);
+                    if (needsTeeth) {
+                        return this.selectedTeeth.length > 0;
+                    }
+                    return Number(this.generalQuantity) > 0;
+                },
 
                 addToPlan() {
                     if (this.isReadOnly || !this.canAdd) return;
                     const minMonths = Number(this.settings.cure.default_warranty_months) || 0;
                     if (this.settings.cure.warranty_enabled && this.warrantyMonths > 0 && this.warrantyMonths < minMonths) {
                         showToast(`حداقل مدت ضمانت ${minMonths} ماه است`, 'error'); return;
-                    }
-
-                    for (const grp of this.assignmentGroups) {
-                        for (const t of grp.teeth) {
-                            const curBrands = grp.brands?.map(b => b.name).sort().join(',') || '';
-                            const dup = this.planItems.some(item => item.id !== this.editingItemId && item.service.id === this.selectedService.id && item.teeth.includes(t) && (item.brands?.map(b => b.name).sort().join(',') || '') === curBrands);
-                            if (dup) { showToast(`دندان ${this.getToothLabel(t).num} قبلاً با همین مشخصات ثبت شده است`, 'error'); return; }
-                        }
                     }
 
                     if (this.editingItemId) {
@@ -4903,27 +5248,78 @@ snapshots: existingPlan?.snapshots || [],
                         warrantyStr = this.warrantyText || (this.warrantyMonths > 0 ? `${this.warrantyMonths} ماه ضمانت` : null);
                     }
 
-                    const hasTabs = this.selectedService?.custom_prices?.tabs?.length > 0;
-                    const fallbackPrice = hasTabs ? 0 : (Number(this.selectedService?.base_price) || 0);
                     const basePrice = Number(this.selectedService?.base_price) || 0;
+                    const basePriceMode = this.selectedService?.base_price_mode || 'per_unit';
+                    const isFixedBase = basePriceMode === 'fixed';
+                    const needsTeeth = this.requiresToothForService(this.selectedService);
 
-                    this.assignmentGroups.forEach((grp, idx) => {
+                    if (needsTeeth) {
+                        for (const grp of this.assignmentGroups) {
+                            for (const t of grp.teeth) {
+                                const curBrands = grp.brands?.map(b => b.name).sort().join(',') || '';
+                                const dup = this.planItems.some(item => item.service.id === this.selectedService.id && item.teeth.includes(t) && (item.brands?.map(b => b.name).sort().join(',') || '') === curBrands);
+                                if (dup) { showToast(`دندان ${this.getToothLabel(t).num} قبلاً با همین مشخصات ثبت شده است`, 'error'); return; }
+                            }
+                        }
+
+                        this.assignmentGroups.forEach((grp, idx) => {
+                            const itemPrice = isFixedBase ? Number(grp.price) : (Number(grp.price) + basePrice);
+                            const itemBasePrice = (isFixedBase && idx === 0) ? basePrice : 0;
+                            this.planItems.push({
+                                id: Date.now() + Math.random(),
+                                teeth: [...grp.teeth],
+                                service: { id: this.selectedService.id, name: this.selectedService.name, base_price_mode: basePriceMode },
+                                brands: grp.brands?.length > 0 ? grp.brands.map(b => ({ ...b })) : null,
+                                brandSelections: JSON.parse(JSON.stringify(grp.brandSelections || {})),
+                                price: itemPrice,
+                                base_price: itemBasePrice,
+                                quantity: grp.teeth.length,
+                                warranty: warrantyStr,
+                                item_uuid: Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15),
+                            });
+                        });
+                    } else {
+                        const qty = Math.max(1, Number(this.generalQuantity) || 1);
+                        let unitBrandSum = 0;
+                        const selectedBrands = [];
+                        (this.selectedService?.custom_prices?.tabs ?? []).forEach((tab, tIdx) => {
+                            (tab.sections ?? []).forEach((section, sIdx) => {
+                                const sel = (this.batchBrandSelections[`${tIdx}-${sIdx}`] || []).map(Number);
+                                sel.forEach(bIdx => {
+                                    const brand = section.brands?.[bIdx];
+                                    if (brand) {
+                                        unitBrandSum += Number(brand.price || 0);
+                                        selectedBrands.push({
+                                            name: brand.name,
+                                            price: Number(brand.price) || 0,
+                                            sectionTitle: section.title,
+                                            tabTitle: tab.title,
+                                            is_installment: !!brand.is_installment,
+                                            brand_uuid: brand.brand_uuid || null,
+                                        });
+                                    }
+                                });
+                            });
+                        });
+                        const itemPrice = isFixedBase ? unitBrandSum : (unitBrandSum + basePrice);
+                        const itemBasePrice = isFixedBase ? basePrice : 0;
                         this.planItems.push({
                             id: Date.now() + Math.random(),
-                            teeth: [...grp.teeth],
-                            service: { id: this.selectedService.id, name: this.selectedService.name },
-                            brands: grp.brands?.length > 0 ? grp.brands.map(b => ({ ...b })) : null,
-                            brandSelections: JSON.parse(JSON.stringify(grp.brandSelections || {})),
-                            price: Number(grp.price) || 0,
-                            base_price: idx===0 ? basePrice :0,
-                            quantity: grp.teeth.length,
+                            teeth: [],
+                            service: { id: this.selectedService.id, name: this.selectedService.name, base_price_mode: basePriceMode },
+                            brands: selectedBrands.length > 0 ? selectedBrands : null,
+                            brandSelections: JSON.parse(JSON.stringify(this.batchBrandSelections || {})),
+                            price: itemPrice,
+                            base_price: itemBasePrice,
+                            quantity: qty,
                             warranty: warrantyStr,
                             item_uuid: Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15),
                         });
-                    });
+                    }
 
                     this.selectedTeeth = [];
                     this.preset = 'none';
+                    this.generalQuantity = 1;
                     this.cancelAssignment();
                     this.draftSaved = false;
                     showToast('به طرح درمان اضافه شد', 'success');
@@ -5003,13 +5399,13 @@ snapshots: existingPlan?.snapshots || [],
                     let isAnyBrandEligible = false;
 
                     (item.brands || []).forEach(b => {
-                        const key = this.makeBrandKey(item.service.id, b.tabTitle || '', b.sectionTitle || '', b.name);
+                        const key = this.makeBrandKey(item.service.id, b.tabTitle || '', b.sectionTitle || '', b.name, b.brand_uuid);
                         const isEligible = coveredKeys.has(key);
-                        const brandPrice = Number(b.price || 0) * (item.quantity || 1);
+                        const brandPrice = Number(b.price || 0) * (item.quantity || 1) * this.discountRatio;
 
                         if (isEligible) {
                             isAnyBrandEligible = true;
-                            const effPrice = this.getEffectivePrice(opt, item.service.id, b.tabTitle, b.sectionTitle, b.name, b.price) * (item.quantity || 1);
+                            const effPrice = this.getEffectivePrice(opt, item.service.id, b.tabTitle, b.sectionTitle, b.name, b.price) * (item.quantity || 1) * this.discountRatio;
                             const tier = this.getEffectiveTierForBrand(opt, key, this.finalPayable);
                             const effDownPct = tier?.down_payments_map?.[String(selectedMonths)] !== undefined
                                 ? Number(tier.down_payments_map[String(selectedMonths)])
@@ -5023,7 +5419,7 @@ snapshots: existingPlan?.snapshots || [],
                         }
                     });
 
-                    const basePrice = Number(item.base_price || 0);
+                    const basePrice = Number(item.base_price || 0) * this.discountRatio;
                     if (basePrice > 0) {
                         if (isAnyBrandEligible) {
                             const baseKey = this.makeBrandKey(item.service.id, '', '', 'قیمت پایه');
