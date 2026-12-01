@@ -8,44 +8,50 @@
 @endphp
 
 @section('content')
-    <div class="max-w-7xl mx-auto px-4 py-6 sm:py-8 space-y-6 pb-32 md:pb-8">
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 pb-32 md:pb-8">
 
-        <x-ui.breadcrumb :items="[['label' => $title]]" />
+        {{-- هدر صفحه با ساختار یکپارچه Admin Pro --}}
+        <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all space-y-3 sm:space-y-4">
+            <x-ui.breadcrumb :items="[['label' => $title]]" />
 
-        {{-- هدر صفحه با سبک اصیل وایب‌فارسی --}}
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs">
-            <div class="space-y-1">
-                <div class="flex flex-wrap items-center gap-2.5">
-                    <span class="flex items-center justify-center w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400 shrink-0">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <div class="flex items-center justify-between gap-2.5 sm:gap-6">
+                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <span class="flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800/50 shadow-2xs shrink-0">
+                        <svg class="w-5 h-5 sm:w-5.5 sm:h-5.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                         </svg>
                     </span>
-                    <h1 class="text-lg sm:text-xl font-black text-gray-900 dark:text-white">
-                        {{ $pageTitle ?? 'مدیریت کاربران' }}
-                    </h1>
-                    <x-ui.badge variant="indigo" size="sm" dot>
-                        {{ number_format($users->total()) }} کاربر فعال
-                    </x-ui.badge>
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h1 class="text-sm sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight truncate">
+                                {{ $pageTitle ?? 'مدیریت کاربران' }}
+                            </h1>
+                            <x-ui.badge variant="indigo" size="sm" dot class="hidden sm:inline-flex">
+                                {{ number_format($users->total()) }} کاربر فعال
+                            </x-ui.badge>
+                        </div>
+                        <p class="hidden sm:block text-xs text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
+                            {{ $pageSubtitle ?? 'مشاهده، ویرایش دسترسی‌ها و مدیریت حساب‌های کاربری فعال در سامانه.' }}
+                        </p>
+                    </div>
                 </div>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mr-12 leading-relaxed">
-                    {{ $pageSubtitle ?? 'مشاهده، ویرایش دسترسی‌ها و مدیریت حساب‌های کاربری فعال در سامانه.' }}
-                </p>
-            </div>
 
-            {{-- دکمه افزودن کاربر جدید --}}
-            @can('users.create')
-                @if (Route::has($createRoute))
-                    <a href="{{ route($createRoute) }}"
-                       class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm hover:shadow transition-all shrink-0">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
-                        </svg>
-                        افزودن کاربر جدید
-                    </a>
-                @endif
-            @endcan
-        </div>
+                {{-- دکمه افزودن کاربر جدید --}}
+                @can('users.create')
+                    @if (Route::has($createRoute))
+                        <a href="{{ route($createRoute) }}"
+                           title="افزودن کاربر جدید"
+                           aria-label="افزودن کاربر جدید"
+                           class="inline-flex items-center justify-center gap-2 w-9 h-9 sm:w-auto sm:h-auto sm:px-4 sm:py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-xs transition-all shrink-0">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            <span class="hidden sm:inline">افزودن کاربر جدید</span>
+                        </a>
+                    @endif
+                @endcan
+            </div>
+        </header>
 
         {{-- هشدارهای صفحه با کامپوننت اصیل وایب‌فارسی --}}
         @if(session('success'))
@@ -254,12 +260,8 @@
                     @endforeach
                 </div>
 
-                {{-- صفحه‌بندی --}}
-                @if($users->hasPages())
-                    <div class="px-5 py-3.5 border-t border-gray-100 dark:border-gray-700/80 bg-gray-50/50 dark:bg-gray-900/30">
-                        {{ $users->links() }}
-                    </div>
-                @endif
+                {{-- صفحه‌بندی با کامپوننت استاندارد --}}
+                <x-ui.pagination :paginator="$users" item-label="کاربر ثبت‌شده" />
             @endif
         </div>
     </div>

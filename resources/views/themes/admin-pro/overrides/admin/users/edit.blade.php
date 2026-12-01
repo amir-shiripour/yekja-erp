@@ -16,15 +16,15 @@
 
     $customValues = collect(optional($user)->customValues ?? [])->keyBy('field_name');
 
-    $cardClass = "bg-white dark:bg-gray-800 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs transition-all duration-200 relative";
-    $inputClass = "w-full rounded-2xl border-gray-200 bg-gray-50/80 px-4 py-2.5 text-sm text-gray-900 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-100 dark:focus:bg-gray-800 placeholder-gray-400 dark:placeholder-gray-600";
+    $cardClass = "bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs transition-all duration-200 relative";
+    $inputClass = "w-full rounded-xl border border-gray-200 bg-gray-50/80 px-4 py-2.5 text-sm text-gray-900 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-100 dark:focus:bg-gray-800 placeholder-gray-400 dark:placeholder-gray-600";
     $labelClass = "block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2";
 
     $roleOptionsForSelect = [];
     foreach($roles as $k => $v) {
         $roleOptionsForSelect[] = [
-            'value' => is_object($v) ? ($v->name ?? $k) : $k,
-            'label' => is_object($v) ? ($v->display_name ?? $v->name ?? $k) : $v
+            'value' => (string) (is_object($v) ? ($v->name ?? $k) : $k),
+            'label' => (string) (is_object($v) ? ($v->display_name ?? $v->name ?? $k) : $v),
         ];
     }
 
@@ -32,88 +32,31 @@
     if(isset($allUsers)) {
         foreach($allUsers as $u) {
             $userOptionsForSelect[] = [
-                'value' => $u->id,
-                'label' => $u->name
+                'value'   => (string) $u->id,
+                'label'   => $u->name,
+                'initial' => mb_substr($u->name ?? 'ک', 0, 1),
             ];
         }
     }
 @endphp
 
 @section('content')
-    <script>
-        function setupRoleMultiSelect(config) {
-            return {
-                name: config.name,
-                options: config.options || [],
-                selectedValues: [],
-                search: '',
-                open: false,
-                position: 'bottom',
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 pb-32 md:pb-8"
+         x-data="{
+            isSubmitting: false,
+            selectedRoles: {{ json_encode(array_values(array_map('strval', $selectedRoles)), JSON_UNESCAPED_UNICODE) }}
+         }">
 
-                init() {
-                    const oldValues = Array.isArray(config.oldValues) ? config.oldValues : [];
-                    this.selectedValues = oldValues.map(String);
-                },
+        {{-- هدر صفحه با ساختار یکپارچه Admin Pro --}}
+        <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all space-y-3 sm:space-y-4">
+            <x-ui.breadcrumb :items="[
+                ['label' => 'مدیریت کاربران', 'href' => \Illuminate\Support\Facades\Route::has($indexRoute) ? route($indexRoute) : '#'],
+                ['label' => $isEdit ? 'ویرایش کاربر: ' . $user->name : 'ایجاد کاربر جدید'],
+            ]" />
 
-                toggleDropdown() {
-                    if (this.open) {
-                        this.open = false;
-                        return;
-                    }
-                    this.open = true;
-                    this.$nextTick(() => {
-                        const rect = this.$el.getBoundingClientRect();
-                        const dropdownHeight = 250;
-                        const spaceBelow = window.innerHeight - rect.bottom;
-                        const spaceAbove = rect.top;
-                        if (spaceBelow < dropdownHeight && spaceAbove > spaceBelow) {
-                            this.position = 'top';
-                        } else {
-                            this.position = 'bottom';
-                        }
-                        this.$refs.roleSearchInput.focus();
-                    });
-                },
-
-                isSelected(value) {
-                    value = String(value);
-                    return this.selectedValues.includes(value);
-                },
-
-                toggle(value) {
-                    value = String(value);
-                    if (this.isSelected(value)) {
-                        this.selectedValues = this.selectedValues.filter(v => v !== value);
-                    } else {
-                        this.selectedValues.push(value);
-                    }
-                },
-
-                clearValue(value) {
-                    value = String(value);
-                    this.selectedValues = this.selectedValues.filter(v => v !== value);
-                },
-
-                filteredOptions() {
-                    const term = (this.search || '').toLowerCase();
-                    return (this.options || []).filter(o => (o.label || '').toLowerCase().includes(term));
-                }
-            };
-        }
-    </script>
-
-    <div class="max-w-4xl mx-auto px-4 py-8 space-y-6 pb-16 md:pb-8" x-data="{ isSubmitting: false }">
-
-        <x-ui.breadcrumb :items="[
-            ['label' => 'مدیریت کاربران', 'href' => \Illuminate\Support\Facades\Route::has($indexRoute) ? route($indexRoute) : '#'],
-            ['label' => $isEdit ? 'ویرایش کاربر: ' . $user->name : 'ایجاد کاربر جدید'],
-        ]" />
-
-        {{-- هدر صفحه با استایل مدرن Admin Pro --}}
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 bg-gradient-to-r from-white via-indigo-50/30 to-white dark:from-gray-800 dark:via-indigo-950/20 dark:to-gray-800 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs">
-            <div class="space-y-1">
-                <div class="flex items-center gap-3">
-                    <span class="flex items-center justify-center w-10 h-10 rounded-2xl {{ $isEdit ? 'bg-amber-500 shadow-amber-500/30' : 'bg-indigo-600 shadow-indigo-600/30' }} text-white shadow-md">
+            <div class="flex items-center justify-between gap-2.5 sm:gap-6">
+                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <span class="flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-xl {{ $isEdit ? 'bg-amber-500 shadow-amber-500/30' : 'bg-indigo-600 shadow-indigo-600/30' }} text-white shadow-md shrink-0">
                         @if($isEdit)
                             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
@@ -124,41 +67,49 @@
                             </svg>
                         @endif
                     </span>
-                    <h1 class="text-xl font-black text-gray-900 dark:text-white tracking-tight">
-                        {{ $pageTitle ?? ($isEdit ? 'ویرایش کاربر: ' . $user->name : 'ایجاد کاربر جدید') }}
-                    </h1>
+                    <div class="min-w-0">
+                        <h1 class="text-sm sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight truncate">
+                            {{ $pageTitle ?? ($isEdit ? 'ویرایش کاربر: ' . $user->name : 'ایجاد کاربر جدید') }}
+                        </h1>
+                        <p class="hidden sm:block text-xs text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
+                            {{ $isEdit ? 'به‌روزرسانی اطلاعات حساب کاربری، بازنشانی رمز عبور و تنظیم نقش‌ها و دسترسی‌های سیستمی.' : 'ثبت حساب کاربری جدید، تنظیم مشخصات ورود، نقش‌ها و روابط سازمانی.' }}
+                        </p>
+                    </div>
                 </div>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mr-13 leading-relaxed">
-                    {{ $isEdit ? 'به‌روزرسانی اطلاعات حساب کاربری، بازنشانی رمز عبور و تنظیم نقش‌ها و دسترسی‌های سیستمی.' : 'ثبت حساب کاربری جدید، تنظیم مشخصات ورود، نقش‌ها و روابط سازمانی.' }}
-                </p>
-            </div>
 
-            <div class="flex items-center gap-2">
-                <a href="{{ route($indexRoute) }}" class="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors shadow-xs">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                    </svg>
-                    بازگشت به لیست
-                </a>
+                <div class="flex items-center gap-2 shrink-0">
+                    @if(Route::has($indexRoute))
+                        <a href="{{ route($indexRoute) }}"
+                           title="بازگشت به لیست"
+                           aria-label="بازگشت به لیست"
+                           class="inline-flex items-center justify-center gap-2 w-9 h-9 sm:w-auto sm:h-auto sm:px-4 sm:py-2.5 text-xs sm:text-sm font-bold rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors shadow-2xs shrink-0">
+                            <svg class="w-4 h-4 rtl:rotate-180 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                            </svg>
+                            <span class="hidden sm:inline">بازگشت به لیست</span>
+                        </a>
+                    @endif
 
-                @if($isEdit)
-                    @can('users.delete')
-                        @if(auth()->id() !== $user->id)
-                            <form method="POST" action="{{ route($destroyRoute, $user) }}" class="inline-block">
-                                @csrf
-                                @method('DELETE')
-                                <x-ui.delete-button
-                                    type="submit"
-                                    label="حذف حساب"
-                                    confirm-label="تایید حذف نهایی؟"
-                                    size="md"
-                                />
-                            </form>
-                        @endif
-                    @endcan
-                @endif
+                    @if($isEdit)
+                        @can('users.delete')
+                            @if(auth()->id() !== $user->id)
+                                <form method="POST" action="{{ route($destroyRoute, $user) }}" class="inline-block">
+                                    @csrf
+                                    @method('DELETE')
+                                    <x-ui.delete-button
+                                        type="submit"
+                                        label="حذف حساب"
+                                        :hide-label-on-mobile="true"
+                                        confirm-label="تایید حذف نهایی؟"
+                                        size="md"
+                                    />
+                                </form>
+                            @endif
+                        @endcan
+                    @endif
+                </div>
             </div>
-        </div>
+        </header>
 
         {{-- هشدارهای صفحه با کامپوننت اصیل وایب‌فارسی --}}
         @if(session('success'))
@@ -183,7 +134,7 @@
             </x-ui.alert>
         @endif
 
-        <form method="POST" action="{{ $isEdit ? route($updateRoute, $user) : route($storeRoute) }}" enctype="multipart/form-data" autocomplete="off" @submit="isSubmitting = true" class="space-y-6 pb-12">
+        <form method="POST" action="{{ $isEdit ? route($updateRoute, $user) : route($storeRoute) }}" enctype="multipart/form-data" autocomplete="off" @submit="isSubmitting = true" class="space-y-6">
             @csrf
             @if($isEdit)
                 @method('PUT')
@@ -191,7 +142,7 @@
 
             {{-- بخش اول: اطلاعات فردی --}}
             <div class="{{ $cardClass }}">
-                <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700/80 bg-gray-50/60 dark:bg-gray-900/30 flex items-center justify-between">
+                <div class="rounded-t-2xl px-6 py-4 border-b border-gray-100 dark:border-gray-700/80 bg-gray-50/60 dark:bg-gray-900/30 flex items-center justify-between">
                     <h2 class="text-xs font-black text-gray-900 dark:text-white flex items-center gap-2">
                         <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
                         اطلاعات فردی و شناسایی
@@ -301,7 +252,7 @@
                     window.copyToClipboard(this.generatedPass, 'کلمه عبور در کلیپ‌بورد کپی شد.');
                 }
             }">
-                <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700/80 bg-gray-50/60 dark:bg-gray-900/30 flex items-center justify-between">
+                <div class="rounded-t-2xl px-6 py-4 border-b border-gray-100 dark:border-gray-700/80 bg-gray-50/60 dark:bg-gray-900/30 flex items-center justify-between">
                     <h2 class="text-xs font-black text-gray-900 dark:text-white flex items-center gap-2">
                         <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
                         تنظیمات امنیتی و رمز عبور
@@ -356,7 +307,7 @@
 
             {{-- بخش سوم: نقش‌ها و دسترسی‌ها --}}
             <div class="{{ $cardClass }}">
-                <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700/80 bg-gray-50/60 dark:bg-gray-900/30 flex items-center justify-between">
+                <div class="rounded-t-2xl px-6 py-4 border-b border-gray-100 dark:border-gray-700/80 bg-gray-50/60 dark:bg-gray-900/30 flex items-center justify-between">
                     <h2 class="text-xs font-black text-gray-900 dark:text-white flex items-center gap-2">
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
                         نقش‌ها و اختیارات کاربری
@@ -365,101 +316,25 @@
                 </div>
                 <div class="p-6 space-y-6">
 
-                    {{-- انتخاب نقش --}}
-                    <div class="max-w-full" x-data="setupRoleMultiSelect({
-                        name: 'roles',
-                        options: {{ json_encode($roleOptionsForSelect, JSON_UNESCAPED_UNICODE) }},
-                        oldValues: {{ json_encode($selectedRoles, JSON_UNESCAPED_UNICODE) }}
-                    })" @click.away="open = false">
-                        <label class="{{ $labelClass }}">انتخاب نقش‌های کاربر در سیستم <span class="text-rose-500">*</span></label>
-
-                        <div class="relative group mt-2" :class="open ? 'z-50' : 'z-20'">
-                            <div
-                                class="flex flex-wrap gap-1.5 min-h-[46px] items-center rounded-2xl border border-gray-200 bg-gray-50/80 px-3 py-2 transition-all duration-200
-                                       focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 focus-within:bg-white
-                                       dark:bg-gray-900/80 dark:border-gray-700 dark:focus-within:bg-gray-800 cursor-text shadow-xs"
-                                @click="toggleDropdown()"
-                            >
-                                <template x-if="selectedValues.length === 0">
-                                    <span class="text-xs text-gray-400 dark:text-gray-500 px-1 select-none pointer-events-none">
-                                        برای انتخاب نقش کلیک کنید...
-                                    </span>
-                                </template>
-
-                                <template x-for="value in selectedValues" :key="value">
-                                    <div class="inline-flex items-center gap-1.5 pl-2.5 pr-2 py-0.5 text-xs font-bold rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200/80 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/60">
-                                        <span x-text="options.find(o => String(o.value) === String(value))?.label ?? value"></span>
-                                        <button type="button" class="p-0.5 rounded-full hover:bg-indigo-200/50 dark:hover:bg-indigo-800/50 text-indigo-600 dark:text-indigo-400 transition-colors" @click.stop="clearValue(value)">
-                                            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                                        </button>
-                                    </div>
-                                </template>
-
-                                <input
-                                    x-ref="roleSearchInput"
-                                    type="text"
-                                    x-model="search"
-                                    class="flex-1 min-w-[80px] border-0 bg-transparent p-0 text-xs text-gray-900 focus:ring-0 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-600"
-                                    placeholder=""
-                                    @keydown.backspace="if(search === '' && selectedValues.length > 0) selectedValues.pop()"
-                                >
-
-                                <div class="absolute left-3 text-gray-400 pointer-events-none">
-                                    <svg class="w-4 h-4 transition-transform duration-200" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                                    </svg>
-                                </div>
-                            </div>
-
-                            <div
-                                x-ref="dropdown"
-                                x-show="open"
-                                x-transition:enter="transition cubic-bezier(0.16, 1, 0.3, 1) duration-200"
-                                x-transition:enter-start="opacity-0 -translate-y-2 scale-98"
-                                x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-                                x-transition:leave="transition cubic-bezier(0.16, 1, 0.3, 1) duration-150"
-                                x-transition:leave-start="opacity-100 scale-100"
-                                x-transition:leave-end="opacity-0 -translate-y-2 scale-98"
-                                x-cloak
-                                class="absolute z-50 w-full overflow-hidden rounded-2xl border border-gray-200/90 bg-white/95 backdrop-blur-xl shadow-2xl dark:border-gray-700/80 dark:bg-gray-800/95"
-                                :class="{ 'bottom-full mb-2': position === 'top', 'top-full mt-2': position === 'bottom' }"
-                                style="box-shadow: 0 16px 36px -4px rgba(0,0,0,0.18);"
-                            >
-                                <div class="max-h-60 overflow-y-auto py-1 scrollbar-thin">
-                                    <template x-for="opt in filteredOptions()" :key="opt.value">
-                                        <button
-                                            type="button"
-                                            class="relative w-full cursor-pointer select-none py-2.5 pl-3 pr-9 text-right text-xs hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                                            :class="isSelected(opt.value) ? 'font-black text-indigo-600 dark:text-indigo-400 bg-indigo-50/50 dark:bg-indigo-950/30' : 'text-gray-700 dark:text-gray-200'"
-                                            @click.prevent="toggle(opt.value); $refs.roleSearchInput.focus()"
-                                        >
-                                            <span x-text="opt.label"></span>
-                                            <span x-show="isSelected(opt.value)" class="absolute inset-y-0 left-0 flex items-center pl-3 text-indigo-600 dark:text-indigo-400">
-                                                <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                                                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-                                                </svg>
-                                            </span>
-                                        </button>
-                                    </template>
-                                    <template x-if="filteredOptions().length === 0">
-                                        <div class="px-4 py-3 text-xs text-gray-500 text-center italic">نقشی یافت نشد.</div>
-                                    </template>
-                                </div>
-                            </div>
-
-                            <template x-for="value in selectedValues" :key="'hidden-roles-' + value">
-                                <input type="hidden" name="roles[]" :value="value">
-                            </template>
-                            <template x-if="selectedValues.length === 0">
-                                <input type="hidden" name="roles[]" value="">
-                            </template>
-                        </div>
+                    {{-- انتخاب نقش‌ها با کامپوننت استاندارد Searchable Select --}}
+                    <div class="max-w-full" x-on:roles-changed="selectedRoles = Array.isArray($event.detail) ? $event.detail : []">
+                        <x-ui.searchable-select
+                            name="roles"
+                            label="انتخاب نقش‌های کاربر در سیستم"
+                            :options="$roleOptionsForSelect"
+                            :value="$selectedRoles"
+                            :multiple="true"
+                            :required="true"
+                            placeholder="برای انتخاب نقش کلیک کنید..."
+                            search-placeholder="جستجوی نقش..."
+                            color="indigo"
+                        />
 
                         {{-- فیلدهای سفارشی وابسته به نقش --}}
                         <div class="space-y-6 mt-6">
                             @isset($customFieldsByRole)
                                 @foreach($customFieldsByRole as $roleName => $fields)
-                                    <div x-show="selectedValues.includes('{{ $roleName }}')" x-collapse x-cloak class="grid grid-cols-1 md:grid-cols-2 gap-6 bg-gray-50/70 dark:bg-gray-900/40 p-5 rounded-2xl border border-gray-200/60 dark:border-gray-700/50">
+                                    <div x-show="selectedRoles.includes('{{ $roleName }}')" x-collapse x-cloak class="grid grid-cols-1 md:grid-cols-2 gap-6 bg-gray-50/70 dark:bg-gray-900/40 p-5 rounded-2xl border border-gray-200/60 dark:border-gray-700/50">
                                         <div class="md:col-span-2">
                                             <h3 class="text-xs font-black text-gray-800 dark:text-gray-200 border-b border-gray-200 dark:border-gray-700 pb-2">
                                                 فیلدهای اختصاصی نقش: {{ $roles[$roleName]->display_name ?? $roles[$roleName] ?? $roleName }}
@@ -483,6 +358,9 @@
                                                     }
                                                 }
                                                 $opts = $field->meta['options'] ?? null;
+                                                $mappedCustomOpts = is_array($opts)
+                                                    ? collect($opts)->map(fn($opt) => ['value' => (string) $opt, 'label' => (string) $opt])->values()->all()
+                                                    : [];
                                                 $isLtrField = in_array($type, ['number', 'email', 'url', 'tel', 'color']);
                                             @endphp
 
@@ -507,13 +385,14 @@
                                                         :value="$value"
                                                     />
                                                 @elseif($type === 'select' && is_array($opts))
-                                                    <div class="relative">
-                                                        <select name="custom[{{ $field->field_name }}]" class="{{ $inputClass }} appearance-none cursor-pointer">
-                                                            @foreach($opts as $opt)
-                                                                <option value="{{ $opt }}" {{ (string)$value === (string)$opt ? 'selected' : '' }}>{{ $opt }}</option>
-                                                            @endforeach
-                                                        </select>
-                                                    </div>
+                                                    <x-ui.searchable-select
+                                                        name="custom[{{ $field->field_name }}]"
+                                                        :options="$mappedCustomOpts"
+                                                        :value="$value"
+                                                        placeholder="انتخاب کنید..."
+                                                        :searchable="count($mappedCustomOpts) > 6"
+                                                        color="indigo"
+                                                    />
                                                 @else
                                                     <input type="{{ $type }}" name="custom[{{ $field->field_name }}]" value="{{ $value }}" class="{{ $inputClass }} {{ $isLtrField ? 'dir-ltr text-left' : '' }}">
                                                 @endif
@@ -527,101 +406,30 @@
 
                     <div class="border-t border-gray-200/80 dark:border-gray-700/80 my-6"></div>
 
-                    {{-- اتصال به سایر کاربران --}}
-                    <div class="max-w-full" x-data="setupRoleMultiSelect({
-                        name: 'superiors',
-                        options: {{ json_encode($userOptionsForSelect, JSON_UNESCAPED_UNICODE) }},
-                        oldValues: {{ json_encode($selectedSuperiors, JSON_UNESCAPED_UNICODE) }}
-                    })" @click.away="open = false">
-                        <label class="{{ $labelClass }}">اتصال به سایر کاربران (سرپرست / پزشک / ارجاع‌دهنده)</label>
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400 mb-2">تعیین ناظر، پزشک معالج یا سرپرست مستقیم این کاربر در چارت سازمانی.</p>
-
-                        <div class="relative group mt-2" :class="open ? 'z-50' : 'z-20'">
-                            <div
-                                class="flex flex-wrap gap-1.5 min-h-[46px] items-center rounded-2xl border border-gray-200 bg-gray-50/80 px-3 py-2 transition-all duration-200
-                                       focus-within:border-cyan-500 focus-within:ring-2 focus-within:ring-cyan-500/20 focus-within:bg-white
-                                       dark:bg-gray-900/80 dark:border-gray-700 dark:focus-within:bg-gray-800 cursor-text shadow-xs"
-                                @click="toggleDropdown()"
-                            >
-                                <template x-if="selectedValues.length === 0">
-                                    <span class="text-xs text-gray-400 dark:text-gray-500 px-1 select-none pointer-events-none">
-                                        انتخاب کاربران سرپرست...
-                                    </span>
-                                </template>
-
-                                <template x-for="value in selectedValues" :key="value">
-                                    <div class="inline-flex items-center gap-1.5 pl-2.5 pr-2 py-0.5 text-xs font-bold rounded-xl bg-cyan-50 text-cyan-700 border border-cyan-200/80 dark:bg-cyan-950/40 dark:text-cyan-300 dark:border-cyan-800/60">
-                                        <span x-text="options.find(o => String(o.value) === String(value))?.label ?? value"></span>
-                                        <button type="button" class="p-0.5 rounded-full hover:bg-cyan-200/50 dark:hover:bg-cyan-800/50 text-cyan-600 dark:text-cyan-400 transition-colors" @click.stop="clearValue(value)">
-                                            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                                        </button>
-                                    </div>
-                                </template>
-
-                                <input
-                                    x-ref="roleSearchInput"
-                                    type="text"
-                                    x-model="search"
-                                    class="flex-1 min-w-[80px] border-0 bg-transparent p-0 text-xs text-gray-900 focus:ring-0 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-600"
-                                    placeholder=""
-                                    @keydown.backspace="if(search === '' && selectedValues.length > 0) selectedValues.pop()"
-                                >
-
-                                <div class="absolute left-3 text-gray-400 pointer-events-none">
-                                    <svg class="w-4 h-4 transition-transform duration-200" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                                    </svg>
-                                </div>
-                            </div>
-
-                            <div
-                                x-ref="dropdown"
-                                x-show="open"
-                                x-transition:enter="transition cubic-bezier(0.16, 1, 0.3, 1) duration-200"
-                                x-transition:enter-start="opacity-0 -translate-y-2 scale-98"
-                                x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-                                x-transition:leave="transition cubic-bezier(0.16, 1, 0.3, 1) duration-150"
-                                x-transition:leave-start="opacity-100 scale-100"
-                                x-transition:leave-end="opacity-0 -translate-y-2 scale-98"
-                                x-cloak
-                                class="absolute z-50 w-full overflow-hidden rounded-2xl border border-gray-200/90 bg-white/95 backdrop-blur-xl shadow-2xl dark:border-gray-700/80 dark:bg-gray-800/95"
-                                :class="{ 'bottom-full mb-2': position === 'top', 'top-full mt-2': position === 'bottom' }"
-                                style="box-shadow: 0 16px 36px -4px rgba(0,0,0,0.18);"
-                            >
-                                <div class="max-h-60 overflow-y-auto py-1 scrollbar-thin">
-                                    <template x-for="opt in filteredOptions()" :key="opt.value">
-                                        <button
-                                            type="button"
-                                            class="relative w-full cursor-pointer select-none py-2.5 pl-3 pr-9 text-right text-xs hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                                            :class="isSelected(opt.value) ? 'font-black text-cyan-600 dark:text-cyan-400 bg-cyan-50/50 dark:bg-cyan-950/30' : 'text-gray-700 dark:text-gray-200'"
-                                            @click.prevent="toggle(opt.value); $refs.roleSearchInput.focus()"
-                                        >
-                                            <span x-text="opt.label"></span>
-                                            <span x-show="isSelected(opt.value)" class="absolute inset-y-0 left-0 flex items-center pl-3 text-cyan-600 dark:text-cyan-400">
-                                                <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                                                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-                                                </svg>
-                                            </span>
-                                        </button>
-                                    </template>
-                                </div>
-                            </div>
-
-                            <template x-for="value in selectedValues" :key="'hidden-superiors-' + value">
-                                <input type="hidden" name="superior_ids[]" :value="value">
-                            </template>
-                        </div>
+                    {{-- اتصال به سایر کاربران با کامپوننت استاندارد Searchable Select --}}
+                    <div class="max-w-full">
+                        <x-ui.searchable-select
+                            name="superior_ids"
+                            label="اتصال به سایر کاربران (سرپرست / پزشک / ارجاع‌دهنده)"
+                            :options="$userOptionsForSelect"
+                            :value="$selectedSuperiors"
+                            :multiple="true"
+                            :show-initial="true"
+                            placeholder="انتخاب کاربران سرپرست..."
+                            search-placeholder="جستجوی نام کاربر..."
+                            color="indigo"
+                        />
+                        <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1.5">تعیین ناظر، پزشک معالج یا سرپرست مستقیم این کاربر در چارت سازمانی.</p>
                     </div>
 
                 </div>
             </div>
 
-            {{-- نوار ثبت فرم (بهینه‌سازی‌شده برای عدم تداخل با داک در موبایل) --}}
+            {{-- نوار ثبت فرم استاندارد Admin Pro --}}
             <x-ui.submit-bar
-                :sticky="false"
-                class="relative md:sticky md:bottom-6 z-30 mb-6 md:mb-0"
-                :cancel-href="route($indexRoute)"
-                cancel-label="انصراف"
+                :show-cancel="Route::has($indexRoute)"
+                :cancel-href="Route::has($indexRoute) ? route($indexRoute) : null"
+                cancel-label="انصراف و بازگشت"
                 :submit-label="$isEdit ? 'ذخیره تغییرات کاربر' : 'ثبت نهایی کاربر جدید'"
                 loading-label="در حال پردازش..."
                 alpine-loading="isSubmitting"
