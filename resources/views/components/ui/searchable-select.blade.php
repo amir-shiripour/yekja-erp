@@ -24,6 +24,7 @@
     'placement' => 'bottom', // 'bottom' or 'top'
     'size' => 'default', // 'default' or 'sm'
     'rounded' => 'xl', // 'xl' or 'full'
+    'showInitial' => null,
 ])
 
 @php
@@ -178,8 +179,15 @@
                     cardTitle: cfg.cardTitle || '',
                     cardSubtitle: cfg.cardSubtitle || '',
                     placement: cfg.placement || 'bottom',
+                    inFilterSheet: false,
 
                     init() {
+                        this.inFilterSheet = !!(this.$el && this.$el.closest('[data-filter-sheet]'));
+                        this.$watch('open', (val) => {
+                            if (val && this.inFilterSheet && window.innerWidth < 640) {
+                                this.$nextTick(() => this.$el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+                            }
+                        });
                         if (this.multiple && !Array.isArray(this.selected)) {
                             this.selected = (this.selected !== '' && this.selected !== null && this.selected !== undefined)
                                 ? [String(this.selected)]
@@ -189,7 +197,7 @@
                                 ? String(this.selected)
                                 : '';
                         }
-                        this.dispatchChange();
+                        this.dispatchChange(false);
                     },
 
                     isSelected(val) {
@@ -243,9 +251,11 @@
                         this.dispatchChange();
                     },
 
-                    dispatchChange() {
+                    dispatchChange(emitNative = true) {
                         if (this.name) {
                             this.$dispatch(this.name + '-changed', this.selected);
+                        }
+                        if (emitNative) {
                             this.$dispatch('input', this.selected);
                             this.$dispatch('change', this.selected);
                         }
@@ -333,6 +343,7 @@
         cardSubtitle: {{ json_encode((string) $cardSubtitle, JSON_UNESCAPED_UNICODE) }},
         placement: @js($placement),
     })"
+    x-modelable="selected"
     class="relative w-full {{ $label ? 'space-y-1.5' : '' }}"
     :class="open ? 'z-50' : ''"
     {{ $attributes->whereDoesntStartWith('wire:model')->except(['name', 'options', 'value', 'placeholder', 'multiple', 'variant', 'color']) }}
@@ -476,7 +487,7 @@
         @php
             $triggerSizeClasses = match($size) {
                 'sm' => 'h-9 px-3 text-xs',
-                default => 'min-h-[42px] px-3.5 py-2 text-xs sm:text-sm',
+                default => 'min-h-[38px] sm:min-h-[42px] px-3 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm',
             };
             $triggerRadiusClass = match($rounded) {
                 'full' => 'rounded-full',
@@ -511,22 +522,36 @@
                     </template>
                 @else
                     {{-- حالت تک انتخابی --}}
-                    <template x-if="firstSelected">
-                        <div class="flex items-center gap-2 min-w-0">
-                            <template x-if="firstSelected.initial && '{{ $size }}' !== 'sm'">
-                                <span
-                                    class="w-6 h-6 rounded-md {{ $theme['avatar_light'] }} flex items-center justify-center font-bold text-[10px] shrink-0"
-                                    x-text="firstSelected.initial"></span>
-                            </template>
-                            <span class="text-xs sm:text-sm font-bold text-gray-900 dark:text-white truncate"
-                                  x-text="firstSelected.label"></span>
-                            <template x-if="firstSelected.badge">
-                                <span
-                                    class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400"
-                                    x-text="firstSelected.badge"></span>
-                            </template>
-                        </div>
-                    </template>
+                    @if($showInitial === true)
+                        <template x-if="firstSelected">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <template x-if="firstSelected.initial && firstSelected.value !== '' && '{{ $size }}' !== 'sm'">
+                                    <span
+                                        class="w-6 h-6 rounded-md {{ $theme['avatar_light'] }} flex items-center justify-center font-bold text-[10px] shrink-0"
+                                        x-text="firstSelected.initial"></span>
+                                </template>
+                                <span class="text-xs sm:text-sm font-bold text-gray-900 dark:text-white truncate"
+                                      x-text="firstSelected.label"></span>
+                                <template x-if="firstSelected.badge">
+                                    <span
+                                        class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400"
+                                        x-text="firstSelected.badge"></span>
+                                </template>
+                            </div>
+                        </template>
+                    @else
+                        <template x-if="firstSelected">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="text-xs sm:text-sm font-bold text-gray-900 dark:text-white truncate"
+                                      x-text="firstSelected.label"></span>
+                                <template x-if="firstSelected.badge">
+                                    <span
+                                        class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400"
+                                        x-text="firstSelected.badge"></span>
+                                </template>
+                            </div>
+                        </template>
+                    @endif
                     <template x-if="!firstSelected">
                         <span class="text-xs sm:text-sm font-medium text-gray-400 dark:text-gray-500"
                               x-text="placeholder"></span>
@@ -569,21 +594,23 @@
         x-transition:leave="transition ease-in duration-100"
         x-transition:leave-start="opacity-100 translate-y-0 scale-100"
         x-transition:leave-end="opacity-0 translate-y-1 scale-95"
-        class="absolute z-50 w-full min-w-[12rem] right-0 rounded-2xl border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-2xl overflow-hidden"
-        :class="placement === 'top' ? 'bottom-full mb-2' : 'top-full mt-2'"
+        class="w-full sm:min-w-[12rem] right-0 rounded-xl sm:rounded-2xl border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden"
+        :class="inFilterSheet
+            ? (placement === 'top' ? 'relative mt-1.5 shadow-sm sm:shadow-2xl sm:absolute sm:z-50 sm:bottom-full sm:mb-2 sm:mt-0' : 'relative mt-1.5 shadow-sm sm:shadow-2xl sm:absolute sm:z-50 sm:top-full sm:mt-2')
+            : (placement === 'top' ? 'absolute z-50 shadow-2xl bottom-full mb-2' : 'absolute z-50 shadow-2xl top-full mt-2')"
     >
         {{-- اینپوت جستجو --}}
         @if($searchable)
-            <div class="p-2.5 border-b border-gray-100 dark:border-gray-700/60 bg-gray-50/60 dark:bg-gray-900/30">
+            <div class="p-2 border-b border-gray-100 dark:border-gray-700/60 bg-gray-50/60 dark:bg-gray-900/30">
                 <div class="relative">
                     <input
                         type="text"
                         x-ref="searchInput"
                         x-model="search"
                         placeholder="{{ $searchPlaceholder }}"
-                        class="w-full rounded-xl border border-gray-200/80 bg-white dark:bg-gray-900 dark:border-gray-700 pr-8 pl-3 py-2 text-xs text-gray-900 dark:text-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-hidden"
+                        class="w-full rounded-xl border border-gray-200/80 bg-white dark:bg-gray-900 dark:border-gray-700 pr-8 pl-2.5 py-1.5 text-xs text-gray-900 dark:text-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-hidden"
                     >
-                    <svg class="w-4 h-4 text-gray-400 absolute right-2.5 top-2.5 pointer-events-none" fill="none"
+                    <svg class="w-3.5 h-3.5 text-gray-400 absolute right-2.5 top-2 pointer-events-none" fill="none"
                          viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                               d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
@@ -593,20 +620,22 @@
         @endif
 
         {{-- فهرست گزینه‌ها --}}
-        <ul class="{{ $maxHeight }} overflow-auto text-xs py-1 divide-y divide-gray-50 dark:divide-gray-700/30">
+        <ul class="max-h-44 sm:{{ $maxHeight }} overflow-auto text-xs py-1 divide-y divide-gray-50 dark:divide-gray-700/30">
             {{-- گزینه "همه" در صورت وجود allLabel --}}
             @if($allLabel)
                 <li>
                     <button
                         type="button"
                         @click="toggle('{{ $allValue }}')"
-                        class="w-full text-right px-4 py-2.5 {{ $theme['item_hover'] }} flex items-center justify-between gap-3 transition-colors cursor-pointer"
+                        class="w-full text-right px-3 py-2 {{ $theme['item_hover'] }} flex items-center justify-between gap-2 transition-colors cursor-pointer"
                         :class="isSelected('{{ $allValue }}') ? '{{ $theme['item_active'] }} font-bold' : ''"
                     >
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <span
-                                class="w-8 h-8 rounded-lg {{ $theme['avatar_light'] }} flex items-center justify-center font-bold text-xs shrink-0">★</span>
-                            <span class="truncate text-gray-900 dark:text-white font-bold">{{ $allLabel }}</span>
+                        <div class="flex items-center gap-2 min-w-0">
+                            @if($variant === 'card' || $showInitial === true)
+                                <span
+                                    class="w-8 h-8 rounded-lg {{ $theme['avatar_light'] }} flex items-center justify-center font-bold text-xs shrink-0">★</span>
+                            @endif
+                            <span class="truncate text-gray-900 dark:text-white font-semibold">{{ $allLabel }}</span>
                         </div>
                         <span x-show="isSelected('{{ $allValue }}')"
                               class="{{ $theme['text'] }} shrink-0 font-black">✓</span>
@@ -620,18 +649,20 @@
                     <button
                         type="button"
                         @click="select(opt.value)"
-                        class="w-full text-right px-4 py-2.5 {{ $theme['item_hover'] }} flex items-center justify-between gap-3 transition-colors cursor-pointer"
+                        class="w-full text-right px-3 py-2 {{ $theme['item_hover'] }} flex items-center justify-between gap-2 transition-colors cursor-pointer"
                         :class="isSelected(opt.value) ? '{{ $theme['item_active'] }} font-bold' : ''"
                     >
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <template x-if="opt.initial">
-                                <span
-                                    class="w-8 h-8 rounded-lg {{ $theme['avatar_light'] }} flex items-center justify-center font-bold text-xs shrink-0"
-                                    x-text="opt.initial"></span>
-                            </template>
+                        <div class="flex items-center gap-2 min-w-0">
+                            @if($variant === 'card' || $showInitial === true)
+                                <template x-if="opt.initial">
+                                    <span
+                                        class="w-8 h-8 rounded-lg {{ $theme['avatar_light'] }} flex items-center justify-center font-bold text-xs shrink-0"
+                                        x-text="opt.initial"></span>
+                                </template>
+                            @endif
                             <div class="min-w-0">
                                 <div class="flex items-center gap-2">
-                                    <span class="block truncate text-gray-900 dark:text-white font-bold"
+                                    <span class="block truncate text-gray-900 dark:text-white font-semibold"
                                           x-text="opt.label"></span>
                                     <template x-if="opt.badge">
                                         <span

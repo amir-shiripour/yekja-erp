@@ -62,23 +62,33 @@
 
             const form = $el.closest('form');
             const hasWireClick = $el.getAttribute('wire:click') || $el.closest('[wire\\:click]');
+            const hasConfirmed = $el.hasAttribute('@confirmed') || $el.hasAttribute('x-on:confirmed');
 
-            if (form && !hasWireClick) {
+            if (form && !hasWireClick && !hasConfirmed) {
                 setTimeout(() => {
                     this.phase = 'done';
                     setTimeout(() => form.submit(), 250);
                 }, 300);
-            } else if (hasWireClick) {
+            } else if (hasConfirmed) {
                 setTimeout(() => {
                     this.phase = 'done';
-                    setTimeout(() => this.phase = 'idle', 1400);
-                }, 800);
+                    setTimeout(() => {
+                        this.$dispatch('confirmed');
+                        this.phase = 'idle';
+                    }, 350);
+                }, 400);
+            } else {
+                setTimeout(() => {
+                    this.phase = 'done';
+                    setTimeout(() => this.phase = 'idle', 1000);
+                }, 350);
             }
         }
     }"
     @click.outside="cancel()"
     @keydown.escape.window="cancel()"
-    class="relative inline-flex items-center select-none"
+    {{ $attributes->whereDoesntStartWith('class') }}
+    class="relative inline-flex items-center select-none {{ $attributes->get('class') }}"
 >
     {{-- Outer Shell Container matching Devigner UI motion.div --}}
     <div

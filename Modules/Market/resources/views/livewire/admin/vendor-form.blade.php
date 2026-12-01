@@ -338,15 +338,6 @@
 
                 {{-- تب آدرس‌ها --}}
                 <div x-show="tab === 'addresses'" x-cloak class="space-y-6">
-                    @if($showAddressModal)
-                        @push('styles')
-                            <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-                        @endpush
-                        @push('scripts')
-                            <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-                        @endpush
-                    @endif
-
                     <div class="flex justify-between items-center mb-4">
                         <h3 class="text-base font-bold text-gray-950 dark:text-white">لیست آدرس‌ها و انبارها</h3>
                         <button type="button" wire:click="addAddress" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1">

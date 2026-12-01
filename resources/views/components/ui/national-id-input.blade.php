@@ -73,7 +73,7 @@
                 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20': status === 'invalid',
                 'border-gray-200 dark:border-gray-700 focus:border-indigo-500 focus:ring-indigo-500/20': status === 'idle'
             }"
-            class="w-full px-4 py-2.5 pl-11 bg-gray-50/80 dark:bg-gray-900/80 border rounded-2xl text-xs font-bold text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:bg-white dark:focus:bg-gray-800 focus:outline-none focus:ring-2 transition-all text-left shadow-2xs"
+            class="w-full h-11 px-4 pl-11 bg-gray-50/70 dark:bg-gray-900/60 border rounded-xl text-xs sm:text-sm font-bold text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:bg-white dark:focus:bg-gray-800 focus:outline-none focus:ring-2 transition-all text-left shadow-2xs"
         >
 
         {{-- Icon container on the left (ID card icon in idle state, Validation icons when evaluated) --}}

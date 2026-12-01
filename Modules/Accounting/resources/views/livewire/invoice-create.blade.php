@@ -191,10 +191,6 @@
 
 @push('scripts')
     @includeIf('partials.jalali-date-picker')
-    {{-- TomSelect CSS --}}
-    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
-    {{-- TomSelect JS --}}
-    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
 
     @php
         $tomSelectOptions = $clients->map(function($client) {

@@ -65,17 +65,10 @@
 
     <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 pb-32 md:pb-8">
         <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all space-y-3 sm:space-y-4">
-            <nav class="flex items-center gap-2 text-xs font-bold text-gray-400 dark:text-gray-500" aria-label="مسیر راهنما">
-                <a href="{{ route('user.dashboard') }}" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">پیشخوان</a>
-                <svg class="w-3.5 h-3.5 rtl:rotate-180 text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-                <a href="{{ route('user.followups.index') }}" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">مدیریت پیگیری‌ها</a>
-                <svg class="w-3.5 h-3.5 rtl:rotate-180 text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-                <span class="text-indigo-600 dark:text-indigo-400 font-black truncate max-w-xs sm:max-w-md inline-block">{{ $followUp->title }}</span>
-            </nav>
+            <x-ui.breadcrumb :items="[
+                ['label' => 'مدیریت پیگیری‌ها', 'href' => route('user.followups.index')],
+                ['label' => $followUp->title],
+            ]" />
 
             <div class="flex items-center justify-between gap-2.5 sm:gap-6">
                 <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -544,8 +537,6 @@
             </div>
 
         </div>
-
-        <x-ui.toast position="bottom-left" />
 
     </div>
 @endsection

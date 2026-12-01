@@ -12,15 +12,6 @@
 
     <title>{{ config('app.name', 'Laravel') }}</title>
 
-    <!-- Fonts -->
-    {{--
-      ما فونت وزیرمتن را مستقیماً از Google Fonts اضافه می‌کنیم.
-      این فونت در resources/css/app.css و tailwind.config.js هم تعریف شده است.
-    --}}
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-
     <!-- Scripts -->
     {{--
       Vite به صورت خودکار فایل‌های CSS و JS را بر اساس تنظیمات rtl ما بارگذاری می‌کند.

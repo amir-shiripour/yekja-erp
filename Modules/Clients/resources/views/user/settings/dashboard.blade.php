@@ -6,9 +6,7 @@
     $labelClass = "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5";
 @endphp
 
-{{-- افزودن استایل و فونت Quill در صورت عدم بارگذاری قبلی --}}
 @push('styles')
-    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
     <style>
         .custom-quill-wrapper .ql-toolbar {
             border-top-left-radius: 0.75rem;
@@ -35,10 +33,6 @@
         .dark .ql-snow .ql-fill { fill: #9ca3af; }
         .dark .ql-snow .ql-picker { color: #9ca3af; }
     </style>
-@endpush
-
-@push('scripts')
-    <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
 @endpush
 
 <div class="flex justify-center">

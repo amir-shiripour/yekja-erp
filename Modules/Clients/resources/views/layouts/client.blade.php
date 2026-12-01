@@ -1,20 +1,59 @@
 {{-- clients::layouts.client --}}
+@php
+    $portalData = $portal ?? app(\Modules\Clients\App\Services\ClientPortalConfigService::class)
+        ->buildLayoutViewData(auth('client')->user(), request());
+
+    $labelPlural        = $portalData['labelPlural'];
+    $branding           = $portalData['branding'];
+    $portalTitle        = $branding['title'];
+    $portalSubtitle     = $branding['subtitle'];
+    $portalFooterText   = $branding['footer_text'];
+    $portalCustomCss    = $branding['custom_css'];
+    $logoGradient       = $portalData['logoGradient'];
+
+    $access             = $portalData['access'];
+    $maintenanceEnabled = $access['maintenance_enabled'];
+    $maintenanceTitle   = $access['maintenance_title'];
+    $maintenanceMessage = $access['maintenance_message'];
+    $showAccountLogout  = $access['show_logout'];
+    $blockedMessage     = $access['blocked_message'];
+
+    $clientGuardUser    = $portalData['clientUser'];
+    $isClientBlocked    = $portalData['isBlocked'];
+
+    $ann                = $portalData['announcement'];
+    $annEnabled         = $ann['enabled'];
+    $annVariant         = $ann['variant'];
+    $annTitle           = $ann['title'];
+    $annBody            = $ann['body'];
+    $annCtaLabel        = $ann['cta_label'];
+    $annCtaUrl          = $ann['cta_url'];
+    $annDismissible     = $ann['dismissible'];
+
+    $sup                = $portalData['support'];
+    $supportEnabled     = $sup['enabled'];
+    $supportLabel       = $sup['label'];
+    $supportPhone       = $sup['phone'];
+    $supportWhatsapp    = $sup['whatsapp'];
+    $supportTelegram    = $sup['telegram'];
+    $supportEmail       = $sup['email'];
+    $supportHours       = $sup['hours'];
+@endphp
     <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="rtl" class="h-full scroll-smooth">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $title ?? 'پنل '.config('clients.labels.plural', 'مشتریان') }} | {{ config('app.name') }}</title>
-
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <title>{{ $title ?? ($portalTitle ?: 'پنل ' . $labelPlural) }} | {{ config('app.name') }}</title>
 
     @vite(['resources/css/app.css','resources/js/app.js'])
     @livewireStyles
     <style>
         body { font-family: 'IRANYekanX', sans-serif; }
+        @if($portalCustomCss !== '')
+            {!! $portalCustomCss !!}
+        @endif
     </style>
 </head>
 <body class="h-full bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 antialiased selection:bg-indigo-500 selection:text-white">
@@ -27,7 +66,7 @@
 
                 {{-- بخش لوگو و عنوان --}}
                 <div class="flex items-center gap-3">
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/20">
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br {{ $logoGradient }} text-white shadow-lg">
                         {{-- آیکون کاربر --}}
                         <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -35,11 +74,11 @@
                     </div>
                     <div class="flex flex-col justify-center">
                         <h1 class="text-sm font-bold text-gray-900 dark:text-white">
-                            پنل {{ config('clients.labels.plural', 'مشتریان') }}
+                            {{ $portalTitle !== '' ? $portalTitle : ('پنل ' . $labelPlural) }}
                         </h1>
                         <span class="text-[10px] text-gray-500 dark:text-gray-400 font-medium">
-                                {{ config('app.name') }}
-                            </span>
+                            {{ $portalSubtitle !== '' ? $portalSubtitle : config('app.name') }}
+                        </span>
                     </div>
                 </div>
 
@@ -48,29 +87,31 @@
                     <div class="flex items-center gap-4">
                         {{-- نام کاربر (فقط دسکتاپ) --}}
                         <div class="hidden md:flex flex-col items-end">
-                                <span class="text-sm font-medium text-gray-800 dark:text-gray-200">
-                                    {{ auth('client')->user()->full_name }}
-                                </span>
+                            <span class="text-sm font-medium text-gray-800 dark:text-gray-200">
+                                {{ $clientGuardUser->full_name }}
+                            </span>
                             <span class="text-[10px] text-gray-500 dark:text-gray-400 dir-ltr">
-                                    {{ auth('client')->user()->username }}
-                                </span>
+                                {{ $clientGuardUser->username }}
+                            </span>
                         </div>
 
-                        {{-- دیوایدر عمودی --}}
-                        <div class="hidden md:block h-8 w-px bg-gray-200 dark:bg-gray-700"></div>
+                        @if($showAccountLogout)
+                            {{-- دیوایدر عمودی --}}
+                            <div class="hidden md:block h-8 w-px bg-gray-200 dark:bg-gray-700"></div>
 
-                        {{-- دکمه خروج --}}
-                        <form method="POST" action="{{ route('client.logout') }}">
-                            @csrf
-                            <button type="submit"
-                                    class="group flex items-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-600 transition-all hover:bg-red-100 hover:text-red-700 dark:bg-red-900/10 dark:text-red-400 dark:hover:bg-red-900/20"
-                                    title="خروج از حساب">
-                                <svg class="h-4 w-4 transition-transform group-hover:-translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                                </svg>
-                                <span class="hidden sm:inline">خروج</span>
-                            </button>
-                        </form>
+                            {{-- دکمه خروج --}}
+                            <form method="POST" action="{{ route('client.logout') }}">
+                                @csrf
+                                <button type="submit"
+                                        class="group flex items-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-600 transition-all hover:bg-red-100 hover:text-red-700 dark:bg-red-900/10 dark:text-red-400 dark:hover:bg-red-900/20"
+                                        title="خروج از حساب">
+                                    <svg class="h-4 w-4 transition-transform group-hover:-translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                                    </svg>
+                                    <span class="hidden sm:inline">خروج</span>
+                                </button>
+                            </form>
+                        @endif
                     </div>
                 @endauth
             </div>
@@ -79,8 +120,82 @@
 
     {{-- محتوای اصلی --}}
     <main class="flex-1 py-8">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            @yield('content')
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
+            @auth('client')
+                @if($maintenanceEnabled)
+                    <div class="max-w-xl mx-auto my-10 rounded-3xl bg-white dark:bg-gray-900 border border-amber-200 dark:border-amber-800/50 p-8 text-center shadow-lg space-y-4">
+                        <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                            <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18.5h16.7a1 1 0 00.86-1.64l-7.5-13a1 1 0 00-1.72 0z"/>
+                            </svg>
+                        </div>
+                        <h2 class="text-lg font-black text-gray-900 dark:text-white">{{ $maintenanceTitle }}</h2>
+                        <p class="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">{{ $maintenanceMessage }}</p>
+                    </div>
+                @elseif($isClientBlocked)
+                    <div class="max-w-xl mx-auto my-10 rounded-3xl bg-white dark:bg-gray-900 border border-rose-200 dark:border-rose-800/50 p-8 text-center shadow-lg space-y-4">
+                        <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                            <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+                            </svg>
+                        </div>
+                        <h2 class="text-lg font-black text-gray-900 dark:text-white">محدودیت دسترسی به پرتال</h2>
+                        <p class="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">{{ $blockedMessage }}</p>
+                    </div>
+                @else
+                    @if($annEnabled && ($annTitle !== '' || $annBody !== ''))
+                        @php
+                            $annStyles = match ($annVariant) {
+                                'success' => 'bg-emerald-50 border-emerald-200 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-800/50 dark:text-emerald-200',
+                                'warning' => 'bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-950/40 dark:border-amber-800/50 dark:text-amber-200',
+                                'danger'  => 'bg-rose-50 border-rose-200 text-rose-900 dark:bg-rose-950/40 dark:border-rose-800/50 dark:text-rose-200',
+                                default   => 'bg-blue-50 border-blue-200 text-blue-900 dark:bg-blue-950/40 dark:border-blue-800/50 dark:text-blue-200',
+                            };
+                            $annKey = 'portal_ann_' . md5($annTitle . '|' . $annBody);
+                        @endphp
+                        <div x-data="{ shown: true }"
+                             x-init="if ({{ $annDismissible ? 'true' : 'false' }} && sessionStorage.getItem('{{ $annKey }}')) shown = false;"
+                             x-show="shown"
+                             x-cloak
+                             class="rounded-2xl border p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 {{ $annStyles }}">
+                            <div class="flex items-start gap-3 min-w-0">
+                                <svg class="w-5 h-5 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/>
+                                </svg>
+                                <div class="min-w-0">
+                                    @if($annTitle !== '')
+                                        <div class="text-sm font-black">{{ $annTitle }}</div>
+                                    @endif
+                                    @if($annBody !== '')
+                                        <p class="text-xs opacity-90 mt-0.5 leading-relaxed">{{ $annBody }}</p>
+                                    @endif
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0 justify-end">
+                                @if($annCtaLabel !== '' && $annCtaUrl !== '' && preg_match('/^(https?:\/\/|\/)/i', $annCtaUrl))
+                                    <a href="{{ $annCtaUrl }}" target="_blank" rel="noopener noreferrer"
+                                       class="px-3.5 py-2 rounded-xl bg-white/90 dark:bg-gray-900/60 text-xs font-bold shadow-2xs hover:bg-white transition-colors">
+                                        {{ $annCtaLabel }}
+                                    </a>
+                                @endif
+                                @if($annDismissible)
+                                    <button type="button"
+                                            @click="shown = false; sessionStorage.setItem('{{ $annKey }}', '1')"
+                                            aria-label="بستن"
+                                            class="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer">
+                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                                        </svg>
+                                    </button>
+                                @endif
+                            </div>
+                        </div>
+                    @endif
+                    @yield('content')
+                @endif
+            @else
+                @yield('content')
+            @endauth
         </div>
     </main>
 
@@ -88,38 +203,98 @@
     <footer class="mt-auto border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 py-6">
         <div class="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
             <p class="text-xs text-gray-500 dark:text-gray-400">
-                &copy; {{ date('Y') }} {{ config('app.name') }}. تمامی حقوق محفوظ است.
+                @if($portalFooterText !== '')
+                    {{ $portalFooterText }}
+                @else
+                    &copy; {{ date('Y') }} {{ config('app.name') }}. تمامی حقوق محفوظ است.
+                @endif
             </p>
         </div>
     </footer>
 </div>
 
 @auth('client')
+    @if($supportEnabled && !$maintenanceEnabled && !$isClientBlocked)
+        <div x-data="{ openSupport: false }" @click.outside="openSupport = false" class="fixed bottom-5 left-5 z-40">
+            <div x-show="openSupport" x-cloak
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0 translate-y-2 scale-95"
+                 x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                 x-transition:leave="transition ease-in duration-150"
+                 x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+                 x-transition:leave-end="opacity-0 translate-y-2 scale-95"
+                 class="mb-3 w-72 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 shadow-2xl p-4 space-y-3 text-right">
+                <div class="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-2.5">
+                    <div>
+                        <div class="text-xs font-black text-gray-900 dark:text-white">{{ $supportLabel }}</div>
+                        @if($supportHours !== '')
+                            <div class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">{{ $supportHours }}</div>
+                        @endif
+                    </div>
+                    <button type="button" @click="openSupport = false" class="text-gray-400 hover:text-gray-600 p-1 rounded-lg cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="space-y-2 text-xs">
+                    @if($supportPhone !== '')
+                        <a href="tel:{{ preg_replace('/[^0-9+]/', '', $supportPhone) }}"
+                           class="flex items-center justify-between p-2.5 rounded-xl bg-gray-50 dark:bg-gray-800/70 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-gray-800 dark:text-gray-200 font-bold transition-colors">
+                            <span>تماس تلفنی</span>
+                            <span dir="ltr" class="font-mono text-[11px] text-indigo-600 dark:text-indigo-400">{{ $supportPhone }}</span>
+                        </a>
+                    @endif
+                    @if($supportWhatsapp !== '')
+                        @php $waHref = str_starts_with($supportWhatsapp, 'http') ? $supportWhatsapp : ('https://wa.me/' . preg_replace('/[^0-9]/', '', $supportWhatsapp)); @endphp
+                        <a href="{{ $waHref }}" target="_blank" rel="noopener noreferrer"
+                           class="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 hover:bg-emerald-100/70 text-emerald-700 dark:text-emerald-300 font-bold transition-colors">
+                            <span>گفتگو در واتساپ</span>
+                            <span class="text-[11px]">ارسال پیام</span>
+                        </a>
+                    @endif
+                    @if($supportTelegram !== '')
+                        @php $tgHref = str_starts_with($supportTelegram, 'http') ? $supportTelegram : ('https://t.me/' . ltrim($supportTelegram, '@')); @endphp
+                        <a href="{{ $tgHref }}" target="_blank" rel="noopener noreferrer"
+                           class="flex items-center justify-between p-2.5 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 hover:bg-sky-100/70 text-sky-700 dark:text-sky-300 font-bold transition-colors">
+                            <span>پشتیبانی تلگرام</span>
+                            <span dir="ltr" class="font-mono text-[11px]">{{ '@' . ltrim($supportTelegram, '@') }}</span>
+                        </a>
+                    @endif
+                    @if($supportEmail !== '')
+                        <a href="mailto:{{ $supportEmail }}"
+                           class="flex items-center justify-between p-2.5 rounded-xl bg-gray-50 dark:bg-gray-800/70 hover:bg-gray-100 text-gray-700 dark:text-gray-200 font-bold transition-colors">
+                            <span>ایمیل پشتیبانی</span>
+                            <span dir="ltr" class="font-mono text-[11px] truncate max-w-[140px]">{{ $supportEmail }}</span>
+                        </a>
+                    @endif
+                </div>
+            </div>
+
+            <button type="button"
+                    @click="openSupport = !openSupport"
+                    class="h-11 px-4 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-xl shadow-indigo-600/30 inline-flex items-center gap-2 transition-all active:scale-95 cursor-pointer">
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                </svg>
+                <span>{{ $supportLabel }}</span>
+            </button>
+        </div>
+    @endif
+
     @php
-        $termsEnabled     = (bool) \Modules\Clients\Entities\ClientSetting::getValue('dashboard.terms.enabled', false);
-        $termsVersion     = (string) \Modules\Clients\Entities\ClientSetting::getValue('dashboard.terms.version', '1.0');
-        $forceApptShow    = (bool) \Modules\Clients\Entities\ClientSetting::getValue('dashboard.terms.force_appointment_show', false);
-        $forcePaymentShow = (bool) \Modules\Clients\Entities\ClientSetting::getValue('dashboard.terms.force_booking_payment_show', false);
-
-        $clientUser       = auth('client')->user();
-
-        // بررسی اینکه آیا کاربر در یکی از صفحات مشخص‌شده با نمایش اجباری است
-        $isAppointmentShowPage = request()->routeIs('client.appointments.show') || request()->is('clients/appointments/*');
-        $isBookingPaymentShowPage = (request()->routeIs('client.payments.show') && request()->route('type') === 'booking') || request()->is('clients/payments/booking/*');
-
-        $isForcedPage = ($forceApptShow && $isAppointmentShowPage) || ($forcePaymentShow && $isBookingPaymentShowPage);
-
-        // در صفحات اجباری، فارغ از تایید قبلی یا نسخه قوانین، مودال نمایش داده می‌شود
-        $showTermsModal   = $termsEnabled && $clientUser && ($isForcedPage || !$clientUser->hasAcceptedTerms($termsVersion));
-
-        if ($showTermsModal) {
-            $termsTitle       = \Modules\Clients\Entities\ClientSetting::getValue('dashboard.terms.title', 'قوانین و مقررات استفاده از پرتال');
-            $termsContent     = \Modules\Clients\Entities\ClientSetting::getValue('dashboard.terms.content', '');
-            $termsBtnAccept   = \Modules\Clients\Entities\ClientSetting::getValue('dashboard.terms.btn_accept', 'قوانین را می‌پذیرم');
-            $termsBtnLater    = \Modules\Clients\Entities\ClientSetting::getValue('dashboard.terms.btn_later', 'بعداً می‌خوانم');
-            $termsAllowLater  = (bool) \Modules\Clients\Entities\ClientSetting::getValue('dashboard.terms.allow_later', true);
-            $termsForceScroll = (bool) \Modules\Clients\Entities\ClientSetting::getValue('dashboard.terms.force_scroll', true);
-        }
+        $termsGate        = $portalData['termsGate'];
+        $isForcedPage     = $termsGate['isForcedPage'];
+        $showTermsModal   = $termsGate['show'];
+        $termsPayload     = $termsGate['terms'];
+        $termsVersion     = $termsPayload['version'];
+        $termsTitle       = $termsPayload['title'];
+        $termsContent     = $termsPayload['content'];
+        $termsBtnAccept   = $termsPayload['btn_accept'];
+        $termsBtnLater    = $termsPayload['btn_later'];
+        $termsAllowLater  = $termsPayload['allow_later'];
+        $termsForceScroll = $termsPayload['force_scroll'];
     @endphp
 
     @if($showTermsModal)

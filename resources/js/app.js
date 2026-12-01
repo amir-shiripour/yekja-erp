@@ -37,6 +37,8 @@ L.Icon.Default.mergeOptions({
 });
 
 import Chart from 'chart.js/auto';
+import TomSelect from 'tom-select';
+import 'tom-select/dist/css/tom-select.css';
 
 // Make libraries available globally
 window.L = L;
@@ -45,6 +47,7 @@ window.OpenStreetMapProvider = OpenStreetMapProvider;
 window.Quill = Quill;
 window.Sortable = Sortable;
 window.Chart = Chart;
+window.TomSelect = TomSelect;
 
 // import Alpine from 'alpinejs'
 // window.Alpine = Alpine

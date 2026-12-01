@@ -74,17 +74,10 @@
         {{-- هدر صفحه و مسیر راهنما (Breadcrumbs) --}}
         <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all space-y-3 sm:space-y-4">
             {{-- بردکرامب ناوبری --}}
-            <nav class="flex items-center gap-2 text-xs font-bold text-gray-400 dark:text-gray-500" aria-label="مسیر راهنما">
-                <a href="{{ route('user.dashboard') }}" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">پیشخوان</a>
-                <svg class="w-3.5 h-3.5 rtl:rotate-180 text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-                <a href="{{ route('user.tasks.index') }}" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">مدیریت وظایف</a>
-                <svg class="w-3.5 h-3.5 rtl:rotate-180 text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-                <span class="text-indigo-600 dark:text-indigo-400 font-black truncate max-w-xs sm:max-w-md inline-block">{{ $task->title }}</span>
-            </nav>
+            <x-ui.breadcrumb :items="[
+                ['label' => 'مدیریت وظایف', 'href' => route('user.tasks.index')],
+                ['label' => $task->title],
+            ]" />
 
             {{-- ردیف هدر: آیکون، عنوان و دکمه‌های عملیاتی در یک راستا هم روی موبایل و هم روی دسکتاپ --}}
             <div class="flex items-center justify-between gap-2.5 sm:gap-6">

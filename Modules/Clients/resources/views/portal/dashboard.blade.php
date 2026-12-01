@@ -17,12 +17,29 @@
     };
 
     // کدهای چک کردن ماژول از اینجا حذف شد و جای آن متغیر $showMarketFeatures از کنترلر دریافت می‌شود (طبق معماری استاندارد)
+    $clientDisplayName = $client->full_name ?: $client->username;
+    $resolvedWelcomeTitle = trim((string) ($welcomeTitle ?? '')) !== ''
+        ? str_replace('{name}', $clientDisplayName, (string) $welcomeTitle)
+        : ('خوش آمدید، ' . $clientDisplayName);
+    $resolvedWelcomeSubtitle = trim((string) ($welcomeSubtitle ?? '')) !== ''
+        ? (string) $welcomeSubtitle
+        : ('به پنل مدیریت ' . config('clients.labels.plural', 'مشتریان') . ' خوش آمدید. از اینجا می‌توانید وضعیت حساب، سرویس‌ها و نوبت های خود را مشاهده کنید.');
+
+    $heroGradientClass = match ($portalThemeColor ?? 'indigo') {
+        'emerald' => 'from-emerald-600 to-teal-700 shadow-emerald-600/20',
+        'blue'    => 'from-blue-600 to-indigo-700 shadow-blue-600/20',
+        'violet'  => 'from-violet-600 to-purple-700 shadow-violet-600/20',
+        'rose'    => 'from-rose-600 to-pink-700 shadow-rose-600/20',
+        'amber'   => 'from-amber-500 to-orange-600 shadow-amber-500/20',
+        'slate'   => 'from-slate-700 to-gray-900 shadow-slate-700/20',
+        default   => 'from-indigo-600 to-violet-700 shadow-indigo-600/20',
+    };
 @endphp
 
 @section('content')
     <div class="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
 
-        @if(isset($recentAppointments) && $recentAppointments->where('status', 'PENDING_PAYMENT')->count() > 0)
+        @if(($showPendingPaymentAlert ?? true) && isset($recentAppointments) && $recentAppointments->where('status', 'PENDING_PAYMENT')->count() > 0)
             <div class="rounded-xl bg-blue-50 dark:bg-blue-900/30 p-4 border border-blue-200 dark:border-blue-800 shadow-sm flex items-start gap-3">
                 <svg class="w-6 h-6 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                 <div class="flex-1">
@@ -36,47 +53,50 @@
         @endif
 
         {{-- بخش هیرو و خوش‌آمدگویی --}}
-        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 to-violet-700 p-8 sm:p-10 shadow-xl shadow-indigo-600/20 text-white">
+        @if($heroEnabled ?? true)
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br {{ $heroGradientClass }} p-8 sm:p-10 shadow-xl text-white">
 
-            {{-- پترن پس‌زمینه --}}
-            <div class="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none opacity-10">
-                <svg class="absolute -top-24 -left-24 w-96 h-96 text-white" fill="currentColor" viewBox="0 0 200 200"><path d="M42.7,-62.9C50.9,-52.8,50.1,-34.4,51.7,-19.2C53.4,-4,57.4,8,54.5,18.7C51.6,29.3,41.8,38.7,31.2,46.9C20.6,55.1,9.2,62.1,-2.9,66.1C-15,70.1,-27.8,71.1,-38.6,63.9C-49.4,56.7,-58.2,41.3,-62.9,25.2C-67.6,9.1,-68.2,-7.7,-61.4,-21.8C-54.6,-35.9,-40.4,-47.3,-27,-54.2C-13.6,-61.1,-1,-63.5,13.8,-63.5C28.6,-63.5,42.7,-62.9,42.7,-62.9Z" transform="translate(100 100)" /></svg>
-            </div>
-
-            <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div>
-                    <div class="flex items-center gap-3 mb-2 opacity-90">
-                        <span class="text-sm font-medium">خوش آمدید،</span>
-                    </div>
-                    <h1 class="text-3xl font-bold tracking-tight mb-2">
-                        {{ $client->full_name ?: $client->username }}
-                    </h1>
-                    <p class="text-indigo-100 text-sm max-w-lg leading-relaxed opacity-90">
-                        به پنل مدیریت {{ config('clients.labels.plural', 'مشتریان') }} خوش آمدید. از اینجا می‌توانید وضعیت حساب، سرویس‌ها و نوبت های خود را مشاهده کنید.
-                    </p>
+                {{-- پترن پس‌زمینه --}}
+                <div class="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none opacity-10">
+                    <svg class="absolute -top-24 -left-24 w-96 h-96 text-white" fill="currentColor" viewBox="0 0 200 200"><path d="M42.7,-62.9C50.9,-52.8,50.1,-34.4,51.7,-19.2C53.4,-4,57.4,8,54.5,18.7C51.6,29.3,41.8,38.7,31.2,46.9C20.6,55.1,9.2,62.1,-2.9,66.1C-15,70.1,-27.8,71.1,-38.6,63.9C-49.4,56.7,-58.2,41.3,-62.9,25.2C-67.6,9.1,-68.2,-7.7,-61.4,-21.8C-54.6,-35.9,-40.4,-47.3,-27,-54.2C-13.6,-61.1,-1,-63.5,13.8,-63.5C28.6,-63.5,42.7,-62.9,42.7,-62.9Z" transform="translate(100 100)" /></svg>
                 </div>
 
-                {{-- بج وضعیت --}}
-                <div class="flex flex-col items-start md:items-end gap-2">
-                    <span class="text-xs font-medium opacity-80">وضعیت حساب شما</span>
-                    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/20 backdrop-blur-md border border-white/10 shadow-inner">
-                        <span class="relative flex h-3 w-3">
-                          <span class="animate-ping absolute inline-flex h-full w-full rounded-full {{ $statusConfig['bg'] }} opacity-75"></span>
-                          <span class="relative inline-flex rounded-full h-3 w-3 {{ $statusConfig['bg'] }}"></span>
-                        </span>
-                        <span class="font-bold text-sm tracking-wide">{{ $statusLabel }}</span>
+                <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div>
+                        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mb-2">
+                            {{ $resolvedWelcomeTitle }}
+                        </h1>
+                        <p class="text-white/90 text-sm max-w-lg leading-relaxed">
+                            {{ $resolvedWelcomeSubtitle }}
+                        </p>
                     </div>
+
+                    {{-- بج وضعیت --}}
+                    @if($showStatusBadge ?? true)
+                        <div class="flex flex-col items-start md:items-end gap-2">
+                            <span class="text-xs font-medium opacity-80">وضعیت حساب شما</span>
+                            <div class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/20 backdrop-blur-md border border-white/10 shadow-inner">
+                                <span class="relative flex h-3 w-3">
+                                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full {{ $statusConfig['bg'] }} opacity-75"></span>
+                                  <span class="relative inline-flex rounded-full h-3 w-3 {{ $statusConfig['bg'] }}"></span>
+                                </span>
+                                <span class="font-bold text-sm tracking-wide">{{ $statusLabel }}</span>
+                            </div>
+                        </div>
+                    @endif
                 </div>
             </div>
-        </div>
+        @endif
 
         {{-- کارت‌های آمار و اطلاعات --}}
         @php
-            $activeCards = 2; // تیکت و صورت حساب همیشه هستند
+            $activeCards = 0;
             if ($showBookingFeatures) $activeCards++;
             if ($showMarketFeatures) $activeCards++;
             if ($showInvoiceFeatures ?? false) $activeCards++;
             if ($showOrderFeatures ?? false) $activeCards++;
+            if ($showTicketsCard ?? true) $activeCards++;
+            if ($showPaymentsCard ?? true) $activeCards++;
 
             $gridColsClass = match(true) {
                 $activeCards >= 4 => 'lg:grid-cols-4',
@@ -84,6 +104,7 @@
                 default => 'lg:grid-cols-2'
             };
         @endphp
+        @if($activeCards > 0)
         <div class="grid grid-cols-1 md:grid-cols-2 {{ $gridColsClass }} gap-6">
 
             {{-- کارت نوبت ها --}}
@@ -129,6 +150,7 @@
             @endif
 
             {{-- کارت تیکت‌ها --}}
+            @if($showTicketsCard ?? true)
             <div class="group bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all">
                 <div class="flex items-center justify-between mb-4">
                     <div class="p-3 rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-900/20 dark:text-amber-400 group-hover:scale-110 transition-transform">
@@ -139,8 +161,10 @@
                 <div class="text-2xl font-bold text-gray-900 dark:text-white mb-1">{{ \Morilog\Jalali\CalendarUtils::convertNumbers(0) }}</div>
                 <div class="text-sm text-gray-500 dark:text-gray-400">تیکت‌های پشتیبانی</div>
             </div>
+            @endif
 
             {{-- کارت صورت‌حساب --}}
+            @if($showPaymentsCard ?? true)
             <a href="{{ route('client.payments.index') }}" class="group bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-100 dark:border-gray-700 shadow-sm hover:border-emerald-500 dark:hover:border-emerald-500 hover:shadow-md transition-all cursor-pointer block">
                 <div class="flex items-center justify-between mb-4">
                     <div class="p-3 rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-400 group-hover:scale-110 transition-transform">
@@ -151,6 +175,7 @@
                 <div class="text-2xl font-bold text-gray-900 dark:text-white mb-1">{{ \Morilog\Jalali\CalendarUtils::convertNumbers(number_format($unpaidInvoicesSum ?? 0)) }} <span class="text-xs font-normal text-gray-400">ریال</span></div>
                 <div class="text-sm text-gray-500 dark:text-gray-400 group-hover:text-emerald-600 transition-colors">لیست صورت‌حساب‌ها &larr;</div>
             </a>
+            @endif
 
             {{-- کارت سفارشات فروشگاه (نمایش مشروط) --}}
             @if($showMarketFeatures)
@@ -167,8 +192,10 @@
             @endif
 
         </div>
+        @endif
 
         {{-- بخش دسترسی سریع --}}
+        @if($showQuickAccess ?? true)
         <div>
             <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
                 <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
@@ -182,12 +209,14 @@
                     <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-indigo-600">پروفایل من</span>
                 </a>
 
+                @if($showTicketsCard ?? true)
                 <a href="#" class="flex flex-col items-center justify-center gap-3 p-6 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-emerald-500 dark:hover:border-emerald-500 hover:shadow-md transition-all group">
                     <div class="w-10 h-10 rounded-full bg-gray-50 dark:bg-gray-700 flex items-center justify-center text-gray-600 dark:text-gray-300 group-hover:bg-emerald-50 group-hover:text-emerald-600 transition-colors">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
                     </div>
                     <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-emerald-600">تیکت جدید</span>
                 </a>
+                @endif
 
                 @if($showBookingFeatures)
                     <a href="{{ Route::has('booking.public.index') ? route('booking.public.index') : '#' }}" class="flex flex-col items-center justify-center gap-3 p-6 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-blue-500 dark:hover:border-blue-500 hover:shadow-md transition-all group">
@@ -214,7 +243,28 @@
                     </a>
                 @endif
 
-                @if(!$showBookingFeatures && !$showMarketFeatures && !($showInvoiceFeatures ?? false))
+                {{-- لینک‌های سفارشی تعریف‌شده در تنظیمات پرتال --}}
+                @foreach(($customQuickLinks ?? []) as $cLink)
+                    @php
+                        $cTitle = trim((string) ($cLink['title'] ?? ''));
+                        $cUrl = trim((string) ($cLink['url'] ?? ''));
+                        $cNewTab = !empty($cLink['new_tab']);
+                    @endphp
+                    @if($cTitle !== '' && $cUrl !== '' && preg_match('/^(https?:\/\/|\/)/i', $cUrl))
+                        <a href="{{ $cUrl }}"
+                           @if($cNewTab) target="_blank" rel="noopener noreferrer" @endif
+                           class="flex flex-col items-center justify-center gap-3 p-6 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-indigo-500 dark:hover:border-indigo-500 hover:shadow-md transition-all group">
+                            <div class="w-10 h-10 rounded-full bg-gray-50 dark:bg-gray-700 flex items-center justify-center text-gray-600 dark:text-gray-300 group-hover:bg-indigo-50 group-hover:text-indigo-600 transition-colors">
+                                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                                </svg>
+                            </div>
+                            <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-indigo-600 text-center">{{ $cTitle }}</span>
+                        </a>
+                    @endif
+                @endforeach
+
+                @if(!$showBookingFeatures && !$showMarketFeatures && !($showInvoiceFeatures ?? false) && empty($customQuickLinks))
                     {{-- آیتم‌های غیرفعال (Placeholder) --}}
                     <div class="flex items-center justify-center p-6 rounded-2xl border border-dashed border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 text-gray-400 dark:text-gray-500 text-sm">
                         سایر بخش‌ها...
@@ -222,11 +272,12 @@
                 @endif
             </div>
         </div>
+        @endif
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
 
             {{-- بخش نوبت های اخیر --}}
-            @if(isset($recentAppointments) && $recentAppointments->isNotEmpty())
+            @if(($showBookingFeatures ?? true) && isset($recentAppointments) && $recentAppointments->isNotEmpty())
                 <div>
                     <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
                         <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
@@ -303,7 +354,7 @@
             @endif
 
             {{-- بخش صورتحساب های اخیر --}}
-            @if(isset($recentPayments) && $recentPayments->isNotEmpty())
+            @if(($showPaymentsCard ?? true) && isset($recentPayments) && $recentPayments->isNotEmpty())
                 <div>
                     <div class="flex items-center justify-between mb-4">
                         <h2 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">

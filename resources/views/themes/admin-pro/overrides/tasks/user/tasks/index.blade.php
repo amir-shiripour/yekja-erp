@@ -44,16 +44,9 @@
         <header
             class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all space-y-3 sm:space-y-4">
             {{-- بردکرامب ناوبری --}}
-            <nav class="flex items-center gap-2 text-xs font-bold text-gray-400 dark:text-gray-500"
-                 aria-label="مسیر راهنما">
-                <a href="{{ route('user.dashboard') }}"
-                   class="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">پیشخوان</a>
-                <svg class="w-3.5 h-3.5 rtl:rotate-180 text-gray-300 dark:text-gray-600" fill="none"
-                     stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-                <span class="text-indigo-600 dark:text-indigo-400 font-black">مدیریت وظایف</span>
-            </nav>
+            <x-ui.breadcrumb :items="[
+                ['label' => 'مدیریت وظایف'],
+            ]" />
 
             {{-- ردیف هدر: آیکون، عنوان و دکمه‌های عملیاتی در یک راستا هم روی موبایل و هم روی دسکتاپ --}}
             <div class="flex items-center justify-between gap-2.5 sm:gap-6">
@@ -74,6 +67,10 @@
 
                 {{-- دکمه ایجاد وظیفه جدید --}}
                 <div class="flex items-center gap-2 shrink-0">
+                    @php
+                        $tasksActiveFilters = count(array_filter(request()->only(['q', 'status', 'task_type', 'priority', 'assignee_id']), fn($v) => $v !== null && $v !== '')) + (request('sort', 'newest') !== 'newest' ? 1 : 0);
+                    @endphp
+                    <x-ui.filter-trigger target="tasks-filter" :active-count="$tasksActiveFilters" />
                     @can('tasks.create')
                         <a href="{{ route('user.tasks.create') }}"
                            class="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer shrink-0">
@@ -108,76 +105,46 @@
 
         {{-- کارت‌های آماری شاخص‌ها --}}
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {{-- کارت ۱: کل وظایف --}}
-            <div
-                class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xs hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
-                <div class="min-w-0">
-                    <span class="text-xs font-bold text-gray-400 dark:text-gray-400 block truncate">کل وظایف</span>
-                    <p class="text-xl sm:text-2xl font-black text-gray-900 dark:text-white mt-1.5">{{ $faNum($totalCount) }}</p>
-                </div>
-                <div
-                    class="w-11 h-11 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 shadow-2xs">
+            <x-ui.kpi-card label="کل وظایف" :value="$faNum($totalCount)">
+                <x-slot:icon>
                     <svg class="w-5.5 h-5.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                               d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
                     </svg>
-                </div>
-            </div>
+                </x-slot:icon>
+            </x-ui.kpi-card>
 
-            {{-- کارت ۲: در جریان / فعال --}}
-            <div
-                class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xs hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
-                <div class="min-w-0">
-                    <span class="text-xs font-bold text-gray-400 dark:text-gray-400 block truncate">در حال انجام</span>
-                    <p class="text-xl sm:text-2xl font-black text-blue-600 dark:text-blue-400 mt-1.5">{{ $faNum($inProgressCount) }}</p>
-                </div>
-                <div
-                    class="w-11 h-11 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 shadow-2xs">
+            <x-ui.kpi-card label="در حال انجام" :value="$faNum($inProgressCount)" variant="blue">
+                <x-slot:icon>
                     <svg class="w-5.5 h-5.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                               d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
-                </div>
-            </div>
+                </x-slot:icon>
+            </x-ui.kpi-card>
 
-            {{-- کارت ۳: تکمیل‌شده --}}
-            <div
-                class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xs hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
-                <div class="min-w-0">
-                    <span class="text-xs font-bold text-gray-400 dark:text-gray-400 block truncate">انجام‌شده</span>
-                    <p class="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1.5">{{ $faNum($doneCount) }}</p>
-                </div>
-                <div
-                    class="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 shadow-2xs">
+            <x-ui.kpi-card label="انجام‌شده" :value="$faNum($doneCount)" variant="emerald">
+                <x-slot:icon>
                     <svg class="w-5.5 h-5.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
                               d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
-                </div>
-            </div>
+                </x-slot:icon>
+            </x-ui.kpi-card>
 
-            {{-- کارت ۴: اولویت فوری --}}
-            <div
-                class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xs hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
-                <div class="min-w-0">
-                    <span
-                        class="text-xs font-bold text-gray-400 dark:text-gray-400 block truncate">اولویت بالا و بحرانی</span>
-                    <p class="text-xl sm:text-2xl font-black text-rose-600 dark:text-rose-400 mt-1.5">{{ $faNum($criticalCount) }}</p>
-                </div>
-                <div
-                    class="w-11 h-11 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 shadow-2xs">
+            <x-ui.kpi-card label="اولویت بالا و بحرانی" :value="$faNum($criticalCount)" variant="rose">
+                <x-slot:icon>
                     <svg class="w-5.5 h-5.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                               d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                     </svg>
-                </div>
-            </div>
+                </x-slot:icon>
+            </x-ui.kpi-card>
         </div>
 
         {{-- فرم فیلتر و جستجو --}}
-        <form method="GET" action="{{ route('user.tasks.index') }}"
-              class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs p-5 transition-all">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 items-center">
+        <form method="GET" action="{{ route('user.tasks.index') }}">
+            <x-ui.filter-bar id="tasks-filter" title="فیلتر و جستجوی وظایف" grid-class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 items-center">
                 {{-- فیلد جستجوی متنی --}}
                 <div
                     class="relative {{ (auth()->user()->can('tasks.view.all') && !empty($users)) ? 'sm:col-span-2 lg:col-span-4' : 'sm:col-span-1 lg:col-span-3' }}">
@@ -282,7 +249,7 @@
                         </a>
                     @endif
                 </div>
-            </div>
+            </x-ui.filter-bar>
         </form>
 
         {{-- جدول و کارت داده‌ها --}}
@@ -468,30 +435,19 @@
                                 {{-- ستون عملیات --}}
                                 <td class="px-5 py-4 text-left pl-6">
                                     <div class="flex items-center justify-end gap-1.5">
-                                        {{-- مشاهده --}}
-                                        <a href="{{ route('user.tasks.show', $task) }}"
-                                           class="p-2 rounded-xl bg-gray-50 hover:bg-gray-100 dark:bg-gray-800/80 dark:hover:bg-gray-700/80 text-gray-600 dark:text-gray-300 transition-colors cursor-pointer shadow-2xs"
-                                           title="مشاهده جزئیات">
-                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                                 stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round"
-                                                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                                <path stroke-linecap="round" stroke-linejoin="round"
-                                                      d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                        <x-ui.action-button :href="route('user.tasks.show', $task)" variant="neutral" title="مشاهده جزئیات">
+                                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
                                             </svg>
-                                        </a>
+                                        </x-ui.action-button>
 
-                                        {{-- ویرایش --}}
                                         @canany(['tasks.edit', 'tasks.manage'])
-                                            <a href="{{ route('user.tasks.edit', $task) }}"
-                                               class="p-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 transition-colors cursor-pointer shadow-2xs"
-                                               title="ویرایش">
-                                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24"
-                                                     stroke="currentColor" stroke-width="2">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                          d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                            <x-ui.action-button :href="route('user.tasks.edit', $task)" variant="indigo" title="ویرایش">
+                                                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                                                 </svg>
-                                            </a>
+                                            </x-ui.action-button>
                                         @endcanany
 
                                         {{-- علامت‌گذاری به عنوان انجام شده --}}
@@ -670,28 +626,19 @@
                             </div>
 
                             {{-- دکمه‌های عملیاتی --}}
-                            <div
-                                class="flex flex-wrap items-center justify-end gap-2 pt-2.5 border-t border-gray-100 dark:border-gray-700/40">
-                                <a href="{{ route('user.tasks.show', $task) }}"
-                                   class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-700/60 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
-                                    <svg class="w-3.5 h-3.5 text-gray-500 dark:text-gray-400" fill="none"
-                                         viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                              d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                              d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                            <div class="flex flex-wrap items-center justify-end gap-1.5 pt-2.5 border-t border-gray-100 dark:border-gray-700/40">
+                                <x-ui.action-button :href="route('user.tasks.show', $task)" variant="neutral" label="مشاهده">
+                                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
                                     </svg>
-                                    <span>مشاهده</span>
-                                </a>
+                                </x-ui.action-button>
                                 @canany(['tasks.edit', 'tasks.manage'])
-                                    <a href="{{ route('user.tasks.edit', $task) }}"
-                                       class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors">
-                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                  d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                    <x-ui.action-button :href="route('user.tasks.edit', $task)" variant="indigo" label="ویرایش">
+                                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                                         </svg>
-                                        <span>ویرایش</span>
-                                    </a>
+                                    </x-ui.action-button>
                                 @endcanany
                                 @canany(['tasks.edit', 'tasks.manage'])
                                     @if($task->status !== Task::STATUS_DONE)
@@ -724,71 +671,7 @@
                     @endforeach
                 </div>
 
-                {{-- پیجینیشن غنی با اعداد فارسی و دراپ‌داون تعداد --}}
-                @if($tasks->total() > 0)
-                    <div
-                        class="flex flex-col sm:flex-row items-center justify-between gap-4 p-5 border-t border-gray-100 dark:border-gray-700/60 bg-gray-50/40 dark:bg-gray-800/40 rounded-b-2xl">
-                        <div class="flex flex-wrap items-center gap-3 text-xs text-gray-500 dark:text-gray-400">
-                            <div>
-                                نمایش
-                                <span
-                                    class="font-black text-gray-900 dark:text-white">{{ $faNum($tasks->firstItem() ?? 0) }}</span>
-                                تا
-                                <span
-                                    class="font-black text-gray-900 dark:text-white">{{ $faNum($tasks->lastItem() ?? 0) }}</span>
-                                از مجموع
-                                <span
-                                    class="font-black text-indigo-600 dark:text-indigo-400">{{ $faNum($tasks->total()) }}</span>
-                                وظیفه ثبت‌شده
-                            </div>
-
-                            <span class="text-gray-300 dark:text-gray-600 hidden sm:inline">•</span>
-
-                            <div class="flex items-center gap-1.5">
-                                <span class="text-gray-400 text-xs">تعداد در هر صفحه:</span>
-                                <select name="per_page" aria-label="تعداد در هر صفحه"
-                                        onchange="window.location.href = this.value"
-                                        class="py-1 px-2.5 text-xs font-bold rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 cursor-pointer shadow-2xs">
-                                    @foreach([10, 15, 25, 50, 100] as $size)
-                                        <option
-                                            value="{{ request()->fullUrlWithQuery(['per_page' => $size, 'page' => 1]) }}"
-                                            {{ (int)$tasks->perPage() === $size ? 'selected' : '' }}>
-                                            {{ $faNum($size) }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        </div>
-
-                        <div>
-                            @if($tasks->hasPages())
-                                {{ $tasks->appends(request()->query())->links('themes.admin-pro.partials.pagination') }}
-                            @else
-                                <nav role="navigation" aria-label="Pagination Navigation"
-                                     class="inline-flex items-center gap-1.5">
-                                    <span
-                                        class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-gray-100 dark:bg-gray-800/50 text-gray-300 dark:text-gray-600 cursor-not-allowed select-none">
-                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                             stroke-width="2.5">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-                                        </svg>
-                                    </span>
-                                    <span
-                                        class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-black text-xs shadow-md shadow-indigo-500/25 select-none">
-                                        {{ $faNum(1) }}
-                                    </span>
-                                    <span
-                                        class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-gray-100 dark:bg-gray-800/50 text-gray-300 dark:text-gray-600 cursor-not-allowed select-none">
-                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                             stroke-width="2.5">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
-                                        </svg>
-                                    </span>
-                                </nav>
-                            @endif
-                        </div>
-                    </div>
-                @endif
+                <x-ui.pagination :paginator="$tasks" item-label="وظیفه ثبت‌شده" />
             @endif
         </div>
 

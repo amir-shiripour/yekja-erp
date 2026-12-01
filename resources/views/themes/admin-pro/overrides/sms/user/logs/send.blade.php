@@ -81,22 +81,10 @@
 
         {{-- مسیر راهنما و هدر صفحه --}}
         <header class="space-y-2.5 sm:space-y-3">
-            <nav class="flex items-center gap-2 text-xs font-bold text-gray-400 dark:text-gray-500"
-                 aria-label="مسیر راهنما">
-                <a href="{{ route('user.dashboard') }}"
-                   class="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">پیشخوان</a>
-                <svg class="w-3.5 h-3.5 rtl:rotate-180 text-gray-300 dark:text-gray-600" fill="none"
-                     stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-                <a href="{{ route('user.sms.logs.index') }}"
-                   class="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">گزارش پیامک‌ها</a>
-                <svg class="w-3.5 h-3.5 rtl:rotate-180 text-gray-300 dark:text-gray-600" fill="none"
-                     stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-                <span class="text-indigo-600 dark:text-indigo-400 font-black">ارسال پیامک جدید</span>
-            </nav>
+            <x-ui.breadcrumb :items="[
+                ['label' => 'گزارش پیامک‌ها', 'href' => route('user.sms.logs.index')],
+                ['label' => 'ارسال پیامک جدید'],
+            ]" />
 
             <div class="flex items-center justify-between gap-2.5 sm:gap-6">
                 <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -414,33 +402,13 @@
                 </div>
             </section>
 
-            <div
-                class="sticky bottom-4 z-10 bg-white/95 dark:bg-gray-800/95 backdrop-blur-md p-4 rounded-2xl border border-gray-200/80 dark:border-gray-700/60 shadow-lg flex flex-wrap items-center justify-between gap-3">
-                <a href="{{ route('user.sms.logs.index') }}"
-                   class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gray-100 dark:bg-gray-700/60 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-bold transition-colors cursor-pointer">
-                    <svg class="w-4 h-4 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                    </svg>
-                    <span>انصراف و بازگشت</span>
-                </a>
-
-                <button type="submit"
-                        :disabled="submitting"
-                        class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs sm:text-sm font-black shadow-sm shadow-indigo-600/20 transition-all cursor-pointer">
-                    <svg x-show="!submitting" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                         stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
-                    </svg>
-                    <svg x-cloak x-show="submitting" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
-                                stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor"
-                              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                    </svg>
-                    <span x-text="submitting ? 'در حال ارسال...' : 'ارسال پیامک'">ارسال پیامک</span>
-                </button>
-            </div>
+            <x-ui.submit-bar
+                :cancel-href="route('user.sms.logs.index')"
+                cancel-label="انصراف و بازگشت"
+                submit-label="ارسال پیامک"
+                loading-label="در حال ارسال..."
+                alpine-loading="submitting"
+            />
 
         </form>
     </div>

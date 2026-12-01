@@ -1,15 +1,17 @@
 @props([
-    'position' => 'top-center', // top-center | top-left | top-right | bottom-left | bottom-right
+    'position' => 'top-center', // top-center | top-left | top-right | bottom-left | bottom-right | bottom-center
+    'initialMessages' => [],
 ])
 
 @php
     $posClasses = match($position) {
-        'top-center'   => 'top-4 left-1/2 -translate-x-1/2 items-center',
-        'top-left'     => 'top-4 left-4 items-start',
-        'top-right'    => 'top-4 right-4 items-end',
-        'bottom-right' => 'bottom-4 right-4 items-end',
-        'bottom-center'=> 'bottom-4 left-1/2 -translate-x-1/2 items-center',
-        default        => 'top-4 left-1/2 -translate-x-1/2 items-center',
+        'top-center'    => 'top-4 left-1/2 -translate-x-1/2 items-center',
+        'top-left'      => 'top-4 left-4 items-start',
+        'top-right'     => 'top-4 right-4 items-end',
+        'bottom-left'   => 'bottom-4 left-4 items-start',
+        'bottom-right'  => 'bottom-4 right-4 items-end',
+        'bottom-center' => 'bottom-4 left-1/2 -translate-x-1/2 items-center',
+        default         => 'top-4 left-1/2 -translate-x-1/2 items-center',
     };
 @endphp
 
@@ -18,33 +20,66 @@
     x-data="{
         toasts: [],
         init() {
-            window.toast = {
-                success: (message, title = 'موفقیت‌آمیز', duration = 3500) => {
-                    window.dispatchEvent(new CustomEvent('toast', { detail: { type: 'success', message, title, duration } }));
-                },
-                error: (message, title = 'خطا', duration = 4500) => {
-                    window.dispatchEvent(new CustomEvent('toast', { detail: { type: 'error', message, title, duration } }));
-                },
-                warning: (message, title = 'هشدار', duration = 4000) => {
-                    window.dispatchEvent(new CustomEvent('toast', { detail: { type: 'warning', message, title, duration } }));
-                },
-                info: (message, title = 'اطلاع', duration = 3500) => {
-                    window.dispatchEvent(new CustomEvent('toast', { detail: { type: 'info', message, title, duration } }));
-                }
+            const dispatchToast = (type, message, title = '', duration = 3800) => {
+                window.dispatchEvent(new CustomEvent('toast', { detail: { type, message, title, duration } }));
             };
+
+            window.toast = {
+                success: (message, title = 'موفقیت‌آمیز', duration = 3500) => dispatchToast('success', message, title, duration),
+                error: (message, title = 'خطا', duration = 4500) => dispatchToast('error', message, title, duration),
+                warning: (message, title = 'هشدار', duration = 4000) => dispatchToast('warning', message, title, duration),
+                info: (message, title = 'اطلاع', duration = 3500) => dispatchToast('info', message, title, duration),
+            };
+
+            window.showToast = (type, message, title = '') => dispatchToast(type, message, title);
+
+            const initialMsgs = @json($initialMessages, JSON_THROW_ON_ERROR);
+            if (Array.isArray(initialMsgs)) {
+                initialMsgs.forEach((m) => this.add(m));
+            }
         },
         add(detail) {
-            const d = (typeof detail === 'string') ? { message: detail } : (detail || {});
-            const id = Date.now() + Math.random();
-            const duration = d.duration || 3800;
-            const rawType = String(d.type || 'info').toLowerCase();
-            const type = (rawType === 'danger' || rawType === 'destructive') ? 'error' : rawType;
+            let d = Array.isArray(detail) && detail.length === 1 ? detail[0] : detail;
+            const validTypes = ['success', 'error', 'warning', 'info', 'danger', 'destructive'];
+            let type = 'info';
+            let title = '';
+            let message = '';
+            let duration = 3800;
 
+            if (typeof d === 'string') {
+                message = d.trim();
+            } else if (d && typeof d === 'object') {
+                duration = Number(d.duration) || 3800;
+                const rawType = d.type !== undefined && d.type !== null ? String(d.type).trim() : '';
+                const rawMessage = d.message !== undefined && d.message !== null
+                    ? String(d.message)
+                    : (d.text !== undefined && d.text !== null ? String(d.text) : '');
+                const normType = rawType.toLowerCase();
+                const normTextType = rawMessage.trim().toLowerCase();
+
+                title = d.title ? String(d.title).trim() : '';
+
+                if (validTypes.includes(normType)) {
+                    type = (normType === 'danger' || normType === 'destructive') ? 'error' : normType;
+                    message = rawMessage.trim();
+                } else if (validTypes.includes(normTextType)) {
+                    type = (normTextType === 'danger' || normTextType === 'destructive') ? 'error' : normTextType;
+                    message = rawType;
+                } else {
+                    message = (rawMessage || rawType).trim();
+                }
+            }
+
+            if (!title && !message) {
+                return;
+            }
+
+            const id = Date.now() + Math.random();
             this.toasts.unshift({
                 id,
                 type,
-                title: d.title || '',
-                message: d.message || d.text || '',
+                title,
+                message,
                 duration,
             });
 
@@ -59,7 +94,8 @@
     }"
     @toast.window="add($event.detail)"
     @notify.window="add($event.detail)"
-    class="fixed {{ $posClasses }} z-[9999] flex flex-col gap-2 w-[min(360px,calc(100vw-2rem))] pointer-events-none select-none"
+    class="fixed {{ $posClasses }} z-[99999] flex flex-col gap-2 w-[min(360px,calc(100vw-2rem))] pointer-events-none select-none"
+    style="z-index: 99999;"
     role="region"
     aria-label="اعلان‌ها"
 >
@@ -117,9 +153,14 @@
             {{-- Text Body --}}
             <div class="min-w-0 flex-1 text-xs">
                 <template x-if="t.title">
-                    <p class="font-bold leading-5 text-gray-900 dark:text-white" x-text="t.title"></p>
+                    <div>
+                        <p class="font-bold leading-5 text-gray-900 dark:text-white" x-text="t.title"></p>
+                        <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 leading-relaxed" x-text="t.message"></p>
+                    </div>
                 </template>
-                <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 leading-relaxed" x-text="t.message"></p>
+                <template x-if="!t.title">
+                    <p class="font-semibold text-gray-900 dark:text-white leading-relaxed" x-text="t.message"></p>
+                </template>
             </div>
 
             {{-- Close Button --}}

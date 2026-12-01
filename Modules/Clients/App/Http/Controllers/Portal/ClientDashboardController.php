@@ -4,6 +4,7 @@ namespace Modules\Clients\App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Schema;
+use Modules\Clients\App\Services\ClientPortalConfigService;
 use Modules\Market\App\Models\Order as MarketOrder;
 use Modules\Services\App\Http\Models\Invoice as ServiceInvoice;
 use Modules\Services\App\Http\Models\Order as ServiceOrder;
@@ -11,14 +12,30 @@ use Nwidart\Modules\Facades\Module;
 
 class ClientDashboardController extends Controller
 {
-    public function index()
+    public function index(ClientPortalConfigService $portalConfig)
     {
-        $client = auth('client')->user();
+        $client   = auth('client')->user();
+        $widgets  = $portalConfig->widgets();
+        $branding = $portalConfig->branding();
 
-        // 1. بررسی اصولی فعال بودن ماژول‌ها
-        $isBookingActive  = $this->isModuleActive('Booking', 'appointments');
-        $isMarketActive   = $this->isModuleActive('Market', 'market_orders');
+        // 1. بررسی اصولی فعال بودن ماژول‌ها همراه با تنظیمات نمایشی پرتال
+        $isBookingActive  = $this->isModuleActive('Booking', 'appointments') && $widgets['appointments'];
+        $isMarketActive   = $this->isModuleActive('Market', 'market_orders') && $widgets['market'];
         $isServicesActive = $this->isModuleActive('Services', 'service_invoices');
+
+        $showInvoiceFeatures     = $isServicesActive && $widgets['invoices'];
+        $showOrderFeatures       = $isServicesActive && $widgets['orders'];
+        $showPaymentsCard        = $widgets['payments'];
+        $showTicketsCard         = $widgets['tickets'];
+        $showQuickAccess         = $widgets['quick_access'];
+        $showPendingPaymentAlert = $widgets['pending_payment_alert'];
+
+        $heroEnabled      = $branding['hero_enabled'];
+        $welcomeTitle     = $branding['welcome_title'];
+        $welcomeSubtitle  = $branding['welcome_subtitle'];
+        $showStatusBadge  = $branding['show_status_badge'];
+        $portalThemeColor = $branding['theme_color'];
+        $customQuickLinks = $widgets['custom_links'];
 
         // 2. دریافت تنظیمات واحد پول نوبت‌دهی برای نمایش صحیح مبالغ
         $bookingCurrencyUnit  = 'IRR';
@@ -34,8 +51,8 @@ class ClientDashboardController extends Controller
         // 3. واکشی داده‌های هر ماژول از طریق متدهای مجزا
         $bookingData         = $isBookingActive ? $this->getBookingData($client, $bookingCurrencyUnit) : $this->getEmptyModuleData();
         $marketData          = $isMarketActive  ? $this->getMarketData($client)  : $this->getEmptyModuleData();
-        $servicesInvoiceData = $isServicesActive ? $this->getServicesInvoiceData($client) : $this->getEmptyModuleData();
-        $servicesOrderData   = $isServicesActive ? $this->getServicesOrderData($client) : $this->getEmptyModuleData();
+        $servicesInvoiceData = $showInvoiceFeatures ? $this->getServicesInvoiceData($client) : $this->getEmptyModuleData();
+        $servicesOrderData   = $showOrderFeatures   ? $this->getServicesOrderData($client)   : $this->getEmptyModuleData();
 
         // 4. ترکیب تمامی پرداخت‌ها و صورت‌حساب‌ها (خدمات + نوبت‌دهی + فروشگاه)
         $allPayments = collect()
@@ -56,8 +73,18 @@ class ClientDashboardController extends Controller
             'client'                  => $client,
             'showBookingFeatures'     => $isBookingActive,
             'showMarketFeatures'      => $isMarketActive,
-            'showInvoiceFeatures'     => $isServicesActive,
-            'showOrderFeatures'       => $isServicesActive,
+            'showInvoiceFeatures'     => $showInvoiceFeatures,
+            'showOrderFeatures'       => $showOrderFeatures,
+            'showPaymentsCard'        => $showPaymentsCard,
+            'showTicketsCard'         => $showTicketsCard,
+            'showQuickAccess'         => $showQuickAccess,
+            'showPendingPaymentAlert' => $showPendingPaymentAlert,
+            'heroEnabled'             => $heroEnabled,
+            'welcomeTitle'            => $welcomeTitle,
+            'welcomeSubtitle'         => $welcomeSubtitle,
+            'showStatusBadge'         => $showStatusBadge,
+            'portalThemeColor'        => $portalThemeColor,
+            'customQuickLinks'        => $customQuickLinks,
 
             // واحد پول برای نمایش داینامیک نوبت‌دهی
             'bookingCurrencyUnit'     => $bookingCurrencyUnit,

@@ -104,6 +104,11 @@
 
     <div class="max-w-4xl mx-auto px-4 py-8 space-y-6 pb-16 md:pb-8" x-data="{ isSubmitting: false }">
 
+        <x-ui.breadcrumb :items="[
+            ['label' => 'مدیریت کاربران', 'href' => \Illuminate\Support\Facades\Route::has($indexRoute) ? route($indexRoute) : '#'],
+            ['label' => $isEdit ? 'ویرایش کاربر: ' . $user->name : 'ایجاد کاربر جدید'],
+        ]" />
+
         {{-- هدر صفحه با استایل مدرن Admin Pro --}}
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 bg-gradient-to-r from-white via-indigo-50/30 to-white dark:from-gray-800 dark:via-indigo-950/20 dark:to-gray-800 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs">
             <div class="space-y-1">
@@ -612,27 +617,19 @@
             </div>
 
             {{-- نوار ثبت فرم (بهینه‌سازی‌شده برای عدم تداخل با داک در موبایل) --}}
-            <div class="flex items-center justify-between relative md:sticky md:bottom-6 z-30 mb-6 md:mb-0 bg-white/90 dark:bg-gray-900/90 backdrop-blur-md p-4 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xl">
-                <a href="{{ route($indexRoute) }}" class="px-5 py-2.5 text-xs font-bold text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors">
-                    انصراف
-                </a>
-
-                <button type="submit"
-                        :disabled="isSubmitting"
-                        class="inline-flex items-center gap-2 px-8 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 hover:shadow-indigo-600/50 transition-all active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed">
-                    <span x-show="isSubmitting" class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                    <span x-show="!isSubmitting">{{ $isEdit ? 'ذخیره تغییرات کاربر' : 'ثبت نهایی کاربر جدید' }}</span>
-                    <span x-show="isSubmitting">در حال پردازش...</span>
-                    <svg x-show="!isSubmitting" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
-                </button>
-            </div>
+            <x-ui.submit-bar
+                :sticky="false"
+                class="relative md:sticky md:bottom-6 z-30 mb-6 md:mb-0"
+                :cancel-href="route($indexRoute)"
+                cancel-label="انصراف"
+                :submit-label="$isEdit ? 'ذخیره تغییرات کاربر' : 'ثبت نهایی کاربر جدید'"
+                loading-label="در حال پردازش..."
+                alpine-loading="isSubmitting"
+            />
 
         </form>
 
         {{-- فاصله تضمین‌شده انتهای فرم در موبایل برای جلوگیری از هرگونه تداخل با داک شناور --}}
         <div class="h-32 md:hidden" style="height: 8rem;" aria-hidden="true"></div>
-
-        {{-- کانتینر اعلان‌ها و توست‌های سیستمی --}}
-        <x-ui.toast position="bottom-left" />
     </div>
 @endsection

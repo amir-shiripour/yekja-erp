@@ -155,13 +155,6 @@
 
         {{-- مرحله 3: آدرس --}}
         @if($currentStep === 3)
-            @push('styles')
-                <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-            @endpush
-            @push('scripts')
-                <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-            @endpush
-
             <div class="animate-in fade-in slide-in-from-bottom-4 duration-500">
                 <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-6">آدرس دفتر / انبار</h2>
                 @php

@@ -7,16 +7,6 @@
 @endphp
 
 <div>
-    {{-- Leaflet styles/scripts (loaded only when required) --}}
-    @if($isOpen)
-        @push('styles')
-            <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-        @endpush
-        @push('scripts')
-            <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-        @endpush
-    @endif
-
     {{-- Main Modal Overlay --}}
     @if($isOpen)
         <div x-data="{ init() { document.body.classList.add('overflow-hidden'); }, destroy() { document.body.classList.remove('overflow-hidden'); } }" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/60 backdrop-blur-md animate-in fade-in duration-300">

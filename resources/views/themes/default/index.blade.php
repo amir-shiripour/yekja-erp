@@ -3,13 +3,9 @@
 @section('title', 'پلتفرم جامع اتوماسیون کسب‌وکار')
 
 @push('styles')
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-
     <style>
         :root {
-            --font-vazir: "Vazirmatn", sans-serif;
+            --font-vazir: "IRANYekanX", sans-serif;
         }
         .font-vazir { font-family: var(--font-vazir); }
 

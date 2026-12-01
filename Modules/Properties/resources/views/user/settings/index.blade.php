@@ -664,13 +664,11 @@
                         });
                     };
 
-                    // در صورتی که کتابخانه لود نشده بود (مثل حالت دیفالت صفحه) اسکریپت‌ها اضافه شوند
-                    if (typeof L === 'undefined') {
-                        this.loadScript('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'css');
-                        this.loadScript('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', 'js', loadLeafletMap);
-                    } else {
-                        loadLeafletMap();
+                    if (typeof window.L === 'undefined') {
+                        setTimeout(() => this.initLeaflet(), 150);
+                        return;
                     }
+                    loadLeafletMap();
                 },
 
                 initMapIr() {
