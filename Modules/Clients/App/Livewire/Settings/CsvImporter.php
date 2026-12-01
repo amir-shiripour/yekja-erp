@@ -64,8 +64,26 @@ class CsvImporter extends Component
     {
         $this->validate();
         $this->filePath = $this->file->store('imports');
-        $this->parseCsv();
-        $this->isParsed = true;
+    }
+
+    public function confirmUpload()
+    {
+        $this->validate();
+
+        if (!$this->filePath && $this->file) {
+            $this->filePath = $this->file->store('imports');
+        }
+
+        if ($this->filePath) {
+            $this->parseCsv();
+            $this->isParsed = true;
+        }
+    }
+
+    public function clearUploadedFile()
+    {
+        $this->reset(['file', 'filePath']);
+        $this->resetValidation();
     }
 
     protected function loadFormFields()

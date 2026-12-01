@@ -67,16 +67,9 @@
     <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 pb-32 md:pb-8"
          x-data="notificationsManager(@js($pageIds))">
         <header class="space-y-2.5 sm:space-y-3">
-            <nav class="flex items-center gap-2 text-xs font-bold text-gray-400 dark:text-gray-500"
-                 aria-label="مسیر راهنما">
-                <a href="{{ route('user.dashboard') }}"
-                   class="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">پیشخوان</a>
-                <svg class="w-3.5 h-3.5 rtl:rotate-180 text-gray-300 dark:text-gray-600" fill="none"
-                     stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-                <span class="text-indigo-600 dark:text-indigo-400 font-black">مرکز اعلان‌ها</span>
-            </nav>
+            <x-ui.breadcrumb :items="[
+                ['label' => 'مرکز اعلان‌ها'],
+            ]" />
 
             <div class="flex items-center justify-between gap-2.5 sm:gap-6">
                 <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -95,6 +88,10 @@
                 </div>
 
                 <div class="flex items-center gap-2 shrink-0">
+                    @php
+                        $notifActiveFilters = ($statusFilter !== 'all' ? 1 : 0) + ($categoryFilter !== 'all' ? 1 : 0) + ($priorityFilter !== 'all' ? 1 : 0) + ($periodFilter !== 'all' ? 1 : 0);
+                    @endphp
+                    <x-ui.filter-trigger target="notifications-filter" :active-count="$notifActiveFilters" />
                     @if(Route::has('user.notifications.settings'))
                         <a href="{{ route('user.notifications.settings') }}"
                            class="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-gray-100 dark:bg-gray-700/60 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs sm:text-sm font-bold shadow-2xs transition-colors cursor-pointer shrink-0">
@@ -146,71 +143,45 @@
         @endif
 
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div
-                class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xs hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
-                <div class="min-w-0">
-                    <span class="text-xs font-bold text-gray-400 dark:text-gray-400 block truncate">کل اعلان‌ها</span>
-                    <p class="text-xl sm:text-2xl font-black text-gray-900 dark:text-white mt-1.5">{{ $faNum($totalCount) }}</p>
-                </div>
-                <div
-                    class="w-11 h-11 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 shadow-2xs">
+            <x-ui.kpi-card label="کل اعلان‌ها" :value="$faNum($totalCount)">
+                <x-slot:icon>
                     <svg class="w-5.5 h-5.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                               d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
                     </svg>
-                </div>
-            </div>
+                </x-slot:icon>
+            </x-ui.kpi-card>
 
-            <div
-                class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xs hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
-                <div class="min-w-0">
-                    <span class="text-xs font-bold text-gray-400 dark:text-gray-400 block truncate">خوانده‌نشده</span>
-                    <p class="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 mt-1.5">{{ $faNum($unreadCount) }}</p>
-                </div>
-                <div
-                    class="w-11 h-11 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 shadow-2xs">
+            <x-ui.kpi-card label="خوانده‌نشده" :value="$faNum($unreadCount)" variant="amber">
+                <x-slot:icon>
                     <svg class="w-5.5 h-5.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                               d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
                     </svg>
-                </div>
-            </div>
+                </x-slot:icon>
+            </x-ui.kpi-card>
 
-            <div
-                class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xs hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
-                <div class="min-w-0">
-                    <span class="text-xs font-bold text-gray-400 dark:text-gray-400 block truncate">خوانده‌شده</span>
-                    <p class="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1.5">{{ $faNum($readCount) }}</p>
-                </div>
-                <div
-                    class="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 shadow-2xs">
+            <x-ui.kpi-card label="خوانده‌شده" :value="$faNum($readCount)" variant="emerald">
+                <x-slot:icon>
                     <svg class="w-5.5 h-5.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                               d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
-                </div>
-            </div>
+                </x-slot:icon>
+            </x-ui.kpi-card>
 
-            <div
-                class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xs hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
-                <div class="min-w-0">
-                    <span
-                        class="text-xs font-bold text-gray-400 dark:text-gray-400 block truncate">فوری در این صفحه</span>
-                    <p class="text-xl sm:text-2xl font-black text-rose-600 dark:text-rose-400 mt-1.5">{{ $faNum($urgentCount) }}</p>
-                </div>
-                <div
-                    class="w-11 h-11 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 shadow-2xs">
+            <x-ui.kpi-card label="فوری در این صفحه" :value="$faNum($urgentCount)" variant="rose">
+                <x-slot:icon>
                     <svg class="w-5.5 h-5.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                               d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                     </svg>
-                </div>
-            </div>
+                </x-slot:icon>
+            </x-ui.kpi-card>
         </div>
 
-        <form method="GET" action="{{ route('user.notifications.index') }}"
-              class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs p-5 transition-all relative z-20">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 items-end">
+        <form method="GET" action="{{ route('user.notifications.index') }}">
+            <x-ui.filter-bar id="notifications-filter" title="فیلتر اعلان‌ها" grid-class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 items-end">
                 <div class="sm:col-span-1 lg:col-span-2">
                     <label class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1.5">وضعیت مطالعه</label>
                     <x-ui.select
@@ -280,7 +251,7 @@
                         </a>
                     @endif
                 </div>
-            </div>
+            </x-ui.filter-bar>
         </form>
 
         <div
@@ -407,7 +378,7 @@
                 </table>
             </div>
 
-            @include('themes.admin-pro.partials.pagination-bar', ['paginator' => $notifications, 'itemLabel' => 'اعلان ثبت‌شده'])
+            <x-ui.pagination :paginator="$notifications" item-label="اعلان ثبت‌شده" />
         </div>
 
         {{-- لیست کارت‌های اعلان در موبایل --}}
@@ -508,7 +479,7 @@
             @if($notifications->total() > 0)
                 <div
                     class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs overflow-hidden">
-                    @include('themes.admin-pro.partials.pagination-bar', ['paginator' => $notifications, 'itemLabel' => 'اعلان ثبت‌شده'])
+                    <x-ui.pagination :paginator="$notifications" item-label="اعلان ثبت‌شده" />
                 </div>
             @endif
         </div>

@@ -50,10 +50,25 @@ class AdminProThemeTest extends TestCase
         $this->assertEquals('مدیریت پیشرفته (Admin Pro)', $theme['name']);
         $this->assertTrue($theme['has_overrides']);
         $this->assertFalse($theme['has_web_index']);
-        $this->assertEquals(30, $theme['crm_overrides_count']);
+        $this->assertEquals(60, $theme['crm_overrides_count']);
 
         $expectedFiles = [
             'layouts/user.blade.php',
+            'user/dashboard.blade.php',
+            'widgets/calendar/card.blade.php',
+            'booking/partials/client-appointments-tab.blade.php',
+            'booking/partials/client-laboratory-tab.blade.php',
+            'domainmanager/partials/client-domains-tab.blade.php',
+            'directadmin/partials/client-hosting-tab.blade.php',
+            'wallet/partials/client-wallet-tab.blade.php',
+            'clientcalls/widgets/agent-performance.blade.php',
+            'clientcalls/widgets/daily-overview.blade.php',
+            'clientcalls/widgets/quick-call.blade.php',
+            'clients/widgets/client-quick-create.blade.php',
+            'followups/widgets/pulse-overview.blade.php',
+            'followups/widgets/quick-followup.blade.php',
+            'reminders/widgets/today-reminders.blade.php',
+            'workflows/widgets/patient-journey-canvas.blade.php',
             'admin/users/index.blade.php',
             'admin/users/create.blade.php',
             'admin/users/edit.blade.php',
@@ -83,6 +98,21 @@ class AdminProThemeTest extends TestCase
             'sms/user/logs/index.blade.php',
             'sms/user/logs/send.blade.php',
             'sms/user/settings/index.blade.php',
+            'clients/admin/settings/label.blade.php',
+            'clients/user/clients/_dynamic-field.blade.php',
+            'clients/user/clients/_quick-field.blade.php',
+            'clients/user/clients/dynamic-form.blade.php',
+            'clients/user/clients/index.blade.php',
+            'clients/user/clients/quick-widget.blade.php',
+            'clients/user/clients/show.blade.php',
+            'clients/user/settings/auth.blade.php',
+            'clients/user/settings/csv-exporter.blade.php',
+            'clients/user/settings/csv-importer.blade.php',
+            'clients/user/settings/dashboard.blade.php',
+            'clients/user/settings/forms-builder.blade.php',
+            'clients/user/settings/statuses.blade.php',
+            'clients/user/settings/username.blade.php',
+            'clients/widgets/client-quick-form.blade.php',
         ];
 
         foreach ($expectedFiles as $file) {
@@ -953,5 +983,203 @@ class AdminProThemeTest extends TestCase
 
         $this->assertStringContainsString('تنظیمات درگاه پیامک', $renderedSettings);
         $this->assertStringContainsString('ذخیره تنظیمات پیامک', $renderedSettings);
+    }
+
+    public function test_clients_overrides_render_with_ui_components(): void
+    {
+        $user = new User([
+            'id' => 1,
+            'name' => 'مدیر مشتریان',
+            'email' => 'clients@admin.com',
+        ]);
+        $this->actingAs($user);
+
+        $paginator = new \Illuminate\Pagination\LengthAwarePaginator(
+            collect(),
+            0,
+            15,
+            1,
+            ['path' => '/user/clients']
+        );
+
+        $renderedIndex = View::make('clients::user.clients.index', [
+            'clients' => $paginator,
+            'users' => collect(),
+            'statuses' => collect(),
+            'isBookingQueueEnabled' => false,
+        ])->render();
+
+        $this->assertStringContainsString('مدیریت مشتریان', $renderedIndex);
+        $this->assertStringContainsString('clientsManager', $renderedIndex);
+
+        $renderedPhoneField = View::make('clients::user.clients._dynamic-field', [
+            'field' => ['id' => 'phone', 'type' => 'text', 'label' => 'شماره تماس'],
+            'fid' => 'phone',
+            'meta' => [],
+        ])->render();
+        $this->assertStringContainsString('+98', $renderedPhoneField);
+
+        $renderedNidField = View::make('clients::user.clients._dynamic-field', [
+            'field' => ['id' => 'national_code', 'type' => 'text', 'label' => 'کد ملی'],
+            'fid' => 'national_code',
+            'meta' => [],
+        ])->render();
+        $this->assertStringContainsString('کد ملی ۱۰ رقمی', $renderedNidField);
+
+        $renderedPasswordField = View::make('clients::user.clients._dynamic-field', [
+            'field' => ['id' => 'password', 'type' => 'password', 'label' => 'رمز عبور'],
+            'fid' => 'password',
+            'meta' => [],
+        ])->render();
+        $this->assertStringContainsString('ساخت خودکار', $renderedPasswordField);
+        $this->assertStringContainsString('قدرت رمز:', $renderedPasswordField);
+
+        $renderedDynamicForm = View::make('clients::user.clients.dynamic-form', [
+            'client' => null,
+            'schema' => ['fields' => []],
+        ])->render();
+
+        $this->assertStringContainsString('ثبت پرونده جدید', $renderedDynamicForm);
+        $this->assertStringContainsString('هنوز ساختار فرمی برای این ماژول تعریف نشده است', $renderedDynamicForm);
+
+        $renderedQuickWidget = View::make('clients::user.clients.quick-widget', [
+            'schema' => ['fields' => []],
+        ])->render();
+
+        $this->assertStringContainsString('ایجاد سریع', $renderedQuickWidget);
+        $this->assertStringContainsString('ثبت و ذخیره سریع', $renderedQuickWidget);
+        $this->assertStringContainsString('onModalTouchStart', $renderedQuickWidget);
+
+        $renderedQuickPhone = View::make('clients::user.clients._quick-field', [
+            'field' => ['id' => 'phone', 'type' => 'text', 'label' => 'شماره تماس'],
+            'fid' => 'phone',
+            'quick' => [],
+        ])->render();
+        $this->assertStringContainsString('912 345 6789', $renderedQuickPhone);
+
+        $renderedQuickNid = View::make('clients::user.clients._quick-field', [
+            'field' => ['id' => 'national_code', 'type' => 'text', 'label' => 'کد ملی'],
+            'fid' => 'national_code',
+            'quick' => [],
+        ])->render();
+        $this->assertStringContainsString('کد ملی ۱۰ رقمی', $renderedQuickNid);
+
+        $renderedQuickPwd = View::make('clients::user.clients._quick-field', [
+            'field' => ['id' => 'password', 'type' => 'password', 'label' => 'رمز عبور'],
+            'fid' => 'password',
+            'quick' => [],
+        ])->render();
+        $this->assertStringContainsString('قدرت رمز:', $renderedQuickPwd);
+
+        $renderedQuickStatus = View::make('clients::user.clients._quick-field', [
+            'field' => ['id' => 'status_id', 'type' => 'status', 'label' => 'وضعیت'],
+            'fid' => 'status_id',
+            'quick' => [],
+            'availableStatuses' => [['id' => 1, 'label' => 'جدید']],
+        ])->render();
+        $this->assertStringContainsString('انتخاب وضعیت...', $renderedQuickStatus);
+
+        $renderedUsername = View::make('clients::user.settings.username', [
+            'strategy' => 'mobile',
+            'prefix' => 'C',
+        ])->render();
+
+        $this->assertStringContainsString('ساختار نام کاربری', $renderedUsername);
+        $this->assertStringContainsString('ذخیره تنظیمات', $renderedUsername);
+
+        $renderedLabel = View::make('clients::admin.settings.label', [
+            'labelSingular' => 'مشتری',
+            'labelPlural' => 'مشتریان',
+        ])->render();
+
+        $this->assertStringContainsString('تنظیم برچسب‌های ماژول مشتریان', $renderedLabel);
+        $this->assertStringContainsString('ذخیره تغییرات برچسب‌ها', $renderedLabel);
+        $this->assertStringContainsString('پیش‌نمایش زنده در رابط کاربری', $renderedLabel);
+
+        $renderedPortalDashboardSettings = View::make('clients::user.settings.dashboard', [
+            'activeTab' => 'branding',
+            'termsEnabled' => true,
+        ])->render();
+
+        $this->assertStringContainsString('مرکز کنترل داشبورد و پرتال', $renderedPortalDashboardSettings);
+        $this->assertStringContainsString('برندینگ و ظاهر', $renderedPortalDashboardSettings);
+        $this->assertStringContainsString('ماژول‌ها و ویجت‌ها', $renderedPortalDashboardSettings);
+        $this->assertStringContainsString('اطلاعیه و پشتیبانی', $renderedPortalDashboardSettings);
+        $this->assertStringContainsString('دسترسی و امنیت', $renderedPortalDashboardSettings);
+        $this->assertStringContainsString('ذخیره تنظیمات قوانین', $renderedPortalDashboardSettings);
+
+        $renderedExporter = View::make('clients::user.settings.csv-exporter', [
+            'formFields' => ['full_name' => 'نام و نام خانوادگی', 'phone' => 'شماره تماس'],
+            'selectedFields' => ['full_name'],
+            'hasHeaders' => true,
+        ])->render();
+
+        $this->assertStringContainsString('خروجی گرفتن از اطلاعات مشتریان', $renderedExporter);
+        $this->assertStringContainsString('دریافت فایل خروجی (CSV)', $renderedExporter);
+
+        $renderedImporter = View::make('clients::user.settings.csv-importer', [
+            'importing' => false,
+            'isFinished' => false,
+            'isParsed' => false,
+            'totalRows' => 0,
+            'processedRows' => 0,
+            'importCount' => 0,
+            'updateCount' => 0,
+            'importErrors' => [],
+            'csvHeaders' => [],
+            'previewData' => [],
+            'formFields' => [],
+            'fieldMapping' => [],
+        ])->render();
+
+        $this->assertStringContainsString('ایمپورت مشتریان از CSV', $renderedImporter);
+        $this->assertStringContainsString('انتخاب فایل CSV', $renderedImporter);
+
+        $renderedAuth = View::make('clients::user.settings.auth', [
+            'mode' => 'both',
+            'defaultLogin' => 'otp',
+            'registerEnabled' => true,
+            'otpLength' => 5,
+            'otpTtl' => 5,
+            'otpResendInterval' => 60,
+            'otpMaxRequests' => 3,
+            'smsModuleAvailable' => true,
+            'smsClientOtpPattern' => '12345',
+        ])->render();
+
+        $this->assertStringContainsString('تنظیمات ورود مشتریان', $renderedAuth);
+        $this->assertStringContainsString('تنظیمات کد یک‌بارمصرف (OTP)', $renderedAuth);
+
+        $renderedStatuses = View::make('clients::user.settings.statuses', [
+            'statuses' => collect(),
+            'editingId' => null,
+            'is_system' => false,
+            'color' => '#4f46e5',
+            'allowed_from' => [],
+        ])->render();
+
+        $this->assertStringContainsString('مدیریت وضعیت‌های مشتری', $renderedStatuses);
+        $this->assertStringContainsString('ایجاد وضعیت جدید', $renderedStatuses);
+
+        $renderedFormsBuilder = View::make('clients::user.settings.forms-builder', [
+            '_instance' => new class {
+                public function getId(): string
+                {
+                    return 'test-forms-builder';
+                }
+            },
+            'forms' => collect(),
+            'activeFormId' => null,
+            'name' => 'فرم تست',
+            'key' => 'test_form',
+            'is_active' => true,
+            'schema' => ['fields' => []],
+            'reorderMode' => false,
+            'availableStatuses' => collect(),
+            'availableRoles' => collect(),
+        ])->render();
+
+        $this->assertStringContainsString('فرم‌ساز هوشمند', $renderedFormsBuilder);
+        $this->assertStringContainsString('ذخیره تغییرات فرم', $renderedFormsBuilder);
     }
 }

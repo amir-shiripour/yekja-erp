@@ -47,17 +47,10 @@
         {{-- هدر صفحه با بردکرامب و دیزاین کارت منسجم --}}
         <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all space-y-3 sm:space-y-4">
             {{-- بردکرامب ناوبری --}}
-            <nav class="flex items-center gap-2 text-xs font-bold text-gray-400 dark:text-gray-500" aria-label="مسیر راهنما">
-                <a href="{{ route('user.dashboard') }}" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">پیشخوان</a>
-                <svg class="w-3.5 h-3.5 rtl:rotate-180 text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-                <a href="{{ route('user.reminders.index') }}" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">مدیریت یادآوری‌ها</a>
-                <svg class="w-3.5 h-3.5 rtl:rotate-180 text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-                <span class="text-indigo-600 dark:text-indigo-400 font-black">تنظیمات یادآوری و تعویق</span>
-            </nav>
+            <x-ui.breadcrumb :items="[
+                ['label' => 'مدیریت یادآوری‌ها', 'href' => route('user.reminders.index')],
+                ['label' => 'تنظیمات یادآوری و تعویق'],
+            ]" />
 
             {{-- ردیف هدر: آیکون، عنوان و دکمه بازگشت --}}
             <div class="flex items-center justify-between gap-2.5 sm:gap-6">
@@ -252,31 +245,15 @@
                 </div>
             </div>
 
-            <div class="relative md:sticky md:bottom-6 z-10 mb-6 md:mb-0 bg-white/95 dark:bg-gray-800/95 backdrop-blur-xl p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-gray-100 dark:border-gray-700/60 shadow-xl shadow-gray-200/50 dark:shadow-black/30 flex items-center justify-between gap-4 transition-all">
-                <div class="flex items-center gap-3">
-                    <a href="{{ route('user.reminders.index') }}"
-                       class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 hover:bg-gray-100 dark:bg-gray-700/50 dark:hover:bg-gray-700 text-xs sm:text-sm font-bold text-gray-600 dark:text-gray-300 transition-all shadow-2xs active:scale-95">
-                        <svg class="w-4 h-4 rtl:rotate-180 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                        </svg>
-                        <span>انصراف و بازگشت</span>
-                    </a>
-                </div>
-
-                <div class="flex items-center gap-3">
-                    <button type="submit"
-                            :disabled="submitting"
-                            class="inline-flex items-center justify-center gap-2.5 px-6 sm:px-8 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-black text-xs sm:text-sm shadow-lg shadow-indigo-600/30 hover:shadow-indigo-600/50 active:scale-95 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
-                        <span x-show="submitting"
-                              class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0"></span>
-                        <svg x-show="!submitting" class="w-4.5 h-4.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                        </svg>
-                        <span x-show="!submitting">ذخیره تنظیمات یادآوری</span>
-                        <span x-show="submitting">در حال ذخیره‌سازی...</span>
-                    </button>
-                </div>
-            </div>
+            <x-ui.submit-bar
+                :sticky="false"
+                class="relative md:sticky md:bottom-6 z-10 mb-6 md:mb-0"
+                :cancel-href="route('user.reminders.index')"
+                cancel-label="انصراف و بازگشت"
+                submit-label="ذخیره تنظیمات یادآوری"
+                loading-label="در حال ذخیره‌سازی..."
+                alpine-loading="submitting"
+            />
         </form>
         <div class="h-28 md:hidden" style="height: 7rem;" aria-hidden="true"></div>
     </div>

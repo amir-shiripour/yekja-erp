@@ -74,7 +74,7 @@ Route::middleware(['web', 'auth', EnsureClientsModuleEnabled::class])
 
                 Route::post('/bulk', [UserClientController::class, 'bulkUpdate'])
                     ->name('bulk-update')
-                    ->middleware('permission:clients.edit');
+                    ->middleware('permission:clients.edit|clients.delete');
 
                 // 🔹 این روت جدید برای "ورود به پنل مشتری در تب جدید" است
                 Route::get('/{client}/portal-login', [ClientAuthController::class, 'autoLoginFromAdmin'])

@@ -10,6 +10,8 @@
 @section('content')
     <div class="max-w-7xl mx-auto px-4 py-6 sm:py-8 space-y-6 pb-32 md:pb-8">
 
+        <x-ui.breadcrumb :items="[['label' => $title]]" />
+
         {{-- هدر صفحه با سبک اصیل وایب‌فارسی --}}
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs">
             <div class="space-y-1">
@@ -151,13 +153,11 @@
                                 <td class="px-5 py-4 text-left pl-6">
                                     <div class="flex items-center justify-end gap-1.5">
                                         @can('users.update')
-                                            <a href="{{ route($editRoute, $user) }}"
-                                               class="p-2 rounded-lg text-indigo-600 bg-indigo-50 hover:bg-indigo-100 dark:text-indigo-400 dark:bg-indigo-900/30 dark:hover:bg-indigo-900/50 transition-colors"
-                                               title="ویرایش کاربر">
-                                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <x-ui.action-button :href="route($editRoute, $user)" variant="indigo" title="ویرایش کاربر">
+                                                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                                                 </svg>
-                                            </a>
+                                            </x-ui.action-button>
                                         @endcan
 
                                         @can('users.delete')
@@ -202,13 +202,11 @@
 
                                 <div class="flex items-center gap-1.5 shrink-0">
                                     @can('users.update')
-                                        <a href="{{ route($editRoute, $user) }}"
-                                           class="p-2 rounded-lg text-indigo-600 bg-indigo-50 dark:text-indigo-400 dark:bg-indigo-900/30 text-xs font-bold"
-                                           title="ویرایش">
-                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <x-ui.action-button :href="route($editRoute, $user)" variant="indigo" title="ویرایش">
+                                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                                             </svg>
-                                        </a>
+                                        </x-ui.action-button>
                                     @endcan
                                     @can('users.delete')
                                         @if(auth()->id() !== $user->id)
@@ -264,8 +262,5 @@
                 @endif
             @endif
         </div>
-
-        {{-- کانتینر اعلان‌ها و توست‌های سیستمی --}}
-        <x-ui.toast position="bottom-left" />
     </div>
 @endsection

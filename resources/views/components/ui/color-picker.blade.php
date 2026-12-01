@@ -40,7 +40,7 @@
         <button
             type="button"
             @click="open = !open"
-            class="flex items-center gap-2.5 w-full px-3.5 py-2.5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-700 dark:text-gray-200 hover:border-indigo-300 dark:hover:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all cursor-pointer"
+            class="flex items-center gap-2.5 w-full h-11 px-3.5 bg-gray-50/70 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 rounded-xl text-xs text-gray-700 dark:text-gray-200 hover:border-indigo-300 dark:hover:border-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all cursor-pointer"
         >
             <span
                 class="w-6 h-6 rounded-lg border border-black/10 dark:border-white/10 shadow-xs shrink-0 transition-colors"

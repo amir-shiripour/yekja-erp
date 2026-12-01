@@ -14,22 +14,10 @@
     <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 pb-32 md:pb-8">
         <header
             class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all space-y-3 sm:space-y-4">
-            <nav class="flex items-center gap-2 text-xs font-bold text-gray-400 dark:text-gray-500"
-                 aria-label="مسیر راهنما">
-                <a href="{{ route('user.dashboard') }}"
-                   class="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">پیشخوان</a>
-                <svg class="w-3.5 h-3.5 rtl:rotate-180 text-gray-300 dark:text-gray-600" fill="none"
-                     stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-                <a href="{{ route('user.sms.logs.index') }}"
-                   class="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">گزارش پیامک‌ها</a>
-                <svg class="w-3.5 h-3.5 rtl:rotate-180 text-gray-300 dark:text-gray-600" fill="none"
-                     stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-                <span class="text-indigo-600 dark:text-indigo-400 font-black">تنظیمات پیامک</span>
-            </nav>
+            <x-ui.breadcrumb :items="[
+                ['label' => 'گزارش پیامک‌ها', 'href' => route('user.sms.logs.index')],
+                ['label' => 'تنظیمات پیامک'],
+            ]" />
 
             <div class="flex items-center justify-between gap-2.5 sm:gap-6">
                 <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -197,38 +185,24 @@
                 </div>
             </div>
 
-            <div
-                class="sticky bottom-4 z-10 bg-white/95 dark:bg-gray-800/95 backdrop-blur-md p-4 rounded-2xl border border-gray-200/80 dark:border-gray-700/60 shadow-lg flex flex-wrap items-center justify-between gap-3">
+            <x-ui.submit-bar
+                :cancel-href="route('user.sms.logs.index')"
+                cancel-label="بازگشت"
+                submit-label="ذخیره تنظیمات پیامک"
+                loading-label="در حال ذخیره..."
+                alpine-loading="submitting"
+            >
                 @if($balance)
-                    <div class="flex items-center gap-2 text-xs">
-                        <span class="font-bold text-gray-500 dark:text-gray-400">اعتبار پنل:</span>
-                        <x-ui.badge variant="emerald" size="md">
-                            {{ number_format((float) ($balance['balance'] ?? 0)) }} {{ $balance['currency'] ?? 'ریال' }}
-                        </x-ui.badge>
-                    </div>
-                @else
-                    <a href="{{ route('user.sms.logs.index') }}"
-                       class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gray-100 dark:bg-gray-700/60 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-bold transition-colors cursor-pointer">
-                        <span>بازگشت</span>
-                    </a>
+                    <x-slot:start>
+                        <div class="flex items-center gap-2 text-xs">
+                            <span class="font-bold text-gray-500 dark:text-gray-400">اعتبار پنل:</span>
+                            <x-ui.badge variant="emerald" size="md">
+                                {{ number_format((float) ($balance['balance'] ?? 0)) }} {{ $balance['currency'] ?? 'ریال' }}
+                            </x-ui.badge>
+                        </div>
+                    </x-slot:start>
                 @endif
-
-                <button type="submit"
-                        :disabled="submitting"
-                        class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs sm:text-sm font-black shadow-sm shadow-indigo-600/20 transition-all cursor-pointer">
-                    <svg x-show="!submitting" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                         stroke-width="2.2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                    </svg>
-                    <svg x-cloak x-show="submitting" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
-                                stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor"
-                              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                    </svg>
-                    <span x-text="submitting ? 'در حال ذخیره...' : 'ذخیره تنظیمات پیامک'">ذخیره تنظیمات پیامک</span>
-                </button>
-            </div>
+            </x-ui.submit-bar>
 
         </form>
     </div>

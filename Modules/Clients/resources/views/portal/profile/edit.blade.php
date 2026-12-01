@@ -46,6 +46,21 @@
             </div>
         @endif
 
+        @if (session('error'))
+            <div class="mb-6 flex items-center gap-3 p-4 text-sm text-rose-800 rounded-2xl bg-rose-50 border border-rose-100 dark:bg-rose-900/30 dark:border-rose-800/30 dark:text-rose-400" role="alert">
+                {{ session('error') }}
+            </div>
+        @endif
+
+        @if(!($allowProfileEdit ?? true))
+            <div class="mb-6 flex items-start gap-3 p-4 text-sm text-amber-800 rounded-2xl bg-amber-50 border border-amber-100 dark:bg-amber-900/30 dark:border-amber-800/30 dark:text-amber-400" role="alert">
+                <div>
+                    <h4 class="font-bold mb-1">حالت مشاهده (فقط خواندنی)</h4>
+                    <p class="opacity-90">ویرایش اطلاعات پروفایل توسط مدیریت پرتال غیرفعال شده است.</p>
+                </div>
+            </div>
+        @endif
+
         @if($phoneRequiresOtp)
             <div class="mb-6 flex items-start gap-3 p-4 text-sm text-amber-800 rounded-2xl bg-amber-50 border border-amber-100 dark:bg-amber-900/30 dark:border-amber-800/30 dark:text-amber-400" role="alert">
                 <div class="w-8 h-8 rounded-full bg-amber-100 dark:bg-amber-800/50 flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -100,6 +115,7 @@
                             آدرس‌های من
                         </button>
 
+                        @if($allowPasswordChange ?? true)
                         <button @click="switchTab('security')"
                                 :class="activeTab === 'security' ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-700/50 dark:hover:text-white'"
                                 class="flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl transition-all outline-none text-right w-full">
@@ -108,6 +124,7 @@
                             </svg>
                             تغییر رمز عبور
                         </button>
+                        @endif
                     </nav>
                 </div>
             </div>
@@ -714,6 +731,7 @@
                             @endforeach
 
                             {{-- تب امنیت و رمز عبور --}}
+                            @if($allowPasswordChange ?? true)
                             <div x-show="activeTab === 'security'" x-cloak
                                  x-transition:enter="transition ease-out duration-250"
                                  x-transition:enter-start="opacity-0 translate-y-1"
@@ -767,9 +785,11 @@
                                     </div>
                                 </div>
                             </div>
+                            @endif
                         </div>
 
                         {{-- فوتر فرم و دکمه ذخیره --}}
+                        @if($allowProfileEdit ?? true)
                         <div class="p-6 sm:px-10 sm:py-6 bg-gray-50/50 dark:bg-gray-800/20 border-t border-gray-100 dark:border-gray-700 mt-auto">
                             <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
                                 <p class="text-xs font-medium text-gray-500 flex items-center gap-1">
@@ -786,6 +806,7 @@
                                 </button>
                             </div>
                         </div>
+                        @endif
                     </form>
                 </div>
             </div>

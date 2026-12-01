@@ -63,7 +63,7 @@
             @keydown="capsOn = $event.getModifierState && $event.getModifierState('CapsLock')"
             @keyup="capsOn = $event.getModifierState && $event.getModifierState('CapsLock')"
             placeholder="{{ $placeholder }}"
-            class="w-full px-4 py-2.5 pl-11 bg-gray-50/80 dark:bg-gray-900/80 border border-gray-200 dark:border-gray-700 rounded-2xl text-xs font-bold text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:bg-white dark:focus:bg-gray-800 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all text-left shadow-2xs"
+            class="w-full h-11 px-4 pl-11 bg-gray-50/70 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 rounded-xl text-xs sm:text-sm font-bold text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:bg-white dark:focus:bg-gray-800 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all text-left shadow-2xs"
         >
 
         <button

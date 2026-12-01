@@ -48,6 +48,10 @@
     >
 
         {{-- هدر صفحه با تم اختصاصی Admin Pro --}}
+        <x-ui.breadcrumb :items="[
+            ['label' => 'مدیریت کاربران', 'href' => \Illuminate\Support\Facades\Route::has($indexRoute) ? route($indexRoute) : '#'],
+            ['label' => 'ایجاد کاربر جدید'],
+        ]" />
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 bg-white dark:bg-gray-800 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs">
             <div class="space-y-1">
                 <div class="flex items-center gap-3">
@@ -350,33 +354,19 @@
             </div>
 
             {{-- نوار ثبت فرم (کاملاً بهینه‌سازی‌شده برای عدم تداخل با داک موبایل) --}}
-            <div class="flex items-center justify-between relative md:sticky md:bottom-6 z-30 mb-6 md:mb-0 bg-white/90 dark:bg-gray-900/90 backdrop-blur-md p-4 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xl">
-                @if(Route::has($indexRoute))
-                    <a href="{{ route($indexRoute) }}"
-                       class="px-5 py-2.5 text-xs font-bold text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors">
-                        انصراف
-                    </a>
-                @else
-                    <div></div>
-                @endif
-
-                <button
-                    type="submit"
-                    :disabled="isSubmitting"
-                    class="inline-flex items-center gap-2 px-8 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 hover:shadow-indigo-600/50 transition-all active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
-                >
-                    <span x-show="isSubmitting" class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                    <span x-show="!isSubmitting">ثبت و ایجاد حساب کاربر</span>
-                    <span x-show="isSubmitting">در حال ثبت...</span>
-                    <svg x-show="!isSubmitting" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                </button>
-            </div>
+            <x-ui.submit-bar
+                :sticky="false"
+                class="relative md:sticky md:bottom-6 z-30 mb-6 md:mb-0"
+                :show-cancel="Route::has($indexRoute)"
+                :cancel-href="Route::has($indexRoute) ? route($indexRoute) : null"
+                cancel-label="انصراف"
+                submit-label="ثبت و ایجاد حساب کاربر"
+                loading-label="در حال ثبت..."
+                alpine-loading="isSubmitting"
+            />
         </form>
 
         {{-- فاصله تضمین‌شده انتهای فرم در موبایل برای جلوگیری از هرگونه تداخل با داک شناور --}}
         <div class="h-32 md:hidden" style="height: 8rem;" aria-hidden="true"></div>
-
-        {{-- سیستم نمایش اعلان‌ها و توست‌ها --}}
-        <x-ui.toast position="bottom-left" />
     </div>
 @endsection

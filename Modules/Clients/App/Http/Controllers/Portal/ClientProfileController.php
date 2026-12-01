@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Modules\Clients\App\Services\ClientFormService;
+use Modules\Clients\App\Services\ClientPortalConfigService;
 use Modules\Clients\Entities\ClientSetting;
 
 class ClientProfileController extends Controller
@@ -20,7 +21,7 @@ class ClientProfileController extends Controller
     /**
      * Display the client's profile editing form.
      */
-    public function show()
+    public function show(ClientPortalConfigService $portalConfig)
     {
         $client = auth('client')->user();
         $formFields = $this->clientFormService->getFormFields();
@@ -86,14 +87,27 @@ class ClientProfileController extends Controller
             $groupedFields[$groupName][] = $field;
         }
 
-        return view('clients::portal.profile.edit', compact('client', 'groupedFields', 'lockedFields', 'unauthFields', 'phoneRequiresOtp'));
+        $access              = $portalConfig->access();
+        $allowProfileEdit    = $access['allow_profile_edit'];
+        $allowPasswordChange = $access['allow_password_change'];
+
+        return view('clients::portal.profile.edit', compact('client', 'groupedFields', 'lockedFields', 'unauthFields', 'phoneRequiresOtp', 'allowProfileEdit', 'allowPasswordChange'));
     }
 
     /**
      * Update the client's profile information.
      */
-    public function update(Request $request)
+    public function update(Request $request, ClientPortalConfigService $portalConfig)
     {
+        $access              = $portalConfig->access();
+        $allowProfileEdit    = $access['allow_profile_edit'];
+        $allowPasswordChange = $access['allow_password_change'];
+
+        if (!$allowProfileEdit) {
+            return redirect()->route('client.profile.show')
+                ->with('error', 'ویرایش اطلاعات پروفایل توسط مدیریت غیرفعال شده است.');
+        }
+
         $client = auth('client')->user();
 
         // 1. بررسی استراتژی نام کاربری و قفل بودن فیلدها
@@ -169,7 +183,7 @@ class ClientProfileController extends Controller
             }
         }
 
-        if (empty($validatedData['password'])) {
+        if (!$allowPasswordChange || empty($validatedData['password'])) {
             unset($validatedData['password']);
             unset($validatedData['password_confirmation']);
         } else {

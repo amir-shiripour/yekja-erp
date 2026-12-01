@@ -10,17 +10,7 @@
 
     <title>{{ config('app.name', 'Laravel') }} - نصب</title>
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
-
-    {{-- فونت فارسی وزیرمتن --}}
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-    <!-- Tailwind CSS CDN برای استفاده در صفحات نصب -->
-    {{-- در صفحه نصب از @vite استفاده نمی‌کنیم چون ممکن است build نشده باشد --}}
-    <script src="https://cdn.tailwindcss.com"></script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <style>
         body {

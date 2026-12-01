@@ -109,11 +109,15 @@ class ServicesServiceProvider extends ServiceProvider
 
     private function loadSettingsIntoConfig(): void
     {
-        if (Schema::hasTable('settings')) {
-            $settings = Setting::where('key', 'like', 'services_%')->get();
-            foreach ($settings as $setting) {
-                config([$this->moduleNameLower . '.' . $setting->key => $setting->value]);
+        try {
+            if (Schema::hasTable('settings')) {
+                $settings = Setting::where('key', 'like', 'services_%')->get();
+                foreach ($settings as $setting) {
+                    config([$this->moduleNameLower . '.' . $setting->key => $setting->value]);
+                }
             }
+        } catch (\Throwable $e) {
+            // Skip DB settings preload when database connection is temporarily unavailable (e.g., console/stopped DB).
         }
     }
 }

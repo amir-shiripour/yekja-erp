@@ -7,6 +7,7 @@ use App\Models\Module;
 use App\Models\User;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Modules\Accounting\App\Models\Document;
 use Modules\Accounting\App\Models\SourceDocument;
 use Modules\Accounting\App\Models\Transaction;
@@ -161,6 +162,8 @@ class ClientController extends Controller
         $clientInvoices = collect([]);
         $clientInvoiceStats = ['count' => 0, 'total' => 0, 'paid' => 0, 'due' => 0];
 
+        $perPage = max(5, min(100, (int) request('per_page', 10)));
+
         if (class_exists(Order::class)) {
             try {
                 if (class_exists(Status::class)) {
@@ -192,7 +195,7 @@ class ClientController extends Controller
                     ->with($orderRelations)
                     ->orderByDesc('invoice_id')
                     ->orderBy('id', 'asc')
-                    ->paginate(15, ['*'], 'orders_page')
+                    ->paginate($perPage, ['*'], 'orders_page')
                     ->withQueryString()
                     ->fragment('orders');
             } catch (Exception $e) {
@@ -223,7 +226,7 @@ class ClientController extends Controller
                 $clientInvoices = (clone $invoiceBaseQuery)
                     ->with(['customer', 'status', 'service', 'payments'])
                     ->latest()
-                    ->paginate(15, ['*'], 'invoices_page')
+                    ->paginate($perPage, ['*'], 'invoices_page')
                     ->withQueryString()
                     ->fragment('invoices');
             } catch (Exception $e) {
@@ -356,8 +359,9 @@ class ClientController extends Controller
                         ->whereIn('id', $uniqueDocIds)
                         ->latest('document_date')
                         ->latest('id')
-                        ->paginate(15, ['*'], 'transactions_page')
-                        ->withQueryString();
+                        ->paginate($perPage, ['*'], 'transactions_page')
+                        ->withQueryString()
+                        ->fragment('transactions');
                 }
             } catch (Exception $e) {
                 \Log::error('Accounting documents error in ClientController: ' . $e->getMessage());
@@ -387,12 +391,39 @@ class ClientController extends Controller
 
         // ── Booking Appointments check ──────────────────────────────
         $clientAppointments = collect([]);
+        $clientAppointmentStats = [
+            'total' => 0,
+            'confirmed' => 0,
+            'done' => 0,
+            'pending' => 0,
+            'canceled' => 0,
+        ];
+        $bookingAppointmentStatuses = [];
         if ($isBookingActive && class_exists(Appointment::class)) {
             try {
-                $clientAppointments = Appointment::with(['service', 'provider', 'payments'])
-                    ->where('client_id', $client->id)
+                if (class_exists(\Modules\Booking\Entities\BookingSetting::class)) {
+                    $bookingAppointmentStatuses = \Modules\Booking\Entities\BookingSetting::current()->appointment_statuses ?? [];
+                }
+
+                $appBaseQuery = Appointment::query()->where('client_id', $client->id);
+                $clientAppointmentStats = [
+                    'total' => (clone $appBaseQuery)->count(),
+                    'confirmed' => (clone $appBaseQuery)->where('status', Appointment::STATUS_CONFIRMED)->count(),
+                    'done' => (clone $appBaseQuery)->where('status', Appointment::STATUS_DONE)->count(),
+                    'pending' => (clone $appBaseQuery)->whereIn('status', [Appointment::STATUS_PENDING, Appointment::STATUS_PENDING_PAYMENT])->count(),
+                    'canceled' => (clone $appBaseQuery)->whereIn('status', [
+                        Appointment::STATUS_CANCELED_BY_CLIENT,
+                        Appointment::STATUS_CANCELED_BY_ADMIN,
+                        Appointment::STATUS_NO_SHOW,
+                    ])->count(),
+                ];
+
+                $clientAppointments = (clone $appBaseQuery)
+                    ->with(['service', 'provider', 'payments'])
                     ->orderByDesc('start_at_utc')
-                    ->get();
+                    ->paginate($perPage, ['*'], 'appointments_page')
+                    ->withQueryString()
+                    ->fragment('appointments');
             } catch (Exception $e) {
                 $clientAppointments = collect([]);
             }
@@ -417,11 +448,12 @@ class ClientController extends Controller
                 }
 
                 if ($clientWallet) {
+                    $clientWalletTransactionsCount = $clientWallet->transactions()->count();
                     $clientWalletTransactions = $clientWallet->transactions()
                         ->latest()
-                        ->limit(50)
-                        ->get();
-                    $clientWalletTransactionsCount = $clientWallet->transactions()->count();
+                        ->paginate($perPage, ['*'], 'wallet_page')
+                        ->withQueryString()
+                        ->fragment('wallet');
                 }
             } catch (Exception $e) {
                 $clientWallet = null;
@@ -431,11 +463,27 @@ class ClientController extends Controller
 
         // ── Booking Laboratory Orders check ─────────────────────────
         $clientLabOrders = collect([]);
+        $clientLabStats = [
+            'total' => 0,
+            'in_progress' => 0,
+            'received' => 0,
+            'delivered' => 0,
+        ];
         if ($isBookingActive && class_exists(\Modules\Booking\Entities\BookingLaboratoryOrder::class)) {
             try {
-                $clientLabOrders = $client->laboratoryOrders()
+                $labBaseQuery = $client->laboratoryOrders();
+                $clientLabStats = [
+                    'total' => (clone $labBaseQuery)->count(),
+                    'in_progress' => (clone $labBaseQuery)->whereIn('status', ['registered', 'sent_to_lab', 'in_progress', 'returned_to_lab', 'overdue'])->count(),
+                    'received' => (clone $labBaseQuery)->where('status', 'received')->count(),
+                    'delivered' => (clone $labBaseQuery)->where('status', 'delivered')->count(),
+                ];
+                $clientLabOrders = (clone $labBaseQuery)
                     ->with(['stages', 'doctor'])
-                    ->get();
+                    ->latest()
+                    ->paginate($perPage, ['*'], 'lab_page')
+                    ->withQueryString()
+                    ->fragment('laboratory');
             } catch (Exception $e) {
                 $clientLabOrders = collect([]);
             }
@@ -450,7 +498,8 @@ class ClientController extends Controller
             'bookingModule', 'workflowsModule', 'availableWorkflows',
             'accountingModule', 'accountingDocuments', 'clientAccountingStats',
             'isBookingQueueEnabled', 'clientWaitlists',
-            'clientAppointments', 'clientLabOrders',
+            'clientAppointments', 'clientAppointmentStats', 'bookingAppointmentStatuses',
+            'clientLabOrders', 'clientLabStats',
             'walletModule', 'clientWallet', 'clientWalletTransactions', 'clientWalletTransactionsCount',
             'currency'
         ));
@@ -513,37 +562,73 @@ class ClientController extends Controller
     public function bulkUpdate(Request $request)
     {
         $request->validate([
-            'ids' => ['required', 'array'],
+            'ids' => ['required', 'array', 'min:1', 'max:200'],
             'ids.*' => ['integer', 'exists:clients,id'],
-            'action' => ['required', 'string', 'in:status,delete'],
+            'action' => ['required', 'string', 'in:status,delete,restore,force_delete'],
             'status_id' => ['required_if:action,status', 'nullable', 'integer', 'exists:client_statuses,id'],
         ]);
 
-        $ids = $request->input('ids');
+        $ids = array_values(array_unique(array_map('intval', $request->input('ids'))));
         $action = $request->input('action');
         $user = auth()->user();
-        $clientsQuery = Client::visibleForUser($user)->whereIn('id', $ids);
-        $clients = $clientsQuery->get();
-        $count = 0;
 
         if ($action === 'status') {
-            $statusId = $request->input('status_id');
-            foreach ($clients as $client) {
-                if ($user->can('clients.edit')) {
-                    $client->update(['status_id' => $statusId]);
-                    $count++;
-                }
+            if (!$user->can('clients.edit')) {
+                abort(403);
             }
+            $statusId = $request->input('status_id');
+            $count = DB::transaction(function () use ($user, $ids, $statusId): int {
+                $clients = Client::visibleForUser($user)->whereIn('id', $ids)->get();
+                foreach ($clients as $client) {
+                    $client->update(['status_id' => $statusId]);
+                }
+
+                return $clients->count();
+            });
+
             return redirect()->to(session('clients_index_url', route('user.clients.index')))->with('success', "وضعیت {$count} مشتری با موفقیت تغییر کرد.");
         } elseif ($action === 'delete') {
             if (!$user->can('clients.delete')) {
                 abort(403);
             }
-            foreach ($clients as $client) {
-                $client->delete();
-                $count++;
-            }
+            $count = DB::transaction(function () use ($user, $ids): int {
+                $clients = Client::visibleForUser($user)->whereIn('id', $ids)->get();
+                foreach ($clients as $client) {
+                    $client->delete();
+                }
+
+                return $clients->count();
+            });
+
             return redirect()->to(session('clients_index_url', route('user.clients.index')))->with('success', "تعداد {$count} مشتری با موفقیت به سطل زباله منتقل شد.");
+        } elseif ($action === 'restore') {
+            if (!$user->can('clients.delete')) {
+                abort(403);
+            }
+            $count = DB::transaction(function () use ($user, $ids): int {
+                $clients = Client::onlyTrashed()->visibleForUser($user)->whereIn('id', $ids)->get();
+                foreach ($clients as $client) {
+                    $client->restore();
+                }
+
+                return $clients->count();
+            });
+
+            return redirect()->to(session('clients_index_url', route('user.clients.index', ['trashed' => 1])))->with('success', "تعداد {$count} مشتری با موفقیت بازیابی شد.");
+        } elseif ($action === 'force_delete') {
+            if (!$user->can('clients.delete')) {
+                abort(403);
+            }
+            $count = DB::transaction(function () use ($user, $ids): int {
+                $clients = Client::onlyTrashed()->visibleForUser($user)->whereIn('id', $ids)->get();
+                foreach ($clients as $client) {
+                    $client->forceDelete();
+                }
+
+                return $clients->count();
+            });
+
+            return redirect()->to(session('clients_index_url', route('user.clients.index', ['trashed' => 1])))->with('success', "تعداد {$count} مشتری برای همیشه حذف شد.");
         }
 
         return redirect()->to(session('clients_index_url', route('user.clients.index')));

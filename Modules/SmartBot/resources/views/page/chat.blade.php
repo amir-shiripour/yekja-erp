@@ -23,12 +23,9 @@
         }
     </script>
 
-    <!-- فونت‌ها (از فونت دلخواه خود در پروژه استفاده کنید، این فونت‌ها برای اطمینان از زیبایی اضافه شده‌اند) -->
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-
     <style>
         body {
-            font-family: 'IRANYekanX', 'DM Sans', tahoma, sans-serif;
+            font-family: 'IRANYekanX', tahoma, sans-serif;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
         }
