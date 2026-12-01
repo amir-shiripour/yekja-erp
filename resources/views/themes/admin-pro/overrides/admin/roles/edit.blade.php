@@ -5,65 +5,70 @@
     $widgetGroups = collect($widgets ?? [])->groupBy('group');
     $oldWidgets = old('widgets');
     $isSuperAdmin = in_array($role->name, ['super-admin', 'Super Admin']);
-    $cardClass = "bg-white dark:bg-gray-800 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs overflow-hidden transition-all duration-200";
+    $cardClass = "bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs transition-all duration-200";
     $labelClass = "block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2";
-    $inputClass = "w-full rounded-2xl border-gray-200 bg-gray-50/80 px-4 py-2.5 text-sm text-gray-900 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-100 dark:focus:bg-gray-800 placeholder-gray-400 dark:placeholder-gray-600";
+    $inputClass = "w-full rounded-xl border-gray-200 bg-gray-50/80 px-4 py-2.5 text-sm text-gray-900 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-100 dark:focus:bg-gray-800 placeholder-gray-400 dark:placeholder-gray-600";
 @endphp
 
 @section('content')
-    <div class="max-w-5xl mx-auto px-4 py-8 space-y-6 pb-16 md:pb-8">
-        <x-ui.breadcrumb :items="[
-            ['label' => 'مدیریت نقش‌ها و دسترسی‌ها', 'href' => isset($indexRoute) ? route($indexRoute) : (\Illuminate\Support\Facades\Route::has('admin.roles.index') ? route('admin.roles.index') : '#')],
-            ['label' => 'ویرایش نقش: ' . ($role->display_name ?? $role->name)],
-        ]" />
-        <div
-            class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 bg-gradient-to-r from-white via-indigo-50/30 to-white dark:from-gray-800 dark:via-indigo-950/20 dark:to-gray-800 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs">
-            <div class="space-y-1">
-                <div class="flex items-center gap-3">
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 pb-32 md:pb-8">
+        <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all space-y-3 sm:space-y-4">
+            <x-ui.breadcrumb :items="[
+                ['label' => 'مدیریت نقش‌ها و دسترسی‌ها', 'href' => isset($indexRoute) ? route($indexRoute) : (\Illuminate\Support\Facades\Route::has('admin.roles.index') ? route('admin.roles.index') : '#')],
+                ['label' => 'ویرایش نقش: ' . ($role->display_name ?? $role->name)],
+            ]" />
+
+            <div class="flex items-center justify-between gap-2.5 sm:gap-6">
+                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
                     <span
-                        class="flex items-center justify-center w-10 h-10 rounded-2xl bg-amber-500 text-white shadow-md shadow-amber-500/30">
+                        class="flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-amber-500 text-white shadow-md shadow-amber-500/30 shrink-0">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round"
                                   d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
                         </svg>
                     </span>
-                    <h1 class="text-xl font-black text-gray-900 dark:text-white tracking-tight">
-                        ویرایش مشخصات و دسترسی‌های نقش
-                    </h1>
+                    <div class="min-w-0">
+                        <h1 class="text-sm sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight truncate">
+                            ویرایش مشخصات و دسترسی‌های نقش
+                        </h1>
+                        <p class="hidden sm:block text-xs text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
+                            مدیریت ویجت‌ها و دسترسی‌های اختصاص‌یافته به نقش <span
+                                class="font-bold text-gray-800 dark:text-gray-200">«{{ $role->display_name ?? $role->name }}»</span>
+                        </p>
+                    </div>
                 </div>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mr-13 leading-relaxed">
-                    مدیریت ویجت‌ها و دسترسی‌های اختصاص‌یافته به نقش <span
-                        class="font-bold text-gray-800 dark:text-gray-200">«{{ $role->display_name ?? $role->name }}»</span>
-                </p>
-            </div>
 
-            <div class="flex items-center gap-2">
-                <a href="{{ isset($indexRoute) ? route($indexRoute) : route('admin.roles.index') }}"
-                   class="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors shadow-xs">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                    </svg>
-                    بازگشت به لیست نقش‌ها
-                </a>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a href="{{ isset($indexRoute) ? route($indexRoute) : route('admin.roles.index') }}"
+                       title="بازگشت به لیست نقش‌ها"
+                       aria-label="بازگشت به لیست نقش‌ها"
+                       class="inline-flex items-center justify-center gap-2 w-9 h-9 sm:w-auto sm:h-auto sm:px-4 sm:py-2.5 text-xs sm:text-sm font-bold rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors shadow-2xs shrink-0">
+                        <svg class="w-4 h-4 rtl:rotate-180 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                        </svg>
+                        <span class="hidden sm:inline">بازگشت به لیست نقش‌ها</span>
+                    </a>
 
-                @if(!$isSuperAdmin)
-                    @if(!empty($isTenantContext) || auth()->user()->can('roles.delete'))
-                        <form method="POST"
-                              action="{{ isset($destroyRoute) ? route($destroyRoute, $role) : route('admin.roles.destroy', $role) }}"
-                              class="inline-block">
-                            @csrf
-                            @method('DELETE')
-                            <x-ui.delete-button
-                                type="submit"
-                                label="حذف نقش"
-                                confirm-label="تایید حذف نهایی؟"
-                                size="md"
-                            />
-                        </form>
+                    @if(!$isSuperAdmin)
+                        @if(!empty($isTenantContext) || auth()->user()->can('roles.delete'))
+                            <form method="POST"
+                                  action="{{ isset($destroyRoute) ? route($destroyRoute, $role) : route('admin.roles.destroy', $role) }}"
+                                  class="inline-block">
+                                @csrf
+                                @method('DELETE')
+                                <x-ui.delete-button
+                                    type="submit"
+                                    label="حذف نقش"
+                                    :hide-label-on-mobile="true"
+                                    confirm-label="تایید حذف نهایی؟"
+                                    size="md"
+                                />
+                            </form>
+                        @endif
                     @endif
-                @endif
+                </div>
             </div>
-        </div>
+        </header>
 
         @if($errors->any())
             <x-ui.alert variant="error" title="خطا در اعتبارسنجی اطلاعات نقش" :dismissible="true">
@@ -77,13 +82,13 @@
 
         <form method="POST"
               action="{{ isset($updateRoute) ? route($updateRoute, $role) : route('admin.roles.update', $role) }}"
-              class="space-y-6 pb-20" x-data="{ isSubmitting: false }" @submit="isSubmitting = true">
+              class="space-y-6" x-data="{ isSubmitting: false }" @submit="isSubmitting = true">
             @csrf
             @method('PUT')
 
             <div class="{{ $cardClass }}">
                 <div
-                    class="px-6 py-4 border-b border-gray-100 dark:border-gray-700/80 bg-gray-50/60 dark:bg-gray-900/30 flex items-center justify-between">
+                    class="rounded-t-2xl px-6 py-4 border-b border-gray-100 dark:border-gray-700/80 bg-gray-50/60 dark:bg-gray-900/30 flex items-center justify-between">
                     <h2 class="text-xs font-black text-gray-900 dark:text-white flex items-center gap-2">
                         <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
                         مشخصات اصلی و نام‌گذاری نقش
@@ -154,7 +159,7 @@
 
             <div class="{{ $cardClass }}">
                 <div
-                    class="px-6 py-4 border-b border-gray-100 dark:border-gray-700/80 bg-gray-50/60 dark:bg-gray-900/30 flex items-center justify-between">
+                    class="rounded-t-2xl px-6 py-4 border-b border-gray-100 dark:border-gray-700/80 bg-gray-50/60 dark:bg-gray-900/30 flex items-center justify-between">
                     <div>
                         <h2 class="text-xs font-black text-gray-900 dark:text-white flex items-center gap-2">
                             <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
@@ -339,10 +344,8 @@
             </div>
 
             <x-ui.submit-bar
-                :sticky="false"
-                class="relative md:sticky md:bottom-6 z-30 mb-6 md:mb-0"
                 :cancel-href="isset($indexRoute) ? route($indexRoute) : route('admin.roles.index')"
-                cancel-label="انصراف"
+                cancel-label="انصراف و بازگشت"
                 submit-label="ذخیره تغییرات نقش"
                 loading-label="در حال پردازش..."
                 alpine-loading="isSubmitting"

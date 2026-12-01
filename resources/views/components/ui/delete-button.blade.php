@@ -6,6 +6,7 @@
     'doneLabel' => 'حذف شد',
     'timeout' => 4000,
     'size' => 'sm',
+    'hideLabelOnMobile' => false,
 ])
 
 @php
@@ -217,7 +218,7 @@
         </div>
 
         @if($label)
-            <span class="px-1 text-xs font-bold text-gray-600 dark:text-gray-300">{{ $label }}</span>
+            <span class="{{ $hideLabelOnMobile ? 'hidden sm:inline ' : '' }}px-1 text-xs font-bold text-gray-600 dark:text-gray-300">{{ $label }}</span>
         @endif
     </div>
 </div>

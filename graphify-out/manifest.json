@@ -1999,8 +1999,8 @@
   },
   "Modules/Booking/docs/ddl.sql": {
     "mtime": 1779347077.0,
-    "seen": 1794914251.4598122,
-    "ast_hash": "",
+    "seen": 1796101399.5710144,
+    "ast_hash": "85435d79af99ec3c68cac40cb5e9e2af",
     "semantic_hash": ""
   },
   "Modules/Booking/install-tables.php": {
@@ -15984,9 +15984,9 @@
     "semantic_hash": ""
   },
   "resources/views/components/ui/delete-button.blade.php": {
-    "mtime": 1795683983.1922266,
-    "seen": 1795684065.84841,
-    "ast_hash": "0dfa26cbb5fbb5035de4c89155735548",
+    "mtime": 1796104005.0390172,
+    "seen": 1796105000.6135495,
+    "ast_hash": "c65356c65ceb6ffcb36e264d871b9345",
     "semantic_hash": ""
   },
   "resources/views/components/ui/dock.blade.php": {
@@ -16098,33 +16098,33 @@
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/admin/roles/create.blade.php": {
-    "mtime": 1796041395.1639872,
-    "seen": 1796041933.304454,
-    "ast_hash": "5a44260b1a5cb21e4a007bf0c2b25e95",
+    "mtime": 1796104735.0312374,
+    "seen": 1796105000.6137624,
+    "ast_hash": "364a66c551d60ce948e13562ad755833",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/admin/roles/edit.blade.php": {
-    "mtime": 1796041397.7655332,
-    "seen": 1796041933.304457,
-    "ast_hash": "f58c8e41c5825921e116a15a0d212d26",
+    "mtime": 1796104739.6613123,
+    "seen": 1796105000.6137662,
+    "ast_hash": "6f1ea20c1e2cc8a746b34f440215e198",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/admin/roles/index.blade.php": {
-    "mtime": 1796041412.83785,
-    "seen": 1796041933.3044608,
-    "ast_hash": "06ecbe122f56dc6adc79a2bcc0fb55d0",
+    "mtime": 1796104041.457811,
+    "seen": 1796105000.6137705,
+    "ast_hash": "6e57183ee99c22e88e5660c7bb193274",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/admin/users/edit.blade.php": {
-    "mtime": 1796041402.6326988,
-    "seen": 1796041933.3044648,
-    "ast_hash": "734497013823d36a8705c687e171f34a",
+    "mtime": 1796104034.3547595,
+    "seen": 1796105000.6137776,
+    "ast_hash": "88f8215ea695a5c2edd0943bf39a67d8",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/admin/users/index.blade.php": {
-    "mtime": 1796041416.3745995,
-    "seen": 1796041933.3044672,
-    "ast_hash": "f063c7f05eca0ccd8787b012800c0d0d",
+    "mtime": 1796104013.5078738,
+    "seen": 1796105000.6137815,
+    "ast_hash": "f98acdf09bec58949c2d5f44f1e3a409",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/theme.json": {
@@ -16146,39 +16146,39 @@
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/admin/custom_fields/create.blade.php": {
-    "mtime": 1796041352.5692542,
-    "seen": 1796041933.304281,
-    "ast_hash": "da9fac2e388e1a4499302426714f6da9",
+    "mtime": 1796105250.8626695,
+    "seen": 1796105456.166597,
+    "ast_hash": "fc8fdc5a9b7a95a2f20b05f9243661c4",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/admin/custom_fields/edit.blade.php": {
-    "mtime": 1796041356.0210054,
-    "seen": 1796041933.3042862,
-    "ast_hash": "109d231c5e7f90a8343f6c28f4026dcf",
+    "mtime": 1796105256.815704,
+    "seen": 1796105456.1666012,
+    "ast_hash": "b11d35be9d1308cdc39c10c65d331178",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/admin/custom_fields/index.blade.php": {
-    "mtime": 1795952903.1128843,
-    "seen": 1795953011.094212,
-    "ast_hash": "ecd30b7aafdbf59c75933895bdefd6dc",
+    "mtime": 1796104753.4781137,
+    "seen": 1796105000.6137514,
+    "ast_hash": "b6cfb7ed115911ffb047d0fd45cecd13",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/admin/custom_fields/sub_account_create.blade.php": {
-    "mtime": 1796041374.4203312,
-    "seen": 1796041933.3044496,
-    "ast_hash": "85f7bec5b3cc343f680e18c532de20a1",
+    "mtime": 1796105262.0650887,
+    "seen": 1796105456.1666062,
+    "ast_hash": "ebad866254218e24235188a597d25f43",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/admin/custom_fields/sub_account_edit.blade.php": {
-    "mtime": 1796041379.583129,
-    "seen": 1796041933.304452,
-    "ast_hash": "b032973a18e0f5d73cd1084aab5ad0a1",
+    "mtime": 1796105266.6120822,
+    "seen": 1796105456.1666079,
+    "ast_hash": "28986c142341c605710e0c521323d9fd",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/admin/users/create.blade.php": {
-    "mtime": 1796041400.0947216,
-    "seen": 1796041933.3044631,
-    "ast_hash": "33d0d92c9905029f722b90003ad6ba36",
+    "mtime": 1796104027.0681148,
+    "seen": 1796105000.6137745,
+    "ast_hash": "62fc977f15966bae90a60af815bb9325",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/layouts/user.blade.php": {

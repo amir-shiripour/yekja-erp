@@ -10,45 +10,54 @@
 @endphp
 
 @section('content')
-    <div class="max-w-7xl mx-auto px-4 py-6 sm:py-8 space-y-6 pb-32 md:pb-8">
-        <x-ui.breadcrumb :items="[['label' => 'فیلدهای سفارشی و احراز هویت']]" />
-        <div
-            class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 bg-white dark:bg-gray-800 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs">
-            <div class="space-y-1">
-                <div class="flex flex-wrap items-center gap-2.5">
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 pb-32 md:pb-8">
+        <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all space-y-3 sm:space-y-4">
+            <x-ui.breadcrumb :items="[['label' => 'فیلدهای سفارشی و احراز هویت']]" />
+
+            <div class="flex items-center justify-between gap-2.5 sm:gap-6">
+                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
                     <span
-                        class="flex items-center justify-center w-10 h-10 rounded-2xl bg-indigo-600 text-white shadow-md shadow-indigo-600/30 shrink-0">
+                        class="flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-600/30 shrink-0">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round"
                                   d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
                         </svg>
                     </span>
-                    <h1 class="text-lg sm:text-xl font-black text-gray-900 dark:text-white tracking-tight">
-                        فیلدهای سفارشی و احراز هویت
-                    </h1>
+                    <div class="min-w-0">
+                        <h1 class="text-sm sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight truncate">
+                            فیلدهای سفارشی و احراز هویت
+                        </h1>
+                        <p class="hidden sm:block text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            مدیریت فیلدهای اختصاصی کاربران و احراز هویت مدیران زیرمجموعه.
+                        </p>
+                    </div>
                 </div>
-            </div>
 
-            @can('custom-fields.create')
-                @if($tab === 'sub_account')
-                    <a href="{{ route('admin.custom-fields.sub-account.create') }}"
-                       class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/25 transition-all shrink-0">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
-                        </svg>
-                        افزودن فیلد احراز هویت زیرمجموعه
-                    </a>
-                @else
-                    <a href="{{ route('admin.custom-fields.create') }}"
-                       class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/25 transition-all shrink-0">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
-                        </svg>
-                        افزودن فیلد کاربران و پرسنل
-                    </a>
-                @endif
-            @endcan
-        </div>
+                @can('custom-fields.create')
+                    @if($tab === 'sub_account')
+                        <a href="{{ route('admin.custom-fields.sub-account.create') }}"
+                           title="افزودن فیلد احراز هویت زیرمجموعه"
+                           aria-label="افزودن فیلد احراز هویت زیرمجموعه"
+                           class="inline-flex items-center justify-center gap-2 w-9 h-9 sm:w-auto sm:h-auto sm:px-4 sm:py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-xs transition-all shrink-0">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            <span class="hidden sm:inline">افزودن فیلد احراز هویت زیرمجموعه</span>
+                        </a>
+                    @else
+                        <a href="{{ route('admin.custom-fields.create') }}"
+                           title="افزودن فیلد کاربران و پرسنل"
+                           aria-label="افزودن فیلد کاربران و پرسنل"
+                           class="inline-flex items-center justify-center gap-2 w-9 h-9 sm:w-auto sm:h-auto sm:px-4 sm:py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-xs transition-all shrink-0">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                            </svg>
+                            <span class="hidden sm:inline">افزودن فیلد کاربران و پرسنل</span>
+                        </a>
+                    @endif
+                @endcan
+            </div>
+        </header>
 
         @if(session('success'))
             <x-ui.alert variant="success" title="عملیات موفقیت‌آمیز" :dismissible="true">
@@ -92,7 +101,7 @@
             @endif
         </div>
         <div
-            class="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs overflow-hidden">
+            class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs overflow-hidden">
             @if($fields->isEmpty())
                 <div class="p-8">
                     <x-ui.empty-state
@@ -283,12 +292,7 @@
                 </div>
             @endif
 
-            @if($fields->hasPages())
-                <div
-                    class="px-6 py-4 border-t border-gray-100 dark:border-gray-700/80 bg-gray-50/60 dark:bg-gray-900/30">
-                    {{ $fields->links() }}
-                </div>
-            @endif
+            <x-ui.pagination :paginator="$fields" item-label="فیلد ثبت‌شده" />
         </div>
     </div>
 @endsection

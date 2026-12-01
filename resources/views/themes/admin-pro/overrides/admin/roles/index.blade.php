@@ -6,35 +6,42 @@
 @endphp
 
 @section('content')
-    <div class="max-w-7xl mx-auto px-4 py-6 sm:py-8 space-y-6 pb-32 md:pb-8">
-        <x-ui.breadcrumb :items="[['label' => 'مدیریت نقش‌ها و دسترسی‌ها']]" />
-        <div
-            class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs">
-            <div class="space-y-1">
-                <div class="flex flex-wrap items-center gap-2.5">
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 pb-32 md:pb-8">
+        <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all space-y-3 sm:space-y-4">
+            <x-ui.breadcrumb :items="[['label' => 'مدیریت نقش‌ها و دسترسی‌ها']]" />
+
+            <div class="flex items-center justify-between gap-2.5 sm:gap-6">
+                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
                     <span
-                        class="flex items-center justify-center w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400 shrink-0">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        class="flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800/50 shadow-2xs shrink-0">
+                        <svg class="w-5 h-5 sm:w-5.5 sm:h-5.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round"
                                   d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                         </svg>
                     </span>
-                    <h1 class="text-lg sm:text-xl font-black text-gray-900 dark:text-white">
-                        مدیریت نقش‌ها و دسترسی‌ها
-                    </h1>
+                    <div class="min-w-0">
+                        <h1 class="text-sm sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight truncate">
+                            مدیریت نقش‌ها و دسترسی‌ها
+                        </h1>
+                        <p class="hidden sm:block text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            تعریف نقش‌های سازمانی، تنظیم مجوزها و مدیریت ویجت‌های پیشخوان.
+                        </p>
+                    </div>
                 </div>
-            </div>
 
-            @if(!empty($isTenantContext) || auth()->user()->can('roles.create'))
-                <a href="{{ $createRoute }}"
-                   class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm hover:shadow transition-all shrink-0">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
-                    </svg>
-                    افزودن نقش جدید
-                </a>
-            @endif
-        </div>
+                @if(!empty($isTenantContext) || auth()->user()->can('roles.create'))
+                    <a href="{{ $createRoute }}"
+                       title="افزودن نقش جدید"
+                       aria-label="افزودن نقش جدید"
+                       class="inline-flex items-center justify-center gap-2 w-9 h-9 sm:w-auto sm:h-auto sm:px-4 sm:py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-xs transition-all shrink-0">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                        <span class="hidden sm:inline">افزودن نقش جدید</span>
+                    </a>
+                @endif
+            </div>
+        </header>
         @if(session('success'))
             <x-ui.alert variant="success" title="عملیات موفقیت‌آمیز" :dismissible="true">
                 {{ session('success') }}
@@ -210,6 +217,10 @@
                         </div>
                     @endforeach
                 </div>
+            @endif
+
+            @if($roles instanceof \Illuminate\Contracts\Pagination\Paginator || $roles instanceof \Illuminate\Pagination\AbstractPaginator)
+                <x-ui.pagination :paginator="$roles" item-label="نقش ثبت‌شده" />
             @endif
         </div>
     </div>

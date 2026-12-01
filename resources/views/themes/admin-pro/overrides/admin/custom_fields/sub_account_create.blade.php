@@ -2,14 +2,27 @@
 
 @php
     $title = 'ایجاد فیلد احراز هویت زیرمجموعه‌ها (KYC)';
-    $cardClass = "bg-white dark:bg-gray-800 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs overflow-hidden transition-all";
+    $cardClass = "bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs transition-all";
     $labelClass = "block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2";
     $inputClass = "w-full rounded-xl border border-gray-200 bg-gray-50/70 px-4 py-2.5 text-xs font-bold text-gray-900 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all dark:border-gray-700 dark:bg-gray-900/60 dark:text-gray-100 dark:focus:bg-gray-800 placeholder-gray-400 dark:placeholder-gray-600";
-    $selectClass = $inputClass . " appearance-none cursor-pointer";
+
+    $fieldTypeOptions = [
+        ['value' => 'text', 'label' => 'متن کوتاه (Text)'],
+        ['value' => 'number', 'label' => 'عدد (Number)'],
+        ['value' => 'file', 'label' => 'تصویر یا مدرک (File)'],
+        ['value' => 'textarea', 'label' => 'متن چند خطی / آدرس (Textarea)'],
+        ['value' => 'date', 'label' => 'تاریخ (Date)'],
+        ['value' => 'select', 'label' => 'منوی کشویی تک انتخابی (Select)'],
+        ['value' => 'checkbox', 'label' => 'چک‌باکس چند انتخابی (Checkbox)'],
+        ['value' => 'radio', 'label' => 'دکمه رادیویی تک انتخابی (Radio)'],
+        ['value' => 'email', 'label' => 'پست الکترونیکی (Email)'],
+        ['value' => 'tel', 'label' => 'تلفن ثابت یا همراه (Tel)'],
+        ['value' => 'url', 'label' => 'آدرس وب‌سایت (URL)'],
+    ];
 @endphp
 
 @section('content')
-    <div class="max-w-4xl mx-auto px-4 py-6 sm:py-8 space-y-6 pb-16 md:pb-8"
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 pb-32 md:pb-8"
          x-data="{
             isSubmitting: false,
             fieldType: '{{ old('field_type', 'text') }}',
@@ -30,36 +43,39 @@
          }"
     >
 
-        <x-ui.breadcrumb :items="[
-            ['label' => 'فیلدهای سفارشی و احراز هویت', 'href' => \Illuminate\Support\Facades\Route::has('admin.custom-fields.index') ? route('admin.custom-fields.index', ['tab' => 'sub_account']) : '#'],
-            ['label' => 'تعریف فیلد احراز هویت زیرمجموعه‌ها'],
-        ]" />
+        <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all space-y-3 sm:space-y-4">
+            <x-ui.breadcrumb :items="[
+                ['label' => 'فیلدهای سفارشی و احراز هویت', 'href' => \Illuminate\Support\Facades\Route::has('admin.custom-fields.index') ? route('admin.custom-fields.index', ['tab' => 'sub_account']) : '#'],
+                ['label' => 'تعریف فیلد احراز هویت زیرمجموعه‌ها'],
+            ]" />
 
-        <div
-            class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 bg-white dark:bg-gray-800 rounded-3xl border border-gray-200/80 dark:border-gray-700/80 shadow-xs">
-            <div class="space-y-1">
-                <div class="flex items-center gap-3">
+            <div class="flex items-center justify-between gap-2.5 sm:gap-6">
+                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
                     <span
-                        class="flex items-center justify-center w-10 h-10 rounded-2xl bg-indigo-600 text-white shadow-md shadow-indigo-600/30">
+                        class="flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-600/30 shrink-0">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round"
                                   d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
                         </svg>
                     </span>
-                    <h1 class="text-lg sm:text-xl font-black text-gray-900 dark:text-white tracking-tight">
-                        تعریف فیلد احراز هویت زیرمجموعه‌ها
-                    </h1>
+                    <div class="min-w-0">
+                        <h1 class="text-sm sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight truncate">
+                            تعریف فیلد احراز هویت زیرمجموعه‌ها
+                        </h1>
+                    </div>
                 </div>
-            </div>
 
-            <a href="{{ route('admin.custom-fields.index', ['tab' => 'sub_account']) }}"
-               class="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold rounded-2xl border border-gray-200/90 bg-white text-gray-700 hover:bg-gray-50 hover:text-gray-900 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-700 shadow-2xs transition-colors shrink-0">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                </svg>
-                بازگشت به لیست فیلدهای زیرمجموعه
-            </a>
-        </div>
+                <a href="{{ route('admin.custom-fields.index', ['tab' => 'sub_account']) }}"
+                   title="بازگشت به لیست فیلدهای زیرمجموعه"
+                   aria-label="بازگشت به لیست فیلدهای زیرمجموعه"
+                   class="inline-flex items-center justify-center gap-2 w-9 h-9 sm:w-auto sm:h-auto sm:px-4 sm:py-2.5 text-xs sm:text-sm font-bold rounded-xl border border-gray-200/90 bg-white text-gray-700 hover:bg-gray-50 hover:text-gray-900 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-700 shadow-2xs transition-colors shrink-0">
+                    <svg class="w-4 h-4 rtl:rotate-180 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                    </svg>
+                    <span class="hidden sm:inline">بازگشت به لیست فیلدهای زیرمجموعه</span>
+                </a>
+            </div>
+        </header>
 
         @if($errors->any())
             <x-ui.alert variant="error" title="خطای اعتبارسنجی فیلد" :dismissible="true">
@@ -79,7 +95,7 @@
 
             <div class="{{ $cardClass }}">
                 <div
-                    class="px-6 py-4 border-b border-gray-100 dark:border-gray-700/80 bg-gray-50/60 dark:bg-gray-900/30 flex items-center justify-between">
+                    class="rounded-t-2xl px-6 py-4 border-b border-gray-100 dark:border-gray-700/80 bg-gray-50/60 dark:bg-gray-900/30 flex items-center justify-between">
                     <h2 class="text-xs font-black text-gray-900 dark:text-white flex items-center gap-2">
                         <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
                         مشخصات فیلد زیرمجموعه‌ها
@@ -153,43 +169,20 @@
                         </div>
                     </div>
 
-                    <div>
-                        <label class="{{ $labelClass }}">نوع ورودی (HTML Type) <span
-                                class="text-rose-500">*</span></label>
-                        <select name="field_type" x-model="fieldType" class="{{ $selectClass }}" required>
-                            @foreach([
-                                'text' => 'متن کوتاه (Text)',
-                                'number' => 'عدد (Number)',
-                                'file' => 'تصویر یا مدرک (File)',
-                                'textarea' => 'متن چند خطی / آدرس (Textarea)',
-                                'date' => 'تاریخ (Date)',
-                                'select' => 'منوی کشویی تک انتخابی (Select)',
-                                'checkbox' => 'چک‌باکس چند انتخابی (Checkbox)',
-                                'radio' => 'دکمه رادیویی تک انتخابی (Radio)',
-                                'email' => 'پست الکترونیکی (Email)',
-                                'tel' => 'تلفن ثابت یا همراه (Tel)',
-                                'url' => 'آدرس وب‌سایت (URL)'
-                            ] as $t => $label)
-                                <option
-                                    value="{{ $t }}" @selected(old('field_type', 'text') === $t)>{{ $label }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div class="flex items-center pt-6">
-                        <label class="flex items-center gap-3 cursor-pointer group">
-                            <input
-                                type="checkbox"
-                                name="is_required"
-                                value="1"
-                                @checked(old('is_required'))
-                                class="w-4 h-4 rounded-lg border-gray-300 text-indigo-600 focus:ring-indigo-500 dark:bg-gray-900 dark:border-gray-600"
+                    <div class="md:col-span-2" x-on:field_type-changed="fieldType = $event.detail || 'text'">
+                        <div class="max-w-md">
+                            <x-ui.searchable-select
+                                name="field_type"
+                                label="نوع ورودی (HTML Type)"
+                                :options="$fieldTypeOptions"
+                                :value="old('field_type', 'text')"
+                                :required="true"
+                                :clearable="false"
+                                placeholder="انتخاب نوع ورودی..."
+                                search-placeholder="جستجوی نوع..."
+                                color="indigo"
                             />
-                            <span
-                                class="text-xs font-bold text-gray-800 dark:text-gray-200 group-hover:text-indigo-600 transition-colors">
-                                این فیلد در احراز هویت اجباری است
-                            </span>
-                        </label>
+                        </div>
                     </div>
 
                     <div class="md:col-span-2" x-show="['select', 'radio', 'checkbox'].includes(fieldType)" x-collapse>
@@ -213,14 +206,33 @@
                             placeholder="توضیح تکمیلی که زیر فیلد در صفحه احراز هویت به کاربر نمایش داده می‌شود"
                         />
                     </div>
+
+                    <div class="md:col-span-2">
+                        <div class="flex items-center justify-between gap-4 p-4 rounded-xl border border-gray-200/80 dark:border-gray-700/70 bg-gray-50/70 dark:bg-gray-900/40">
+                            <label for="sub_account_is_required" class="space-y-0.5 cursor-pointer select-none">
+                                <span class="block text-xs font-bold text-gray-800 dark:text-gray-200">
+                                    این فیلد در احراز هویت اجباری است
+                                </span>
+                                <span class="block text-[11px] text-gray-500 dark:text-gray-400">
+                                    در صورت فعال بودن، تکمیل این فیلد در فرآیند احراز هویت زیرمجموعه‌ها الزامی است.
+                                </span>
+                            </label>
+                            <input type="hidden" name="is_required" value="0">
+                            <x-ui.toggle
+                                id="sub_account_is_required"
+                                name="is_required"
+                                value="1"
+                                :checked="(bool) old('is_required')"
+                                color="indigo"
+                            />
+                        </div>
+                    </div>
                 </div>
             </div>
 
             <x-ui.submit-bar
-                :sticky="false"
-                class="relative md:sticky md:bottom-6 z-30 mb-6 md:mb-0"
                 :cancel-href="route('admin.custom-fields.index', ['tab' => 'sub_account'])"
-                cancel-label="انصراف"
+                cancel-label="انصراف و بازگشت"
                 submit-label="ذخیره فیلد احراز هویت"
                 loading-label="در حال ذخیره..."
                 alpine-loading="isSubmitting"
