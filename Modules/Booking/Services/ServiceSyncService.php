@@ -125,15 +125,14 @@ class ServiceSyncService
      * Check if a time slot is blocked by any synchronized sibling service.
      */
     public function isSyncBlocked(
-        int    $serviceId,
-        int    $providerUserId,
+        int $serviceId,
+        int $providerUserId,
         Carbon $checkStartUtc,
         Carbon $checkEndUtc,
-        array  $statuses,
-        ?int   $excludeHoldId = null,
-        ?int   $excludeAppointmentId = null
-    ): bool
-    {
+        array $statuses,
+        ?int $excludeHoldId = null,
+        ?int $excludeAppointmentId = null
+    ): bool {
         $siblingServiceIds = $this->getSiblingServiceIds($serviceId, $providerUserId);
         if (empty($siblingServiceIds)) {
             return false;

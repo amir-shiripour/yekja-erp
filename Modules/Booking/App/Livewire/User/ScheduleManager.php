@@ -11,6 +11,7 @@ use Modules\Booking\Entities\Appointment;
 use Modules\Booking\Entities\BookingService;
 use Modules\Booking\Entities\BookingSetting;
 use Modules\Booking\Entities\BookingServiceProvider;
+use Modules\Booking\Entities\BookingClientSchedule;
 use Modules\Booking\Services\BookingEngine;
 use Modules\Booking\Services\AppointmentService;
 use Modules\Clients\Entities\Client;
@@ -42,6 +43,7 @@ class ScheduleManager extends Component
     public string $modalStatus = Appointment::STATUS_CONFIRMED;
     public string $modalNotes = '';
     public string $modalError = '';
+    public bool $modalClientScheduleExpanded = false;
 
     // Dynamic Service Form State for Quick Booking Modal
     public ?array $modalFormSchema = null;
@@ -604,6 +606,7 @@ class ScheduleManager extends Component
         $this->modalWaitlistId = null;
         $this->modalClientTab = 'search';
         $this->modalClientSearch = '';
+        $this->modalClientScheduleExpanded = false;
         $this->modalStartTime = $startTimeStr;
         $this->modalStatus = $this->resolveDefaultModalStatus($this->modalServiceId);
         $this->loadModalServiceForm($this->modalServiceId);
@@ -666,12 +669,258 @@ class ScheduleManager extends Component
         $this->modalClientId = null;
         $this->modalWaitlistId = null;
         $this->modalClientTab = 'search';
+        $this->modalClientScheduleExpanded = false;
         $this->loadModalServiceForm($this->modalServiceId);
+    }
+
+    public function toggleModalClientScheduleExpanded(): void
+    {
+        $this->modalClientScheduleExpanded = !$this->modalClientScheduleExpanded;
+    }
+
+    public function getIsClientScheduleEnabledProperty(): bool
+    {
+        return class_exists(BookingClientSchedule::class)
+            && BookingSetting::isClientScheduleEnabled();
+    }
+
+    public function getModalClientScheduleProperty(): ?array
+    {
+        if (!$this->isClientScheduleEnabled || !$this->modalClientId) {
+            return null;
+        }
+
+        $schedule = BookingClientSchedule::where('client_id', $this->modalClientId)->first();
+        $defaultWeek = BookingClientSchedule::getDefaultWeekSchedule();
+
+        $localDate = $this->getGregorianCarbon() ?? now();
+        // 0=Saturday (شنبه), 1=Sunday (یکشنبه), ..., 6=Friday (جمعه)
+        $dayIndex = ($localDate->dayOfWeek + 1) % 7;
+
+        $hasCustomSchedule = false;
+        $weeklySchedule = $defaultWeek;
+        $preferredDays = [];
+        $preferredShift = 'any';
+        $tempAbsenceActive = false;
+        $tempAbsenceStart = null;
+        $tempAbsenceEnd = null;
+        $tempAbsenceStartJalali = null;
+        $tempAbsenceEndJalali = null;
+        $tempAbsenceReason = null;
+        $generalNotes = null;
+
+        if ($schedule) {
+            $hasCustomSchedule = true;
+            $weeklySchedule = $schedule->weekly_schedule ?? $defaultWeek;
+            $preferredDays = $schedule->preferred_days ?? [];
+            $preferredShift = $schedule->preferred_shift ?? 'any';
+            $tempAbsenceActive = (bool) $schedule->temp_absence_active;
+            $tempAbsenceStart = $schedule->temp_absence_start ? $schedule->temp_absence_start->format('Y-m-d') : null;
+            $tempAbsenceEnd = $schedule->temp_absence_end ? $schedule->temp_absence_end->format('Y-m-d') : null;
+            $tempAbsenceStartJalali = $schedule->temp_absence_start ? Jalalian::fromCarbon(Carbon::parse($schedule->temp_absence_start))->format('Y/m/d') : null;
+            $tempAbsenceEndJalali = $schedule->temp_absence_end ? Jalalian::fromCarbon(Carbon::parse($schedule->temp_absence_end))->format('Y/m/d') : null;
+            $tempAbsenceReason = $schedule->temp_absence_reason;
+            $generalNotes = $schedule->general_notes;
+        }
+
+        // Check if client is absent on this specific date
+        $isAbsentOnSelectedDate = false;
+        if ($tempAbsenceActive && ($tempAbsenceStart || $tempAbsenceEnd)) {
+            $currentDateStr = $localDate->format('Y-m-d');
+            if ($tempAbsenceStart && $tempAbsenceEnd) {
+                $isAbsentOnSelectedDate = ($currentDateStr >= $tempAbsenceStart && $currentDateStr <= $tempAbsenceEnd);
+            } elseif ($tempAbsenceStart) {
+                $isAbsentOnSelectedDate = ($currentDateStr >= $tempAbsenceStart);
+            } elseif ($tempAbsenceEnd) {
+                $isAbsentOnSelectedDate = ($currentDateStr <= $tempAbsenceEnd);
+            }
+        }
+
+        $daySchedule = $weeklySchedule[$dayIndex] ?? [
+            'day_name' => BookingClientSchedule::DAYS[$dayIndex]['name'] ?? 'روز',
+            'status' => 'all_day_free',
+            'slots' => [],
+            'note' => ''
+        ];
+
+        $isPreferredDay = in_array($dayIndex, $preferredDays);
+
+        return [
+            'has_custom_schedule' => $hasCustomSchedule,
+            'summary_text' => $schedule ? $schedule->summary_text : 'شنبه تا پنجشنبه آزاد کامل (جمعه تعطیل)',
+            'weekly_schedule' => $weeklySchedule,
+            'preferred_days' => $preferredDays,
+            'preferred_shift' => $preferredShift,
+            'temp_absence_active' => $tempAbsenceActive,
+            'temp_absence_start' => $tempAbsenceStart,
+            'temp_absence_end' => $tempAbsenceEnd,
+            'temp_absence_start_jalali' => $tempAbsenceStartJalali,
+            'temp_absence_end_jalali' => $tempAbsenceEndJalali,
+            'temp_absence_reason' => $tempAbsenceReason,
+            'is_absent_on_selected_date' => $isAbsentOnSelectedDate,
+            'day_index' => $dayIndex,
+            'day_schedule' => $daySchedule,
+            'is_preferred_day' => $isPreferredDay,
+            'general_notes' => $generalNotes,
+        ];
+    }
+
+    public function isSlotPreferredForModalClient(string $timeStr): bool
+    {
+        $sched = $this->modalClientSchedule;
+        if (!$sched || $sched['is_absent_on_selected_date']) {
+            return false;
+        }
+
+        $daySched = $sched['day_schedule'] ?? null;
+        if (!$daySched || empty($daySched['slots'])) {
+            if (in_array($daySched['status'] ?? '', ['all_day_free', 'free']) && $sched['is_preferred_day']) {
+                return true;
+            }
+            return false;
+        }
+
+        foreach ($daySched['slots'] as $s) {
+            $start = $s['start'] ?? '';
+            $end = $s['end'] ?? '';
+            $type = $s['type'] ?? 'available';
+            if ($timeStr >= $start && $timeStr <= $end && $type === 'preferred') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function isSlotOutsideModalClientAvailability(string $timeStr): bool
+    {
+        $sched = $this->modalClientSchedule;
+        if (!$sched) {
+            return false;
+        }
+
+        if ($sched['is_absent_on_selected_date']) {
+            return true;
+        }
+
+        $daySched = $sched['day_schedule'] ?? null;
+        if (!$daySched) {
+            return false;
+        }
+
+        $status = $daySched['status'] ?? 'all_day_free';
+        if (in_array($status, ['all_day_busy', 'busy'])) {
+            return true;
+        }
+
+        if (in_array($status, ['custom', 'specific_hours'])) {
+            $slots = $daySched['slots'] ?? [];
+            if (empty($slots)) {
+                return true;
+            }
+
+            $matchedAnySlot = false;
+            foreach ($slots as $s) {
+                $start = $s['start'] ?? '';
+                $end = $s['end'] ?? '';
+                $type = $s['type'] ?? 'available';
+
+                if ($timeStr >= $start && $timeStr <= $end) {
+                    $matchedAnySlot = true;
+                    if ($type === 'busy') {
+                        return true;
+                    }
+                }
+            }
+
+            if (!$matchedAnySlot) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function getModalTimeConflictStatusProperty(): ?array
+    {
+        $sched = $this->modalClientSchedule;
+        if (!$sched || empty($this->modalStartTime)) {
+            return null;
+        }
+
+        if ($sched['is_absent_on_selected_date']) {
+            return [
+                'type' => 'danger',
+                'message' => 'هشدار: مراجع در این تاریخ در دوره مرخصی/عدم حضور موقت ثبت شده است.',
+            ];
+        }
+
+        $daySched = $sched['day_schedule'] ?? null;
+        if (!$daySched) {
+            return null;
+        }
+
+        $status = $daySched['status'] ?? 'all_day_free';
+        if (in_array($status, ['all_day_busy', 'busy'])) {
+            return [
+                'type' => 'danger',
+                'message' => 'طبق برنامه هفتگی، مراجع در این روز امکان حضور ندارد.',
+            ];
+        }
+
+        if (in_array($status, ['custom', 'specific_hours'])) {
+            $slots = $daySched['slots'] ?? [];
+            if (!empty($slots)) {
+                $start = $this->modalStartTime;
+                $matchedFree = false;
+                $matchedBusy = false;
+
+                foreach ($slots as $s) {
+                    $sStart = $s['start'] ?? '';
+                    $sEnd = $s['end'] ?? '';
+                    $sType = $s['type'] ?? 'available';
+
+                    if ($start >= $sStart && $start <= $sEnd) {
+                        if ($sType === 'busy') {
+                            $matchedBusy = true;
+                        } else {
+                            $matchedFree = true;
+                        }
+                    }
+                }
+
+                if ($matchedBusy) {
+                    return [
+                        'type' => 'danger',
+                        'message' => 'ساعت انتخابی در بازه عدم امکان/مشغله مراجع قرار دارد.',
+                    ];
+                }
+
+                if (!$matchedFree) {
+                    return [
+                        'type' => 'warning',
+                        'message' => 'ساعت انتخابی خارج از ساعات در دسترس ثبت‌شده برای مراجع است.',
+                    ];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public function applyClientSuggestedSlot(string $start, string $end): void
+    {
+        $this->modalStartTime = $start;
+        $this->modalEndTime = $end;
     }
 
     public function setModalClientTab(string $tab): void
     {
-        $isQueueEnabled = class_exists(\Modules\Booking\Entities\BookingWaitlist::class) && BookingSetting::isQueueEnabled();
+        $user = Auth::user();
+        $isQueueEnabled = class_exists(\Modules\Booking\Entities\BookingWaitlist::class)
+            && BookingSetting::isQueueEnabled()
+            && ($user && $user->can('booking.queue.access'));
+
         if ($tab === 'waitlist' && !$isQueueEnabled) {
             $tab = 'search';
         }
@@ -686,9 +935,37 @@ class ScheduleManager extends Component
             return;
         }
 
-        $entry = \Modules\Booking\Entities\BookingWaitlist::with(['client', 'service', 'provider'])->find($waitlistId);
+        $user = Auth::user();
+        if (!$user || !$user->can('booking.queue.access') || !BookingSetting::isQueueEnabled()) {
+            return;
+        }
+
+        $query = \Modules\Booking\Entities\BookingWaitlist::with(['client', 'service', 'provider']);
+
+        $canViewAllWaitlist = $this->isAdminUser($user)
+            || $user->can('booking.appointments.view.all')
+            || $user->can('booking.manage')
+            || $user->can('booking.appointments.manage');
+
+        $userIsProvider = \Modules\Booking\Entities\BookingServiceProvider::where('provider_user_id', $user->id)->exists();
+
+        if (!$canViewAllWaitlist && $userIsProvider) {
+            $query->where(function ($q) use ($user) {
+                $q->where('provider_user_id', $user->id)
+                  ->orWhere('created_by_user_id', $user->id);
+            });
+        }
+
+        $entry = $query->find($waitlistId);
         if (!$entry) {
             return;
+        }
+
+        if ($entry->client_id && class_exists(Client::class)) {
+            $client = Client::query()->visibleForUser($user)->find($entry->client_id);
+            if (!$client) {
+                return;
+            }
         }
 
         $this->modalWaitlistId = $entry->id;
@@ -720,6 +997,12 @@ class ScheduleManager extends Component
 
     public function toggleWaitlistDrawer(): void
     {
+        $user = Auth::user();
+        if (!$user || !$user->can('booking.queue.access') || !BookingSetting::isQueueEnabled()) {
+            $this->showWaitlistDrawer = false;
+            return;
+        }
+
         $this->showWaitlistDrawer = !$this->showWaitlistDrawer;
     }
 
@@ -1007,9 +1290,36 @@ class ScheduleManager extends Component
         // Close drawer so operator clearly sees the booking modal
         $this->showWaitlistDrawer = false;
 
+        $user = Auth::user();
+        if (!$user || !$user->can('booking.queue.access') || !BookingSetting::isQueueEnabled()) {
+            return;
+        }
+
+        if (!$this->isAdminUser($user) && !$user->can('booking.appointments.create') && !$user->can('booking.appointments.manage')) {
+            return;
+        }
+
         $entry = null;
         if (class_exists(\Modules\Booking\Entities\BookingWaitlist::class)) {
-            $entry = \Modules\Booking\Entities\BookingWaitlist::find($waitlistId);
+            $query = \Modules\Booking\Entities\BookingWaitlist::query();
+            $canViewAllWaitlist = $this->isAdminUser($user)
+                || $user->can('booking.appointments.view.all')
+                || $user->can('booking.manage')
+                || $user->can('booking.appointments.manage');
+            $userIsProvider = \Modules\Booking\Entities\BookingServiceProvider::where('provider_user_id', $user->id)->exists();
+
+            if (!$canViewAllWaitlist && $userIsProvider) {
+                $query->where(function ($q) use ($user) {
+                    $q->where('provider_user_id', $user->id)
+                      ->orWhere('created_by_user_id', $user->id);
+                });
+            }
+
+            $entry = $query->find($waitlistId);
+        }
+
+        if (!$entry) {
+            return;
         }
 
         $targetProviderId = $entry?->provider_user_id ?: $this->selectedProviderId;
@@ -1109,6 +1419,7 @@ class ScheduleManager extends Component
         $this->modalWaitlistId = null;
         $this->modalClientId = null;
         $this->modalClientTab = 'search';
+        $this->modalClientScheduleExpanded = false;
         $this->modalFormSchema = null;
         $this->modalFormType = null;
         $this->modalFormName = null;
@@ -1294,11 +1605,26 @@ class ScheduleManager extends Component
 
     public function openDetailsModal(int $appointmentId): void
     {
-        $apt = Appointment::with(['service', 'provider', 'client', 'payments'])->find($appointmentId);
+        $apt = Appointment::with(['service.appointmentForm', 'provider', 'client', 'payments'])->find($appointmentId);
         if (!$apt) {
             $this->toastError = 'نوبت مورد نظر یافت نشد.';
             return;
         }
+
+        // Dynamic labels configured via /admin/booking/settings/label (with fallback to client settings)
+        $defaultClient = config('clients.labels.singular', config('booking.labels.client', 'مراجع'));
+        $defaultClients = config('clients.labels.plural', config('booking.labels.clients', 'مراجعین'));
+        if (class_exists(\Modules\Clients\Entities\ClientSetting::class)) {
+            $defaultClient = \Modules\Clients\Entities\ClientSetting::getValue('label_singular', $defaultClient);
+            $defaultClients = \Modules\Clients\Entities\ClientSetting::getValue('label_plural', $defaultClients);
+        }
+
+        $labelProvider  = BookingSetting::getValue('label_provider', config('booking.labels.provider', 'ارائه‌دهنده'));
+        $labelProviders = BookingSetting::getValue('label_providers', config('booking.labels.providers', 'ارائه‌دهندگان'));
+        $labelService   = BookingSetting::getValue('label_service', config('booking.labels.service', 'سرویس'));
+        $labelServices  = BookingSetting::getValue('label_services', config('booking.labels.services', 'سرویس‌ها'));
+        $labelClient    = BookingSetting::getValue('label_client', $defaultClient);
+        $labelClients   = BookingSetting::getValue('label_clients', $defaultClients);
 
         $scheduleTz = config('booking.timezones.schedule', 'Asia/Tehran');
         $startLocal = $apt->start_at_utc?->copy()->timezone($scheduleTz);
@@ -1310,30 +1636,173 @@ class ScheduleManager extends Component
         $startTime = $startLocal ? $startLocal->format('H:i') : '—';
         $endTime = $endLocal ? $endLocal->format('H:i') : '—';
 
+        // Load configured statuses from settings
+        $statusSettings = BookingSetting::current()->appointment_statuses ?? BookingSetting::defaultAppointmentStatuses();
+        $statusMetaMap = collect($statusSettings)->keyBy('id');
+        $statusConfig = $statusMetaMap->get($apt->status);
+        $statusLabel = $statusConfig['name'] ?? null;
+        $statusColor = $statusConfig['color'] ?? null;
+
         $statusMap = [
             Appointment::STATUS_DRAFT => ['label' => 'پیش‌نویس', 'badge' => 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300 border-gray-300'],
             Appointment::STATUS_PENDING => ['label' => 'در انتظار تایید', 'badge' => 'bg-amber-50 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 border-amber-300'],
             Appointment::STATUS_PENDING_PAYMENT => ['label' => 'در انتظار پرداخت', 'badge' => 'bg-yellow-50 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300 border-yellow-300'],
             Appointment::STATUS_CONFIRMED => ['label' => 'قطعی / تایید شده', 'badge' => 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 border-emerald-300'],
+            Appointment::STATUS_IN_PROGRESS => ['label' => 'در حال انجام', 'badge' => 'bg-cyan-50 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300 border-cyan-300'],
             Appointment::STATUS_DONE => ['label' => 'انجام شده', 'badge' => 'bg-blue-50 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 border-blue-300'],
             Appointment::STATUS_NO_SHOW => ['label' => 'عدم حضور', 'badge' => 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-400'],
             Appointment::STATUS_CANCELED_BY_ADMIN => ['label' => 'لغو شده (ادمین)', 'badge' => 'bg-rose-50 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 border-rose-300'],
-            Appointment::STATUS_CANCELED_BY_CLIENT => ['label' => 'لغو شده (مشتری)', 'badge' => 'bg-rose-50 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 border-rose-300'],
+            Appointment::STATUS_CANCELED_BY_CLIENT => ['label' => 'لغو شده (' . $labelClient . ')', 'badge' => 'bg-rose-50 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 border-rose-300'],
             Appointment::STATUS_RESCHEDULED => ['label' => 'جابجا شده', 'badge' => 'bg-purple-50 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300 border-purple-300'],
         ];
 
         $statusInfo = $statusMap[$apt->status] ?? ['label' => $apt->status, 'badge' => 'bg-gray-100 text-gray-700'];
+        if ($statusLabel) {
+            $statusInfo['label'] = $statusLabel;
+            if ($apt->status === Appointment::STATUS_CANCELED_BY_CLIENT && !str_contains($statusInfo['label'], '(')) {
+                $statusInfo['label'] .= ' (' . $labelClient . ')';
+            }
+        }
+
+        // Parse supplementary info from appointment_form_response_json
+        $rawFormResponses = $apt->appointment_form_response_json ?? [];
+        $supplementaryFields = [];
+        $formName = null;
+        $hasSupplementary = false;
+
+        $form = $apt->service?->appointmentForm;
+        $dentalChartEnabled = (bool) (BookingSetting::current()->cure_dental_chart_enabled ?? false);
+
+        // Only process supplementary form responses if the service actually has an assigned form
+        if ($form && !empty($rawFormResponses) && is_array($rawFormResponses)) {
+            $formName = $form->name ?? ('فرم اختصاصی ' . ($apt->service?->name ?? $labelService));
+            $fieldMeta = [];
+            $hasToothField = ($form->form_type === 'TOOTH_NUMBER');
+
+            if (isset($form->schema_json['fields']) && is_array($form->schema_json['fields'])) {
+                foreach ($form->schema_json['fields'] as $field) {
+                    if (isset($field['name'])) {
+                        $fType = $field['type'] ?? 'text';
+                        if ($fType === 'tooth_number') {
+                            $hasToothField = true;
+                        }
+                        $fieldMeta[$field['name']] = [
+                            'label'   => $field['label'] ?? $field['name'],
+                            'type'    => $fType,
+                            'options' => $field['options'] ?? [],
+                        ];
+                    }
+                }
+            }
+
+            // Only allow tooth mapping if dental chart is enabled in settings AND this form has a tooth field
+            $canShowTooth = $dentalChartEnabled && $hasToothField;
+
+            // User names for select-user-by-role
+            $roleUserIds = [];
+            foreach ($rawFormResponses as $key => $val) {
+                if (isset($fieldMeta[$key]) && ($fieldMeta[$key]['type'] ?? '') === 'select-user-by-role') {
+                    if (is_array($val)) {
+                        foreach ($val as $v) {
+                            if (is_numeric($v)) $roleUserIds[] = (int) $v;
+                        }
+                    } elseif (is_numeric($val)) {
+                        $roleUserIds[] = (int) $val;
+                    }
+                }
+            }
+
+            $userNamesMap = [];
+            if (!empty($roleUserIds)) {
+                $userNamesMap = User::whereIn('id', array_unique($roleUserIds))->pluck('name', 'id')->toArray();
+            }
+
+            $legacyToothKeys = ['UR', 'UL', 'DR', 'LR', 'DL', 'LL'];
+
+            foreach ($rawFormResponses as $key => $val) {
+                if ($val === null || $val === '') continue;
+
+                $isToothKey = ($key === 'tooth_numbers' || str_contains(strtolower((string)$key), 'tooth') || in_array($key, $legacyToothKeys, true));
+
+                // If this is a tooth field but dental chart is disabled in settings or the form does not have tooth fields, skip it
+                if ($isToothKey && !$canShowTooth) {
+                    continue;
+                }
+
+                // If key is not in form schema and it is not a permitted tooth field, ignore it
+                if (!isset($fieldMeta[$key]) && (!$isToothKey || !$canShowTooth)) {
+                    continue;
+                }
+
+                $type = $fieldMeta[$key]['type'] ?? ($isToothKey && $canShowTooth ? 'tooth_number' : 'text');
+                $label = $fieldMeta[$key]['label'] ?? (
+                    $isToothKey ? 'نقشه دندانی' : (
+                        str_replace(['_', '-'], ' ', (string)$key)
+                    )
+                );
+
+                $displayVal = $val;
+                $isTooth = ($type === 'tooth_number' || ($isToothKey && $canShowTooth));
+                $teeth = [];
+
+                if ($type === 'select-user-by-role') {
+                    if (is_array($val)) {
+                        $names = array_map(fn($id) => $userNamesMap[$id] ?? "کاربر #{$id}", $val);
+                        $displayVal = implode('، ', $names);
+                    } elseif (is_numeric($val)) {
+                        $displayVal = $userNamesMap[$val] ?? "کاربر #{$val}";
+                    }
+                } elseif ($isTooth) {
+                    if (is_array($val)) {
+                        $teeth = array_values(array_filter(array_map('intval', $val)));
+                    } elseif (is_string($val) && trim($val) !== '') {
+                        $decoded = json_decode($val, true);
+                        if (is_array($decoded)) {
+                            $teeth = array_values(array_filter(array_map('intval', $decoded)));
+                        } else {
+                            $teeth = array_values(array_filter(array_map('intval', preg_split('/[\s,،]+/', $val))));
+                        }
+                    } elseif (is_numeric($val)) {
+                        $teeth = [(int)$val];
+                    }
+                    $displayVal = !empty($teeth) ? implode('، ', $teeth) : (is_array($val) ? implode('، ', $val) : (string)$val);
+                } elseif (is_array($val)) {
+                    $displayVal = implode('، ', array_filter(array_map('strval', $val)));
+                } elseif (is_bool($val)) {
+                    $displayVal = $val ? 'بله' : 'خیر';
+                }
+
+                $supplementaryFields[] = [
+                    'key' => $key,
+                    'label' => $label,
+                    'value' => (string)$displayVal,
+                    'type' => $type,
+                    'is_tooth' => $isTooth,
+                    'teeth' => $teeth,
+                ];
+            }
+
+            $hasSupplementary = !empty($supplementaryFields);
+        }
 
         $this->detailsAppointment = [
             'id' => $apt->id,
-            'client_name' => $apt->client?->full_name ?? 'بیمار جدید',
+            'client_id' => $apt->client_id,
+            'client_name' => $apt->client?->full_name ?? ('بدون نام'),
             'client_phone' => $apt->client?->phone ?? '—',
             'client_national_code' => $apt->client?->national_code ?? '—',
-            'service_name' => $apt->service?->name ?? 'خدمت عمومی',
+            'client_case_number' => $apt->client?->case_number ?? null,
+            'client_url' => ($apt->client_id && \Illuminate\Support\Facades\Route::has('user.clients.show'))
+                ? route('user.clients.show', $apt->client_id)
+                : null,
+            'service_name' => $apt->service?->name ?? ('خدمت ' . $labelService),
+            'service_color' => $apt->service?->color ?? '#6366f1',
+            'service_duration' => $apt->service?->duration_minutes ?? null,
             'provider_name' => $apt->provider?->name ?? '—',
             'status' => $apt->status,
             'status_label' => $statusInfo['label'],
             'status_badge' => $statusInfo['badge'],
+            'status_color' => $statusColor,
             'date_jalali' => $dateJalali,
             'start_time' => $startTime,
             'end_time' => $endTime,
@@ -1344,6 +1813,12 @@ class ScheduleManager extends Component
             'created_at' => $apt->created_at ? Jalalian::fromDateTime($apt->created_at)->format('Y/m/d H:i') : '—',
             'show_url' => route('user.booking.appointments.show', $apt->id),
             'edit_url' => route('user.booking.appointments.edit', $apt->id),
+            'form_name' => $formName,
+            'supplementary_fields' => $supplementaryFields,
+            'has_supplementary' => !empty($supplementaryFields),
+            'label_client' => $labelClient,
+            'label_provider' => $labelProvider,
+            'label_service' => $labelService,
         ];
 
         $this->showDetailsModal = true;
@@ -2864,13 +3339,22 @@ class ScheduleManager extends Component
         }
 
         // 🔸 بررسی وضعیت فعال بودن صف انتظار و بارگذاری برای کشوی هوشمند و مودال ثبت سریع
-        $isQueueEnabled = class_exists(\Modules\Booking\Entities\BookingWaitlist::class) && BookingSetting::isQueueEnabled();
+        $isQueueEnabled = class_exists(\Modules\Booking\Entities\BookingWaitlist::class)
+            && BookingSetting::isQueueEnabled()
+            && ($user && $user->can('booking.queue.access'));
         $waitlistForModal = collect();
         $waitlistForDrawer = collect();
         $waitlistCount = 0;
         $selectedWaitlistEntry = null;
 
         if ($isQueueEnabled) {
+            $canViewAllWaitlist = $this->isAdminUser($user)
+                || $user->can('booking.appointments.view.all')
+                || $user->can('booking.manage')
+                || $user->can('booking.appointments.manage');
+
+            $userIsProvider = $user ? \Modules\Booking\Entities\BookingServiceProvider::where('provider_user_id', $user->id)->exists() : false;
+
             $baseWaitlistQuery = \Modules\Booking\Entities\BookingWaitlist::query()
                 ->whereIn('status', [
                     \Modules\Booking\Entities\BookingWaitlist::STATUS_WAITING,
@@ -2878,6 +3362,22 @@ class ScheduleManager extends Component
                     \Modules\Booking\Entities\BookingWaitlist::STATUS_IN_PROGRESS
                 ])
                 ->with(['client', 'service', 'provider']);
+
+            if ($user && !$canViewAllWaitlist && $userIsProvider) {
+                $baseWaitlistQuery->where(function ($q) use ($user) {
+                    $q->where('provider_user_id', $user->id)
+                      ->orWhere('created_by_user_id', $user->id);
+                });
+            }
+
+            if ($user && class_exists(Client::class)) {
+                $baseWaitlistQuery->where(function ($q) use ($user) {
+                    $q->whereNull('client_id')
+                      ->orWhereHas('client', function ($cq) use ($user) {
+                          $cq->visibleForUser($user);
+                      });
+                });
+            }
 
             $waitlistCount = (clone $baseWaitlistQuery)->count();
 
@@ -3008,6 +3508,21 @@ class ScheduleManager extends Component
             }, $providerSchedules ?? []),
         ]);
 
+        // Dynamic labels configured via /admin/booking/settings/label (with fallback to client settings)
+        $defaultClient = config('clients.labels.singular', config('booking.labels.client', 'مراجع'));
+        $defaultClients = config('clients.labels.plural', config('booking.labels.clients', 'مراجعین'));
+        if (class_exists(\Modules\Clients\Entities\ClientSetting::class)) {
+            $defaultClient = \Modules\Clients\Entities\ClientSetting::getValue('label_singular', $defaultClient);
+            $defaultClients = \Modules\Clients\Entities\ClientSetting::getValue('label_plural', $defaultClients);
+        }
+
+        $labelProvider  = BookingSetting::getValue('label_provider', config('booking.labels.provider', 'ارائه‌دهنده'));
+        $labelProviders = BookingSetting::getValue('label_providers', config('booking.labels.providers', 'ارائه‌دهندگان'));
+        $labelService   = BookingSetting::getValue('label_service', config('booking.labels.service', 'سرویس'));
+        $labelServices  = BookingSetting::getValue('label_services', config('booking.labels.services', 'سرویس‌ها'));
+        $labelClient    = BookingSetting::getValue('label_client', $defaultClient);
+        $labelClients   = BookingSetting::getValue('label_clients', $defaultClients);
+
         return view('booking::livewire.user.schedule-manager', [
             'localDate' => $localDate,
             'dayOfWeekJalali' => $dayOfWeekJalali,
@@ -3027,7 +3542,13 @@ class ScheduleManager extends Component
             'waitlistForDrawer' => $waitlistForDrawer,
             'waitlistCount' => $waitlistCount,
             'selectedWaitlistEntry' => $selectedWaitlistEntry,
-            'clientLabel' => config('clients.labels.singular', 'مشتری'),
+            'clientLabel' => $labelClient,
+            'labelProvider' => $labelProvider,
+            'labelProviders' => $labelProviders,
+            'labelService' => $labelService,
+            'labelServices' => $labelServices,
+            'labelClient' => $labelClient,
+            'labelClients' => $labelClients,
             'gridStartHour' => $gridStartHour,
             'gridEndHour' => $gridEndHour,
             'isStepLocked' => $isStepLocked,

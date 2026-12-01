@@ -562,18 +562,19 @@
                                     {{-- دکمه سریع ارجاع به سفارش ساخت لابراتوار --}}
                                     @php
                                         $allPlanTeeth = [];
-                                        foreach ($items as $it) {
+                                        $planItemsList = is_iterable($plan->items) ? $plan->items : [];
+                                        foreach ($planItemsList as $it) {
                                             $tArr = $it['teeth'] ?? ($it['rawTeeth'] ?? []);
                                             if (is_array($tArr)) {
                                                 foreach ($tArr as $t) {
-                                                    $tid = is_array($t) ? ($t['number'] ?? array_values($t)[0]) : $t;
+                                                    $tid = is_array($t) ? ($t['number'] ?? (is_array($t) ? array_values($t)[0] : $t)) : $t;
                                                     if ($tid) $allPlanTeeth[] = $tid;
                                                 }
                                             }
                                         }
                                         $planTeethStr = implode(',', array_unique($allPlanTeeth));
                                     @endphp
-                                    @if(\Illuminate\Support\Facades\Route::has('user.booking.laboratory.index'))
+                                    @if(\Modules\Booking\Entities\BookingSetting::isLaboratoryEnabled() && (auth()->user()?->can('booking.laboratory.create') || auth()->user()?->can('booking.laboratory.manage')))
                                     <a href="{{ route('user.booking.laboratory.index', [
                                             'client_id' => $plan->client_id,
                                             'action' => 'create',
@@ -594,18 +595,16 @@
                                             $firstContract = \Modules\ContractForge\App\Models\Contract::where('contractable_type', get_class($plan))->where('contractable_id', $plan->id)->first();
                                         @endphp
                                         @if($firstContract)
-                                            @if(\Illuminate\Support\Facades\Route::has('user.contracts.show'))
                                             <a href="{{ route('user.contracts.show', $firstContract->id) }}"
                                                class="flex items-center gap-1.5 px-4 py-2 text-xs rounded-xl bg-teal-50 text-teal-600 hover:bg-teal-100 dark:bg-teal-900/25 dark:text-teal-400 dark:hover:bg-teal-900/40 transition font-medium">
                                                 مشاهده قرارداد
                                             </a>
-                                        @endif
                                         @else
                                             @if(auth()->user()->can('contractforge.manage'))
                                                 @php
                                                     $matchingTemplate = \Modules\ContractForge\Services\ContractEngine::findMatchingTemplate('treatment_plan', $plan);
                                                 @endphp
-                                                @if($matchingTemplate && \Illuminate\Support\Facades\Route::has('user.contracts.generate_manual'))
+                                                @if($matchingTemplate)
                                                     <form action="{{ route('user.contracts.generate_manual') }}" method="POST" class="inline">
                                                         @csrf
                                                         <input type="hidden" name="template_id" value="{{ $matchingTemplate->id }}">

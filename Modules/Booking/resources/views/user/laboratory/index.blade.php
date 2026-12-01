@@ -33,7 +33,18 @@
             stroke: #818cf8 !important;
         }
     </style>
-    <div class="space-y-6">
+    <div class="space-y-6 relative">
+        {{-- نوار و نشانگر لودینگ سراسری --}}
+        <div wire:loading.delay.shortest class="fixed top-0 inset-x-0 h-1 bg-gradient-to-r from-indigo-600 via-indigo-400 to-indigo-600 animate-pulse z-[70]"></div>
+        <div wire:loading.delay.shortest class="fixed bottom-5 left-5 z-[70]">
+            <div class="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-white/95 dark:bg-slate-800/95 text-slate-800 dark:text-slate-100 text-xs font-bold shadow-xl shadow-slate-900/10 dark:shadow-black/40 border border-slate-200 dark:border-slate-700 backdrop-blur-md">
+                <svg class="w-4 h-4 animate-spin text-indigo-600 dark:text-indigo-400 shrink-0" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>در حال پردازش...</span>
+            </div>
+        </div>
         {{-- هدر کارتابل لابراتوار --}}
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm p-5">
             <div class="flex items-center gap-3">
@@ -60,10 +71,13 @@
                 </a>
 
                 {{-- دکمه ثبت سفارش جدید --}}
-                <button type="button" wire:click="openCreateModal" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-500/30 transition-all duration-200">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
-                    ثبت سفارش جدید لابراتوار
+                @canany(['booking.laboratory.create', 'booking.laboratory.manage'])
+                <button type="button" wire:click="openCreateModal" wire:loading.attr="disabled" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold shadow-md shadow-indigo-500/30 transition-all duration-200">
+                    <svg wire:loading.remove wire:target="openCreateModal" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+                    <svg wire:loading wire:target="openCreateModal" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                    <span>ثبت سفارش جدید لابراتوار</span>
                 </button>
+                @endcanany
 
                 <a href="{{ route('user.booking.dashboard') }}" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-gray-100 dark:bg-gray-700/60 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 text-xs font-medium transition-colors">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
@@ -173,7 +187,9 @@
         </div>
 
         {{-- جدول اصلی سفارشات --}}
-        <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden transition-opacity duration-150"
+             wire:loading.class="opacity-60 pointer-events-none"
+             wire:target="activeTab,search,categoryFilter,statusFilter,gotoPage,previousPage,nextPage">
             <div class="overflow-x-auto">
                 <table class="w-full text-right text-xs">
                     <thead>
@@ -186,6 +202,7 @@
                             <th class="py-3 px-4">تاریخ ارسال</th>
                             <th class="py-3 px-4">مراحل پیگیری و زمان‌بندی</th>
                             <th class="py-3 px-4">موعد تحویل</th>
+                            <th class="py-3 px-4">توضیحات سفارش</th>
                             <th class="py-3 px-4 text-center">عملیات</th>
                         </tr>
                     </thead>
@@ -216,7 +233,15 @@
                                 </td>
 
                                 <td class="py-3.5 px-4">
-                                    <div class="font-bold text-gray-900 dark:text-white">{{ $order->patient_name }}</div>
+                                    <div class="font-bold text-gray-900 dark:text-white">
+                                        @if($order->client_id && auth()->user()?->can('clients.view'))
+                                            <a href="{{ route('user.clients.show', $order->client_id) }}" class="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition">
+                                                {{ $order->patient_name }}
+                                            </a>
+                                        @else
+                                            {{ $order->patient_name }}
+                                        @endif
+                                    </div>
                                     @if($order->patient_file_number)
                                         <div class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">پرونده: {{ $order->patient_file_number }}</div>
                                     @endif
@@ -231,6 +256,11 @@
                                             @if($order->units_count > 0)
                                                 <span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/40">
                                                     {{ $order->units_count }} واحد
+                                                </span>
+                                            @endif
+                                            @if($order->active_branch_label)
+                                                <span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/60 dark:border-amber-800/40">
+                                                    {{ $order->active_branch_label }}
                                                 </span>
                                             @endif
                                         </div>
@@ -291,11 +321,10 @@
                                     {{ $order->sent_at_jalali }}
                                 </td>
 
-                                {{-- ستون هوشمند و فشرده مراحل پیگیری و پیشرفت کار --}}
-                                <td class="py-3.5 px-4 min-w-[210px]">
+                                {{-- ستون مراحل پیگیری و زمان‌بندی --}}
+                                <td class="py-3.5 px-4 min-w-[215px]">
                                     @php
                                         $currentStage = $order->current_stage;
-                                        $nextStage = $order->next_stage;
                                         $totalStages = $order->total_stages_count;
                                         $completedStages = $order->completed_stages_count;
                                         $progressPercent = $order->progress_percentage;
@@ -303,58 +332,61 @@
 
                                     @if($totalStages > 0)
                                         <div class="space-y-1.5 max-w-[240px]">
-                                            {{-- نوار پیشرفت مینیاتوری --}}
-                                            <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
-                                                <span class="font-bold">پیشرفت: {{ $completedStages }} از {{ $totalStages }} مرحله</span>
-                                                <span class="font-black text-indigo-600 dark:text-indigo-400">{{ $progressPercent }}٪</span>
-                                            </div>
-                                            <div class="w-full bg-slate-100 dark:bg-slate-700/60 rounded-full h-1.5 overflow-hidden">
-                                                <div class="bg-indigo-600 dark:bg-indigo-500 h-1.5 rounded-full transition-all duration-300" style="width: {{ $progressPercent }}%"></div>
+                                            {{-- نوار پیشرفت --}}
+                                            <div class="flex items-center gap-2">
+                                                <div class="flex-1 bg-slate-100 dark:bg-slate-700/70 rounded-full h-1.5 overflow-hidden">
+                                                    <div class="bg-indigo-600 dark:bg-indigo-500 h-1.5 rounded-full transition-all duration-300" style="width: {{ $progressPercent }}%"></div>
+                                                </div>
+                                                <span class="text-[10px] font-bold text-slate-600 dark:text-slate-300 shrink-0">
+                                                    {{ $completedStages }}/{{ $totalStages }} ({{ $progressPercent }}٪)
+                                                </span>
                                             </div>
 
-                                            {{-- مرحله جاری --}}
+                                            {{-- مرحله فعلی و مرحله بعدی --}}
                                             @if($currentStage)
                                                 @php
                                                     $stOverdue = $currentStage->isOverdue();
                                                     $stDueToday = $currentStage->isDueToday();
-                                                    $badgeBg = $stOverdue 
-                                                        ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/50 animate-pulse' 
-                                                        : ($stDueToday 
-                                                            ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/50' 
-                                                            : 'bg-indigo-50/90 text-indigo-800 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/50');
+                                                    $cardStyle = $stOverdue
+                                                        ? 'bg-rose-50/70 border-rose-200/80 dark:bg-rose-950/30 dark:border-rose-800/50'
+                                                        : ($stDueToday
+                                                            ? 'bg-amber-50/70 border-amber-200/80 dark:bg-amber-950/30 dark:border-amber-800/50'
+                                                            : 'bg-slate-50/80 border-slate-200/80 dark:bg-slate-900/50 dark:border-slate-700/70');
+                                                    $dotColor = $stOverdue ? 'bg-rose-500' : ($stDueToday ? 'bg-amber-500' : 'bg-indigo-500');
+                                                    $currentDueDate = \Illuminate\Support\Str::before($currentStage->due_at_jalali, ' ');
                                                 @endphp
-                                                <div class="flex items-center justify-between gap-1 p-1.5 rounded-xl border {{ $badgeBg }}">
-                                                    <div class="flex items-center gap-1.5 min-w-0">
-                                                        <span class="w-2 h-2 rounded-full {{ $stOverdue ? 'bg-rose-500' : ($stDueToday ? 'bg-amber-500' : 'bg-indigo-500') }} shrink-0"></span>
-                                                        <span class="text-xs font-bold truncate" title="{{ $currentStage->stage_title }}">
-                                                            {{ $currentStage->stage_title }}
-                                                        </span>
+                                                <div class="rounded-lg border px-2.5 py-1.5 space-y-1 {{ $cardStyle }}">
+                                                    <div class="flex items-center justify-between gap-2">
+                                                        <div class="flex items-center gap-1.5 min-w-0">
+                                                            <span class="w-2 h-2 rounded-full {{ $dotColor }} shrink-0"></span>
+                                                            <span class="text-xs font-bold text-slate-900 dark:text-white truncate" title="{{ $currentStage->stage_title }}">
+                                                                {{ $currentStage->stage_title }}
+                                                            </span>
+                                                        </div>
+                                                        @if($stOverdue)
+                                                            <span class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-300 text-[10px] font-bold shrink-0">
+                                                                {{ $currentStage->live_delay_label ? $currentStage->live_delay_label . ' تاخیر' : 'تاخیر' }}
+                                                            </span>
+                                                        @elseif($stDueToday)
+                                                            <span class="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 text-[10px] font-bold shrink-0">امروز</span>
+                                                        @endif
                                                     </div>
-                                                    <button type="button" 
-                                                            wire:click="openStageModal({{ $currentStage->id }})"
-                                                            title="تایید و تکمیل مرحله (موعد: {{ $currentStage->due_at_jalali }})"
-                                                            class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xs hover:bg-indigo-600 hover:text-white dark:hover:bg-indigo-600 dark:hover:text-white transition-all shrink-0">
-                                                        {{ $currentStage->due_at_jalali }} ↵
-                                                    </button>
-                                                </div>
 
-                                                {{-- مرحله بعدی --}}
-                                                @if($nextStage)
-                                                    <div class="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1 pr-1 truncate">
-                                                        <span class="text-slate-400 dark:text-slate-500">بعدی:</span>
-                                                        <span class="font-medium truncate">{{ $nextStage->stage_title }}</span>
-                                                        <span class="opacity-75 shrink-0">({{ $nextStage->due_at_jalali }})</span>
-                                                    </div>
-                                                @endif
+                                                    @if($currentDueDate !== '')
+                                                        <div class="text-[10px] text-slate-600 dark:text-slate-300">
+                                                            تاریخ: <span class="font-semibold text-slate-800 dark:text-slate-200">{{ $currentDueDate }}</span>
+                                                        </div>
+                                                    @endif
+                                                </div>
                                             @else
-                                                <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50">
+                                                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50">
                                                     <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
                                                     تمام مراحل انجام شد
                                                 </div>
                                             @endif
                                         </div>
                                     @else
-                                        <span class="text-[11px] text-slate-400 dark:text-slate-500">مرحله‌ای ثبت نشده</span>
+                                        <span class="text-[11px] text-slate-400 dark:text-slate-400">مرحله‌ای ثبت نشده</span>
                                     @endif
                                 </td>
 
@@ -363,13 +395,28 @@
                                         {{ $order->expected_delivery_at_jalali ?: 'نامشخص' }}
                                     </div>
                                     @if($isReceived)
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border dark:border-emerald-800/40 mt-1">
-                                            دریافت شده در مطب
+                                        @php
+                                            $receiveStageNote = trim((string) ($order->stages->where('is_receive_stage', true)->firstWhere('notes', '!=', null)?->notes ?? ''));
+                                        @endphp
+                                        <span title="{{ $receiveStageNote !== '' ? $receiveStageNote : 'دریافت شده در مطب' }}"
+                                              class="inline-flex items-center max-w-[210px] px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border dark:border-emerald-800/40 mt-1">
+                                            <span class="truncate">{{ $receiveStageNote !== '' ? $receiveStageNote : 'دریافت شده در مطب' }}</span>
                                         </span>
                                     @elseif($isOverdue)
                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 dark:border dark:border-rose-800/40 mt-1">
                                             دارای تاخیر
                                         </span>
+                                    @endif
+                                </td>
+
+                                {{-- ستون مجزا برای توضیحات سفارش --}}
+                                <td class="py-3.5 px-4 max-w-[220px]">
+                                    @if(filled($order->notes))
+                                        <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2" title="{{ $order->notes }}">
+                                            {{ $order->notes }}
+                                        </p>
+                                    @else
+                                        <span class="text-[11px] text-slate-400 dark:text-slate-500">—</span>
                                     @endif
                                 </td>
 
@@ -379,61 +426,61 @@
                                         {{-- دکمه مشاهده جزئیات کامل سفارش --}}
                                         <button type="button"
                                                 wire:click="openDetailModal({{ $order->id }})"
+                                                wire:loading.attr="disabled"
                                                 title="مشاهده جزئیات کامل سفارش"
-                                                class="p-1.5 rounded-lg text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 transition-colors">
-                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                class="p-1.5 rounded-lg text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 disabled:opacity-60 transition-colors">
+                                            <svg wire:loading.remove wire:target="openDetailModal({{ $order->id }})" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                             </svg>
+                                            <svg wire:loading wire:target="openDetailModal({{ $order->id }})" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                                         </button>
 
-                                        @if($isReceived && $order->client_id)
-                                            <a href="{{ route('user.booking.appointments.create', [
-                                                    'client_id' => $order->client_id,
-                                                    'doctor_id' => $order->doctor_id,
-                                                    'notes' => 'تحویل پروتز سفارش ' . $order->order_number . ' (' . ($order->category_label ?? 'لابراتوار') . ')'
-                                                ]) }}"
-                                               target="_blank"
-                                               title="رزرو نوبت تحویل پروتز به بیمار"
-                                               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-bold text-[11px] shadow-sm shadow-emerald-500/20 transition-all">
-                                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                                </svg>
-                                                رزرو نوبت
-                                            </a>
-                                        @elseif(!$isReceived)
+                                        @if(!$isReceived)
+                                            @canany(['booking.laboratory.receive', 'booking.laboratory.manage'])
                                             <button type="button"
                                                     wire:click="openReceiveModal({{ $order->id }})"
+                                                    wire:loading.attr="disabled"
                                                     title="ثبت دریافت کار از لابراتوار (سبز شدن)"
-                                                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-bold text-[11px] shadow-sm shadow-emerald-500/20 transition-all">
-                                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
-                                                دریافت کار
+                                                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500 disabled:opacity-60 text-white font-bold text-[11px] shadow-sm shadow-emerald-500/20 transition-all">
+                                                <svg wire:loading.remove wire:target="openReceiveModal({{ $order->id }})" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                                                <svg wire:loading wire:target="openReceiveModal({{ $order->id }})" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                                <span>دریافت کار</span>
                                             </button>
+                                            @endcanany
                                         @endif
 
                                         {{-- دکمه ویرایش سفارش --}}
+                                        @canany(['booking.laboratory.edit', 'booking.laboratory.manage'])
                                         <button type="button"
                                                 wire:click="openEditModal({{ $order->id }})"
+                                                wire:loading.attr="disabled"
                                                 title="ویرایش مشخصات سفارش"
-                                                class="p-1.5 rounded-lg text-gray-500 hover:text-indigo-600 dark:text-gray-400 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 transition-colors">
-                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                class="p-1.5 rounded-lg text-gray-500 hover:text-indigo-600 dark:text-gray-400 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 disabled:opacity-60 transition-colors">
+                                            <svg wire:loading.remove wire:target="openEditModal({{ $order->id }})" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                             </svg>
+                                            <svg wire:loading wire:target="openEditModal({{ $order->id }})" class="w-4 h-4 animate-spin text-indigo-600 dark:text-indigo-400" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                                         </button>
+                                        @endcanany
 
+                                        @canany(['booking.laboratory.delete', 'booking.laboratory.manage'])
                                         <button type="button"
                                                 wire:click="deleteOrder({{ $order->id }})"
                                                 wire:confirm="آیا از حذف این سفارش لابراتوار اطمینان دارید؟"
+                                                wire:loading.attr="disabled"
                                                 title="حذف سفارش"
-                                                class="p-1.5 rounded-lg text-gray-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors">
-                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                                class="p-1.5 rounded-lg text-gray-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-60 transition-colors">
+                                            <svg wire:loading.remove wire:target="deleteOrder({{ $order->id }})" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                            <svg wire:loading wire:target="deleteOrder({{ $order->id }})" class="w-4 h-4 animate-spin text-rose-600 dark:text-rose-400" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                                         </button>
+                                        @endcanany
                                     </div>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="py-12 text-center text-gray-400 dark:text-gray-500">
+                                <td colspan="10" class="py-12 text-center text-gray-400 dark:text-gray-500">
                                     <svg class="w-12 h-12 mx-auto mb-3 opacity-40 text-gray-400 dark:text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
                                     </svg>
@@ -611,7 +658,16 @@
                             </select>
                         </div>
 
-                        @if($categoryType === 'full_jaw')
+                        @if(!empty($availableVariants))
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">متد / زیرگروه کار *</label>
+                                <select wire:model.live="variantKey" class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-3.5 py-2.5 text-xs text-gray-900 dark:text-gray-100 focus:border-indigo-500 focus:bg-white dark:focus:bg-gray-800 focus:ring-1 focus:ring-indigo-500/20 transition-all">
+                                    @foreach($availableVariants as $var)
+                                        <option value="{{ $var['id'] }}">{{ $var['name'] }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @elseif($categoryType === 'full_jaw')
                             <div>
                                 <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">مرحله فول فک *</label>
                                 <select wire:model="fullJawPhase" class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-3.5 py-2.5 text-xs text-gray-900 dark:text-gray-100 focus:border-indigo-500 focus:bg-white dark:focus:bg-gray-800 focus:ring-1 focus:ring-indigo-500/20 transition-all">
@@ -756,8 +812,14 @@
 
                 <div class="p-5 border-t border-gray-100 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/50 flex items-center justify-end gap-3">
                     <button type="button" wire:click="$set('showCreateModal', false)" class="px-5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 text-xs font-bold hover:bg-gray-100 dark:hover:bg-gray-700/60 transition-colors">انصراف</button>
-                    <button type="button" wire:click="saveOrder" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-500/20 transition-all">
-                        {{ $editingOrderId ? 'ذخیره تغییرات سفارش' : 'ثبت سفارش و محاسبه مراحل' }}
+                    <button type="button" wire:click="saveOrder" wire:loading.attr="disabled" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-bold shadow-md shadow-indigo-500/20 transition-all">
+                        <span wire:loading.remove wire:target="saveOrder">
+                            {{ $editingOrderId ? 'ذخیره تغییرات سفارش' : 'ثبت سفارش و محاسبه مراحل' }}
+                        </span>
+                        <span wire:loading.inline-flex wire:target="saveOrder" class="items-center gap-2">
+                            <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                            <span>در حال ذخیره...</span>
+                        </span>
                     </button>
                 </div>
             </div>
@@ -766,23 +828,68 @@
 
     {{-- مودال تایید / تکمیل سریع یک مرحله --}}
     @if($showStageModal)
-        <div class="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div class="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-md p-6 space-y-4">
+        <div class="fixed inset-0 z-[60] overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-gray-800 rounded-3xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-lg p-6 space-y-4">
                 <h3 class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
                     <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                     تایید و تکمیل مرحله پیگیری
                 </h3>
 
-                <p class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
-                    با تایید این مرحله، وضعیت آن به حالت «تکمیل شده» تغییر کرده و زمان پیگیری ثبت می‌شود. در صورت نیاز توضیحی اضافه نمایید:
-                </p>
+                @if($activeStageModel && ($activeStageModel->isSelectionStage() || $activeStageModel->isDecisionStage() || $activeStageModel->isOptionalStage()))
+                    @include('booking::user.laboratory.partials.stage-completion-controls', [
+                        'stage' => $activeStageModel,
+                        'stageCompletionAction' => $stageCompletionAction,
+                        'selectedStageOptionKey' => $selectedStageOptionKey,
+                        'selectedStageSubOptionKey' => $selectedStageSubOptionKey,
+                    ])
+                @else
+                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        با تایید این مرحله، وضعیت آن به حالت «تکمیل شده» تغییر کرده و زمان پیگیری ثبت می‌شود. در صورت نیاز توضیحی اضافه نمایید:
+                    </p>
+                @endif
 
                 <textarea wire:model="stageNote" rows="3" placeholder="توضیحات اختیاری (مثلاً: تماس گرفته شد، کار طبق برنامه پیش می‌رود)..."
                           class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 p-3 text-xs text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:border-indigo-500 focus:bg-white dark:focus:bg-gray-800 focus:ring-1 focus:ring-indigo-500/20 transition-all"></textarea>
 
                 <div class="flex items-center justify-end gap-2.5 pt-2">
                     <button type="button" wire:click="$set('showStageModal', false)" class="px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/60 transition-colors">انصراف</button>
-                    <button type="button" wire:click="confirmStageCompletion" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-500/20 transition-all">تایید و تکمیل مرحله</button>
+                    <button type="button" wire:click="confirmStageCompletion" wire:loading.attr="disabled" class="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold shadow-md shadow-indigo-500/20 transition-all">
+                        <span wire:loading.remove wire:target="confirmStageCompletion">تایید و تکمیل مرحله</span>
+                        <span wire:loading.inline-flex wire:target="confirmStageCompletion" class="items-center gap-2">
+                            <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                            <span>در حال ثبت...</span>
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- مودال بازگشت مرحله تکمیل‌شده به حالت در انتظار --}}
+    @if($showRevertStageModal)
+        <div class="fixed inset-0 z-[60] overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-gray-800 rounded-3xl border border-amber-300 dark:border-amber-700/60 shadow-2xl w-full max-w-md p-6 space-y-4">
+                <h3 class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                    <svg class="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" /></svg>
+                    بازگشت مرحله به حالت در انتظار
+                </h3>
+
+                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    با بازگشت این مرحله، وضعیت آن از حالت «تکمیل شده» به «در انتظار» تغییر می‌کند و تمام مراحل بعدی و زیرشاخه‌های بازشده پس از آن نیز به‌صورت خودکار بازگشت/پاکسازی می‌شوند تا ترتیب جریان کار حفظ شود.
+                </p>
+
+                <textarea wire:model="revertStageNote" rows="3" placeholder="علت بازگشت مرحله (اختیاری، مثلاً: نیاز به اصلاح مجدد قالب یا فریم)..."
+                          class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 p-3 text-xs text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:border-amber-500 focus:bg-white dark:focus:bg-gray-800 focus:ring-1 focus:ring-amber-500/20 transition-all"></textarea>
+
+                <div class="flex items-center justify-end gap-2.5 pt-2">
+                    <button type="button" wire:click="$set('showRevertStageModal', false)" class="px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/60 transition-colors">انصراف</button>
+                    <button type="button" wire:click="confirmStageRevert" wire:loading.attr="disabled" class="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-white text-xs font-bold shadow-md shadow-amber-500/20 transition-all">
+                        <span wire:loading.remove wire:target="confirmStageRevert">تایید بازگشت مرحله</span>
+                        <span wire:loading.inline-flex wire:target="confirmStageRevert" class="items-center gap-2">
+                            <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                            <span>در حال ثبت...</span>
+                        </span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -790,7 +897,7 @@
 
     {{-- مودال دریافت نهایی کار (سبز شدن ردیف) --}}
     @if($showReceiveModal)
-        <div class="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="fixed inset-0 z-[60] overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
             <div class="bg-white dark:bg-gray-800 rounded-3xl border border-emerald-300 dark:border-emerald-700/60 shadow-2xl w-full max-w-md p-6 space-y-4">
                 <div class="flex items-center gap-3 text-emerald-600 dark:text-emerald-400">
                     <div class="w-10 h-10 rounded-2xl bg-emerald-100 dark:bg-emerald-950/60 flex items-center justify-center">
@@ -811,7 +918,13 @@
 
                 <div class="flex items-center justify-end gap-2.5 pt-2">
                     <button type="button" wire:click="$set('showReceiveModal', false)" class="px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/60 transition-colors">انصراف</button>
-                    <button type="button" wire:click="confirmReceiveOrder" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-500/20 transition-all">تایید دریافت کار (سبز)</button>
+                    <button type="button" wire:click="confirmReceiveOrder" wire:loading.attr="disabled" class="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-bold shadow-md shadow-emerald-500/20 transition-all">
+                        <span wire:loading.remove wire:target="confirmReceiveOrder">تایید دریافت کار (سبز)</span>
+                        <span wire:loading.inline-flex wire:target="confirmReceiveOrder" class="items-center gap-2">
+                            <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                            <span>در حال ثبت...</span>
+                        </span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -873,15 +986,19 @@
                 <div class="px-5 sm:px-6 pt-3 pb-0 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 flex items-center gap-2 overflow-x-auto">
                     <button type="button" 
                             wire:click="setDetailTab('overview')"
-                            class="pb-3 px-3.5 text-xs font-bold transition-all border-b-2 flex items-center gap-1.5 whitespace-nowrap {{ $detailModalTab === 'overview' ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400' : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200' }}">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
+                            wire:loading.attr="disabled"
+                            class="pb-3 px-3.5 text-xs font-bold transition-all border-b-2 flex items-center gap-1.5 whitespace-nowrap disabled:opacity-60 {{ $detailModalTab === 'overview' ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400' : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200' }}">
+                        <svg wire:loading.remove wire:target="setDetailTab('overview')" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
+                        <svg wire:loading wire:target="setDetailTab('overview')" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                         <span>خلاصه و مراحل ساخت</span>
                     </button>
 
                     <button type="button" 
                             wire:click="setDetailTab('dental_chart')"
-                            class="pb-3 px-3.5 text-xs font-bold transition-all border-b-2 flex items-center gap-1.5 whitespace-nowrap {{ $detailModalTab === 'dental_chart' ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400' : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200' }}">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
+                            wire:loading.attr="disabled"
+                            class="pb-3 px-3.5 text-xs font-bold transition-all border-b-2 flex items-center gap-1.5 whitespace-nowrap disabled:opacity-60 {{ $detailModalTab === 'dental_chart' ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400' : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200' }}">
+                        <svg wire:loading.remove wire:target="setDetailTab('dental_chart')" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
+                        <svg wire:loading wire:target="setDetailTab('dental_chart')" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                         <span>نقشه دندانی و واحدها</span>
                         @if($detailOrder->units_count > 0)
                             <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300">{{ $detailOrder->units_count }}</span>
@@ -890,8 +1007,10 @@
 
                     <button type="button" 
                             wire:click="setDetailTab('logs')"
-                            class="pb-3 px-3.5 text-xs font-bold transition-all border-b-2 flex items-center gap-1.5 whitespace-nowrap {{ $detailModalTab === 'logs' ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400' : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200' }}">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            wire:loading.attr="disabled"
+                            class="pb-3 px-3.5 text-xs font-bold transition-all border-b-2 flex items-center gap-1.5 whitespace-nowrap disabled:opacity-60 {{ $detailModalTab === 'logs' ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400' : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200' }}">
+                        <svg wire:loading.remove wire:target="setDetailTab('logs')" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        <svg wire:loading wire:target="setDetailTab('logs')" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                         <span>لاگ‌های پیگیری روزانه</span>
                         @if($detailOrder->dailyLogs && $detailOrder->dailyLogs->count() > 0)
                             <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">{{ $detailOrder->dailyLogs->count() }}</span>
@@ -1040,69 +1159,8 @@
                                 <div class="bg-indigo-600 dark:bg-indigo-500 h-2 rounded-full transition-all duration-300" style="width: {{ $detailOrder->progress_percentage }}%"></div>
                             </div>
 
-                            {{-- لیست تایم‌لاین عمودی مراحل --}}
-                            <div class="relative pl-2 pr-4 space-y-4 before:absolute before:right-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200 dark:before:bg-slate-700">
-                                @forelse($detailOrder->stages as $stIndex => $st)
-                                    @php
-                                        $isDone = $st->is_completed;
-                                        $isOver = $st->isOverdue();
-                                        $isToday = $st->isDueToday();
-                                    @endphp
-                                    <div class="relative flex items-start gap-3.5 group">
-                                        {{-- نقطه وضعیت در خط زمان --}}
-                                        <div class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 z-10 
-                                            {{ $isDone ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-500/30' : ($isOver ? 'bg-rose-600 text-white shadow-sm shadow-rose-500/30 animate-pulse' : ($isToday ? 'bg-amber-500 text-white' : 'bg-slate-300 dark:bg-slate-600 text-slate-700 dark:text-slate-200')) }}">
-                                            @if($isDone)
-                                                <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" /></svg>
-                                            @else
-                                                <span class="text-[10px] font-bold">{{ $stIndex + 1 }}</span>
-                                            @endif
-                                        </div>
-
-                                        {{-- کارت جزئیات مرحله --}}
-                                        <div class="flex-1 p-3 rounded-xl border {{ $isDone ? 'bg-emerald-50/40 border-emerald-200/80 dark:bg-emerald-950/20 dark:border-emerald-800/40' : ($isOver ? 'bg-rose-50/40 border-rose-200/80 dark:bg-rose-950/20 dark:border-rose-800/40' : ($isToday ? 'bg-amber-50/40 border-amber-200/80 dark:bg-amber-950/20 dark:border-amber-800/40' : 'bg-gray-50/70 border-gray-200/80 dark:bg-gray-900/30 dark:border-gray-700/80')) }} flex items-center justify-between gap-3 flex-wrap">
-                                            <div class="space-y-1">
-                                                <div class="flex items-center gap-2">
-                                                    <h5 class="font-bold text-xs text-gray-900 dark:text-white">{{ $st->stage_title }}</h5>
-                                                    @if($isDone)
-                                                        <span class="text-[10px] font-bold text-emerald-700 dark:text-emerald-400">✓ تکمیل شده</span>
-                                                    @elseif($isOver)
-                                                        <span class="text-[10px] font-bold text-rose-700 dark:text-rose-400">! دارای تاخیر</span>
-                                                    @elseif($isToday)
-                                                        <span class="text-[10px] font-bold text-amber-700 dark:text-amber-400">● موعد امروز</span>
-                                                    @else
-                                                        <span class="text-[10px] text-slate-500 dark:text-slate-400">در انتظار</span>
-                                                    @endif
-                                                </div>
-                                                <div class="flex flex-wrap items-center gap-x-4 text-[11px] text-slate-600 dark:text-slate-300">
-                                                    <span>موعد برنامه‌ریزی: <strong>{{ $st->due_at_jalali }}</strong></span>
-                                                    @if($st->completed_at_jalali)
-                                                        <span class="text-emerald-700 dark:text-emerald-400">تاریخ تایید: {{ $st->completed_at_jalali }}</span>
-                                                    @endif
-                                                    @if($st->completedBy)
-                                                        <span>توسط: {{ $st->completedBy->name }}</span>
-                                                    @endif
-                                                </div>
-                                                @if($st->notes)
-                                                    <div class="text-[11px] text-slate-600 dark:text-slate-400 italic bg-white/70 dark:bg-slate-800/60 p-1.5 rounded-lg mt-1 border border-slate-200/60 dark:border-slate-700/60">
-                                                        توضیحات: {{ $st->notes }}
-                                                    </div>
-                                                @endif
-                                            </div>
-
-                                            @if(!$isDone)
-                                                <button type="button" 
-                                                        wire:click="openStageModal({{ $st->id }})"
-                                                        class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm shadow-indigo-500/20 transition-all shrink-0">
-                                                    تایید و ثبت انجام
-                                                </button>
-                                            @endif
-                                        </div>
-                                    </div>
-                                @empty
-                                    <div class="text-slate-400 dark:text-slate-500 text-xs py-2">هیچ مرحله‌ای برای این سفارش تعریف نشده است.</div>
-                                @endforelse
-                            </div>
+                            {{-- لیست تایم‌لاین عمودی مراحل (پشتیبانی از ساختار چندلایه و انشعاب‌ها) --}}
+                            @include('booking::user.laboratory.partials.order-stages-timeline', ['order' => $detailOrder])
                         </div>
 
                         {{-- دستور ساخت بالینی و یادداشت‌های پزشک --}}
@@ -1288,20 +1346,28 @@
                 {{-- فوتر مودال جزئیات --}}
                 <div class="p-4 sm:p-5 border-t border-gray-100 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/50 flex items-center justify-between gap-3 flex-wrap">
                     <div class="flex items-center gap-2">
+                        @canany(['booking.laboratory.edit', 'booking.laboratory.manage'])
                         <button type="button" 
-                                wire:click="closeDetailModal; openEditModal({{ $detailOrder->id }})"
-                                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 text-xs font-bold transition-all">
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-                            ویرایش مشخصات سفارش
+                                wire:click="openEditModal({{ $detailOrder->id }})"
+                                wire:loading.attr="disabled"
+                                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-60 text-gray-800 dark:text-gray-200 text-xs font-bold transition-all">
+                            <svg wire:loading.remove wire:target="openEditModal({{ $detailOrder->id }})" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                            <svg wire:loading wire:target="openEditModal({{ $detailOrder->id }})" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                            <span>ویرایش مشخصات سفارش</span>
                         </button>
+                        @endcanany
 
                         @if(!$detailOrder->isReceived())
+                            @canany(['booking.laboratory.receive', 'booking.laboratory.manage'])
                             <button type="button" 
-                                    wire:click="closeDetailModal; openReceiveModal({{ $detailOrder->id }})"
-                                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-500/20 transition-all">
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
-                                دریافت نهایی کار (سبز شدن)
+                                    wire:click="openReceiveModal({{ $detailOrder->id }})"
+                                    wire:loading.attr="disabled"
+                                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-bold shadow-md shadow-emerald-500/20 transition-all">
+                                <svg wire:loading.remove wire:target="openReceiveModal({{ $detailOrder->id }})" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                                <svg wire:loading wire:target="openReceiveModal({{ $detailOrder->id }})" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                <span>دریافت نهایی کار (سبز شدن)</span>
                             </button>
+                            @endcanany
                         @endif
                     </div>
 

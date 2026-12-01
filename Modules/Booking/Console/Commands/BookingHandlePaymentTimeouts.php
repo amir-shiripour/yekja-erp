@@ -21,7 +21,15 @@ class BookingHandlePaymentTimeouts extends Command
 
         $q = Appointment::query()
             ->where('status', Appointment::STATUS_PENDING_PAYMENT)
-            ->where('created_at', '<=', $cutoff);
+            ->where(function ($sub) use ($cutoff) {
+                $sub->where(function ($q1) use ($cutoff) {
+                    $q1->whereNotNull('payment_pending_since')
+                        ->where('payment_pending_since', '<=', $cutoff);
+                })->orWhere(function ($q2) use ($cutoff) {
+                    $q2->whereNull('payment_pending_since')
+                        ->where('created_at', '<=', $cutoff);
+                });
+            });
 
         $count = $q->count();
         $this->info("Found {$count} appointments timed-out (PENDING_PAYMENT <= {$cutoff->toDateTimeString()})");
@@ -34,22 +42,36 @@ class BookingHandlePaymentTimeouts extends Command
         $service = app(AppointmentService::class);
 
         $processed = 0;
-        $q->chunkById(50, function ($appointments) use (&$processed, $service) {
-            foreach ($appointments as $appt) {
-                DB::transaction(function () use ($service, $appt) {
-                    $service->cancelAppointment(
-                        $appt,
-                        Appointment::STATUS_CANCELED_BY_ADMIN,
-                        'Timeout پرداخت (auto-cancel)',
-                        authUserId: null
-                    );
+        $tenantManager = class_exists(\App\Tenancy\TenantManager::class) ? app(\App\Tenancy\TenantManager::class) : null;
+        $originalTenant = $tenantManager?->getTenant();
 
-                    // Mark related payment as canceled (if exists)
-                    BookingPayment::query()
-                        ->where('appointment_id', $appt->id)
-                        ->where('status', BookingPayment::STATUS_PENDING)
-                        ->update(['status' => BookingPayment::STATUS_CANCELED]);
-                });
+        $q->chunkById(50, function ($appointments) use (&$processed, $service, $tenantManager, $originalTenant) {
+            foreach ($appointments as $appt) {
+                if ($tenantManager && $appt->tenant_id) {
+                    $tenant = \App\Models\Tenant::find($appt->tenant_id);
+                    $tenantManager->setTenant($tenant);
+                }
+
+                try {
+                    DB::transaction(function () use ($service, $appt) {
+                        $service->cancelAppointment(
+                            $appt,
+                            Appointment::STATUS_CANCELED_BY_ADMIN,
+                            'Timeout پرداخت (auto-cancel)',
+                            authUserId: null
+                        );
+
+                        // Mark related payment as canceled (if exists)
+                        BookingPayment::query()
+                            ->where('appointment_id', $appt->id)
+                            ->where('status', BookingPayment::STATUS_PENDING)
+                            ->update(['status' => BookingPayment::STATUS_CANCELED]);
+                    });
+                } finally {
+                    if ($tenantManager) {
+                        $tenantManager->setTenant($originalTenant);
+                    }
+                }
 
                 $processed++;
             }

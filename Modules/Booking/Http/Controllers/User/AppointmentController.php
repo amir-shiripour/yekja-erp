@@ -30,7 +30,7 @@ class AppointmentController extends Controller
         $user = $request->user();
 
         $query = Appointment::query()
-            ->with(['service', 'provider', 'client']);
+            ->with(['service', 'provider', 'client', 'creator.roles', 'payments']);
 
         // Permission Scope
         if (! $this->isAdminUser($user) && ! $user->can('booking.appointments.view.all')) {
@@ -181,7 +181,22 @@ class AppointmentController extends Controller
 
         $isQueueEnabled = BookingSetting::isQueueEnabled() && class_exists(\Modules\Booking\Entities\BookingWaitlist::class);
 
-        return view('booking::user.appointments.create', compact('settings', 'flow', 'fixedProvider', 'isQueueEnabled'));
+        $preselectedClient = null;
+        if (request()->filled('client_id')) {
+            $clientModel = Client::query()->visibleForUser($user)->find(request('client_id'));
+            if ($clientModel) {
+                $preselectedClient = [
+                    'id' => $clientModel->id,
+                    'full_name' => $clientModel->full_name,
+                    'phone' => $clientModel->phone,
+                    'email' => $clientModel->email,
+                    'national_code' => $clientModel->national_code,
+                    'case_number' => $clientModel->case_number,
+                ];
+            }
+        }
+
+        return view('booking::user.appointments.create', compact('settings', 'flow', 'fixedProvider', 'isQueueEnabled', 'preselectedClient'));
     }
 
     public function store(Request $request)
@@ -210,6 +225,7 @@ class AppointmentController extends Controller
                 Appointment::STATUS_PENDING,
                 Appointment::STATUS_PENDING_PAYMENT,
                 Appointment::STATUS_CONFIRMED,
+                Appointment::STATUS_IN_PROGRESS,
                 Appointment::STATUS_CANCELED_BY_ADMIN,
                 Appointment::STATUS_CANCELED_BY_CLIENT,
                 Appointment::STATUS_NO_SHOW,
@@ -846,6 +862,12 @@ class AppointmentController extends Controller
             abort(403, 'پرداخت متعلق به این نوبت نیست.');
         }
 
+        if ($payment->status === BookingPayment::STATUS_PAID) {
+            return redirect()
+                ->route('user.booking.appointments.show', $appointment)
+                ->with('error', 'پرداخت‌های تایید شده و پرداخت‌شده قابل ویرایش نیستند و فقط امکان لغو آن‌ها وجود دارد.');
+        }
+
         if ($request->has('amount')) {
             $cleaned = preg_replace('/[^\d.]/', '', (string) $request->input('amount'));
             $request->merge(['amount' => $cleaned]);
@@ -954,6 +976,7 @@ class AppointmentController extends Controller
                 Appointment::STATUS_PENDING,
                 Appointment::STATUS_PENDING_PAYMENT,
                 Appointment::STATUS_CONFIRMED,
+                Appointment::STATUS_IN_PROGRESS,
                 Appointment::STATUS_CANCELED_BY_ADMIN,
                 Appointment::STATUS_CANCELED_BY_CLIENT,
                 Appointment::STATUS_NO_SHOW,
@@ -1106,6 +1129,37 @@ class AppointmentController extends Controller
         return redirect()
             ->route('user.booking.appointments.show', $appointment)
             ->with('success', 'نوبت با موفقیت به‌روزرسانی شد.');
+    }
+
+    public function restorePendingPayment(Request $request, Appointment $appointment)
+    {
+        $settings = BookingSetting::current();
+        $this->ensureAppointmentEditAccess($request->user(), $appointment, $settings);
+
+        try {
+            $this->service->restoreAutoCanceledPendingPayment($appointment, $request->user()?->id);
+        } catch (\InvalidArgumentException | \RuntimeException $e) {
+            $message = match ($e->getMessage()) {
+                'Slot capacity is full.' => 'ظرفیت این بازه زمانی در حال حاضر تکمیل شده است و امکان بازگردانی نوبت وجود ندارد.',
+                'Day capacity is full.' => 'ظرفیت روز تکمیل شده است و امکان بازگردانی نوبت وجود ندارد.',
+                'This day is closed.' => 'این روز در حال حاضر بسته است و امکان بازگردانی نوبت وجود ندارد.',
+                'Slot is outside work windows.' => 'این بازه خارج از ساعات کاری است و امکان بازگردانی نوبت وجود ندارد.',
+                'Slot overlaps with break.' => 'این بازه با زمان استراحت تداخل دارد و امکان بازگردانی نوبت وجود ندارد.',
+                'Slot crosses day boundary.' => 'بازه زمانی نوبت نامعتبر است.',
+                'Slot is occupied by a synchronized service.' => 'این بازه توسط سرویس همگام‌سازی‌شده دیگری اشغال شده است.',
+                'Appointment already has a paid payment.' => 'این نوبت دارای پرداخت تاییدشده است و قابل بازگردانی به در انتظار پرداخت نیست.',
+                'Appointment is not canceled by admin.', 'Appointment was not auto-canceled due to payment timeout.' => 'تنها نوبت‌های لغوشده خودکار بر اثر اتمام مهلت پرداخت قابل بازگردانی هستند.',
+                default => 'امکان بازگردانی نوبت وجود ندارد.',
+            };
+
+            return redirect()
+                ->back()
+                ->with('error', $message);
+        }
+
+        return redirect()
+            ->back()
+            ->with('success', 'نوبت با موفقیت به حالت در انتظار پرداخت بازگردانده شد.');
     }
 
     public function destroy(Request $request, Appointment $appointment)
@@ -1632,6 +1686,14 @@ class AppointmentController extends Controller
     {
         $this->ensureAppointmentCreateAccess($request, BookingSetting::current());
         $user = $request->user();
+
+        if ($clientId = $request->query('client_id')) {
+            $clients = Client::query()->visibleForUser($user)
+                ->whereKey($clientId)
+                ->get(['id', 'full_name', 'phone', 'email', 'national_code', 'case_number']);
+            return response()->json(['data' => $clients]);
+        }
+
         $q = trim((string)$request->query('q', ''));
 
         $clientsQ = Client::query()->visibleForUser($user);
@@ -1643,6 +1705,9 @@ class AppointmentController extends Controller
                     ->orWhere('email', 'like', "%{$q}%")
                     ->orWhere('national_code', 'like', "%{$q}%")
                     ->orWhere('case_number', 'like', "%{$q}%");
+                if (is_numeric($q)) {
+                    $w->orWhere('id', (int) $q);
+                }
             });
             $clients = $clientsQ->orderByDesc('id')->limit(50)->get(['id', 'full_name', 'phone', 'email', 'national_code', 'case_number']);
         } else {
@@ -1650,6 +1715,102 @@ class AppointmentController extends Controller
         }
 
         return response()->json(['data' => $clients]);
+    }
+
+    public function wizardClientSchedule(Request $request)
+    {
+        $this->ensureAppointmentCreateAccess($request, BookingSetting::current());
+
+        $clientId = (int) $request->query('client_id');
+        if (!$clientId) {
+            return response()->json(['success' => false, 'message' => 'شناسه مشتری نامعتبر است.'], 400);
+        }
+
+        $isFeatureEnabled = BookingSetting::isClientScheduleEnabled();
+        if (!$isFeatureEnabled || !class_exists(\Modules\Booking\Entities\BookingClientSchedule::class)) {
+            return response()->json([
+                'success' => true,
+                'enabled' => false,
+                'has_schedule' => false,
+                'data' => null
+            ]);
+        }
+
+        $user = $request->user();
+        $client = Client::query()->visibleForUser($user)->find($clientId);
+        if (!$client) {
+            return response()->json(['success' => false, 'message' => 'مشتری یافت نشد.'], 404);
+        }
+
+        $schedule = \Modules\Booking\Entities\BookingClientSchedule::where('client_id', $client->id)->first();
+        $defaultWeek = \Modules\Booking\Entities\BookingClientSchedule::getDefaultWeekSchedule();
+
+        if ($schedule) {
+            $weeklySchedule = $schedule->weekly_schedule ?? $defaultWeek;
+            $inAbsence = $schedule->isInTemporaryAbsence();
+            $absenceStart = $schedule->temp_absence_start ? $schedule->temp_absence_start->toDateString() : null;
+            $absenceEnd = $schedule->temp_absence_end ? $schedule->temp_absence_end->toDateString() : null;
+            $absenceStartJalali = $schedule->temp_absence_start ? \Morilog\Jalali\Jalalian::fromDateTime($schedule->temp_absence_start)->format('Y/m/d') : null;
+            $absenceEndJalali = $schedule->temp_absence_end ? \Morilog\Jalali\Jalalian::fromDateTime($schedule->temp_absence_end)->format('Y/m/d') : null;
+
+            return response()->json([
+                'success' => true,
+                'enabled' => true,
+                'has_schedule' => true,
+                'has_custom_schedule' => true,
+                'data' => [
+                    'has_schedule' => true,
+                    'has_custom_schedule' => true,
+                    'client_id' => $client->id,
+                    'client_name' => $client->full_name,
+                    'summary_text' => $schedule->summary_text,
+                    'temp_absence_active' => (bool) $schedule->temp_absence_active,
+                    'in_temporary_absence' => $inAbsence,
+                    'temporary_absence' => [
+                        'active' => (bool) $schedule->temp_absence_active,
+                        'start' => $absenceStart,
+                        'end' => $absenceEnd,
+                        'start_jalali' => $absenceStartJalali,
+                        'end_jalali' => $absenceEndJalali,
+                        'reason' => $schedule->temp_absence_reason,
+                    ],
+                    'general_preferences' => [
+                        'preferred_shift' => $schedule->preferred_shift,
+                        'preferred_shift_label' => \Modules\Booking\Entities\BookingClientSchedule::SHIFTS[$schedule->preferred_shift] ?? null,
+                        'preferred_days' => (array) ($schedule->preferred_days ?? []),
+                        'max_appointments_per_week' => $schedule->max_appointments_per_week,
+                        'general_notes' => $schedule->general_notes,
+                    ],
+                    'weekly_schedule' => $weeklySchedule,
+                ]
+            ]);
+        }
+
+        // Fallback to default week availability (Saturday-Thursday free, Friday busy)
+        return response()->json([
+            'success' => true,
+            'enabled' => true,
+            'has_schedule' => true,
+            'has_custom_schedule' => false,
+            'data' => [
+                'has_schedule' => true,
+                'has_custom_schedule' => false,
+                'client_id' => $client->id,
+                'client_name' => $client->full_name,
+                'summary_text' => 'پیش‌فرض: شنبه تا پنجشنبه آزاد کامل (جمعه تعطیل)',
+                'temp_absence_active' => false,
+                'in_temporary_absence' => false,
+                'temporary_absence' => null,
+                'general_preferences' => [
+                    'preferred_shift' => 'any',
+                    'preferred_shift_label' => 'هر زمانی / منعطف',
+                    'preferred_days' => [],
+                    'max_appointments_per_week' => null,
+                    'general_notes' => null,
+                ],
+                'weekly_schedule' => $defaultWeek,
+            ]
+        ]);
     }
 
     public function wizardWaitlist(Request $request)

@@ -1,4 +1,5 @@
 @extends('layouts.user')
+@section('title', 'نوبت‌ها')
 @php
     $clientLabel = config('clients.labels.singular', 'مشتری');
 @endphp
@@ -52,6 +53,13 @@
             </div>
         @endif
 
+        @if(session('error'))
+            <div class="flex items-center gap-3 rounded-2xl border border-rose-200 dark:border-rose-700/70 bg-rose-50 dark:bg-rose-900/40 text-rose-800 dark:text-rose-100 px-4 py-3 shadow-sm">
+                <span class="text-xl">!</span>
+                <span class="text-sm">{{ session('error') }}</span>
+            </div>
+        @endif
+
         @includeIf('partials.jalali-date-picker')
 
         {{-- Filters --}}
@@ -75,6 +83,7 @@
                         <option value="">همه وضعیت‌ها</option>
                         @foreach([
                             \Modules\Booking\Entities\Appointment::STATUS_CONFIRMED => 'تایید شده',
+                            \Modules\Booking\Entities\Appointment::STATUS_IN_PROGRESS => 'در حال انجام',
                             \Modules\Booking\Entities\Appointment::STATUS_PENDING => 'در انتظار تایید',
                             \Modules\Booking\Entities\Appointment::STATUS_PENDING_PAYMENT => 'در انتظار پرداخت',
                             \Modules\Booking\Entities\Appointment::STATUS_DONE => 'انجام شده',
@@ -153,11 +162,13 @@
                     <tr>
                         <th class="px-4 py-3 font-semibold text-gray-600 dark:text-gray-300">#</th>
                         <th class="px-4 py-3 font-semibold text-gray-600 dark:text-gray-300">{{ $clientLabel }}</th>
+                        <th class="px-4 py-3 font-semibold text-gray-600 dark:text-gray-300 text-center">تاریخ ایجاد</th>
                         <th class="px-4 py-3 font-semibold text-gray-600 dark:text-gray-300">{{ config('booking.labels.service', 'سرویس') }} / {{ config('booking.labels.provider') }}</th>
                         <th class="px-4 py-3 font-semibold text-gray-600 dark:text-gray-300">تاریخ نوبت</th>
                         <th class="px-4 py-3 font-semibold text-gray-600 dark:text-gray-300">ساعت نوبت</th>
                         <th class="px-4 py-3 font-semibold text-gray-600 dark:text-gray-300">مدت</th>
-                        <th class="px-4 py-3 font-semibold text-gray-600 dark:text-gray-300 text-left pl-6">وضعیت</th>
+                        <th class="px-4 py-3 font-semibold text-gray-600 dark:text-gray-300 text-center">وضعیت</th>
+                        <th class="px-4 py-3 font-semibold text-gray-600 dark:text-gray-300 text-center">ایجاد کننده</th>
                         <th class="px-4 py-3 font-semibold text-gray-600 dark:text-gray-300 text-left pl-6">عملیات</th>
                     </tr>
                     </thead>
@@ -203,6 +214,20 @@
                                 </div>
                             </td>
 
+                            <td class="px-4 py-3 text-center">
+                                @php
+                                    $createdTz = $a->created_at ? $a->created_at->copy()->timezone($tz) : null;
+                                    $createdJalali = $createdTz ? \Morilog\Jalali\Jalalian::fromDateTime($createdTz)->format('Y/m/d') : '—';
+                                    $createdTime = $createdTz ? $createdTz->format('H:i') : '';
+                                @endphp
+                                <div class="flex flex-col items-center justify-center">
+                                    <span class="text-gray-900 dark:text-gray-100 text-sm font-medium">{{ $createdJalali }}</span>
+                                    @if($createdTime)
+                                        <span class="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5" dir="ltr">{{ $createdTime }}</span>
+                                    @endif
+                                </div>
+                            </td>
+
                             <td class="px-4 py-3">
                                 <div class="flex flex-col">
                                     <span class="text-gray-800 dark:text-gray-200 text-sm">{{ optional($a->service)->name }}</span>
@@ -222,28 +247,67 @@
                                 {{ $durationMinutes !== null ? ($durationMinutes . ' دقیقه') : '-' }}
                             </td>
 
-                            <td class="px-4 py-3 text-left">
-                                <div class="flex flex-col items-start gap-1">
+                            <td class="px-4 py-3 text-center">
+                                <div class="flex flex-col items-center justify-center gap-1">
                                     <span class="inline-flex px-2.5 py-1 rounded-full text-[11px] font-semibold {{ $statusMeta['class'] }}">
                                         {{ $statusMeta['label'] }}
                                     </span>
                                     @if($a->cancel_reason)
-                                        <span class="text-[10px] text-rose-600 dark:text-rose-400 font-medium line-clamp-1 max-w-[140px]" title="{{ $a->cancel_reason }}">
+                                        <span class="text-[10px] text-rose-600 dark:text-rose-400 font-medium line-clamp-1 max-w-[140px] text-center" title="{{ $a->cancel_reason }}">
                                             {{ $a->cancel_reason }}
                                         </span>
                                     @endif
                                 </div>
                             </td>
 
+                            <td class="px-4 py-3 text-center">
+                                @if($a->creator)
+                                    <span class="font-medium text-gray-900 dark:text-gray-100 text-sm">{{ $a->creator->name }}</span>
+                                @elseif($a->created_by_type === \Modules\Booking\Entities\Appointment::CREATED_BY_CLIENT_ONLINE)
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                        <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/></svg>
+                                        رزرو آنلاین
+                                    </span>
+                                @else
+                                    <span class="text-gray-400 dark:text-gray-500 text-xs">سیستم</span>
+                                @endif
+                            </td>
+
                             <td class="px-4 py-3 text-left">
-                                <div class="flex items-center gap-2 justify-end opacity-60 group-hover:opacity-100 transition-opacity">
+                                <div class="flex items-center gap-2 justify-end opacity-75 group-hover:opacity-100 transition-opacity">
+                                    @if($a->client_id)
+                                        <a href="{{ route('user.booking.appointments.create', ['client_id' => $a->client_id]) }}"
+                                           class="px-2.5 py-1.5 text-xs rounded-lg font-medium inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25 border border-emerald-200/60 dark:border-emerald-500/30 transition shadow-2xs"
+                                           title="ثبت نوبت بعدی برای {{ optional($a->client)->full_name ?: $clientLabel }}">
+                                            <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                                            </svg>
+                                            <span>نوبت بعدی</span>
+                                        </a>
+                                    @endif
                                     <a href="{{ route('user.booking.appointments.show', $a) }}"
                                        class="px-3 py-1.5 text-xs rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-700/60 dark:text-gray-200 dark:hover:bg-gray-700 transition">
                                         مشاهده
                                     </a>
                                     @can('booking.appointments.edit')
+                                        @if($a->isAutoCanceledPendingPayment())
+                                            <form method="POST"
+                                                  action="{{ route('user.booking.appointments.restore-pending-payment', $a) }}"
+                                                  class="inline-flex"
+                                                  onsubmit="return confirm('آیا از بازگردانی این نوبت به حالت «در انتظار پرداخت» اطمینان دارید؟');">
+                                                @csrf
+                                                <button type="submit"
+                                                        title="بازگردانی به در انتظار پرداخت"
+                                                        aria-label="بازگردانی به در انتظار پرداخت"
+                                                        class="p-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30 dark:hover:bg-amber-500/25 transition shadow-2xs">
+                                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
+                                                    </svg>
+                                                </button>
+                                            </form>
+                                        @endif
                                         <a href="{{ route('user.booking.appointments.edit', $a) }}"
-                                           class="px-3 py-1.5 text-xs rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/20 transition">
+                                            class="px-3 py-1.5 text-xs rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/20 transition">
                                             ویرایش
                                         </a>
                                     @endcan
@@ -252,7 +316,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-4 py-12 text-center text-gray-500 dark:text-gray-400">
+                            <td colspan="10" class="px-4 py-12 text-center text-gray-500 dark:text-gray-400">
                                 <div class="flex flex-col items-center justify-center gap-2">
                                     <svg class="w-10 h-10 text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
                                     <span>هیچ نوبتی یافت نشد.</span>

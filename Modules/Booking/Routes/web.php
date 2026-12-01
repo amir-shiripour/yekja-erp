@@ -37,7 +37,7 @@ Route::prefix('booking')->name('booking.')->middleware('web')->group(function ()
     Route::get('/result/{appointment}', [OnlineBookingController::class, 'result'])->name('public.result');
 
     // Payment callback for booking
-    Route::get('/payment/verify/{gateway}/{payment}', [OnlineBookingController::class, 'verifyPayment'])->name('payment.verify');
+    Route::match(['get', 'post'], '/payment/verify/{gateway}/{payment}', [OnlineBookingController::class, 'verifyPayment'])->name('payment.verify');
 });
 
 // User area
@@ -157,10 +157,10 @@ Route::prefix('user')->name('user.')->middleware(['web', 'auth'])->group(functio
 
         Route::get('appointments', [UserAppointmentController::class, 'index'])->name('appointments.index')->middleware('can:booking.appointments.view');
         Route::get('schedule', [UserAppointmentController::class, 'schedule'])->name('schedule.index')->middleware('can:booking.appointments.view');
-        Route::get('waitlist', \Modules\Booking\App\Livewire\User\BookingWaitlistManager::class)->name('waitlist.index')->middleware('can:booking.appointments.view');
-        Route::get('monitoring', \Modules\Booking\App\Livewire\User\ClinicLiveMonitoring::class)->name('monitoring.index')->middleware('can:booking.appointments.view');
-        Route::get('laboratory', \Modules\Booking\App\Livewire\User\LaboratoryManager::class)->name('laboratory.index')->middleware('can:booking.appointments.view');
-        Route::get('laboratory/daily-board', \Modules\Booking\App\Livewire\User\LaboratoryDailyBoard::class)->name('laboratory.daily-board')->middleware('can:booking.appointments.view');
+        Route::get('waitlist', \Modules\Booking\App\Livewire\User\BookingWaitlistManager::class)->name('waitlist.index')->middleware('can:booking.queue.access');
+        Route::get('monitoring', \Modules\Booking\App\Livewire\User\ClinicLiveMonitoring::class)->name('monitoring.index')->middleware('can:booking.monitoring.access');
+        Route::get('laboratory', \Modules\Booking\App\Livewire\User\LaboratoryManager::class)->name('laboratory.index')->middleware('can:booking.laboratory.access');
+        Route::get('laboratory/daily-board', \Modules\Booking\App\Livewire\User\LaboratoryDailyBoard::class)->name('laboratory.daily-board')->middleware('can:booking.laboratory.access');
         Route::get('csrf-token', function () {
             return response()->json([
                 'token' => csrf_token(),
@@ -188,6 +188,9 @@ Route::prefix('user')->name('user.')->middleware(['web', 'auth'])->group(functio
         Route::get('appointments/wizard/clients', [UserAppointmentController::class, 'wizardClients'])
             ->name('appointments.wizard.clients');
 
+        Route::get('appointments/wizard/client-schedule', [UserAppointmentController::class, 'wizardClientSchedule'])
+            ->name('appointments.wizard.client-schedule');
+
         Route::get('appointments/wizard/waitlist', [UserAppointmentController::class, 'wizardWaitlist'])
             ->name('appointments.wizard.waitlist');
 
@@ -207,6 +210,10 @@ Route::prefix('user')->name('user.')->middleware(['web', 'auth'])->group(functio
 
         Route::post('appointments/{appointment}', [UserAppointmentController::class, 'update'])
             ->name('appointments.update')
+            ->middleware('can:booking.appointments.edit');
+
+        Route::post('appointments/{appointment}/restore-pending-payment', [UserAppointmentController::class, 'restorePendingPayment'])
+            ->name('appointments.restore-pending-payment')
             ->middleware('can:booking.appointments.edit');
 
         Route::delete('appointments/{appointment}', [UserAppointmentController::class, 'destroy'])

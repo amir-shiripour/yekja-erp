@@ -726,7 +726,18 @@ class OnlineBookingController extends Controller
     public function verifyPayment(Request $request, $gateway, BookingPayment $payment, AppointmentService $appointmentService, PaymentService $paymentService)
     {
         // کدهای پردازشی از کنترلر به سرویس منتقل شد تا کنترلر تمیز و قابل نگهداری باشد
-        $result = $paymentService->verifyGatewayPayment($payment, $gateway, $request->query(), $appointmentService);
+        $result = $paymentService->verifyGatewayPayment($payment, $gateway, $request->all(), $appointmentService);
+
+        // در صورتی که پرداخت از پنل پورتال کلاینت آغاز شده باشد، به صفحه مربوطه در پورتال برگردانده شود
+        $clientReturnUrl = session()->pull('client_payment_return_url');
+        if ($clientReturnUrl && is_string($clientReturnUrl)) {
+            $parsedHost = parse_url($clientReturnUrl, PHP_URL_HOST);
+            $isRelative = str_starts_with($clientReturnUrl, '/') && !str_starts_with($clientReturnUrl, '//');
+            $isSameHost = $parsedHost && strcasecmp($parsedHost, $request->getHost()) === 0 && filter_var($clientReturnUrl, FILTER_VALIDATE_URL);
+            if ($isRelative || $isSameHost) {
+                return redirect()->to($clientReturnUrl)->with($result['success'] ? 'success' : 'error', $result['message']);
+            }
+        }
 
         if (!$result['valid']) {
             return redirect()->route('booking.public.index')->with('error', $result['message']);

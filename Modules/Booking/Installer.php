@@ -108,6 +108,17 @@ class Installer extends BaseModuleInstaller
             'booking.cure.delete.assigned',
             'booking.cure.confirm',
             'booking.cure.manage',
+
+            // Laboratory (مدیریت سفارشات و مراحل لابراتوار)
+            'booking.laboratory.view',
+            'booking.laboratory.view.all',
+            'booking.laboratory.view.own',
+            'booking.laboratory.create',
+            'booking.laboratory.edit',
+            'booking.laboratory.delete',
+            'booking.laboratory.stages.manage',
+            'booking.laboratory.receive',
+            'booking.laboratory.manage',
         ];
 
         $trackerPath = $this->permissionsTrackerPath();
@@ -136,6 +147,7 @@ class Installer extends BaseModuleInstaller
             Log::info('Booking Installer: Permissions are already up to date.');
         }
 
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
         Log::info('Booking Installer: Syncing permissions with admin roles...');
         foreach (['super-admin', 'admin'] as $sysRole) {
             $role = Role::firstOrCreate(['name' => $sysRole, 'guard_name' => $guard]);
