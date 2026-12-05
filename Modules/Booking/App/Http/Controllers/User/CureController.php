@@ -343,7 +343,7 @@ class CureController extends Controller
             });
     }
 
-    public function index(Request $request)
+    public function create(Request $request)
     {
         abort_unless(
             auth()->user()->can('booking.cure.create') || auth()->user()->can('booking.cure.manage'),
@@ -361,7 +361,7 @@ class CureController extends Controller
 
         $assignableRolesWithUsers = $this->getAssignableRolesWithUsers($settings);
 
-        return view('booking::user.cure.index', [
+        return view('booking::user.cure.create', [
             'servicesJs' => $services,
             'planJs' => null,
             'isReadOnly' => false,
@@ -375,9 +375,17 @@ class CureController extends Controller
     }
 
     /**
-     * List all treatment plans.
+     * Backward-compatible redirect from /cure/list to /cure.
      */
     public function list(Request $request)
+    {
+        return redirect()->route('user.booking.cure.index', $request->query());
+    }
+
+    /**
+     * List all treatment plans.
+     */
+    public function index(Request $request)
     {
         abort_unless(
             auth()->user()->canAny([
@@ -470,7 +478,7 @@ class CureController extends Controller
             ->toArray();
         $totalAmount = $statsQuery->sum('total');
 
-        return view('booking::user.cure.cure-list', compact(
+        return view('booking::user.cure.index', compact(
             'plans',
             'settings',
             'cureAllowEditConfirmed',
@@ -655,7 +663,7 @@ class CureController extends Controller
             return response()->json($planJs);
         }
 
-        return view('booking::user.cure.index', [
+        return view('booking::user.cure.create', [
             'servicesJs' => $services,
             'planJs' => $planJs,
             'isReadOnly' => true,
@@ -831,7 +839,7 @@ class CureController extends Controller
             $planJs['snapshots'] = $snapshots;
         }
 
-        return view('booking::user.cure.index', [
+        return view('booking::user.cure.create', [
             'servicesJs' => $services,
             'planJs' => $planJs,
             'isReadOnly' => true,
@@ -919,7 +927,7 @@ class CureController extends Controller
         $planJs = $this->mapPlanToJs($cure);
         $assignableRolesWithUsers = $this->getAssignableRolesWithUsers($settings);
 
-        return view('booking::user.cure.index', [
+        return view('booking::user.cure.create', [
             'servicesJs' => $services,
             'planJs' => $planJs,
             'isReadOnly' => false,
@@ -1087,7 +1095,7 @@ class CureController extends Controller
 
         $cure->delete();
 
-        return redirect()->route('user.booking.cure.list')
+        return redirect()->route('user.booking.cure.index')
             ->with('success', 'طرح درمان حذف شد.');
     }
 

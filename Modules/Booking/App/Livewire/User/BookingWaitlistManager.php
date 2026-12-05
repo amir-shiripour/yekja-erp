@@ -5,6 +5,7 @@ namespace Modules\Booking\App\Livewire\User;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\Attributes\Layout;
+use Modules\Booking\Entities\BookingServiceProvider;
 use Modules\Booking\Entities\BookingWaitlist;
 use Modules\Booking\Entities\BookingService;
 use Modules\Booking\Entities\BookingSetting;
@@ -67,7 +68,7 @@ class BookingWaitlistManager extends Component
         }
 
         if (request()->has('create_for_client')) {
-            $clientId = (int) request('create_for_client');
+            $clientId = (int)request('create_for_client');
             $client = Client::query()->visibleForUser($user)->find($clientId);
             if ($client) {
                 $this->modalClientId = $client->id;
@@ -99,7 +100,7 @@ class BookingWaitlistManager extends Component
     public function updatedModalServiceId($serviceId): void
     {
         if ($serviceId && $this->modalProviderId) {
-            $isValid = \Illuminate\Support\Facades\DB::table('booking_service_providers')
+            $isValid = BookingServiceProvider::query()
                 ->where('service_id', $serviceId)
                 ->where('provider_user_id', $this->modalProviderId)
                 ->where('is_active', true)
@@ -115,7 +116,7 @@ class BookingWaitlistManager extends Component
     public function updatedModalProviderId($providerId): void
     {
         if ($providerId && $this->modalServiceId) {
-            $isValid = \Illuminate\Support\Facades\DB::table('booking_service_providers')
+            $isValid = BookingServiceProvider::query()
                 ->where('service_id', $this->modalServiceId)
                 ->where('provider_user_id', $providerId)
                 ->where('is_active', true)
@@ -318,14 +319,14 @@ class BookingWaitlistManager extends Component
             }
 
             $entry->update([
-                'client_id'                      => $this->modalClientId,
-                'service_id'                     => $this->modalServiceId ? (int)$this->modalServiceId : null,
-                'provider_user_id'               => $this->modalProviderId ? (int)$this->modalProviderId : null,
-                'preferred_date'                 => $prefDateGregorian,
-                'duration_minutes'               => $this->modalDurationMinutes ? (int)$this->modalDurationMinutes : null,
-                'notes'                          => $this->modalNotes,
+                'client_id' => $this->modalClientId,
+                'service_id' => $this->modalServiceId ? (int)$this->modalServiceId : null,
+                'provider_user_id' => $this->modalProviderId ? (int)$this->modalProviderId : null,
+                'preferred_date' => $prefDateGregorian,
+                'duration_minutes' => $this->modalDurationMinutes ? (int)$this->modalDurationMinutes : null,
+                'notes' => $this->modalNotes,
                 'appointment_form_response_json' => !empty($this->modalFormResponses) ? $this->modalFormResponses : null,
-                'status'                         => $this->modalStatus,
+                'status' => $this->modalStatus,
             ]);
 
             if ($this->modalStatus === BookingWaitlist::STATUS_NOTIFIED && !$entry->notified_at) {
@@ -345,15 +346,15 @@ class BookingWaitlistManager extends Component
             }
 
             BookingWaitlist::create([
-                'client_id'                      => $this->modalClientId,
-                'service_id'                     => $this->modalServiceId ? (int)$this->modalServiceId : null,
-                'provider_user_id'               => $this->modalProviderId ? (int)$this->modalProviderId : null,
-                'preferred_date'                 => $prefDateGregorian,
-                'duration_minutes'               => $this->modalDurationMinutes ? (int)$this->modalDurationMinutes : null,
-                'notes'                          => $this->modalNotes,
+                'client_id' => $this->modalClientId,
+                'service_id' => $this->modalServiceId ? (int)$this->modalServiceId : null,
+                'provider_user_id' => $this->modalProviderId ? (int)$this->modalProviderId : null,
+                'preferred_date' => $prefDateGregorian,
+                'duration_minutes' => $this->modalDurationMinutes ? (int)$this->modalDurationMinutes : null,
+                'notes' => $this->modalNotes,
                 'appointment_form_response_json' => !empty($this->modalFormResponses) ? $this->modalFormResponses : null,
-                'status'                         => BookingWaitlist::STATUS_WAITING,
-                'created_by_user_id'             => Auth::id(),
+                'status' => BookingWaitlist::STATUS_WAITING,
+                'created_by_user_id' => Auth::id(),
             ]);
 
             $this->closeCreateModal();
@@ -377,8 +378,8 @@ class BookingWaitlistManager extends Component
 
     public function selectJaw(string $fieldName, string $jaw): void
     {
-        $upperJaw = [1,2,3,4,5,6,7,8,9,10,11,12,13,14];
-        $lowerJaw = [15,16,17,18,19,20,21,22,23,24,25,26,27,28];
+        $upperJaw = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+        $lowerJaw = [15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28];
         $this->modalFormResponses[$fieldName] = $jaw === 'upper' ? $upperJaw : $lowerJaw;
     }
 
@@ -480,7 +481,7 @@ class BookingWaitlistManager extends Component
         if (!$canViewAll && $monitoringService->userIsProvider($user)) {
             $query->where(function ($q) use ($user) {
                 $q->where('provider_user_id', $user->id)
-                  ->orWhere('created_by_user_id', $user->id);
+                    ->orWhere('created_by_user_id', $user->id);
             });
         }
 
@@ -493,8 +494,8 @@ class BookingWaitlistManager extends Component
             $s = trim($this->search);
             $query->whereHas('client', function ($q) use ($s) {
                 $q->where('full_name', 'like', "%{$s}%")
-                  ->orWhere('phone', 'like', "%{$s}%")
-                  ->orWhere('national_code', 'like', "%{$s}%");
+                    ->orWhere('phone', 'like', "%{$s}%")
+                    ->orWhere('national_code', 'like', "%{$s}%");
             });
         }
 
@@ -519,7 +520,7 @@ class BookingWaitlistManager extends Component
         if (!$canViewAll && $monitoringService->userIsProvider($user)) {
             $scopedBaseQuery->where(function ($q) use ($user) {
                 $q->where('provider_user_id', $user->id)
-                  ->orWhere('created_by_user_id', $user->id);
+                    ->orWhere('created_by_user_id', $user->id);
             });
         }
         $scopedBaseQuery->whereHas('client', function ($q) use ($user) {
@@ -594,20 +595,20 @@ class BookingWaitlistManager extends Component
         $modalProviders = $modalProvidersQuery->get();
 
         return view('booking::livewire.user.booking-waitlist-manager', [
-            'entries'              => $entries,
-            'isQueueEnabled'       => $isQueueEnabled,
-            'totalWaitingCount'    => $totalWaitingCount,
-            'generalWaitingCount'  => $generalWaitingCount,
-            'convertedCount'       => $convertedCount,
-            'todayAddedCount'      => $todayAddedCount,
-            'services'             => $services,
-            'providers'            => $providers,
-            'modalServices'        => $modalServices,
-            'modalProviders'       => $modalProviders,
-            'clientsForModal'      => $clientsForModal,
-            'selectedModalClient'  => $selectedModalClient,
-            'statusLabels'         => BookingWaitlist::statusLabels(),
-            'statusColors'         => BookingWaitlist::statusColors(),
+            'entries' => $entries,
+            'isQueueEnabled' => $isQueueEnabled,
+            'totalWaitingCount' => $totalWaitingCount,
+            'generalWaitingCount' => $generalWaitingCount,
+            'convertedCount' => $convertedCount,
+            'todayAddedCount' => $todayAddedCount,
+            'services' => $services,
+            'providers' => $providers,
+            'modalServices' => $modalServices,
+            'modalProviders' => $modalProviders,
+            'clientsForModal' => $clientsForModal,
+            'selectedModalClient' => $selectedModalClient,
+            'statusLabels' => BookingWaitlist::statusLabels(),
+            'statusColors' => BookingWaitlist::statusColors(),
         ]);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Tenant;
+use App\Tenancy\Auth\TenantEloquentUserProvider;
 use App\Tenancy\TenancyModelRegistry;
 use App\Tenancy\TenantCache;
 use App\Tenancy\TenantManager;
@@ -10,9 +11,10 @@ use App\Tenancy\TenantStorage;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
-use Throwable;
+use RuntimeException;
 
 class TenancyServiceProvider extends ServiceProvider
 {
@@ -36,6 +38,13 @@ class TenancyServiceProvider extends ServiceProvider
         $this->app->bind('currentTenant', function () {
             return app(TenantManager::class)->getTenant();
         });
+
+        // Register tenant-aware auth user provider as soon as AuthManager resolves
+        $this->app->resolving('auth', function ($auth) {
+            $auth->provider('tenant-eloquent', function ($app, array $config) {
+                return new TenantEloquentUserProvider($app['hash'], $config['model']);
+            });
+        });
     }
 
     /**
@@ -56,16 +65,19 @@ class TenancyServiceProvider extends ServiceProvider
         });
 
         Queue::before(function (JobProcessing $event) {
-            try {
-                $payload = method_exists($event->job, 'payload') ? $event->job->payload() : [];
-                if (!empty($payload['tenant_id'])) {
-                    $tenant = Tenant::find($payload['tenant_id']);
-                    if ($tenant) {
-                        app(TenantManager::class)->setTenant($tenant);
-                    }
+            /** @var TenantManager $tenantManager */
+            $tenantManager = app(TenantManager::class);
+            $tenantManager->setTenant(null);
+
+            $payload = method_exists($event->job, 'payload') ? $event->job->payload() : [];
+            if (!empty($payload['tenant_id'])) {
+                $tenant = Tenant::find($payload['tenant_id']);
+                if (!$tenant) {
+                    throw new RuntimeException(
+                        "Fail-Closed Queue Isolation: Tenant [{$payload['tenant_id']}] not found for job."
+                    );
                 }
-            } catch (Throwable) {
-                // Silently ignore queue payload parsing issues
+                $tenantManager->setTenant($tenant);
             }
         });
 

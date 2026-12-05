@@ -152,7 +152,7 @@ class ServiceController extends Controller
             'discount_to'    => ['nullable', 'string'],
 
             'category_ids'        => ['nullable', 'array'],
-            'category_ids.*'      => ['integer', 'exists:booking_categories,id'],
+            'category_ids.*'      => ['integer', new \App\Rules\TenantExists('booking_categories', 'id')],
             'online_booking_mode' => ['required', Rule::in([
                 BookingService::ONLINE_MODE_INHERIT,
                 BookingService::ONLINE_MODE_FORCE_ON,
@@ -173,14 +173,14 @@ class ServiceController extends Controller
             ])],
             'payment_amount_value' => ['nullable', 'numeric', 'min:0'],
 
-            'appointment_form_id'   => ['nullable', 'integer', 'exists:booking_forms,id'],
+            'appointment_form_id'   => ['nullable', 'integer', new \App\Rules\TenantExists('booking_forms', 'id')],
             'provider_can_customize'=> ['nullable', 'boolean'],
             'custom_schedule_enabled' => ['nullable', 'boolean'],
             'requires_tooth_selection'=> ['nullable', 'boolean'],
             'buffer_before_minutes' => ['nullable', 'integer', 'min:0', 'max:240'],
             'buffer_after_minutes'  => ['nullable', 'integer', 'min:0', 'max:240'],
             'provider_ids'          => ['nullable', 'array'],
-            'provider_ids.*'        => ['integer', 'exists:users,id'],
+            'provider_ids.*'        => ['integer', new \App\Rules\TenantExists('users', 'id')],
         ]);
 
         $categoryIds = $request->input('category_ids', []);
@@ -331,8 +331,8 @@ class ServiceController extends Controller
                 'discount_from'  => ['nullable', 'string'],
                 'discount_to'    => ['nullable', 'string'],
 
-                'category_id'         => ['nullable', 'integer', 'exists:booking_categories,id'],
-                'appointment_form_id' => ['nullable', 'integer', 'exists:booking_forms,id'],
+                'category_id'         => ['nullable', 'integer', new \App\Rules\TenantExists('booking_categories', 'id')],
+                'appointment_form_id' => ['nullable', 'integer', new \App\Rules\TenantExists('booking_forms', 'id')],
 
                 'online_booking_mode' => ['required', Rule::in([
                     BookingService::ONLINE_MODE_INHERIT,
@@ -412,7 +412,7 @@ class ServiceController extends Controller
             'discount_to'    => ['nullable', 'string'],
 
             'category_ids'        => ['nullable', 'array'],
-            'category_ids.*'      => ['integer', 'exists:booking_categories,id'],
+            'category_ids.*'      => ['integer', new \App\Rules\TenantExists('booking_categories', 'id')],
             'online_booking_mode' => ['required', Rule::in([
                 BookingService::ONLINE_MODE_INHERIT,
                 BookingService::ONLINE_MODE_FORCE_ON,
@@ -777,10 +777,19 @@ class ServiceController extends Controller
             return [];
         }
 
-        return DB::table('model_has_roles')
-            ->whereIn('role_id', $roleIds)
-            ->where('model_type', User::class)
-            ->pluck('model_id')
+        $query = DB::table('model_has_roles')
+            ->join('users', 'users.id', '=', 'model_has_roles.model_id')
+            ->whereIn('model_has_roles.role_id', $roleIds)
+            ->where('model_has_roles.model_type', User::class);
+
+        $tenantManager = app(\App\Tenancy\TenantManager::class);
+        if ($tenantManager->hasTenant()) {
+            $query->where('users.tenant_id', $tenantManager->getTenantId());
+        } else {
+            $query->whereNull('users.tenant_id');
+        }
+
+        return $query->pluck('model_has_roles.model_id')
             ->map(fn ($v) => (int)$v)
             ->all();
     }

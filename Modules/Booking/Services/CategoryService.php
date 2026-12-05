@@ -15,20 +15,41 @@ class CategoryService
     {
     }
 
-    public function paginate(User $user, int $perPage = 50): LengthAwarePaginator
+    public function paginate(User $user, int $perPage = 50, array $filters = []): LengthAwarePaginator
     {
-        return $this->scopedQuery($user)
+        $query = $this->scopedQuery($user)
             ->with('creator')
-            ->withCount('services')
-            ->orderBy('sort_order', 'asc')
-            ->orderByDesc('id')
-            ->paginate($perPage);
+            ->withCount('services');
+
+        $search = trim((string)($filters['q'] ?? ''));
+        if ($search !== '') {
+            $query->where(function (Builder $q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('slug', 'like', "%{$search}%");
+            });
+        }
+
+        $status = (string)($filters['status'] ?? '');
+        if (in_array($status, [BookingCategory::STATUS_ACTIVE, BookingCategory::STATUS_INACTIVE], true)) {
+            $query->where('status', $status);
+        }
+
+        $sort = (string)($filters['sort'] ?? 'order_asc');
+        match ($sort) {
+            'name_asc' => $query->orderBy('name', 'asc')->orderByDesc('id'),
+            'name_desc' => $query->orderBy('name', 'desc')->orderByDesc('id'),
+            'services_desc' => $query->orderBy('services_count', 'desc')->orderBy('sort_order', 'asc'),
+            'newest' => $query->orderByDesc('id'),
+            default => $query->orderBy('sort_order', 'asc')->orderByDesc('id'),
+        };
+
+        return $query->paginate($perPage)->withQueryString();
     }
 
     public function create(User $user, array $data): BookingCategory
     {
         $data['creator_id'] = $user->id;
-        $data['sort_order'] = isset($data['sort_order']) ? (int) $data['sort_order'] : 0;
+        $data['sort_order'] = isset($data['sort_order']) ? (int)$data['sort_order'] : 0;
 
         $category = BookingCategory::query()->create($data);
 
@@ -75,7 +96,7 @@ class CategoryService
 
     private function ensureCanManage(User $user, BookingCategory $category): void
     {
-        if ($this->isOwnOnlyScope($user, BookingSetting::current()) && (int) $category->creator_id !== (int) $user->id) {
+        if ($this->isOwnOnlyScope($user, BookingSetting::current()) && (int)$category->creator_id !== (int)$user->id) {
             throw new HttpException(403, 'Access denied (own-only).');
         }
     }

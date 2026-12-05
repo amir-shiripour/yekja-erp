@@ -112,7 +112,9 @@ class TenantSubscriptionController extends Controller
         }
 
         // Available upgrade packages: strictly packages belonging to the same reseller with HIGHER price
-        $availableUpgradePackages = collect();
+        $availableUpgradePackages = new \Illuminate\Database\Eloquent\Collection();
+        $currentModuleObjects = [];
+        $pendingUpgradeInvoices = collect();
         if ($reseller) {
             $currentModules = is_array($package?->modules) ? $package->modules : [];
             $currentLimits = is_array($package?->limits) ? $package->limits : [];
@@ -344,6 +346,10 @@ class TenantSubscriptionController extends Controller
      */
     public function show(Request $request): JsonResponse|View|RedirectResponse
     {
+        if (!$request->wantsJson() && !$request->has('standalone') && !$request->has('direct')) {
+            return redirect()->route('profile.show', ['active_tab' => 'subscription']);
+        }
+
         $data = $this->getSubscriptionData();
 
         if (!$data) {
@@ -355,11 +361,7 @@ class TenantSubscriptionController extends Controller
             return response()->json($data);
         }
 
-        if ($request->has('standalone') || $request->has('direct')) {
-            return view('resellerhub::tenant.subscription', $data);
-        }
-
-        return redirect()->route('profile.show', ['active_tab' => 'subscription']);
+        return view('resellerhub::tenant.subscription', $data);
     }
 
     /**

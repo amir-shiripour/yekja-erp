@@ -3,10 +3,10 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use App\Tenancy\TenantCache;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Cache;
 use App\Models\Theme;
 
 class ThemeServiceProvider extends ServiceProvider
@@ -48,7 +48,7 @@ class ThemeServiceProvider extends ServiceProvider
 
         try {
             if (Schema::hasTable('themes')) {
-                $activeTheme = Cache::rememberForever('active_theme', function () {
+                $activeTheme = TenantCache::rememberForever('active_theme', function () {
                     return Theme::where('active', true)->first();
                 });
 

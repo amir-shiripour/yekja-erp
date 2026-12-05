@@ -15,6 +15,15 @@ class ProviderAvailabilityController extends Controller
     public function index(Request $request)
     {
         $q = trim((string) $request->get('q'));
+        $sort = (string) $request->input('sort', 'name_asc');
+        if (!in_array($sort, ['name_asc', 'name_desc', 'newest', 'oldest'], true)) {
+            $sort = 'name_asc';
+        }
+
+        $perPage = (int) $request->input('per_page', 15);
+        if (!in_array($perPage, [10, 15, 20, 25, 50, 100], true)) {
+            $perPage = 15;
+        }
 
         $settings = BookingSetting::current();
         $roleIds  = (array) ($settings->allowed_roles ?? []);
@@ -32,20 +41,31 @@ class ProviderAvailabilityController extends Controller
             $providersQuery->where(function ($query) use ($q) {
                 $query->where('name', 'like', "%{$q}%")
                     ->orWhere('email', 'like', "%{$q}%")
-                    ->orWhere('phone', 'like', "%{$q}%");
+                    ->orWhere('mobile', 'like', "%{$q}%");
             });
         }
 
+        match ($sort) {
+            'name_desc' => $providersQuery->orderBy('name', 'desc'),
+            'newest' => $providersQuery->orderBy('id', 'desc'),
+            'oldest' => $providersQuery->orderBy('id', 'asc'),
+            default => $providersQuery->orderBy('name', 'asc'),
+        };
+
         $providers = $providersQuery
-            ->orderBy('name')
-            ->paginate(20)
+            ->paginate($perPage)
             ->withQueryString();
 
-        return view('booking::user.providers.availability_index', compact('providers', 'q'));
+        return view('booking::user.providers.availability_index', compact('providers', 'q', 'sort'));
     }
 
     public function edit(User $provider)
     {
+        $tenantManager = app(\App\Tenancy\TenantManager::class);
+        if ($tenantManager->hasTenant() && (int) $provider->tenant_id !== (int) $tenantManager->getTenantId()) {
+            abort(403);
+        }
+
         // جلوگیری از دسترسی به یوزرهای غیر Provider
         $settings = BookingSetting::current();
         $roleIds  = (array) ($settings->allowed_roles ?? []);
@@ -71,6 +91,11 @@ class ProviderAvailabilityController extends Controller
 
     public function update(Request $request, User $provider)
     {
+        $tenantManager = app(\App\Tenancy\TenantManager::class);
+        if ($tenantManager->hasTenant() && (int) $provider->tenant_id !== (int) $tenantManager->getTenantId()) {
+            abort(403);
+        }
+
         // جلوگیری از دسترسی به یوزرهای غیر Provider
         $settings = BookingSetting::current();
         $roleIds  = (array) ($settings->allowed_roles ?? []);

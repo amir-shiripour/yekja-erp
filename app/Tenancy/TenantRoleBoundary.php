@@ -149,6 +149,7 @@ class TenantRoleBoundary
                 'client-calls.', 'menu.see.client-calls',
                 'followups.', 'menu.see.followups',
                 'calendar.', 'menu.see.calendar',
+                'notifications.', 'menu.see.notifications',
             ];
 
             $permissions = $permissions->filter(function ($perm) use ($activeSlugs, $corePrefixes) {

@@ -13,10 +13,6 @@
     <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 pb-32 md:pb-8">
 
         <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all space-y-3 sm:space-y-4">
-            <x-ui.breadcrumb :items="[
-                ['label' => 'مدیریت نقش‌ها و دسترسی‌ها', 'href' => isset($indexRoute) ? route($indexRoute) : (\Illuminate\Support\Facades\Route::has('admin.roles.index') ? route('admin.roles.index') : '#')],
-                ['label' => 'تعریف نقش سازمانی جدید'],
-            ]" />
 
             <div class="flex items-center justify-between gap-2.5 sm:gap-6">
                 <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">

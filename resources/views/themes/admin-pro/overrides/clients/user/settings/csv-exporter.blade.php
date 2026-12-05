@@ -9,10 +9,6 @@
 <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 pb-32 md:pb-8">
     {{-- Page Header (Matched to Admin Pro Redesigns) --}}
     <header class="space-y-2.5 sm:space-y-3">
-        <x-ui.breadcrumb :items="[
-            ['label' => $labelPlural, 'href' => route('user.clients.index')],
-            ['label' => 'خروجی اکسل (CSV)'],
-        ]" />
 
         <div class="flex items-center justify-between gap-2.5 sm:gap-6">
             <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">

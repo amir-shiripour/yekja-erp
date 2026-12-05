@@ -15,12 +15,44 @@ class FormService
     {
     }
 
-    public function paginate(User $user, int $perPage = 50): LengthAwarePaginator
+    public function paginate(User $user, int $perPage = 50, array $filters = []): LengthAwarePaginator
     {
-        return $this->scopedQuery($user)
-            ->with('creator')
-            ->orderByDesc('id')
-            ->paginate($perPage);
+        $query = $this->scopedQuery($user)
+            ->with('creator');
+
+        $search = trim((string) ($filters['search'] ?? $filters['q'] ?? ''));
+        if ($search !== '') {
+            $query->where('name', 'like', "%{$search}%");
+        }
+
+        if (!empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
+        if (!empty($filters['form_type'])) {
+            $query->where('form_type', $filters['form_type']);
+        }
+
+        if (!empty($filters['creator_id'])) {
+            $query->where('creator_id', (int) $filters['creator_id']);
+        }
+
+        return $query->orderByDesc('id')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
+    public function getCreators(User $user)
+    {
+        $creatorIds = $this->scopedQuery($user)
+            ->whereNotNull('creator_id')
+            ->distinct()
+            ->pluck('creator_id');
+
+        return User::query()
+            ->whereIn('id', $creatorIds)
+            ->orderBy('name')
+            ->get(['id', 'name']);
     }
 
     public function create(User $user, array $data): BookingForm

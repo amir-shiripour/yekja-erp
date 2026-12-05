@@ -3,7 +3,9 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Tenancy\Scopes\TenantUserScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -11,7 +13,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Jetstream\HasProfilePhoto;
 use Laravel\Sanctum\HasApiTokens;
 use Modules\Booking\App\Models\DoctorProfile;
-use Modules\Clients\Entities\Client; // 💡 مدل Client اضافه شد
+use Modules\Booking\Entities\BookingSetting;
+use Modules\Clients\Entities\Client;
 use Modules\Market\App\Models\Order;
 use Modules\ResellerHub\App\Models\Reseller;
 use Nwidart\Modules\Facades\Module;
@@ -30,6 +33,11 @@ class User extends Authenticatable
     use TwoFactorAuthenticatable;
     use HasRoles;
     use HasWallet;
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new TenantUserScope());
+    }
 
     /**
      * The attributes that are mass assignable.
@@ -83,12 +91,11 @@ class User extends Authenticatable
         return $this->belongsToMany(Client::class, 'client_user', 'user_id', 'client_id');
     }
 
-    public function tenant(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function tenant(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\Tenant::class, 'tenant_id');
+        return $this->belongsTo(Tenant::class, 'tenant_id');
     }
 
-    // 💡 رابطه orders حذف شد چون دیگر مستقیم نیست.
 
     public function customValues()
     {
@@ -97,24 +104,20 @@ class User extends Authenticatable
 
     // Relationships and accessors for market vendor are loaded via HasMarketVendor trait.
 
-    /**
-     * کاربرانی که این کاربر به آن‌ها متصل است (مثلاً پزشکانی که پذیرش به آن‌ها وصل است)
-     */
+
     public function superiors()
     {
         return $this->belongsToMany(User::class, 'user_relationships', 'user_id', 'related_user_id')
-                    ->withPivot('relation_type')
-                    ->withTimestamps();
+            ->withPivot('relation_type')
+            ->withTimestamps();
     }
 
-    /**
-     * کاربرانی که به این کاربر متصل هستند (مثلاً پذیرش‌هایی که به این پزشک وصل هستند)
-     */
+
     public function subordinates()
     {
         return $this->belongsToMany(User::class, 'user_relationships', 'related_user_id', 'user_id')
-                    ->withPivot('relation_type')
-                    ->withTimestamps();
+            ->withPivot('relation_type')
+            ->withTimestamps();
     }
 
     /**
@@ -134,11 +137,12 @@ class User extends Authenticatable
         return asset('img/profile-sir.png');
     }
 
-    public function profile():HasOne
+    public function profile(): HasOne
     {
-        return $this->hasOne(DoctorProfile::class,'user_id');
+        return $this->hasOne(DoctorProfile::class, 'user_id');
 
     }
+
     public function canAccessDoctorTab(): bool
     {
         if (!Module::has('Booking') || !Module::isEnabled('Booking')) {
@@ -150,11 +154,11 @@ class User extends Authenticatable
         }
 
         try {
-            if (!class_exists(\Modules\Booking\Entities\BookingSetting::class)) {
+            if (!class_exists(BookingSetting::class)) {
                 return false;
             }
 
-            $settings = \Modules\Booking\Entities\BookingSetting::current();
+            $settings = BookingSetting::current();
             if (!$settings) {
                 return false;
             }
@@ -190,6 +194,7 @@ class User extends Authenticatable
             return false;
         }
     }
+
     public function doctorMedia()
     {
         return $this->hasMany(DoctorMedia::class, 'user_id', 'id');

@@ -67,6 +67,14 @@ class ResolveTenantPath
                     }
                 }
 
+                // Fallback 2: Explicit X-Tenant-Slug header injected by Livewire request hook
+                if (!$refererSlug) {
+                    $headerSlug = strtolower(trim((string) $request->header('X-Tenant-Slug', '')));
+                    if ($headerSlug !== '' && !$tenantManager->isReservedSubdomain($headerSlug)) {
+                        $refererSlug = $headerSlug;
+                    }
+                }
+
                 if ($refererSlug) {
                     try {
                         $refererTenant = Tenant::where('subdomain', $refererSlug)->first();
@@ -75,10 +83,50 @@ class ResolveTenantPath
                             app()->instance('currentTenant', $refererTenant);
                             view()->share('currentTenant', $refererTenant);
                             $this->configureTenantSession($refererTenant);
+
+                            // Preserve tenant slug prefix in route() / redirect()->route() inside Livewire actions
+                            if ($tenantManager->extractSubdomain($request->getHost()) !== $refererTenant->subdomain
+                                && empty($refererTenant->custom_domain)) {
+                                $ref = new ReflectionClass($request);
+                                $baseUrlProp = $ref->getProperty('baseUrl');
+                                $baseUrlProp->setAccessible(true);
+                                $baseUrlProp->setValue($request, '/' . $refererTenant->subdomain);
+
+                                $urlRef = new ReflectionClass(app('url'));
+                                if ($urlRef->hasProperty('assetRoot')) {
+                                    $assetRootProp = $urlRef->getProperty('assetRoot');
+                                    $assetRootProp->setAccessible(true);
+                                    $assetRootProp->setValue(app('url'), $request->getSchemeAndHttpHost());
+                                }
+                            }
                         }
                     } catch (\Throwable $e) {
                         // ignore DB error
                     }
+                }
+            } else {
+                // Pre-session resolution for subdomain/custom-domain tenants so StartSession uses crm_sess_<md5>
+                try {
+                    $host = $request->getHost();
+                    $subdomain = $tenantManager->extractSubdomain($host);
+                    $hostTenant = null;
+                    if (!empty($subdomain)) {
+                        $hostTenant = Tenant::where('subdomain', $subdomain)->first();
+                    } else {
+                        $cleanHost = preg_replace('/^www\./i', '', $host);
+                        $hostTenant = Tenant::where('custom_domain', $host)
+                            ->orWhere('custom_domain', $cleanHost)
+                            ->orWhere('custom_domain', 'www.' . $cleanHost)
+                            ->first();
+                    }
+                    if ($hostTenant) {
+                        $tenantManager->setTenant($hostTenant);
+                        app()->instance('currentTenant', $hostTenant);
+                        view()->share('currentTenant', $hostTenant);
+                        $this->configureTenantSession($hostTenant);
+                    }
+                } catch (\Throwable $e) {
+                    // ignore DB error
                 }
             }
             return $next($request);

@@ -47,18 +47,12 @@
     };
 @endphp
 
-{{-- VibeFarsi Badge Component (RTL, Persian text, optional pulse dot) --}}
+{{-- VibeFarsi Badge Component (RTL, Persian text, flat static dot) --}}
 <span {{ $attributes->merge([
     'class' => "inline-flex items-center font-bold rounded-xl border {$colors['pill']} {$sizes} whitespace-nowrap"
 ]) }}>
     @if($dot)
-        <span class="relative flex size-2 shrink-0">
-            @if($pulse)
-                <span
-                    class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 {{ $colors['dot'] }}"></span>
-            @endif
-            <span class="relative inline-flex rounded-full size-2 {{ $colors['dot'] }}"></span>
-        </span>
+        <span class="inline-block size-2 rounded-full shrink-0 {{ $colors['dot'] }}"></span>
     @endif
     <span>{{ $slot }}</span>
 </span>

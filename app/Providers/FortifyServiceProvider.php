@@ -7,6 +7,7 @@ use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
 use App\Models\Tenant;
+use App\Tenancy\Scopes\TenantUserScope;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -59,8 +60,11 @@ class FortifyServiceProvider extends ServiceProvider
                 || (strlen($digitsOnly) === 10 && str_starts_with($digitsOnly, '9'))
                 || (strlen($digitsOnly) === 12 && str_starts_with($digitsOnly, '989'));
 
-            $user = User::where('email', $input)
-                ->orWhere('mobile', 'like', '%' . $input)
+            $user = User::withoutGlobalScope(TenantUserScope::class)
+                ->where(function ($q) use ($input) {
+                    $q->where('email', $input)
+                      ->orWhere('mobile', 'like', '%' . $input);
+                })
                 ->first();
 
             if ($user && Hash::check($request->password, $user->password)) {

@@ -17,9 +17,15 @@ class CategoryController extends Controller
 
     public function index(Request $request)
     {
-        $categories = $this->categories->paginate($request->user(), 20);
+        $q = trim((string)$request->input('q', ''));
+        $status = (string)$request->input('status', '');
+        $sort = (string)$request->input('sort', 'order_asc');
+        $perPage = (int)$request->input('per_page', 20);
+        $perPage = in_array($perPage, [10, 15, 20, 25, 50, 100], true) ? $perPage : 20;
 
-        return view('booking::user.categories.index', compact('categories'));
+        $categories = $this->categories->paginate($request->user(), $perPage, compact('q', 'status', 'sort'));
+
+        return view('booking::user.categories.index', compact('categories', 'q', 'status', 'sort'));
     }
 
     public function create()
@@ -85,7 +91,7 @@ class CategoryController extends Controller
     protected function ensureCategoryCreateAllowed(): void
     {
         $user = auth()->user();
-        if (! $user || ! $user->can('booking.categories.create')) {
+        if (!$user || !$user->can('booking.categories.create')) {
             abort(403);
         }
     }
@@ -93,7 +99,7 @@ class CategoryController extends Controller
     protected function ensureCategoryEditAllowed(): void
     {
         $user = auth()->user();
-        if (! $user || ! ($user->can('booking.categories.edit') || $user->can('booking.categories.manage'))) {
+        if (!$user || !($user->can('booking.categories.edit') || $user->can('booking.categories.manage'))) {
             abort(403);
         }
     }
@@ -101,7 +107,7 @@ class CategoryController extends Controller
     protected function ensureCategoryDeleteAllowed(): void
     {
         $user = auth()->user();
-        if (! $user || ! ($user->can('booking.categories.delete') || $user->can('booking.categories.manage'))) {
+        if (!$user || !($user->can('booking.categories.delete') || $user->can('booking.categories.manage'))) {
             abort(403);
         }
     }
@@ -111,8 +117,8 @@ class CategoryController extends Controller
         $user = auth()->user();
         $settings = BookingSetting::current();
 
-        if ($settings->category_management_scope === 'OWN' && $user && ! $user->can('booking.categories.manage') && ! $user->hasRole('super-admin')) {
-            if ((int) $category->creator_id !== (int) $user->id) {
+        if ($settings->category_management_scope === 'OWN' && $user && !$user->can('booking.categories.manage') && !$user->hasRole('super-admin')) {
+            if ((int)$category->creator_id !== (int)$user->id) {
                 abort(403);
             }
         }

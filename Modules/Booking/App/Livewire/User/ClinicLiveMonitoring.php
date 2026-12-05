@@ -31,6 +31,8 @@ class ClinicLiveMonitoring extends Component
 
     public string $selectedDateJalali = '';
 
+    public string $datePreset = 'today';
+
     public string $searchQuery = '';
 
     public int $refreshInterval = 15;
@@ -72,13 +74,18 @@ class ClinicLiveMonitoring extends Component
         $today = Carbon::today($tz);
         $todayJalali = Jalalian::fromDateTime($today)->format('Y/m/d');
 
+        $savedPreset = (string) session('clinic_monitoring_date_preset', 'today');
+        $this->datePreset = in_array($savedPreset, ['today', 'tomorrow', 'week', 'month', 'custom'], true)
+            ? $savedPreset
+            : 'today';
+
         $savedJalali = session('clinic_monitoring_date_jalali');
         $savedDate = session('clinic_monitoring_date') ?? session('monitoring_filter_date');
 
-        if ($savedJalali && $this->isValidJalaliDate($savedJalali)) {
+        if ($this->datePreset === 'custom' && $savedJalali && $this->isValidJalaliDate($savedJalali)) {
             $this->selectedDateJalali = $savedJalali;
             $this->selectedDate = $this->convertJalaliToGregorian($savedJalali) ?? $today->format('Y-m-d');
-        } elseif ($savedDate) {
+        } elseif ($this->datePreset === 'custom' && $savedDate) {
             $this->selectedDate = $savedDate;
             try {
                 $this->selectedDateJalali = Jalalian::fromDateTime(Carbon::parse($savedDate, $tz))->format('Y/m/d');
@@ -86,6 +93,10 @@ class ClinicLiveMonitoring extends Component
                 $this->selectedDate = $today->format('Y-m-d');
                 $this->selectedDateJalali = $todayJalali;
             }
+        } elseif ($this->datePreset === 'tomorrow') {
+            $tomorrow = $today->copy()->addDay();
+            $this->selectedDate = $tomorrow->format('Y-m-d');
+            $this->selectedDateJalali = Jalalian::fromDateTime($tomorrow)->format('Y/m/d');
         } else {
             $this->selectedDate = $today->format('Y-m-d');
             $this->selectedDateJalali = $todayJalali;
@@ -129,7 +140,7 @@ class ClinicLiveMonitoring extends Component
 
         if ($user && ! $monitoringService->canViewAllAppointments($user) && $monitoringService->userIsProvider($user)) {
             $this->selectedProviderId = (int) $user->id;
-        } elseif ($val === '' || $val === 'all') {
+        } elseif ($val === null || $val === '' || $val === 'all') {
             $this->selectedProviderId = null;
         } else {
             $this->selectedProviderId = (int) $val;
@@ -148,7 +159,7 @@ class ClinicLiveMonitoring extends Component
 
     public function updatedSelectedServiceId($val): void
     {
-        if ($val === '' || $val === 'all') {
+        if ($val === null || $val === '' || $val === 'all') {
             $this->selectedServiceId = null;
         } else {
             $this->selectedServiceId = (int) $val;
@@ -160,13 +171,44 @@ class ClinicLiveMonitoring extends Component
         ]);
     }
 
-    public function updatedSelectedStatus(string $val): void
+    public function updatedSelectedStatus(?string $val): void
     {
+        $val = (string) ($val ?? '');
         $this->selectedStatus = $val;
         session([
             'clinic_monitoring_status_filter' => $val,
             'monitoring_filter_status' => $val,
         ]);
+    }
+
+    public function updatedDatePreset(?string $val): void
+    {
+        $preset = in_array((string) $val, ['today', 'tomorrow', 'week', 'month', 'custom'], true)
+            ? (string) $val
+            : 'today';
+
+        $this->datePreset = $preset;
+        session(['clinic_monitoring_date_preset' => $preset]);
+
+        $tz = app(ClinicMonitoringService::class)->getScheduleTimezone();
+        $today = Carbon::today($tz);
+
+        if ($preset === 'today') {
+            $this->selectedDate = $today->format('Y-m-d');
+            $this->selectedDateJalali = Jalalian::fromDateTime($today)->format('Y/m/d');
+        } elseif ($preset === 'tomorrow') {
+            $tomorrow = $today->copy()->addDay();
+            $this->selectedDate = $tomorrow->format('Y-m-d');
+            $this->selectedDateJalali = Jalalian::fromDateTime($tomorrow)->format('Y/m/d');
+        }
+
+        if (in_array($preset, ['today', 'tomorrow'], true)) {
+            session([
+                'clinic_monitoring_date_jalali' => $this->selectedDateJalali,
+                'clinic_monitoring_date' => $this->selectedDate,
+                'monitoring_filter_date' => $this->selectedDate,
+            ]);
+        }
     }
 
     public function updatedSelectedDateJalali(string $val): void
@@ -175,6 +217,8 @@ class ClinicLiveMonitoring extends Component
         $gregorian = $this->convertJalaliToGregorian($this->selectedDateJalali);
         if ($gregorian) {
             $this->selectedDate = $gregorian;
+            $this->datePreset = 'custom';
+            session(['clinic_monitoring_date_preset' => 'custom']);
         }
 
         session([
@@ -205,10 +249,11 @@ class ClinicLiveMonitoring extends Component
     {
         $user = Auth::user();
         $monitoringService->clearSessionFilters();
-        session()->forget('clinic_monitoring_date_jalali');
+        session()->forget(['clinic_monitoring_date_jalali', 'clinic_monitoring_date_preset']);
 
         $tz = $monitoringService->getScheduleTimezone();
         $today = Carbon::today($tz);
+        $this->datePreset = 'today';
         $this->selectedDate = $today->format('Y-m-d');
         $this->selectedDateJalali = Jalalian::fromDateTime($today)->format('Y/m/d');
         $this->selectedServiceId = null;
@@ -528,7 +573,29 @@ class ClinicLiveMonitoring extends Component
             $this->selectedDate = $this->convertJalaliToGregorian($this->selectedDateJalali) ?? $today->format('Y-m-d');
         }
 
-        $baseQuery = $monitoringService->buildBaseQuery($this->selectedDate);
+        [$rangeStart, $rangeEnd] = match ($this->datePreset) {
+            'tomorrow' => [$today->copy()->addDay(), $today->copy()->addDay()],
+            'week' => [$today->copy()->startOfWeek(Carbon::SATURDAY), $today->copy()->endOfWeek(Carbon::FRIDAY)],
+            'month' => (function () use ($today, $tz) {
+                $jToday = Jalalian::fromCarbon($today);
+                $jFirst = $jToday->getFirstDayOfMonth();
+                return [
+                    $jFirst->toCarbon()->timezone($tz)->startOfDay(),
+                    $jFirst->addDays($jToday->getMonthDays() - 1)->toCarbon()->timezone($tz)->endOfDay(),
+                ];
+            })(),
+            'custom' => (function () use ($today, $tz) {
+                try {
+                    $custom = Carbon::parse($this->selectedDate, $tz)->startOfDay();
+                } catch (\Throwable) {
+                    $custom = $today->copy();
+                }
+                return [$custom, $custom->copy()];
+            })(),
+            default => [$today->copy(), $today->copy()],
+        };
+
+        $baseQuery = $monitoringService->buildDateRangeQuery($rangeStart, $rangeEnd);
 
         // Calculate statusCounts filtered by current provider and service selections
         $statsQuery = clone $baseQuery;

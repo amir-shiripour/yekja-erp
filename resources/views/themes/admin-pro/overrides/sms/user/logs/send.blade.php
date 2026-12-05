@@ -81,10 +81,6 @@
 
         {{-- مسیر راهنما و هدر صفحه --}}
         <header class="space-y-2.5 sm:space-y-3">
-            <x-ui.breadcrumb :items="[
-                ['label' => 'گزارش پیامک‌ها', 'href' => route('user.sms.logs.index')],
-                ['label' => 'ارسال پیامک جدید'],
-            ]" />
 
             <div class="flex items-center justify-between gap-2.5 sm:gap-6">
                 <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">

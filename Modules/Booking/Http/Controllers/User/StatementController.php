@@ -94,6 +94,13 @@ class StatementController extends Controller
             $lastAppointmentTime = $result['last'];
         }
 
+        $q = trim((string) $request->input('q', ''));
+        $selectedStatus = (string) $request->input('status', '');
+        $validStatuses = array_keys(BookingStatement::getStatuses());
+        if (!in_array($selectedStatus, $validStatuses, true)) {
+            $selectedStatus = '';
+        }
+
         // Fetch existing statements for the list
         $statementsQuery = BookingStatement::with(['provider', 'user'])
             ->orderBy('created_at', 'desc');
@@ -102,9 +109,63 @@ class StatementController extends Controller
         // UNLESS they have view.all permission
         if ($this->userIsProvider($user, $settings) && !$this->isAdminUser($user) && !$user->can('booking.statement.view.all')) {
             $statementsQuery->where('provider_id', $user->id);
+        } elseif ($selectedProviderId) {
+            $statementsQuery->where('provider_id', $selectedProviderId);
         }
 
-        $statements = $statementsQuery->paginate(10);
+        if ($selectedStatus !== '') {
+            $statementsQuery->where('status', $selectedStatus);
+        }
+
+        if ($q !== '') {
+            $statementsQuery->where(function ($query) use ($q) {
+                $query->where('notes', 'like', "%{$q}%")
+                    ->orWhereHas('provider', fn ($p) => $p->where('name', 'like', "%{$q}%")->orWhere('mobile', 'like', "%{$q}%"))
+                    ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$q}%"));
+
+                if (ctype_digit($q)) {
+                    $query->orWhere('id', (int) $q);
+                }
+            });
+        }
+
+        $perPage = (int) $request->input('per_page', 10);
+        $perPage = in_array($perPage, [10, 15, 25, 50, 100], true) ? $perPage : 10;
+
+        $statements = $statementsQuery->paginate($perPage)->withQueryString();
+
+        // Build providers list for the filter dropdown respecting provider scope
+        if ($this->userIsProvider($user, $settings) && !$this->isAdminUser($user) && !$user->can('booking.statement.view.all')) {
+            $providers = User::where('id', $user->id)->get(['id', 'name', 'mobile']);
+        } else {
+            $roleIds = array_values(array_filter(
+                array_map('intval', (array) ($settings->allowed_roles ?? [])),
+                fn($v) => $v > 0
+            ));
+            $existingProviderIds = BookingStatement::query()
+                ->whereNotNull('provider_id')
+                ->distinct()
+                ->pluck('provider_id')
+                ->all();
+            if ($selectedProviderId) {
+                $existingProviderIds[] = (int) $selectedProviderId;
+            }
+            $existingProviderIds = array_values(array_unique(array_filter(array_map('intval', $existingProviderIds))));
+
+            $providersQuery = User::query();
+            if (!empty($roleIds) && !empty($existingProviderIds)) {
+                $providersQuery->where(function ($q) use ($roleIds, $existingProviderIds) {
+                    $q->whereHas('roles', fn($r) => $r->whereIn('id', $roleIds))
+                      ->orWhereIn('id', $existingProviderIds);
+                });
+            } elseif (!empty($roleIds)) {
+                $providersQuery->whereHas('roles', fn($r) => $r->whereIn('id', $roleIds));
+            } elseif (!empty($existingProviderIds)) {
+                $providersQuery->whereIn('id', $existingProviderIds);
+            }
+
+            $providers = $providersQuery->orderBy('name')->limit(200)->get(['id', 'name', 'mobile']);
+        }
 
         // Calculate live appointment times for each statement
         foreach ($statements as $statement) {
@@ -154,9 +215,12 @@ class StatementController extends Controller
         }
 
         return view('booking::user.statement.index', compact(
+            'q',
             'statementRoles',
             'selectedUsers',
             'selectedProviderId',
+            'selectedStatus',
+            'providers',
             'appointments',
             'startDateLocal',
             'endDateLocal',

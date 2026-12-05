@@ -539,65 +539,64 @@ class ClientForm extends Component
     // 3) ذخیره کامل (ایجاد/ویرایش)
     public function save()
     {
-        $targetStatusId  = $this->status_id ?? $this->client?->status_id;
-        $targetStatusKey = $this->resolveStatusKey($targetStatusId);
+        if (!$this->isQuickMode) {
+            $targetStatusId  = $this->status_id ?? $this->client?->status_id;
+            $targetStatusKey = $this->resolveStatusKey($targetStatusId);
 
-        $rules = $this->buildSystemValidationRules(false, $targetStatusKey);
+            $rules = $this->buildSystemValidationRules(false, $targetStatusKey);
 
-        $schemaFields   = collect($this->schema['fields'] ?? []);
-        $passwordField  = $schemaFields->firstWhere('id', 'password');
-        $requiredBase   = !empty($passwordField['required'] ?? false);
+            $schemaFields   = collect($this->schema['fields'] ?? []);
+            $passwordField  = $schemaFields->firstWhere('id', 'password');
+            $requiredBase   = !empty($passwordField['required'] ?? false);
 
-        $isCreating     = !($this->client && $this->client->exists);
+            $isCreating     = !($this->client && $this->client->exists);
 
-        $mustBeRequired = $isCreating && $requiredBase && !$this->auto_generate_password;
+            $mustBeRequired = $isCreating && $requiredBase && !$this->auto_generate_password;
 
-        $passwordRulePrefix = $mustBeRequired ? ['required'] : ['nullable'];
+            $passwordRulePrefix = $mustBeRequired ? ['required'] : ['nullable'];
 
-        $rules['password'] = array_merge(
-            $passwordRulePrefix,
-            [
-                'string',
-                'min:8',
-                'regex:/^(?=.*[A-Za-zآ-ی])(?=.*\d).+$/u',
-            ]
-        );
+            $rules['password'] = array_merge(
+                $passwordRulePrefix,
+                [
+                    'string',
+                    'min:8',
+                    'regex:/^(?=.*[A-Za-zآ-ی])(?=.*\d).+$/u',
+                ]
+            );
 
-        foreach ($this->schema['fields'] as $f) {
-            $fid = $f['id'] ?? null;
-            if (!$fid) {
-                continue;
-            }
-
-            if (array_key_exists($fid, ClientFormSchema::SYSTEM_FIELDS)) {
-                continue;
-            }
-
-            if (($f['type'] ?? null) === 'status') {
-                continue;
-            }
-
-            $key = "meta.$fid";
-
-            $statusKeys       = (array)($f['required_status_keys'] ?? []);
-            $requiredByStatus = $targetStatusKey && in_array($targetStatusKey, $statusKeys, true);
-            $requiredByConditional = $this->isFieldRequiredByConditional($f, $this->schema['fields'] ?? [], false);
-
-            if (!empty($f['validate'])) {
-                $ruleStr = $f['validate'];
-                if (($requiredByStatus || $requiredByConditional || !empty($f['required'])) && !str_contains($ruleStr, 'required')) {
-                    $ruleStr = 'required|' . $ruleStr;
-                }
-                $rules[$key] = $ruleStr;
-            } elseif (!empty($f['required']) || $requiredByStatus || $requiredByConditional) {
-                if ($this->isQuickMode && empty($f['quick_create']) && !$requiredByStatus && !$requiredByConditional) {
+            foreach ($this->schema['fields'] as $f) {
+                $fid = $f['id'] ?? null;
+                if (!$fid) {
                     continue;
                 }
-                $rules[$key] = 'required';
-            }
-        }
 
-        $this->validate($rules);
+                if (array_key_exists($fid, ClientFormSchema::SYSTEM_FIELDS)) {
+                    continue;
+                }
+
+                if (($f['type'] ?? null) === 'status') {
+                    continue;
+                }
+
+                $key = "meta.$fid";
+
+                $statusKeys       = (array)($f['required_status_keys'] ?? []);
+                $requiredByStatus = $targetStatusKey && in_array($targetStatusKey, $statusKeys, true);
+                $requiredByConditional = $this->isFieldRequiredByConditional($f, $this->schema['fields'] ?? [], false);
+
+                if (!empty($f['validate'])) {
+                    $ruleStr = $f['validate'];
+                    if (($requiredByStatus || $requiredByConditional || !empty($f['required'])) && !str_contains($ruleStr, 'required')) {
+                        $ruleStr = 'required|' . $ruleStr;
+                    }
+                    $rules[$key] = $ruleStr;
+                } elseif (!empty($f['required']) || $requiredByStatus || $requiredByConditional) {
+                    $rules[$key] = 'required';
+                }
+            }
+
+            $this->validate($rules);
+        }
 
         // تبدیل تاریخ‌های جلالی به میلادی قبل از ذخیره
         $this->meta = $this->convertMetaDatesForStorage($this->meta ?? [], $this->schema);
@@ -795,8 +794,8 @@ class ClientForm extends Component
         if ($this->isQuickMode) {
             $this->dispatch('client-quick-saved', clientId: $client->id, clientName: $client->full_name);
 
-            // اگر ویجت داشبورد است، فیلدها را پاک کن تا برای ثبت بعدی آماده شود
-            if ($this->forWidget) {
+            // اگر ویجت یا مودال ایجاد سریع است، فیلدها را پاک کن تا برای ثبت بعدی آماده شود
+            if ($this->forWidget || $this->asQuickWidget) {
                 $this->reset(['quick', 'full_name', 'phone', 'email', 'national_code', 'case_number', 'notes', 'status_id', 'meta', 'password', 'password_confirmation', 'auto_generate_password']);
                 $this->client = new Client();
 

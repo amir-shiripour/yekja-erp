@@ -135,6 +135,7 @@ final class ThemeResolver
                 'description' => $meta['description'] ?? 'پوسته ثبت‌شده در سامانه',
                 'version' => $meta['version'] ?? '1.0.0',
                 'author' => $meta['author'] ?? 'سیستم',
+                'target' => $meta['target'] ?? null,
                 'has_overrides' => $hasOverrides,
                 'has_web_index' => $hasWebIndex,
                 'crm_overrides_count' => $crmOverridesCount,

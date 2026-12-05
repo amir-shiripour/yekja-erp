@@ -14,7 +14,7 @@ class StoreClientRequest extends FormRequest
     {
         return [
             'name'=>'required|string|max:255',
-            'email'=>'nullable|email|unique:clients,email',
+            'email'=>['nullable', 'email', new \App\Rules\TenantUnique('clients', 'email')],
             'phone'=>'nullable|string',
             'notes'=>'nullable|string',
         ];

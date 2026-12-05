@@ -50,11 +50,6 @@
 
         {{-- هدر صفحه با بردکرامب و دیزاین کارت منسجم --}}
         <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all space-y-3 sm:space-y-4">
-            {{-- بردکرامب ناوبری --}}
-            <x-ui.breadcrumb :items="[
-                ['label' => 'مدیریت یادآوری‌ها', 'href' => route('user.reminders.index')],
-                ['label' => 'تاریخچه تعویق #' . $faNum($reminder->id)],
-            ]" />
 
             {{-- ردیف هدر: آیکون، عنوان و دکمه بازگشت --}}
             <div class="flex items-center justify-between gap-2.5 sm:gap-6">

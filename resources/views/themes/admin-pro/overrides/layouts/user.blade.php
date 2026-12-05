@@ -701,6 +701,18 @@
 
 @livewireScripts
 @livewireScriptConfig
+@if(isset($currentTenant) && $currentTenant)
+<script>
+    document.addEventListener('livewire:init', function () {
+        if (window.Livewire && typeof window.Livewire.hook === 'function') {
+            window.Livewire.hook('request', ({ options }) => {
+                options.headers = options.headers || {};
+                options.headers['X-Tenant-Slug'] = @json($currentTenant->subdomain);
+            });
+        }
+    });
+</script>
+@endif
 @includeIf('partials.jalali-date-picker')
 @stack('scripts')
 @stack('js')

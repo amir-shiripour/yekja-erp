@@ -4,18 +4,27 @@ namespace Modules\Workflows\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Tenancy\TenantManager;
+use App\Tenancy\TenantRoleBoundary;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Modules\Booking\App\Models\TreatmentPlan;
+use Modules\Booking\Entities\Appointment;
 use Modules\ClientCalls\Entities\ClientCall;
 use Modules\Clients\App\Services\ClientWorkflowService;
+use Modules\Clients\Entities\Client;
 use Modules\FollowUps\Entities\FollowUp;
 use Modules\ResellerHub\App\Models\ResellerInvoice;
 use Modules\Services\App\Http\Models\Invoice;
 use Modules\Tasks\Entities\Task;
 use Modules\Workflows\Entities\Workflow;
 use Modules\Workflows\Entities\WorkflowAction;
+use Modules\Workflows\Entities\WorkflowInstance;
 use Modules\Workflows\Entities\WorkflowStage;
 use Modules\Workflows\Entities\WorkflowTrigger;
+use Modules\Workflows\Services\WorkflowEngine;
+use Spatie\Permission\Models\Role;
+use Throwable;
 
 class WorkflowController extends Controller
 {
@@ -151,7 +160,7 @@ class WorkflowController extends Controller
         if (file_exists(base_path('Modules/Booking/Entities/BookingService.php')) && class_exists('Modules\\Booking\\Entities\\BookingService') && \Illuminate\Support\Facades\Schema::hasTable('booking_services')) {
             try {
                 $services = \Modules\Booking\Entities\BookingService::query()->where('status', 'ACTIVE')->get();
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $services = collect();
             }
         }
@@ -171,13 +180,17 @@ class WorkflowController extends Controller
                 if (is_string($cureAssignableRoles)) {
                     $cureAssignableRoles = json_decode($cureAssignableRoles, true) ?: [];
                 }
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $cureStatuses = [];
                 $cureAssignableRoles = [];
             }
         }
 
-        $cureRolesQuery = \Spatie\Permission\Models\Role::whereIn('id', (array) $cureAssignableRoles)->orderBy('name');
+        $tenantManager = app(TenantManager::class);
+        $tenantId = $tenantManager->getTenantId();
+        $cureRolesQuery = \App\Models\Role::availableForTenant($tenantId)
+            ->whereIn('id', (array)$cureAssignableRoles)
+            ->orderBy('name');
 
         if (!auth()->user() || !auth()->user()->hasRole('super-admin')) {
             $usersQuery->whereDoesntHave('roles', function ($q) {
@@ -202,18 +215,22 @@ class WorkflowController extends Controller
                     'service' => $statuses->get('service', collect())->toArray(),
                     'invoice' => $statuses->get('invoice', collect())->toArray(),
                     'payment' => $statuses->get('payment', collect())->toArray(),
-                    'order'   => $statuses->get('order', collect())->toArray(),
+                    'order' => $statuses->get('order', collect())->toArray(),
                 ];
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $serviceModuleStatuses = [];
             }
         }
 
-        $rolesQuery = \Spatie\Permission\Models\Role::orderBy('name');
-        if (!auth()->user() || !auth()->user()->hasRole('super-admin')) {
-            $rolesQuery->where('name', '!=', 'super-admin');
+        if ($tenantManager->hasTenant() && class_exists(TenantRoleBoundary::class)) {
+            $roles = TenantRoleBoundary::getAllowedRoles($tenantId)->sortBy('name')->values();
+        } else {
+            $rolesQuery = \App\Models\Role::availableForTenant($tenantId)->orderBy('name');
+            if (!auth()->user() || !auth()->user()->hasRole('super-admin')) {
+                $rolesQuery->where('name', '!=', 'super-admin');
+            }
+            $roles = $rolesQuery->get();
         }
-        $roles = $rolesQuery->get();
 
         return view('workflows::user.workflows.create', compact('triggerOptions', 'services', 'users', 'providers', 'tokens', 'cureStatuses', 'cureAssignableRoles', 'cureRoles', 'clientStatuses', 'serviceModuleStatuses', 'roles'));
     }
@@ -228,19 +245,19 @@ class WorkflowController extends Controller
         }
 
         $data = $request->validate([
-            'name'        => ['required', 'string', 'max:255'],
-            'key'         => ['required', 'string', 'max:255', 'unique:workflows,key'],
+            'name' => ['required', 'string', 'max:255'],
+            'key' => ['required', 'string', 'max:255', new \App\Rules\TenantUnique('workflows', 'key')],
             'description' => ['nullable', 'string'],
-            'is_active'   => ['boolean'],
-            'triggers'    => ['nullable', 'array'],
+            'is_active' => ['boolean'],
+            'triggers' => ['nullable', 'array'],
         ]);
 
         $workflow = Workflow::query()->create([
-            'name'        => $data['name'],
-            'key'         => $data['key'],
+            'name' => $data['name'],
+            'key' => $data['key'],
             'description' => $data['description'] ?? null,
-            'is_active'   => (bool) ($data['is_active'] ?? false),
-            'created_by'  => $request->user()?->id,
+            'is_active' => (bool)($data['is_active'] ?? false),
+            'created_by' => $request->user()?->id,
         ]);
 
         if (!empty($data['triggers'])) {
@@ -271,7 +288,7 @@ class WorkflowController extends Controller
         if (file_exists(base_path('Modules/Booking/Entities/BookingService.php')) && class_exists('Modules\\Booking\\Entities\\BookingService') && \Illuminate\Support\Facades\Schema::hasTable('booking_services')) {
             try {
                 $services = \Modules\Booking\Entities\BookingService::query()->where('status', 'ACTIVE')->get();
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $services = collect();
             }
         }
@@ -292,13 +309,17 @@ class WorkflowController extends Controller
                 if (is_string($cureAssignableRoles)) {
                     $cureAssignableRoles = json_decode($cureAssignableRoles, true) ?: [];
                 }
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $cureStatuses = [];
                 $cureAssignableRoles = [];
             }
         }
 
-        $cureRolesQuery = \Spatie\Permission\Models\Role::whereIn('id', (array) $cureAssignableRoles)->orderBy('name');
+        $tenantManager = app(TenantManager::class);
+        $tenantId = $tenantManager->getTenantId();
+        $cureRolesQuery = \App\Models\Role::availableForTenant($tenantId)
+            ->whereIn('id', (array)$cureAssignableRoles)
+            ->orderBy('name');
 
         if (!auth()->user() || !auth()->user()->hasRole('super-admin')) {
             $usersQuery->whereDoesntHave('roles', function ($q) {
@@ -323,18 +344,22 @@ class WorkflowController extends Controller
                     'service' => $statuses->get('service', collect())->toArray(),
                     'invoice' => $statuses->get('invoice', collect())->toArray(),
                     'payment' => $statuses->get('payment', collect())->toArray(),
-                    'order'   => $statuses->get('order', collect())->toArray(),
+                    'order' => $statuses->get('order', collect())->toArray(),
                 ];
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $serviceModuleStatuses = [];
             }
         }
 
-        $rolesQuery = \Spatie\Permission\Models\Role::orderBy('name');
-        if (!auth()->user() || !auth()->user()->hasRole('super-admin')) {
-            $rolesQuery->where('name', '!=', 'super-admin');
+        if ($tenantManager->hasTenant() && class_exists(TenantRoleBoundary::class)) {
+            $roles = TenantRoleBoundary::getAllowedRoles($tenantId)->sortBy('name')->values();
+        } else {
+            $rolesQuery = \App\Models\Role::availableForTenant($tenantId)->orderBy('name');
+            if (!auth()->user() || !auth()->user()->hasRole('super-admin')) {
+                $rolesQuery->where('name', '!=', 'super-admin');
+            }
+            $roles = $rolesQuery->get();
         }
-        $roles = $rolesQuery->get();
 
         return view('workflows::user.workflows.edit', compact('workflow', 'triggerOptions', 'users', 'services', 'providers', 'tokens', 'cureStatuses', 'cureAssignableRoles', 'cureRoles', 'clientStatuses', 'serviceModuleStatuses', 'roles'));
     }
@@ -349,18 +374,18 @@ class WorkflowController extends Controller
         }
 
         $data = $request->validate([
-            'name'        => ['required', 'string', 'max:255'],
-            'key'         => ['required', 'string', 'max:255', 'unique:workflows,key,' . $workflow->id],
+            'name' => ['required', 'string', 'max:255'],
+            'key' => ['required', 'string', 'max:255', new \App\Rules\TenantUnique('workflows', 'key', $workflow->id)],
             'description' => ['nullable', 'string'],
-            'is_active'   => ['boolean'],
-            'triggers'    => ['nullable', 'array'],
+            'is_active' => ['boolean'],
+            'triggers' => ['nullable', 'array'],
         ]);
 
         $workflow->update([
-            'name'        => $data['name'],
-            'key'         => $data['key'],
+            'name' => $data['name'],
+            'key' => $data['key'],
             'description' => $data['description'] ?? null,
-            'is_active'   => (bool) ($data['is_active'] ?? false),
+            'is_active' => (bool)($data['is_active'] ?? false),
         ]);
 
         if (isset($data['triggers'])) {
@@ -391,7 +416,7 @@ class WorkflowController extends Controller
             }
 
             $workflow->triggers()->create([
-                'type'   => $tData['type'],
+                'type' => $tData['type'],
                 'config' => $config,
             ]);
         }
@@ -410,19 +435,19 @@ class WorkflowController extends Controller
         Gate::authorize('workflows.manage');
 
         $data = $request->validate([
-            'name'        => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'sort_order'  => ['nullable', 'integer', 'min:0'],
-            'is_initial'  => ['boolean'],
-            'is_final'    => ['boolean'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
+            'is_initial' => ['boolean'],
+            'is_final' => ['boolean'],
         ]);
 
         $stage = $workflow->stages()->create([
-            'name'        => $data['name'],
+            'name' => $data['name'],
             'description' => $data['description'] ?? null,
-            'sort_order'  => $data['sort_order'] ?? 0,
-            'is_initial'  => (bool) ($data['is_initial'] ?? false),
-            'is_final'    => (bool) ($data['is_final'] ?? false),
+            'sort_order' => $data['sort_order'] ?? 0,
+            'is_initial' => (bool)($data['is_initial'] ?? false),
+            'is_final' => (bool)($data['is_final'] ?? false),
         ]);
 
         $this->enforceSingleInitialAndFinal($workflow, $stage);
@@ -439,19 +464,19 @@ class WorkflowController extends Controller
         }
 
         $data = $request->validate([
-            'name'        => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'sort_order'  => ['nullable', 'integer', 'min:0'],
-            'is_initial'  => ['boolean'],
-            'is_final'    => ['boolean'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
+            'is_initial' => ['boolean'],
+            'is_final' => ['boolean'],
         ]);
 
         $stage->update([
-            'name'        => $data['name'],
+            'name' => $data['name'],
             'description' => $data['description'] ?? null,
-            'sort_order'  => $data['sort_order'] ?? 0,
-            'is_initial'  => (bool) ($data['is_initial'] ?? false),
-            'is_final'    => (bool) ($data['is_final'] ?? false),
+            'sort_order' => $data['sort_order'] ?? 0,
+            'is_initial' => (bool)($data['is_initial'] ?? false),
+            'is_final' => (bool)($data['is_final'] ?? false),
         ]);
 
         $this->enforceSingleInitialAndFinal($workflow, $stage);
@@ -537,34 +562,38 @@ class WorkflowController extends Controller
                     WorkflowAction::TYPE_CHANGE_RESELLER_STATUS,
                     WorkflowAction::TYPE_CREATE_RESELLER_INVOICE,
                 ])],
-            'sort_order'  => ['nullable', 'integer', 'min:0'],
-            'config'      => ['nullable', 'array'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
+            'config' => ['nullable', 'array'],
         ]);
 
         $config = $data['config'] ?? [];
 
-        if (!auth()->user() || !auth()->user()->hasRole('super-admin')) {
+        $tenantManager = app(TenantManager::class);
+        if (!auth()->user() || !auth()->user()->hasRole('super-admin') || $tenantManager->hasTenant()) {
             if ($data['action_type'] === WorkflowAction::TYPE_SEND_SMS) {
                 $targetUserId = $config['target_user_id'] ?? null;
                 if ($targetUserId) {
-                    $u = \App\Models\User::find($targetUserId);
-                    if ($u && $u->hasRole('super-admin')) {
-                        abort(403, 'شما مجاز به انتخاب کاربر سوپر ادمین نیستید.');
+                    $u = User::find($targetUserId);
+                    if (!$u || $u->hasRole('super-admin')) {
+                        abort(403, 'کاربر انتخاب‌شده مجاز نیست یا متعلق به این مجموعه نمی‌باشد.');
                     }
                 }
             } elseif (in_array($data['action_type'], [WorkflowAction::TYPE_CREATE_TASK, WorkflowAction::TYPE_CREATE_FOLLOWUP])) {
                 $assigneeId = $config['assignee_id'] ?? null;
                 if ($assigneeId) {
-                    $u = \App\Models\User::find($assigneeId);
-                    if ($u && $u->hasRole('super-admin')) {
-                        abort(403, 'شما مجاز به انتخاب کاربر سوپر ادمین نیستید.');
+                    $u = User::find($assigneeId);
+                    if (!$u || $u->hasRole('super-admin')) {
+                        abort(403, 'کاربر انتخاب‌شده مجاز نیست یا متعلق به این مجموعه نمی‌باشد.');
                     }
                 }
                 $assigneeTarget = $config['assignee_target'] ?? '';
                 if (str_starts_with($assigneeTarget, 'TREATMENT_PLAN_ROLE_')) {
-                    $roleId = (int) str_replace('TREATMENT_PLAN_ROLE_', '', $assigneeTarget);
-                    if (\Spatie\Permission\Models\Role::where('id', $roleId)->where('name', 'super-admin')->exists()) {
-                        abort(403, 'شما مجاز به انتخاب نقش سوپر ادمین نیستید.');
+                    $roleId = (int)str_replace('TREATMENT_PLAN_ROLE_', '', $assigneeTarget);
+                    $allowedRole = $tenantManager->hasTenant() && class_exists(TenantRoleBoundary::class)
+                        ? TenantRoleBoundary::getAllowedRoles($tenantManager->getTenantId())->contains('id', $roleId)
+                        : !Role::where('id', $roleId)->where('name', 'super-admin')->exists();
+                    if (!$allowedRole) {
+                        abort(403, 'شما مجاز به انتخاب این نقش نیستید.');
                     }
                 }
             }
@@ -572,23 +601,23 @@ class WorkflowController extends Controller
 
         if ($data['action_type'] === WorkflowAction::TYPE_SEND_SMS) {
             $config = [
-                'target'         => $config['target'] ?? 'APPOINTMENT_CLIENT',
+                'target' => $config['target'] ?? 'APPOINTMENT_CLIENT',
                 'target_user_id' => $config['target_user_id'] ?? null,
-                'phone'          => $config['phone'] ?? null,
-                'pattern_key'    => $config['pattern_key'] ?? null,
-                'message'        => $config['message'] ?? null,
-                'params'         => array_values(array_filter($config['params'] ?? [], fn($v) => $v !== null && $v !== '')),
-                'offset_minutes' => isset($config['offset_minutes']) ? (int) $config['offset_minutes'] : null,
+                'phone' => $config['phone'] ?? null,
+                'pattern_key' => $config['pattern_key'] ?? null,
+                'message' => $config['message'] ?? null,
+                'params' => array_values(array_filter($config['params'] ?? [], fn($v) => $v !== null && $v !== '')),
+                'offset_minutes' => isset($config['offset_minutes']) ? (int)$config['offset_minutes'] : null,
             ];
         } elseif (in_array($data['action_type'], [WorkflowAction::TYPE_CREATE_TASK, WorkflowAction::TYPE_CREATE_FOLLOWUP])) {
-             $config = [
-                'title'           => $config['title'] ?? null,
-                'description'     => $config['description'] ?? null,
+            $config = [
+                'title' => $config['title'] ?? null,
+                'description' => $config['description'] ?? null,
                 'assignee_target' => $config['assignee_target'] ?? 'CURRENT_USER',
-                'assignee_id'     => $config['assignee_id'] ?? null,
-                'offset_days'     => isset($config['offset_days']) ? (int) $config['offset_days'] : 0,
-                'priority'        => $config['priority'] ?? 'MEDIUM',
-                'status'          => $config['status'] ?? 'TODO',
+                'assignee_id' => $config['assignee_id'] ?? null,
+                'offset_days' => isset($config['offset_days']) ? (int)$config['offset_days'] : 0,
+                'priority' => $config['priority'] ?? 'MEDIUM',
+                'status' => $config['status'] ?? 'TODO',
             ];
         } elseif ($data['action_type'] === WorkflowAction::TYPE_CHANGE_SERVICE_STATUS) {
             $config = [
@@ -599,7 +628,7 @@ class WorkflowController extends Controller
         } elseif ($data['action_type'] === WorkflowAction::TYPE_CHANGE_RESELLER_STATUS) {
             $config = [
                 'entity_type' => $config['entity_type'] ?? 'order', // order | invoice
-                'status'      => $config['status'] ?? ($config['status_name'] ?? 'active'),
+                'status' => $config['status'] ?? ($config['status_name'] ?? 'active'),
             ];
         } elseif ($data['action_type'] === WorkflowAction::TYPE_CREATE_INVOICE) {
             $config = [
@@ -608,20 +637,20 @@ class WorkflowController extends Controller
         } elseif ($data['action_type'] === WorkflowAction::TYPE_CREATE_RESELLER_INVOICE) {
             $config = [
                 'due_date_offset' => isset($config['due_date_offset']) ? (int)$config['due_date_offset'] : 7,
-                'billing_cycle'   => !empty($config['billing_cycle']) ? (string)$config['billing_cycle'] : null,
+                'billing_cycle' => !empty($config['billing_cycle']) ? (string)$config['billing_cycle'] : null,
             ];
         } elseif ($data['action_type'] === WorkflowAction::TYPE_SEND_NOTIFICATION) {
             $config = [
-                'notification_target'         => $config['notification_target'] ?? 'CURRENT_USER',
+                'notification_target' => $config['notification_target'] ?? 'CURRENT_USER',
                 'notification_target_user_id' => $config['notification_target_user_id'] ?? null,
-                'message'                     => $config['message'] ?? null,
+                'message' => $config['message'] ?? null,
             ];
         }
 
         return [
             'action_type' => $data['action_type'],
-            'sort_order'  => $data['sort_order'] ?? 0,
-            'config'      => $config,
+            'sort_order' => $data['sort_order'] ?? 0,
+            'config' => $config,
         ];
     }
 
@@ -631,8 +660,10 @@ class WorkflowController extends Controller
 
         $workflow->load(['nodes', 'edges']);
 
-        $rolesQuery = \Spatie\Permission\Models\Role::orderBy('name');
-        $usersQuery = \App\Models\User::select('id', 'name', 'email')->orderBy('name');
+        $tenantManager = app(TenantManager::class);
+        $tenantId = $tenantManager->getTenantId();
+        $rolesQuery = \App\Models\Role::availableForTenant($tenantId)->orderBy('name');
+        $usersQuery = User::select('id', 'name', 'email')->orderBy('name');
 
         $subWorkflows = Workflow::where('id', '!=', $workflow->id)
             ->where('is_active', true)
@@ -648,13 +679,15 @@ class WorkflowController extends Controller
                 if (is_string($cureAssignableRoles)) {
                     $cureAssignableRoles = json_decode($cureAssignableRoles, true) ?? [];
                 }
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $cureStatuses = [];
                 $cureAssignableRoles = [];
             }
         }
 
-        $cureRolesQuery = \Spatie\Permission\Models\Role::whereIn('id', $cureAssignableRoles)->orderBy('name');
+        $cureRolesQuery = \App\Models\Role::availableForTenant($tenantId)
+            ->whereIn('id', (array)$cureAssignableRoles)
+            ->orderBy('name');
 
         if (!auth()->user() || !auth()->user()->hasRole('super-admin')) {
             $rolesQuery->where('name', '!=', 'super-admin');
@@ -664,7 +697,11 @@ class WorkflowController extends Controller
             $cureRolesQuery->where('name', '!=', 'super-admin');
         }
 
-        $roles = $rolesQuery->get();
+        if ($tenantManager->hasTenant() && class_exists(TenantRoleBoundary::class)) {
+            $roles = TenantRoleBoundary::getAllowedRoles($tenantId)->sortBy('name')->values();
+        } else {
+            $roles = $rolesQuery->get();
+        }
         $users = $usersQuery->get();
         $cureRoles = $cureRolesQuery->get();
 
@@ -680,14 +717,14 @@ class WorkflowController extends Controller
         Gate::authorize('workflows.edit');
 
         $data = $request->validate([
-            'nodes'   => ['required', 'array'],
+            'nodes' => ['required', 'array'],
             'nodes.*.id' => ['required'],
             'nodes.*.name' => ['required', 'string'],
             'nodes.*.type' => ['required', 'string'],
             'nodes.*.config' => ['nullable', 'array'],
             'nodes.*.x' => ['nullable', 'numeric'],
             'nodes.*.y' => ['nullable', 'numeric'],
-            'edges'   => ['nullable', 'array'],
+            'edges' => ['nullable', 'array'],
             'edges.*.source_id' => ['required'],
             'edges.*.target_id' => ['required'],
             'edges.*.condition' => ['nullable', 'string'],
@@ -695,25 +732,35 @@ class WorkflowController extends Controller
 
         $incomingNodes = $data['nodes'];
 
-        if (!auth()->user() || !auth()->user()->hasRole('super-admin')) {
-            $superAdminRole = \Spatie\Permission\Models\Role::where('name', 'super-admin')->first();
+        $tenantManager = app(TenantManager::class);
+        if (!auth()->user() || !auth()->user()->hasRole('super-admin') || $tenantManager->hasTenant()) {
+            $superAdminRole = Role::where('name', 'super-admin')->first();
             $superAdminRoleId = $superAdminRole?->id;
+            $allowedRoleIds = ($tenantManager->hasTenant() && class_exists(TenantRoleBoundary::class))
+                ? TenantRoleBoundary::getAllowedRoles($tenantManager->getTenantId())->pluck('id')->map(fn($v) => (int)$v)->all()
+                : null;
 
-            $isSuperAdminUser = function ($userId) {
+            $isInvalidUser = function ($userId) {
                 if (!$userId) return false;
-                $u = \App\Models\User::find($userId);
-                return $u && $u->hasRole('super-admin');
+                $u = User::find($userId);
+                return !$u || $u->hasRole('super-admin');
             };
 
-            $isSuperAdminRole = function ($roleIdOrName) use ($superAdminRoleId) {
+            $isInvalidRole = function ($roleIdOrName) use ($superAdminRoleId, $allowedRoleIds) {
                 if (!$roleIdOrName) return false;
-                return $roleIdOrName === 'super-admin' || $roleIdOrName == $superAdminRoleId;
+                if ($roleIdOrName === 'super-admin' || $roleIdOrName == $superAdminRoleId) {
+                    return true;
+                }
+                if ($allowedRoleIds !== null && is_numeric($roleIdOrName) && !in_array((int)$roleIdOrName, $allowedRoleIds, true)) {
+                    return true;
+                }
+                return false;
             };
 
-            $isSuperAdminTarget = function ($target) use ($isSuperAdminRole) {
+            $isSuperAdminTarget = function ($target) use ($isInvalidRole) {
                 if (is_string($target) && str_starts_with($target, 'TREATMENT_PLAN_ROLE_')) {
-                    $roleId = (int) str_replace('TREATMENT_PLAN_ROLE_', '', $target);
-                    return $isSuperAdminRole($roleId);
+                    $roleId = (int)str_replace('TREATMENT_PLAN_ROLE_', '', $target);
+                    return $isInvalidRole($roleId);
                 }
                 return false;
             };
@@ -722,39 +769,39 @@ class WorkflowController extends Controller
                 $config = $nodeData['config'] ?? [];
 
                 // Check direct fields
-                if (isset($config['role_id']) && $isSuperAdminRole($config['role_id'])) {
-                    return response()->json(['success' => false, 'message' => 'شما مجاز به انتخاب نقش سوپر ادمین نیستید.'], 422);
+                if (isset($config['role_id']) && $isInvalidRole($config['role_id'])) {
+                    return response()->json(['success' => false, 'message' => 'شما مجاز به انتخاب این نقش نیستید.'], 422);
                 }
-                if (isset($config['assignee_id']) && $isSuperAdminUser($config['assignee_id'])) {
-                    return response()->json(['success' => false, 'message' => 'شما مجاز به انتخاب کاربر سوپر ادمین نیستید.'], 422);
+                if (isset($config['assignee_id']) && $isInvalidUser($config['assignee_id'])) {
+                    return response()->json(['success' => false, 'message' => 'کاربر انتخاب‌شده مجاز نیست یا متعلق به این مجموعه نمی‌باشد.'], 422);
                 }
-                if (isset($config['target_user_id']) && $isSuperAdminUser($config['target_user_id'])) {
-                    return response()->json(['success' => false, 'message' => 'شما مجاز به انتخاب کاربر سوپر ادمین نیستید.'], 422);
+                if (isset($config['target_user_id']) && $isInvalidUser($config['target_user_id'])) {
+                    return response()->json(['success' => false, 'message' => 'کاربر انتخاب‌شده مجاز نیست یا متعلق به این مجموعه نمی‌باشد.'], 422);
                 }
-                if (isset($config['followup_assignee_id']) && $isSuperAdminUser($config['followup_assignee_id'])) {
-                    return response()->json(['success' => false, 'message' => 'شما مجاز به انتخاب کاربر سوپر ادمین نیستید.'], 422);
+                if (isset($config['followup_assignee_id']) && $isInvalidUser($config['followup_assignee_id'])) {
+                    return response()->json(['success' => false, 'message' => 'کاربر انتخاب‌شده مجاز نیست یا متعلق به این مجموعه نمی‌باشد.'], 422);
                 }
-                if (isset($config['sms_target_user_id']) && $isSuperAdminUser($config['sms_target_user_id'])) {
-                    return response()->json(['success' => false, 'message' => 'شما مجاز به انتخاب کاربر سوپر ادمین نیستید.'], 422);
+                if (isset($config['sms_target_user_id']) && $isInvalidUser($config['sms_target_user_id'])) {
+                    return response()->json(['success' => false, 'message' => 'کاربر انتخاب‌شده مجاز نیست یا متعلق به این مجموعه نمی‌باشد.'], 422);
                 }
                 if (isset($config['assignee_target']) && $isSuperAdminTarget($config['assignee_target'])) {
-                    return response()->json(['success' => false, 'message' => 'شما مجاز به انتخاب نقش سوپر ادمین نیستید.'], 422);
+                    return response()->json(['success' => false, 'message' => 'شما مجاز به انتخاب این نقش نیستید.'], 422);
                 }
                 if (isset($config['followup_assignee_target']) && $isSuperAdminTarget($config['followup_assignee_target'])) {
-                    return response()->json(['success' => false, 'message' => 'شما مجاز به انتخاب نقش سوپر ادمین نیستید.'], 422);
+                    return response()->json(['success' => false, 'message' => 'شما مجاز به انتخاب این نقش نیستید.'], 422);
                 }
 
                 // Check tasks array
                 if (isset($config['tasks']) && is_array($config['tasks'])) {
                     foreach ($config['tasks'] as $t) {
-                        if (isset($t['assignee_id']) && $isSuperAdminUser($t['assignee_id'])) {
-                            return response()->json(['success' => false, 'message' => 'شما مجاز به انتخاب کاربر سوپر ادمین نیستید.'], 422);
+                        if (isset($t['assignee_id']) && $isInvalidUser($t['assignee_id'])) {
+                            return response()->json(['success' => false, 'message' => 'کاربر انتخاب‌شده مجاز نیست یا متعلق به این مجموعه نمی‌باشد.'], 422);
                         }
-                        if (isset($t['role_id']) && $isSuperAdminRole($t['role_id'])) {
-                            return response()->json(['success' => false, 'message' => 'شما مجاز به انتخاب نقش سوپر ادمین نیستید.'], 422);
+                        if (isset($t['role_id']) && $isInvalidRole($t['role_id'])) {
+                            return response()->json(['success' => false, 'message' => 'شما مجاز به انتخاب این نقش نیستید.'], 422);
                         }
                         if (isset($t['assignee_target']) && $isSuperAdminTarget($t['assignee_target'])) {
-                            return response()->json(['success' => false, 'message' => 'شما مجاز به انتخاب نقش سوپر ادمین نیستید.'], 422);
+                            return response()->json(['success' => false, 'message' => 'شما مجاز به انتخاب این نقش نیستید.'], 422);
                         }
                     }
                 }
@@ -767,7 +814,7 @@ class WorkflowController extends Controller
             $incomingIds = [];
             foreach ($incomingNodes as $nodeData) {
                 if (is_numeric($nodeData['id'])) {
-                    $incomingIds[] = (int) $nodeData['id'];
+                    $incomingIds[] = (int)$nodeData['id'];
                 }
             }
 
@@ -778,9 +825,9 @@ class WorkflowController extends Controller
             if ($nodesToDelete->isNotEmpty()) {
                 $nodeIdsToDelete = $nodesToDelete->pluck('id')->toArray();
 
-                $activeInstancesCount = \Modules\Workflows\Entities\WorkflowInstance::query()
+                $activeInstancesCount = WorkflowInstance::query()
                     ->where('workflow_id', $workflow->id)
-                    ->where('status', \Modules\Workflows\Entities\WorkflowInstance::STATUS_ACTIVE)
+                    ->where('status', WorkflowInstance::STATUS_ACTIVE)
                     ->whereIn('current_node_id', $nodeIdsToDelete)
                     ->count();
 
@@ -808,15 +855,15 @@ class WorkflowController extends Controller
                 if (is_numeric($nodeData['id']) && $existingNodes->contains('id', $nodeData['id'])) {
                     $node = $workflow->nodes()->find($nodeData['id']);
                     $node->update([
-                        'name'   => $nodeData['name'],
-                        'type'   => $nodeData['type'],
+                        'name' => $nodeData['name'],
+                        'type' => $nodeData['type'],
                         'config' => $config,
                     ]);
                     $idMap[$nodeData['id']] = $node->id;
                 } else {
                     $node = $workflow->nodes()->create([
-                        'name'   => $nodeData['name'],
-                        'type'   => $nodeData['type'],
+                        'name' => $nodeData['name'],
+                        'type' => $nodeData['type'],
                         'config' => $config,
                     ]);
                     $idMap[$nodeData['id']] = $node->id;
@@ -832,7 +879,7 @@ class WorkflowController extends Controller
                         $workflow->edges()->create([
                             'source_node_id' => $sourceDbId,
                             'target_node_id' => $targetDbId,
-                            'condition'      => $edgeData['condition'] ?? null,
+                            'condition' => $edgeData['condition'] ?? null,
                         ]);
                     }
                 }
@@ -845,10 +892,10 @@ class WorkflowController extends Controller
         });
     }
 
-    public function advanceInstance(Request $request, \Modules\Workflows\Entities\WorkflowInstance $instance, \Modules\Workflows\Services\WorkflowEngine $engine)
+    public function advanceInstance(Request $request, WorkflowInstance $instance, WorkflowEngine $engine)
     {
         Gate::authorize('workflows.edit');
-        if ($instance->status !== \Modules\Workflows\Entities\WorkflowInstance::STATUS_ACTIVE) {
+        if ($instance->status !== WorkflowInstance::STATUS_ACTIVE) {
             return response()->json(['success' => false, 'message' => 'فرآیند غیرفعال است.'], 422);
         }
 
@@ -861,10 +908,10 @@ class WorkflowController extends Controller
         ]);
     }
 
-    public function goBackInstance(Request $request, \Modules\Workflows\Entities\WorkflowInstance $instance, \Modules\Workflows\Services\WorkflowEngine $engine)
+    public function goBackInstance(Request $request, WorkflowInstance $instance, WorkflowEngine $engine)
     {
         Gate::authorize('workflows.edit');
-        if ($instance->status !== \Modules\Workflows\Entities\WorkflowInstance::STATUS_ACTIVE) {
+        if ($instance->status !== WorkflowInstance::STATUS_ACTIVE) {
             return response()->json(['success' => false, 'message' => 'فرآیند غیرفعال است.'], 422);
         }
 
@@ -876,11 +923,11 @@ class WorkflowController extends Controller
         ]);
     }
 
-    public function cancelInstance(\Modules\Workflows\Entities\WorkflowInstance $instance)
+    public function cancelInstance(WorkflowInstance $instance)
     {
         Gate::authorize('workflows.edit');
         $instance->update([
-            'status' => \Modules\Workflows\Entities\WorkflowInstance::STATUS_CANCELED,
+            'status' => WorkflowInstance::STATUS_CANCELED,
             'completed_at' => now(),
         ]);
 
@@ -890,13 +937,13 @@ class WorkflowController extends Controller
         ]);
     }
 
-    public function restartInstance(\Modules\Workflows\Entities\WorkflowInstance $instance, \Modules\Workflows\Services\WorkflowEngine $engine)
+    public function restartInstance(WorkflowInstance $instance, WorkflowEngine $engine)
     {
         Gate::authorize('workflows.edit');
 
         // Cancel the current active one
         $instance->update([
-            'status' => \Modules\Workflows\Entities\WorkflowInstance::STATUS_CANCELED,
+            'status' => WorkflowInstance::STATUS_CANCELED,
             'completed_at' => now(),
         ]);
 
@@ -923,12 +970,12 @@ class WorkflowController extends Controller
             'related_id' => 'required|integer',
         ]);
 
-        $instances = \Modules\Workflows\Entities\WorkflowInstance::where('related_type', $request->related_type)
+        $instances = WorkflowInstance::where('related_type', $request->related_type)
             ->where('related_id', $request->related_id)
-            ->whereHas('workflow', function($wQuery) {
+            ->whereHas('workflow', function ($wQuery) {
                 $wQuery->whereHas('nodes')
-                       ->where('key', 'not like', 'system_%')
-                       ->where('key', 'not like', 'auto_%');
+                    ->where('key', 'not like', 'system_%')
+                    ->where('key', 'not like', 'auto_%');
             })
             ->with([
                 'workflow.nodes',
@@ -939,7 +986,7 @@ class WorkflowController extends Controller
             ->get();
 
         // Map current node information and return JSON
-        $instancesMapped = $instances->map(function($inst) {
+        $instancesMapped = $instances->map(function ($inst) {
             $currentNode = $inst->currentNode;
 
             // Fetch active tasks for this instance
@@ -959,7 +1006,7 @@ class WorkflowController extends Controller
                 'currentNode' => $currentNode,
                 'nodes' => $inst->workflow?->nodes ?? collect(),
                 'edges' => $inst->workflow?->edges ?? collect(),
-                'tasks' => $tasks->map(function($task) {
+                'tasks' => $tasks->map(function ($task) {
                     return [
                         'id' => $task->id,
                         'title' => $task->title,
@@ -969,7 +1016,7 @@ class WorkflowController extends Controller
                         'workflow_node_id' => $task->meta['workflow_node_id'] ?? null,
                     ];
                 }),
-                'logs' => $inst->logs->sortByDesc('id')->values()->map(function($log) {
+                'logs' => $inst->logs->sortByDesc('id')->values()->map(function ($log) {
                     return [
                         'id' => $log->id,
                         'from_node_id' => $log->from_node_id,
@@ -1008,7 +1055,7 @@ class WorkflowController extends Controller
         ]);
     }
 
-    public function startInstance(Request $request, \Modules\Workflows\Services\WorkflowEngine $engine)
+    public function startInstance(Request $request, WorkflowEngine $engine)
     {
         Gate::authorize('workflows.edit');
 
@@ -1050,29 +1097,29 @@ class WorkflowController extends Controller
         $instances = [];
 
         if ($selectedWorkflowId) {
-            $selectedWorkflow = Workflow::with(['nodes' => function($q) {
+            $selectedWorkflow = Workflow::with(['nodes' => function ($q) {
                 $q->whereIn('type', ['ACTION', 'CONDITION', 'SUB_WORKFLOW'])->orderBy('id');
             }])->findOrFail($selectedWorkflowId);
 
             $columns = $selectedWorkflow->nodes;
 
             // Fetch active instances of this workflow
-            $instances = \Modules\Workflows\Entities\WorkflowInstance::where('workflow_id', $selectedWorkflowId)
-                ->where('status', \Modules\Workflows\Entities\WorkflowInstance::STATUS_ACTIVE)
+            $instances = WorkflowInstance::where('workflow_id', $selectedWorkflowId)
+                ->where('status', WorkflowInstance::STATUS_ACTIVE)
                 ->with(['currentNode'])
                 ->get();
 
             // For each instance, load the related subject (e.g. Client)
             foreach ($instances as $inst) {
                 if ($inst->related_type === 'CLIENT') {
-                    $inst->subject = \Modules\Clients\Entities\Client::find($inst->related_id);
+                    $inst->subject = Client::find($inst->related_id);
                 } elseif ($inst->related_type === 'APPOINTMENT') {
                     if (file_exists(base_path('Modules/Booking/Entities/Appointment.php')) && class_exists('Modules\\Booking\\Entities\\Appointment')) {
-                        $inst->subject = \Modules\Booking\Entities\Appointment::with('client')->find($inst->related_id);
+                        $inst->subject = Appointment::with('client')->find($inst->related_id);
                     }
                 } elseif ($inst->related_type === 'TREATMENT_PLAN') {
                     if (file_exists(base_path('Modules/Booking/App/Models/TreatmentPlan.php')) && class_exists('Modules\\Booking\\App\\Models\\TreatmentPlan')) {
-                        $inst->subject = \Modules\Booking\App\Models\TreatmentPlan::with('client')->find($inst->related_id);
+                        $inst->subject = TreatmentPlan::with('client')->find($inst->related_id);
                     }
                 }
             }
@@ -1093,10 +1140,10 @@ class WorkflowController extends Controller
         $user = auth()->user();
 
         // Helper filter for graphical canvas workflows that are not automatic system processes
-        $canvasWorkflowFilter = function($wQuery) {
+        $canvasWorkflowFilter = function ($wQuery) {
             $wQuery->whereHas('nodes')
-                   ->where('key', 'not like', 'system_%')
-                   ->where('key', 'not like', 'auto_%');
+                ->where('key', 'not like', 'system_%')
+                ->where('key', 'not like', 'auto_%');
         };
 
         // Determine if user is Admin or Super Admin
@@ -1106,12 +1153,12 @@ class WorkflowController extends Controller
         $search = $request->get('q');
         $matchingClientIds = null;
         if ($search) {
-            $matchingClientIds = \Modules\Clients\Entities\Client::query()
-                ->where(function($qq) use ($search) {
+            $matchingClientIds = Client::query()
+                ->where(function ($qq) use ($search) {
                     $qq->where('full_name', 'like', "%{$search}%")
-                       ->orWhere('phone', 'like', "%{$search}%")
-                       ->orWhere('national_code', 'like', "%{$search}%")
-                       ->orWhere('case_number', 'like', "%{$search}%");
+                        ->orWhere('phone', 'like', "%{$search}%")
+                        ->orWhere('national_code', 'like', "%{$search}%")
+                        ->orWhere('case_number', 'like', "%{$search}%");
                 })
                 ->pluck('id');
         }
@@ -1120,10 +1167,10 @@ class WorkflowController extends Controller
         $userVisibleClientIds = null;
         $userTaskInstanceIds = [];
         if (!$isAdmin && $user) {
-            $userVisibleClientIds = \Modules\Clients\Entities\Client::visibleForUser($user)->pluck('id');
-            $userTaskInstanceIds = Task::where(function($tq) use ($user) {
-                    $tq->where('assignee_id', $user->id)->orWhere('creator_id', $user->id);
-                })
+            $userVisibleClientIds = Client::visibleForUser($user)->pluck('id');
+            $userTaskInstanceIds = Task::where(function ($tq) use ($user) {
+                $tq->where('assignee_id', $user->id)->orWhere('creator_id', $user->id);
+            })
                 ->get()
                 ->pluck('meta.workflow_instance_id')
                 ->filter()
@@ -1132,8 +1179,8 @@ class WorkflowController extends Controller
         }
 
         // Base query builder closure
-        $buildQuery = function($statusFilter = null) use ($request, $user, $isAdmin, $canvasWorkflowFilter, $matchingClientIds, $userVisibleClientIds, $userTaskInstanceIds) {
-            $query = \Modules\Workflows\Entities\WorkflowInstance::query()
+        $buildQuery = function ($statusFilter = null) use ($request, $user, $isAdmin, $canvasWorkflowFilter, $matchingClientIds, $userVisibleClientIds, $userTaskInstanceIds) {
+            $query = WorkflowInstance::query()
                 ->whereHas('workflow', $canvasWorkflowFilter);
 
             // Status filter
@@ -1148,45 +1195,45 @@ class WorkflowController extends Controller
             }
 
             // Helper for matching workflow instance related clients
-            $applyClientRelationFilter = function($q, $clientIds) {
-                $q->where(function($qInner) use ($clientIds) {
-                    $qInner->where(function($q1) use ($clientIds) {
+            $applyClientRelationFilter = function ($q, $clientIds) {
+                $q->where(function ($qInner) use ($clientIds) {
+                    $qInner->where(function ($q1) use ($clientIds) {
                         $q1->where('related_type', 'CLIENT')
-                           ->whereIn('related_id', $clientIds);
+                            ->whereIn('related_id', $clientIds);
                     })
-                    ->orWhere(function($q2) use ($clientIds) {
-                        $q2->where('related_type', 'APPOINTMENT')
-                           ->whereIn('related_id', function($sub) use ($clientIds) {
-                               $sub->select('id')
-                                   ->from('appointments')
-                                   ->whereIn('client_id', $clientIds);
-                           });
-                    })
-                    ->orWhere(function($q3) use ($clientIds) {
-                        $q3->where('related_type', 'TREATMENT_PLAN')
-                           ->whereIn('related_id', function($sub) use ($clientIds) {
-                               $sub->select('id')
-                                   ->from('treatment_plans')
-                                   ->whereIn('client_id', $clientIds);
-                           });
-                    });
+                        ->orWhere(function ($q2) use ($clientIds) {
+                            $q2->where('related_type', 'APPOINTMENT')
+                                ->whereIn('related_id', function ($sub) use ($clientIds) {
+                                    $sub->select('id')
+                                        ->from('appointments')
+                                        ->whereIn('client_id', $clientIds);
+                                });
+                        })
+                        ->orWhere(function ($q3) use ($clientIds) {
+                            $q3->where('related_type', 'TREATMENT_PLAN')
+                                ->whereIn('related_id', function ($sub) use ($clientIds) {
+                                    $sub->select('id')
+                                        ->from('treatment_plans')
+                                        ->whereIn('client_id', $clientIds);
+                                });
+                        });
                 });
             };
 
             // User scope for non-admins
             if (!$isAdmin && $user) {
-                $query->where(function($q) use ($user, $userVisibleClientIds, $userTaskInstanceIds, $applyClientRelationFilter) {
+                $query->where(function ($q) use ($user, $userVisibleClientIds, $userTaskInstanceIds, $applyClientRelationFilter) {
                     $q->where('created_by', $user->id)
-                      ->orWhereHas('logs', function($lq) use ($user) {
-                          $lq->where('user_id', $user->id);
-                      });
+                        ->orWhereHas('logs', function ($lq) use ($user) {
+                            $lq->where('user_id', $user->id);
+                        });
 
                     if (!empty($userTaskInstanceIds)) {
                         $q->orWhereIn('id', $userTaskInstanceIds);
                     }
 
                     if ($userVisibleClientIds && $userVisibleClientIds->isNotEmpty()) {
-                        $q->orWhere(function($subQ) use ($userVisibleClientIds, $applyClientRelationFilter) {
+                        $q->orWhere(function ($subQ) use ($userVisibleClientIds, $applyClientRelationFilter) {
                             $applyClientRelationFilter($subQ, $userVisibleClientIds);
                         });
                     }
@@ -1219,25 +1266,25 @@ class WorkflowController extends Controller
         $treatmentPlans = collect();
 
         if (isset($instancesGrouped['CLIENT'])) {
-            $clients = \Modules\Clients\Entities\Client::whereIn('id', $instancesGrouped['CLIENT']->pluck('related_id'))->get()->keyBy('id');
+            $clients = Client::whereIn('id', $instancesGrouped['CLIENT']->pluck('related_id'))->get()->keyBy('id');
         }
         if (isset($instancesGrouped['APPOINTMENT']) && file_exists(base_path('Modules/Booking/Entities/Appointment.php')) && class_exists('Modules\\Booking\\Entities\\Appointment')) {
-            $appointments = \Modules\Booking\Entities\Appointment::with('client')->whereIn('id', $instancesGrouped['APPOINTMENT']->pluck('related_id'))->get()->keyBy('id');
+            $appointments = Appointment::with('client')->whereIn('id', $instancesGrouped['APPOINTMENT']->pluck('related_id'))->get()->keyBy('id');
         }
         if (isset($instancesGrouped['TREATMENT_PLAN']) && file_exists(base_path('Modules/Booking/App/Models/TreatmentPlan.php')) && class_exists('Modules\\Booking\\App\\Models\\TreatmentPlan')) {
-            $treatmentPlans = \Modules\Booking\App\Models\TreatmentPlan::with('client')->whereIn('id', $instancesGrouped['TREATMENT_PLAN']->pluck('related_id'))->get()->keyBy('id');
+            $treatmentPlans = TreatmentPlan::with('client')->whereIn('id', $instancesGrouped['TREATMENT_PLAN']->pluck('related_id'))->get()->keyBy('id');
         }
 
         $instanceIds = $instances->pluck('id');
         $allTasks = Task::whereIn('meta->workflow_instance_id', $instanceIds)
             ->with('assignee')
             ->get()
-            ->groupBy(function($task) {
+            ->groupBy(function ($task) {
                 return $task->meta['workflow_instance_id'] ?? null;
             });
 
         // 4. Map instances to rich JSON representation
-        $instancesMapped = $instances->getCollection()->map(function($inst) use ($clients, $appointments, $treatmentPlans, $allTasks) {
+        $instancesMapped = $instances->getCollection()->map(function ($inst) use ($clients, $appointments, $treatmentPlans, $allTasks) {
             $currentNode = $inst->currentNode;
 
             // Get client
@@ -1266,7 +1313,7 @@ class WorkflowController extends Controller
                 'currentNode' => $currentNode,
                 'nodes' => $inst->workflow?->nodes ?? collect(),
                 'edges' => $inst->workflow?->edges ?? collect(),
-                'tasks' => $tasks->map(function($task) {
+                'tasks' => $tasks->map(function ($task) {
                     return [
                         'id' => $task->id,
                         'title' => $task->title,
@@ -1276,7 +1323,7 @@ class WorkflowController extends Controller
                         'workflow_node_id' => $task->meta['workflow_node_id'] ?? null,
                     ];
                 }),
-                'logs' => $inst->logs->sortByDesc('id')->values()->map(function($log) {
+                'logs' => $inst->logs->sortByDesc('id')->values()->map(function ($log) {
                     return [
                         'id' => $log->id,
                         'from_node_id' => $log->from_node_id,
@@ -1364,8 +1411,17 @@ class WorkflowController extends Controller
                         });
                     });
                 } else {
-                    $providersQuery->whereIn('id', function ($q) {
+                    $tenantManager = app(TenantManager::class);
+                    $hasSpTenantCol = \Illuminate\Support\Facades\Schema::hasColumn('booking_service_providers', 'tenant_id');
+                    $providersQuery->whereIn('id', function ($q) use ($tenantManager, $hasSpTenantCol) {
                         $q->select('provider_user_id')->from('booking_service_providers');
+                        if ($hasSpTenantCol) {
+                            if ($tenantManager->hasTenant()) {
+                                $q->where('tenant_id', $tenantManager->getTenantId());
+                            } else {
+                                $q->whereNull('tenant_id');
+                            }
+                        }
                     });
                 }
 
@@ -1376,7 +1432,7 @@ class WorkflowController extends Controller
                 }
 
                 return $providersQuery->get();
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 return collect();
             }
         }

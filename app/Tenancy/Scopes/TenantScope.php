@@ -34,12 +34,18 @@ class TenantScope implements Scope
         }
 
         if (!static::$hasColumnCache[$table]) {
-            $warningKey = $table . '_' . $tenantManager->getTenantId();
-            if ($tenantManager->hasTenant() && !isset(static::$loggedWarnings[$warningKey])) {
-                static::$loggedWarnings[$warningKey] = true;
-                Log::warning(
-                    "[TenantScope] Table '{$table}' is missing 'tenant_id' column in active tenant context [{$tenantManager->getTenantId()}]. Run 'php artisan tenancy:isolate-tables'."
-                );
+            if ($tenantManager->hasTenant()) {
+                $warningKey = $table . '_' . $tenantManager->getTenantId();
+                if (!isset(static::$loggedWarnings[$warningKey])) {
+                    static::$loggedWarnings[$warningKey] = true;
+                    try {
+                        Log::critical(
+                            "[TenantScope] Fail-Closed: Table '{$table}' is missing 'tenant_id' column in active tenant context [{$tenantManager->getTenantId()}]. Returning empty result set. Run 'php artisan tenancy:isolate-tables'."
+                        );
+                    } catch (\Throwable) {
+                    }
+                }
+                $builder->whereRaw('1 = 0');
             }
             return;
         }

@@ -1,0 +1,6 @@
+{
+    "name": "Client Portal",
+    "description": "New design for the client portal",
+    "version": "1.0.0",
+    "target": "portal"
+}

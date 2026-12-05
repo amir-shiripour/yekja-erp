@@ -3,6 +3,7 @@
 namespace App\Services\Modules;
 
 use App\Models\User;
+use App\Tenancy\TenantCache;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Modules\Settings\Entities\MenuCustomGroup;
@@ -20,7 +21,7 @@ class MenuCustomizationService
      */
     public function isCustomMenuEnabled(): bool
     {
-        return Cache::remember('custom_menu_system_enabled', 3600, function () {
+        return TenantCache::remember('custom_menu_system_enabled', 3600, function () {
             if (!Schema::hasTable('settings')) {
                 return false;
             }
@@ -34,7 +35,7 @@ class MenuCustomizationService
      */
     public function isTwoStepMenuEnabled(): bool
     {
-        return Cache::remember('user_menu_two_step_enabled', 3600, function () {
+        return TenantCache::remember('user_menu_two_step_enabled', 3600, function () {
             if (!Schema::hasTable('settings')) {
                 return false;
             }
@@ -452,7 +453,7 @@ class MenuCustomizationService
     {
         $cacheKey = self::CACHE_PREFIX . 'overrides_' . ($user ? "u{$user->id}" : 'guest');
 
-        return Cache::remember($cacheKey, 3600, function () use ($user) {
+        return TenantCache::remember($cacheKey, 3600, function () use ($user) {
             // 1. Fetch Global customizations
             $globals = MenuCustomization::where('scope', 'global')->get();
 
@@ -504,7 +505,7 @@ class MenuCustomizationService
     {
         $cacheKey = self::CACHE_PREFIX . 'groups_' . ($user ? "u{$user->id}" : 'guest');
 
-        return Cache::remember($cacheKey, 3600, function () use ($user) {
+        return TenantCache::remember($cacheKey, 3600, function () use ($user) {
             return MenuCustomGroup::where('is_active', true)
                 ->where(function ($q) use ($user) {
                     $q->where('scope', 'global');

@@ -95,15 +95,24 @@ class IsolateTenancyTablesCommand extends Command
         'service_orders',
 
         // Booking & Appointments
-        'booking_appointments',
-        'booking_providers',
+        'appointments',
+        'booking_service_providers',
         'booking_categories',
-        'booking_working_hours',
+        'booking_availability_rules',
+        'booking_availability_exceptions',
+        'booking_forms',
         'booking_payments',
-        'booking_coupons',
         'booking_services',
-        'booking_customers',
         'booking_settings',
+        'booking_audit_logs',
+        'booking_day_locks',
+        'booking_slot_locks',
+        'booking_waitlists',
+        'booking_client_schedules',
+        'booking_statements',
+        'booking_laboratory_orders',
+        'booking_laboratory_stages',
+        'booking_laboratory_daily_logs',
 
         // Market & Orders
         'market_orders',
@@ -153,6 +162,11 @@ class IsolateTenancyTablesCommand extends Command
         'notification_preferences',
         'notification_user_settings',
         'notification_broadcasts',
+        'sms_settings',
+        'settings',
+        'api_keys',
+        'menu_customizations',
+        'menu_custom_groups',
     ];
 
     public function handle(): int
@@ -168,7 +182,20 @@ class IsolateTenancyTablesCommand extends Command
         $skippedCount = 0;
         $missingTableCount = 0;
 
-        foreach ($this->tables as $tableName) {
+        $tables = $this->tables;
+        if (class_exists(\App\Tenancy\TenancyModelRegistry::class)) {
+            foreach (\App\Tenancy\TenancyModelRegistry::defaultModels() as $modelClass) {
+                try {
+                    if (class_exists($modelClass) && is_subclass_of($modelClass, \Illuminate\Database\Eloquent\Model::class)) {
+                        $tables[] = (new $modelClass())->getTable();
+                    }
+                } catch (\Throwable) {
+                }
+            }
+        }
+        $tables = array_values(array_unique(array_filter($tables)));
+
+        foreach ($tables as $tableName) {
             if (!Schema::hasTable($tableName)) {
                 $missingTableCount++;
                 continue;

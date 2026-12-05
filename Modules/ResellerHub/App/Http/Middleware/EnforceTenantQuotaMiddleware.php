@@ -158,7 +158,7 @@ class EnforceTenantQuotaMiddleware
         $action = $request->route()?->getActionName();
         if ($action && preg_match('/^Modules\\\\([A-Za-z0-9]+)\\\\/i', $action, $m)) {
             $slug = strtolower($m[1]);
-            if (!in_array($slug, ['core', 'settings', 'usermanagement', 'resellerhub', 'admin', 'auth'], true)) {
+            if (!in_array($slug, ['core', 'settings', 'usermanagement', 'resellerhub', 'admin', 'auth', 'notifications'], true)) {
                 return $slug;
             }
         }

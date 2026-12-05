@@ -45,12 +45,18 @@ class UserPaymentSettingsController extends Controller
 
         $isAccountingActive = NModule::has('Accounting') && NModule::isEnabled('Accounting');
 
+        $tenantManager = app(\App\Tenancy\TenantManager::class);
+        $tenantId = $tenantManager->getTenantId();
+
         $banks = collect([]);
         if ($isAccountingActive && Schema::hasTable('accounting_fund_accounts')) {
-            $banks = DB::table('accounting_fund_accounts')
-                ->where('type', 'bank')
-                ->select('id', 'name')
-                ->get();
+            $banksQuery = DB::table('accounting_fund_accounts')->where('type', 'bank');
+            if (Schema::hasColumn('accounting_fund_accounts', 'tenant_id')) {
+                $tenantManager->hasTenant()
+                    ? $banksQuery->where('tenant_id', $tenantId)
+                    : $banksQuery->whereNull('tenant_id');
+            }
+            $banks = $banksQuery->select('id', 'name')->get();
         }
 
         if (isset($settings['bank_transfer_accounts']) && is_array($settings['bank_transfer_accounts'])) {
@@ -73,10 +79,13 @@ class UserPaymentSettingsController extends Controller
 
         $availableServices = [];
         if (Schema::hasTable('booking_services') && Schema::hasColumn('booking_services', 'custom_prices')) {
-            $servicesWithPrices = DB::table('booking_services')
-                ->whereNotNull('custom_prices')
-                ->select('id', 'name', 'custom_prices')
-                ->get();
+            $servicesQuery = DB::table('booking_services')->whereNotNull('custom_prices');
+            if (Schema::hasColumn('booking_services', 'tenant_id')) {
+                $tenantManager->hasTenant()
+                    ? $servicesQuery->where('tenant_id', $tenantId)
+                    : $servicesQuery->whereNull('tenant_id');
+            }
+            $servicesWithPrices = $servicesQuery->select('id', 'name', 'custom_prices')->get();
 
             foreach ($servicesWithPrices as $service) {
                 $cp = is_string($service->custom_prices)
@@ -177,10 +186,14 @@ class UserPaymentSettingsController extends Controller
                     $isAccountingActive = NModule::has('Accounting') && NModule::isEnabled('Accounting');
                     $banksMap = [];
                     if ($isAccountingActive && Schema::hasTable('accounting_fund_accounts')) {
-                        $banksMap = DB::table('accounting_fund_accounts')
-                            ->where('type', 'bank')
-                            ->pluck('name', 'id')
-                            ->all();
+                        $tenantManager = app(\App\Tenancy\TenantManager::class);
+                        $banksQuery = DB::table('accounting_fund_accounts')->where('type', 'bank');
+                        if (Schema::hasColumn('accounting_fund_accounts', 'tenant_id')) {
+                            $tenantManager->hasTenant()
+                                ? $banksQuery->where('tenant_id', $tenantManager->getTenantId())
+                                : $banksQuery->whereNull('tenant_id');
+                        }
+                        $banksMap = $banksQuery->pluck('name', 'id')->all();
                     }
                     foreach ($value as &$accItem) {
                         if (is_array($accItem)) {

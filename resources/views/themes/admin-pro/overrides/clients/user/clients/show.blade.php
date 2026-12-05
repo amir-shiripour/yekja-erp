@@ -307,10 +307,6 @@
         </div>
         {{-- Header Card (Admin Pro) --}}
         <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-3.5 sm:p-5 lg:p-6 shadow-xs transition-all space-y-4">
-            <x-ui.breadcrumb :items="[
-                ['label' => config('clients.labels.plural', 'مشتریان'), 'href' => route('user.clients.index')],
-                ['label' => $client->full_name],
-            ]" />
 
             <div class="flex flex-row items-center justify-between gap-2 sm:gap-4">
                 <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
@@ -951,7 +947,7 @@
                                 }
                                 this.actionLoading = true;
                                 try {
-                                    const res = await fetch('/user/workflows/instances/start', {
+                                    const res = await fetch('{{ url('/user/workflows/instances/start') }}', {
                                         method: 'POST',
                                         headers: {
                                             'Content-Type': 'application/json',

@@ -1,4 +1,5 @@
 import './bootstrap';
+import './components/ui-searchable-select';
 import Sortable from 'sortablejs';
 import '@majidh1/jalalidatepicker/dist/jalalidatepicker.min.js';
 import '@majidh1/jalalidatepicker/dist/jalalidatepicker.min.css';

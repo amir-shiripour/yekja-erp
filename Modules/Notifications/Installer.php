@@ -58,7 +58,7 @@ class Installer extends BaseModuleInstaller
 
         foreach ($perms as $name) {
             $perm = Permission::firstOrCreate([
-                'name'       => $name,
+                'name' => $name,
                 'guard_name' => $guard,
             ]);
 
@@ -69,15 +69,21 @@ class Installer extends BaseModuleInstaller
 
         foreach (['super-admin'] as $sysRole) {
             $role = Role::firstOrCreate([
-                'name'       => $sysRole,
+                'name' => $sysRole,
                 'guard_name' => $guard,
             ]);
 
             $role->givePermissionTo($perms);
         }
 
+        $adminRole = Role::firstOrCreate([
+            'name' => 'admin',
+            'guard_name' => $guard,
+        ]);
+        $adminRole->givePermissionTo(['notifications.view']);
+
         $tracker['permissions'] = array_values(array_unique($tracker['permissions']));
-        $tracker['roles']       = array_values(array_unique($tracker['roles']));
+        $tracker['roles'] = array_values(array_unique($tracker['roles']));
 
         $this->saveTracker($tracker);
 
@@ -97,7 +103,7 @@ class Installer extends BaseModuleInstaller
 
     protected function removeModuleOwnedPermissionsAndRoles(): void
     {
-        $guard   = config('auth.defaults.guard', 'web');
+        $guard = config('auth.defaults.guard', 'web');
         $tracker = $this->loadTracker();
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
@@ -106,7 +112,7 @@ class Installer extends BaseModuleInstaller
 
         try {
             foreach ($tracker['roles'] ?? [] as $roleName) {
-                if (! $roleName) {
+                if (!$roleName) {
                     continue;
                 }
 
@@ -121,7 +127,7 @@ class Installer extends BaseModuleInstaller
             }
 
             foreach ($tracker['permissions'] ?? [] as $permName) {
-                if (! $permName) {
+                if (!$permName) {
                     continue;
                 }
 

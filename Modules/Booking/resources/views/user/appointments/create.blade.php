@@ -2954,7 +2954,7 @@
                     });
 
                     try {
-                        const res = await fetch('/api/booking/availability/slots?' + params.toString(), {
+                        const res = await fetch('{{ url('/api/booking/availability/slots') }}?' + params.toString(), {
                             headers: {
                                 'Accept': 'application/json'
                             }
