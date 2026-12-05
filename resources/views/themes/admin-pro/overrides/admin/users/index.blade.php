@@ -12,7 +12,6 @@
 
         {{-- هدر صفحه با ساختار یکپارچه Admin Pro --}}
         <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all space-y-3 sm:space-y-4">
-            <x-ui.breadcrumb :items="[['label' => $title]]" />
 
             <div class="flex items-center justify-between gap-2.5 sm:gap-6">
                 <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -30,9 +29,6 @@
                                 {{ number_format($users->total()) }} کاربر فعال
                             </x-ui.badge>
                         </div>
-                        <p class="hidden sm:block text-xs text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
-                            {{ $pageSubtitle ?? 'مشاهده، ویرایش دسترسی‌ها و مدیریت حساب‌های کاربری فعال در سامانه.' }}
-                        </p>
                     </div>
                 </div>
 

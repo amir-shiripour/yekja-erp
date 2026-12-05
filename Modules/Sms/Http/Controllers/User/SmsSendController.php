@@ -24,9 +24,16 @@ class SmsSendController extends Controller
             ->orderBy('name')
             ->get();
 
-        $roles = Role::query()
-            ->orderBy('name')
-            ->get();
+        $tenantManager = app(\App\Tenancy\TenantManager::class);
+        if ($tenantManager->hasTenant() && class_exists(\App\Tenancy\TenantRoleBoundary::class)) {
+            $roles = \App\Tenancy\TenantRoleBoundary::getAllowedRoles($tenantManager->getTenantId())
+                ->sortBy('name')
+                ->values();
+        } else {
+            $roles = Role::query()
+                ->orderBy('name')
+                ->get();
+        }
 
         // مشتریان (در صورت فعال بودن ماژول Clients و داشتن پرمیژن)
         $clients          = collect();
@@ -186,9 +193,26 @@ class SmsSendController extends Controller
             ->map(fn($v) => (int) $v)
             ->all();
 
+        $tenantManager = app(\App\Tenancy\TenantManager::class);
+        $allowedRoleIds = null;
+        if ($tenantManager->hasTenant() && class_exists(\App\Tenancy\TenantRoleBoundary::class)) {
+            $allowedRoleIds = \App\Tenancy\TenantRoleBoundary::getAllowedRoles($tenantManager->getTenantId())
+                ->pluck('id')
+                ->map(fn ($v) => (int) $v)
+                ->all();
+        }
+
         $query = User::query()->whereNotNull('mobile');
+        if ($tenantManager->hasTenant()) {
+            $query->where('tenant_id', $tenantManager->getTenantId());
+        } else {
+            $query->whereNull('tenant_id');
+        }
 
         if ($scope === 'filters') {
+            if ($allowedRoleIds !== null) {
+                $roleIds = array_values(array_intersect($roleIds, $allowedRoleIds));
+            }
             if (empty($roleIds)) {
                 return collect();
             }

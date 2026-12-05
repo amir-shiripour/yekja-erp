@@ -166,7 +166,7 @@
                     
                     @if($contract->contractable_type === 'Modules\Booking\App\Models\TreatmentPlan')
                         <div class="pt-4 border-t border-gray-100 dark:border-gray-700">
-                            <a href="{{ route('user.booking.cure.index') }}?plan_id={{ $contract->contractable_id }}" class="w-full text-center inline-block px-4 py-2 text-xs font-semibold bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-xl transition-colors">
+                            <a href="{{ route('user.booking.cure.create') }}?plan_id={{ $contract->contractable_id }}" class="w-full text-center inline-block px-4 py-2 text-xs font-semibold bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-xl transition-colors">
                                 مشاهده طرح درمان مرتبط
                             </a>
                         </div>

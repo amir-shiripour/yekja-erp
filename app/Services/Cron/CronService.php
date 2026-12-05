@@ -4,6 +4,7 @@ namespace App\Services\Cron;
 
 use App\Models\CronTask;
 use App\Models\CronTaskLog;
+use App\Tenancy\TenantRunner;
 use Cron\CronExpression;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -440,5 +441,17 @@ class CronService
         } catch (\Throwable $e) {
             Log::warning("Dynamic Cron Registration Warning: " . $e->getMessage());
         }
+    }
+
+    /**
+     * Execute an Artisan command once per active tenant with strict TenantRunner isolation.
+     *
+     * @return array<int|string, array{ok: bool, result?: mixed, error?: string}>
+     */
+    public static function runCommandForAllTenants(string $command, array $params = [], bool $includeCentral = false): array
+    {
+        return TenantRunner::forEachActiveTenant(function () use ($command, $params) {
+            return Artisan::call($command, $params);
+        }, $includeCentral);
     }
 }

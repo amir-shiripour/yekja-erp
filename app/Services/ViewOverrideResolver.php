@@ -36,6 +36,12 @@ final class ViewOverrideResolver
         return false;
     }
 
+    public function isPortalView(string $relativePath): bool
+    {
+        return str_starts_with($relativePath, 'clients/portal/')
+            || str_starts_with($relativePath, 'clients/livewire/portal/');
+    }
+
     /**
      * بررسی می‌کند که آیا فایل override اختصاصی برای view درخواستی در تم‌های فعال وجود دارد یا خیر.
      * پشتیبانی کامل از تمامی ۲۴ ماژول سیستم و ویوهای هسته CRM.
@@ -90,6 +96,26 @@ final class ViewOverrideResolver
                     }
                 }
             } catch (Throwable) {
+            }
+        }
+
+        if ($this->isPortalView($relativePath)) {
+            $portalTheme = 'client-portal';
+            try {
+                if (class_exists(\Modules\Settings\Entities\Setting::class)) {
+                    $configured = \Modules\Settings\Entities\Setting::where('key', 'client_portal_theme_key')->value('value');
+                    if (!empty($configured)) {
+                        $portalTheme = strtolower((string) $configured);
+                    }
+                }
+            } catch (Throwable) {
+            }
+
+            if ($portalTheme !== 'default') {
+                $portalOverridePath = resource_path("views/themes/{$portalTheme}/overrides/{$relativePath}.blade.php");
+                if (File::exists($portalOverridePath)) {
+                    return $portalOverridePath;
+                }
             }
         }
 

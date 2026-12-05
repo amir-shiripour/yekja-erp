@@ -2,7 +2,7 @@
 
 namespace Modules\ResellerHub\App\Services\Pricing;
 
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection;
 use Modules\ResellerHub\App\Enums\QuotaKey;
 use Modules\ResellerHub\App\Helpers\ResellerHelper;
 use Modules\ResellerHub\App\Models\ResellerPackage;

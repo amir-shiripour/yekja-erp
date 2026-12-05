@@ -10,8 +10,18 @@ use Modules\Booking\Entities\BookingAvailabilityException;
 
 class ProviderExceptionController extends Controller
 {
+    protected function ensureProviderInTenant(User $provider): void
+    {
+        $tenantManager = app(\App\Tenancy\TenantManager::class);
+        if ($tenantManager->hasTenant() && (int) $provider->tenant_id !== (int) $tenantManager->getTenantId()) {
+            abort(403);
+        }
+    }
+
     public function index(User $provider)
     {
+        $this->ensureProviderInTenant($provider);
+
         $exceptions = BookingAvailabilityException::query()
             ->where('scope_type', BookingAvailabilityException::SCOPE_SERVICE_PROVIDER)
             ->where('scope_id', $provider->id)
@@ -23,6 +33,8 @@ class ProviderExceptionController extends Controller
 
     public function store(Request $request, User $provider)
     {
+        $this->ensureProviderInTenant($provider);
+
         $data = $request->validate([
             'local_date' => ['required', 'date_format:Y-m-d'],
             'is_closed'  => ['required', 'boolean'],
@@ -104,6 +116,8 @@ class ProviderExceptionController extends Controller
 
     public function batch(Request $request, User $provider)
     {
+        $this->ensureProviderInTenant($provider);
+
         $data = $request->validate([
             'dates'      => ['required_without_all:start_date,end_date', 'nullable', 'array'],
             'dates.*'    => ['date_format:Y-m-d'],
@@ -166,6 +180,8 @@ class ProviderExceptionController extends Controller
 
     public function destroy(User $provider, BookingAvailabilityException $exception)
     {
+        $this->ensureProviderInTenant($provider);
+
         if (
             $exception->scope_type !== BookingAvailabilityException::SCOPE_SERVICE_PROVIDER ||
             (int) $exception->scope_id !== (int) $provider->id

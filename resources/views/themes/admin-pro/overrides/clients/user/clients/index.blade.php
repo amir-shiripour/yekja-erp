@@ -166,9 +166,6 @@
 
         {{-- مسیر راهنما و هدر صفحه --}}
         <header class="space-y-2.5 sm:space-y-3">
-            <x-ui.breadcrumb :items="$isTrash
-                ? [['label' => 'مدیریت ' . $labelPlural, 'href' => route('user.clients.index')], ['label' => 'سطل زباله']]
-                : [['label' => 'مدیریت ' . $labelPlural]]" />
 
             <div class="flex flex-row items-center justify-between gap-2 sm:gap-6">
                 <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -181,9 +178,6 @@
                         <h1 class="text-sm sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight truncate sm:whitespace-normal">
                             {{ $isTrash ? 'سطل زباله ' . $labelPlural : 'مدیریت ' . $labelPlural }}
                         </h1>
-                        <p class="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">
-                            {{ $isTrash ? 'مشاهده و بازیابی پرونده‌های حذف شده' : $visibilityLabel }}
-                        </p>
                     </div>
                 </div>
 

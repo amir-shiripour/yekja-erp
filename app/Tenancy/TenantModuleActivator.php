@@ -25,6 +25,7 @@ class TenantModuleActivator extends FileActivator
         'settings',
         'usermanagement',
         'user-management',
+        'notifications',
     ];
 
     /**

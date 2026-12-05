@@ -2,8 +2,11 @@
 
 namespace Modules\Booking\App\Livewire\User;
 
+use App\Tenancy\TenantManager;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Component;
 use Livewire\Attributes\On;
+use Modules\Booking\Entities\BookingServiceProvider;
 use Modules\Booking\Entities\BookingWaitlist;
 use Modules\Booking\Entities\BookingService;
 use Modules\Booking\Entities\BookingSetting;
@@ -13,6 +16,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Morilog\Jalali\Jalalian;
+use Throwable;
 
 class BookingWaitlistModal extends Component
 {
@@ -50,7 +54,7 @@ class BookingWaitlistModal extends Component
         ]);
 
         if ($clientId) {
-            $client = Client::query()->visibleForUser($user)->find((int) $clientId);
+            $client = Client::query()->visibleForUser($user)->find((int)$clientId);
             if (!$client) {
                 $this->dispatch('notify', type: 'error', text: 'مراجع مورد نظر یافت نشد یا دسترسی به آن ندارید.');
                 return;
@@ -78,7 +82,7 @@ class BookingWaitlistModal extends Component
     public function updatedServiceId($serviceId): void
     {
         if ($serviceId && $this->providerId) {
-            $isValid = DB::table('booking_service_providers')
+            $isValid = BookingServiceProvider::query()
                 ->where('service_id', $serviceId)
                 ->where('provider_user_id', $this->providerId)
                 ->where('is_active', true)
@@ -94,7 +98,7 @@ class BookingWaitlistModal extends Component
     public function updatedProviderId($providerId): void
     {
         if ($providerId && $this->serviceId) {
-            $isValid = DB::table('booking_service_providers')
+            $isValid = BookingServiceProvider::query()
                 ->where('service_id', $this->serviceId)
                 ->where('provider_user_id', $providerId)
                 ->where('is_active', true)
@@ -173,8 +177,8 @@ class BookingWaitlistModal extends Component
 
     public function selectJaw(string $fieldName, string $jaw): void
     {
-        $upperJaw = [1,2,3,4,5,6,7,8,9,10,11,12,13,14];
-        $lowerJaw = [15,16,17,18,19,20,21,22,23,24,25,26,27,28];
+        $upperJaw = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+        $lowerJaw = [15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28];
         $this->formResponses[$fieldName] = $jaw === 'upper' ? $upperJaw : $lowerJaw;
     }
 
@@ -240,21 +244,21 @@ class BookingWaitlistModal extends Component
             try {
                 $j = Jalalian::fromFormat('Y/m/d', $this->preferredDateJalali);
                 $prefDateGregorian = $j->toCarbon()->toDateString();
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $prefDateGregorian = null;
             }
         }
 
         BookingWaitlist::create([
-            'client_id'                      => $this->clientId,
-            'service_id'                     => $this->serviceId ? (int)$this->serviceId : null,
-            'provider_user_id'               => $this->providerId ? (int)$this->providerId : null,
-            'preferred_date'                 => $prefDateGregorian,
-            'duration_minutes'               => $this->durationMinutes ? (int)$this->durationMinutes : null,
-            'notes'                          => $this->notes,
+            'client_id' => $this->clientId,
+            'service_id' => $this->serviceId ? (int)$this->serviceId : null,
+            'provider_user_id' => $this->providerId ? (int)$this->providerId : null,
+            'preferred_date' => $prefDateGregorian,
+            'duration_minutes' => $this->durationMinutes ? (int)$this->durationMinutes : null,
+            'notes' => $this->notes,
             'appointment_form_response_json' => !empty($this->formResponses) ? $this->formResponses : null,
-            'status'                         => BookingWaitlist::STATUS_WAITING,
-            'created_by_user_id'             => Auth::id(),
+            'status' => BookingWaitlist::STATUS_WAITING,
+            'created_by_user_id' => Auth::id(),
         ]);
 
         $this->closeModal();
@@ -278,9 +282,9 @@ class BookingWaitlistModal extends Component
                 $s = trim($this->clientSearch);
                 $clientQuery->where(function ($q) use ($s) {
                     $q->where('full_name', 'like', "%{$s}%")
-                      ->orWhere('phone', 'like', "%{$s}%")
-                      ->orWhere('case_number', 'like', "%{$s}%")
-                      ->orWhere('national_code', 'like', "%{$s}%");
+                        ->orWhere('phone', 'like', "%{$s}%")
+                        ->orWhere('case_number', 'like', "%{$s}%")
+                        ->orWhere('national_code', 'like', "%{$s}%");
                 })->limit(50);
             } else {
                 $clientQuery->latest('id')->limit(3);
@@ -296,21 +300,28 @@ class BookingWaitlistModal extends Component
             ->get()
             ->map(function ($s) {
                 return [
-                    'id'                  => (int)$s->id,
-                    'name'                => (string)$s->name,
+                    'id' => (int)$s->id,
+                    'name' => (string)$s->name,
                     'appointment_form_id' => $s->appointment_form_id ? (int)$s->appointment_form_id : null,
-                    'provider_ids'        => $s->providers->pluck('id')->map(fn($v) => (int)$v)->values()->toArray(),
+                    'provider_ids' => $s->providers->pluck('id')->map(fn($v) => (int)$v)->values()->toArray(),
                 ];
             })->values()->toArray();
 
+        $hasSpTenantCol = Schema::hasColumn('booking_service_providers', 'tenant_id');
+        $tenantManager = app(TenantManager::class);
         $providersData = User::query()
-            ->whereIn('id', function ($q) {
+            ->whereIn('id', function ($q) use ($hasSpTenantCol, $tenantManager) {
                 $q->select('provider_user_id')->from('booking_service_providers')->where('is_active', true);
+                if ($hasSpTenantCol) {
+                    $tenantManager->hasTenant()
+                        ? $q->where('tenant_id', $tenantManager->getTenantId())
+                        : $q->whereNull('tenant_id');
+                }
             })
             ->orderBy('name')
             ->get(['id', 'name'])
             ->map(function ($p) {
-                $serviceIds = DB::table('booking_service_providers')
+                $serviceIds = BookingServiceProvider::query()
                     ->where('provider_user_id', $p->id)
                     ->where('is_active', true)
                     ->pluck('service_id')
@@ -318,8 +329,8 @@ class BookingWaitlistModal extends Component
                     ->values()
                     ->toArray();
                 return [
-                    'id'          => (int)$p->id,
-                    'name'        => (string)$p->name,
+                    'id' => (int)$p->id,
+                    'name' => (string)$p->name,
                     'service_ids' => $serviceIds,
                 ];
             })->values()->toArray();
@@ -327,8 +338,8 @@ class BookingWaitlistModal extends Component
         if (empty($providersData)) {
             $providersData = User::orderBy('name')->limit(50)->get(['id', 'name'])->map(function ($p) {
                 return [
-                    'id'          => (int)$p->id,
-                    'name'        => (string)$p->name,
+                    'id' => (int)$p->id,
+                    'name' => (string)$p->name,
                     'service_ids' => [],
                 ];
             })->values()->toArray();
@@ -336,9 +347,9 @@ class BookingWaitlistModal extends Component
 
         return view('booking::livewire.user.booking-waitlist-modal', [
             'selectedClient' => $selectedClient,
-            'clients'        => $clients,
-            'servicesData'   => $servicesData,
-            'providersData'  => $providersData,
+            'clients' => $clients,
+            'servicesData' => $servicesData,
+            'providersData' => $providersData,
         ]);
     }
 }

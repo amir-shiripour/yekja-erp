@@ -73,11 +73,6 @@
 
         {{-- هدر صفحه و مسیر راهنما (Breadcrumbs) --}}
         <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all space-y-3 sm:space-y-4">
-            {{-- بردکرامب ناوبری --}}
-            <x-ui.breadcrumb :items="[
-                ['label' => 'مدیریت وظایف', 'href' => route('user.tasks.index')],
-                ['label' => $task->title],
-            ]" />
 
             {{-- ردیف هدر: آیکون، عنوان و دکمه‌های عملیاتی در یک راستا هم روی موبایل و هم روی دسکتاپ --}}
             <div class="flex items-center justify-between gap-2.5 sm:gap-6">

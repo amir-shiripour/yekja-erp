@@ -125,6 +125,19 @@
 
             <form wire:submit.prevent="saveQuick" class="flex flex-col flex-1 min-h-0">
                 <div data-filter-sheet class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
+                    @if($errors->any())
+                        <div class="rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/50 p-3 text-xs text-rose-700 dark:text-rose-300 space-y-1">
+                            @foreach($errors->all() as $err)
+                                <div class="flex items-center gap-1.5 font-medium">
+                                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                    <span>{{ $err }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+
                     @if($quickFields->isEmpty())
                         <x-ui.empty-state
                             title="فیلدی برای ایجاد سریع تنظیم نشده است"

@@ -212,7 +212,7 @@ class TenantQuotaService
         return Cache::remember($cacheKey, $this->cacheTtl(), function () use ($tenantId, $quotaKey) {
             try {
                 return match ($quotaKey) {
-                    QuotaKey::Clients => (class_exists(Client::class) && self::checkTable('clients'))
+                    QuotaKey::Clients => (class_exists(Client::class) && self::checkTable('clients') && self::checkColumn('clients', 'tenant_id'))
                         ? Client::withoutGlobalScopes()->where('tenant_id', $tenantId)->count()
                         : 0,
 
@@ -312,7 +312,7 @@ class TenantQuotaService
                 };
             } catch (Throwable $e) {
                 Log::error("[TenantQuotaService] Error computing usage for tenant {$tenantId}, quota {$quotaKey->value}: " . $e->getMessage());
-                throw $e;
+                return 0;
             }
         });
     }

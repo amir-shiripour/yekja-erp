@@ -50,14 +50,65 @@ class AdminProThemeTest extends TestCase
         $this->assertEquals('مدیریت پیشرفته (Admin Pro)', $theme['name']);
         $this->assertTrue($theme['has_overrides']);
         $this->assertFalse($theme['has_web_index']);
-        $this->assertEquals(60, $theme['crm_overrides_count']);
+        $this->assertEquals(111, $theme['crm_overrides_count']);
 
         $expectedFiles = [
             'layouts/user.blade.php',
             'user/dashboard.blade.php',
             'widgets/calendar/card.blade.php',
+            'booking/components/jalali-holiday-calendar.blade.php',
+            'booking/livewire/user/clinic-live-monitoring.blade.php',
+            'booking/livewire/user/schedule-manager.blade.php',
             'booking/partials/client-appointments-tab.blade.php',
             'booking/partials/client-laboratory-tab.blade.php',
+            'booking/user/dashboard.blade.php',
+            'booking/admin/settings/label.blade.php',
+            'booking/user/appointments/index.blade.php',
+            'booking/user/appointments/create.blade.php',
+            'booking/user/appointments/edit.blade.php',
+            'booking/user/appointments/show.blade.php',
+            'booking/user/categories/index.blade.php',
+            'booking/user/categories/create.blade.php',
+            'booking/user/categories/edit.blade.php',
+            'booking/user/categories/_form.blade.php',
+            'booking/user/cure/index.blade.php',
+            'booking/user/cure/create.blade.php',
+            'booking/user/forms/index.blade.php',
+            'booking/user/forms/create.blade.php',
+            'booking/user/forms/edit.blade.php',
+            'booking/user/forms/_form.blade.php',
+            'booking/user/cure/partials/_dental_workbench.blade.php',
+            'booking/user/cure/partials/_details_workflows.blade.php',
+            'booking/user/cure/partials/_financial_settlement.blade.php',
+            'booking/user/cure/partials/_header.blade.php',
+            'booking/user/cure/partials/_modals.blade.php',
+            'booking/user/cure/partials/_plan_items.blade.php',
+            'booking/user/cure/partials/_scripts.blade.php',
+            'booking/user/cure/partials/_service_picker.blade.php',
+            'booking/user/cure/partials/_step_patient.blade.php',
+            'booking/user/cure/partials/_styles.blade.php',
+            'booking/user/providers/availability.blade.php',
+            'booking/user/providers/availability_index.blade.php',
+            'booking/user/providers/exceptions.blade.php',
+            'booking/user/schedule/index.blade.php',
+            'booking/user/services/index.blade.php',
+            'booking/user/services/create.blade.php',
+            'booking/user/services/edit.blade.php',
+            'booking/user/services/_form.blade.php',
+            'booking/user/services/availability.blade.php',
+            'booking/user/services/exceptions.blade.php',
+            'booking/user/services/custom-prices.blade.php',
+            'booking/user/settings/edit.blade.php',
+            'booking/user/settings/partials/lab-stage-tree.blade.php',
+            'booking/user/settings/partials/tab-ads.blade.php',
+            'booking/user/settings/partials/tab-appearance.blade.php',
+            'booking/user/settings/partials/tab-cure.blade.php',
+            'booking/user/settings/partials/tab-general.blade.php',
+            'booking/user/settings/partials/tab-holidays.blade.php',
+            'booking/user/settings/partials/tab-laboratory.blade.php',
+            'booking/user/settings/partials/tab-schedule.blade.php',
+            'booking/user/settings/partials/tab-sync.blade.php',
+            'booking/user/statement/index.blade.php',
             'domainmanager/partials/client-domains-tab.blade.php',
             'directadmin/partials/client-hosting-tab.blade.php',
             'wallet/partials/client-wallet-tab.blade.php',
@@ -1181,5 +1232,359 @@ class AdminProThemeTest extends TestCase
 
         $this->assertStringContainsString('فرم‌ساز هوشمند', $renderedFormsBuilder);
         $this->assertStringContainsString('ذخیره تغییرات فرم', $renderedFormsBuilder);
+    }
+
+    public function test_booking_services_overrides_render_with_ui_components(): void
+    {
+        $resolver = app(ViewOverrideResolver::class);
+        foreach ([
+            'booking::components.jalali-holiday-calendar',
+            'booking::livewire.user.clinic-live-monitoring',
+            'booking::user.providers.availability',
+            'booking::user.providers.availability_index',
+            'booking::user.providers.exceptions',
+            'booking::user.services.index',
+            'booking::user.services.create',
+            'booking::user.services.edit',
+            'booking::user.services._form',
+            'booking::user.services.availability',
+            'booking::user.services.exceptions',
+            'booking::user.services.custom-prices',
+        ] as $viewName) {
+            $resolved = $resolver->findOverridePath($viewName);
+            $this->assertNotNull($resolved, "Failed asserting override exists for {$viewName}");
+            $this->assertStringContainsString('admin-pro', str_replace('\\', '/', $resolved));
+            $this->assertFileExists($resolved);
+        }
+
+        $tenant = \App\Models\Tenant::first() ?? \App\Models\Tenant::create([
+            'name' => 'Theme Test Clinic',
+            'subdomain' => 'themetest',
+            'status' => \App\Models\Tenant::STATUS_ACTIVE,
+        ]);
+        $tenant->branding = array_merge((array) ($tenant->branding ?? []), ['crm_theme_key' => 'admin-pro']);
+
+        app(\App\Tenancy\TenantManager::class)->setTenant($tenant);
+
+        $role = Role::firstOrCreate(
+            ['name' => 'super-admin', 'guard_name' => 'web'],
+            ['display_name' => 'مدیر کل']
+        );
+
+        $user = User::where('tenant_id', $tenant->id)->first();
+        if (!$user) {
+            $user = User::create([
+                'tenant_id' => $tenant->id,
+                'name' => 'Theme Tester',
+                'email' => 'theme-booking-' . uniqid() . '@test.com',
+                'password' => bcrypt('password'),
+            ]);
+        }
+        if (!$user->hasRole('super-admin')) {
+            $user->assignRole($role);
+        }
+        $this->actingAs($user);
+
+        $settings = \Modules\Booking\Entities\BookingSetting::current();
+        $service = \Modules\Booking\Entities\BookingServiceProvider::withoutEvents(function () use ($tenant, $user) {
+            return \Modules\Booking\Entities\BookingService::create([
+                'tenant_id' => $tenant->id,
+                'owner_user_id' => $user->id,
+                'name' => 'سرویس تست طراحی',
+                'slug' => 'theme-test-service-' . uniqid(),
+                'base_price' => 450000,
+                'status' => \Modules\Booking\Entities\BookingService::STATUS_ACTIVE,
+                'online_booking_mode' => \Modules\Booking\Entities\BookingService::ONLINE_MODE_INHERIT,
+                'payment_mode' => \Modules\Booking\Entities\BookingService::PAYMENT_MODE_NONE,
+            ]);
+        });
+
+        try {
+            $renderedIndex = View::make('booking::user.services.index', [
+                'services' => new \Illuminate\Pagination\LengthAwarePaginator(collect([$service]), 1, 20, 1),
+                'categories' => collect(),
+                'settings' => $settings,
+                'isProvider' => false,
+                'adminOwnerIds' => [$user->id],
+                'editableServiceIds' => [$service->id],
+            ])->render();
+            $this->assertStringContainsString('سرویس‌های نوبت‌دهی', $renderedIndex);
+            $this->assertStringContainsString('ui-filter-open', $renderedIndex);
+            $this->assertStringContainsString('size-8 rounded-full', $renderedIndex);
+
+            $renderedCreate = View::make('booking::user.services.create', [
+                'categories' => collect(),
+                'forms' => collect(),
+                'settings' => $settings,
+                'isAdminUser' => true,
+                'isProvider' => false,
+                'providers' => collect([$user]),
+            ])->render();
+            $this->assertStringContainsString('ایجاد سرویس جدید', $renderedCreate);
+            $this->assertStringContainsString('window.uiSearchableSelect', $renderedCreate);
+            $this->assertStringContainsString('requires_tooth_selection', $renderedCreate);
+            $this->assertStringContainsString('custom-quill-wrapper', $renderedCreate);
+            $this->assertStringContainsString('numberToPersianWords', $renderedCreate);
+
+            $renderedEdit = View::make('booking::user.services.edit', [
+                'service' => $service,
+                'categories' => collect(),
+                'forms' => collect(),
+                'settings' => $settings,
+                'isAdminUser' => true,
+                'isProvider' => false,
+                'providers' => collect([$user]),
+                'effectiveProviderIds' => [$user->id],
+            ])->render();
+            $this->assertStringContainsString('ویرایش سرویس: ' . $service->name, $renderedEdit);
+            $this->assertStringContainsString('ذخیره تغییرات سرویس', $renderedEdit);
+            $this->assertStringContainsString('custom-quill-wrapper', $renderedEdit);
+
+            $renderedAvailability = View::make('booking::user.services.availability', [
+                'service' => $service,
+                'rules' => collect(),
+            ])->render();
+            $this->assertStringContainsString('برنامه زمانی سرویس', $renderedAvailability);
+            $this->assertStringContainsString('ذخیره برنامه زمانی', $renderedAvailability);
+            $this->assertStringContainsString('role="radiogroup"', $renderedAvailability);
+            $this->assertStringContainsString("phase: 'idle'", $renderedAvailability);
+            $this->assertStringContainsString('x-model="br.start_local"', $renderedAvailability);
+
+            $renderedExceptions = View::make('booking::user.services.exceptions', [
+                'service' => $service,
+                'exceptions' => new \Illuminate\Pagination\LengthAwarePaginator(collect(), 0, 20, 1),
+            ])->render();
+            $this->assertStringContainsString('روزهای خاص و استثناهای سرویس', $renderedExceptions);
+            $this->assertStringContainsString('ذخیره استثنا', $renderedExceptions);
+            $this->assertStringContainsString("phase: 'idle'", $renderedExceptions);
+            $this->assertStringContainsString('jalaliHolidayCalendar', $renderedExceptions);
+            $this->assertStringContainsString('monthMenuOpen', $renderedExceptions);
+            $this->assertStringContainsString('items-end sm:items-center', $renderedExceptions);
+
+            $renderedCustomPrices = View::make('booking::user.services.custom-prices', [
+                'service' => $service,
+                'customPrices' => ['tabs' => []],
+            ])->render();
+            $this->assertStringContainsString('قیمت‌گذاری پیشرفته', $renderedCustomPrices);
+            $this->assertStringContainsString('ذخیره قیمت‌گذاری پیشرفته', $renderedCustomPrices);
+            $this->assertStringContainsString("phase: 'idle'", $renderedCustomPrices);
+            $this->assertStringContainsString('typeMenuOpen', $renderedCustomPrices);
+            $this->assertStringContainsString('items-end sm:items-center', $renderedCustomPrices);
+            $this->assertStringContainsString('numberToPersianWords', $renderedCustomPrices);
+
+            $renderedProvidersIndex = View::make('booking::user.providers.availability_index', [
+                'providers' => new \Illuminate\Pagination\LengthAwarePaginator(collect([$user]), 1, 15, 1),
+                'q' => '',
+                'sort' => 'name_asc',
+            ])->render();
+            $this->assertStringContainsString('برنامه زمانی', $renderedProvidersIndex);
+            $this->assertStringContainsString('ui-filter-open', $renderedProvidersIndex);
+            $this->assertStringContainsString('booking_providers_per_page', $renderedProvidersIndex);
+            $this->assertStringContainsString('rounded-full', $renderedProvidersIndex);
+
+            $renderedProviderAvailability = View::make('booking::user.providers.availability', [
+                'provider' => $user,
+                'rules' => collect(),
+            ])->render();
+            $this->assertStringContainsString('برنامه زمانی', $renderedProviderAvailability);
+            $this->assertStringContainsString('role="radiogroup"', $renderedProviderAvailability);
+            $this->assertStringContainsString("phase: 'idle'", $renderedProviderAvailability);
+            $this->assertStringContainsString('x-model="br.start_local"', $renderedProviderAvailability);
+
+            $renderedProviderExceptions = View::make('booking::user.providers.exceptions', [
+                'provider' => $user,
+                'exceptions' => new \Illuminate\Pagination\LengthAwarePaginator(collect(), 0, 20, 1),
+            ])->render();
+            $this->assertStringContainsString('استثناهای', $renderedProviderExceptions);
+            $this->assertStringContainsString('jalaliHolidayCalendar', $renderedProviderExceptions);
+            $this->assertStringContainsString('monthMenuOpen', $renderedProviderExceptions);
+            $this->assertStringContainsString("phase: 'idle'", $renderedProviderExceptions);
+
+            $dummyApt = new \Modules\Booking\Entities\Appointment([
+                'status' => \Modules\Booking\Entities\Appointment::STATUS_CONFIRMED,
+                'start_at_utc' => now('UTC'),
+                'end_at_utc' => now('UTC')->addMinutes(30),
+            ]);
+            $dummyApt->id = 1;
+            $dummyApt->setRelation('service', $service);
+            $dummyApt->setRelation('provider', $user);
+
+            $renderedMonitoring = View::make('booking::livewire.user.clinic-live-monitoring', [
+                'activePatient' => null,
+                'activePatients' => collect(),
+                'nextInQueue' => null,
+                'nextInQueueGroup' => collect(),
+                'statusCounts' => [
+                    'total' => 1,
+                    'delayed' => 0,
+                    'attended' => 0,
+                    'waiting' => 0,
+                    'confirmed' => 1,
+                    'in_progress' => 0,
+                    'done' => 0,
+                    'noshow' => 0,
+                    'cancelled' => 0,
+                ],
+                'appointments' => collect([$dummyApt]),
+                'providers' => collect([$user]),
+                'providersSummary' => [],
+                'lobbyPatients' => collect(),
+                'services' => collect([$service]),
+                'statusesList' => \Modules\Booking\Entities\Appointment::statusLabels(),
+                'pollInterval' => 15,
+                'quickStatusEnabled' => true,
+                'labelProvider' => 'پزشک',
+                'labelProviders' => 'پزشکان',
+                'labelService' => 'سرویس',
+                'labelServices' => 'سرویس‌ها',
+                'selectedProviderId' => null,
+                'selectedServiceId' => null,
+                'selectedStatus' => '',
+                'selectedDateJalali' => '1405/06/14',
+                'datePreset' => 'today',
+                'searchQuery' => '',
+                'toastSuccess' => null,
+                'toastError' => null,
+            ])->render();
+            $this->assertStringContainsString('مانیتورینگ زنده', $renderedMonitoring);
+            $this->assertStringContainsString('کل نوبت‌های روز', $renderedMonitoring);
+            $this->assertStringContainsString('پایش زنده اتاق‌ها و صف', $renderedMonitoring);
+            $this->assertStringContainsString('جریان نوبت‌های امروز', $renderedMonitoring);
+            $this->assertStringContainsString('booking-monitoring-filter', $renderedMonitoring);
+            $this->assertStringContainsString('booking_monitoring_per_page', $renderedMonitoring);
+            $this->assertStringContainsString('date_preset', $renderedMonitoring);
+            $this->assertStringContainsString('ui-filter-open', $renderedMonitoring);
+            $this->assertStringContainsString('window.uiSearchableSelect', $renderedMonitoring);
+
+            $dummyStatement = new \Modules\Booking\Entities\BookingStatement([
+                'provider_id' => $user->id,
+                'user_id' => $user->id,
+                'start_date' => now()->toDateString(),
+                'end_date' => now()->toDateString(),
+                'status' => 'approved',
+                'roles_data' => [],
+            ]);
+            $dummyStatement->id = 101;
+            $dummyStatement->created_at = now();
+            $dummyStatement->setRelation('provider', $user);
+            $dummyStatement->setRelation('user', $user);
+
+            $renderedStatement = View::make('booking::user.statement.index', [
+                'statementRoles' => collect(),
+                'selectedUsers' => [],
+                'selectedProviderId' => $user->id,
+                'selectedStatus' => '',
+                'providers' => collect([$user]),
+                'appointments' => collect(['عمومی' => collect([$dummyApt])]),
+                'startDateLocal' => '1405/06/14',
+                'endDateLocal' => '1405/06/14',
+                'firstAppointmentTime' => $dummyApt->start_at_utc,
+                'lastAppointmentTime' => $dummyApt->end_at_utc,
+                'statements' => new \Illuminate\Pagination\LengthAwarePaginator(collect([$dummyStatement]), 1, 10, 1),
+            ])->render();
+            $this->assertStringContainsString('صورت وضعیت', $renderedStatement);
+            $this->assertStringContainsString('booking-statement-filter', $renderedStatement);
+            $this->assertStringContainsString('booking_statements_per_page', $renderedStatement);
+            $this->assertStringContainsString('items-end sm:items-center', $renderedStatement);
+            $this->assertStringContainsString('statementFilter', $renderedStatement);
+            $this->assertStringContainsString("phase: 'idle'", $renderedStatement);
+            $this->assertStringContainsString('همه وضعیت‌ها', $renderedStatement);
+            $this->assertStringContainsString('window.uiSearchableSelect', $renderedStatement);
+            $this->assertStringNotContainsString('font-mono', $renderedStatement);
+
+            $category = \Modules\Booking\Entities\BookingCategory::make([
+                'name' => 'ایمپلنت و جراحی',
+                'slug' => 'implant-surgery',
+                'status' => \Modules\Booking\Entities\BookingCategory::STATUS_ACTIVE,
+                'sort_order' => 1,
+            ]);
+            $category->id = 1;
+            $category->services_count = 3;
+            $category->setRelation('creator', $user);
+
+            $renderedCategoriesIndex = View::make('booking::user.categories.index', [
+                'categories' => new \Illuminate\Pagination\LengthAwarePaginator(collect([$category]), 1, 20, 1),
+                'q' => '',
+                'status' => '',
+                'sort' => 'order_asc',
+            ])->render();
+            $this->assertStringContainsString('دسته‌بندی‌های نوبت‌دهی', $renderedCategoriesIndex);
+            $this->assertStringContainsString('booking-categories-filter', $renderedCategoriesIndex);
+            $this->assertStringContainsString('booking_categories_per_page', $renderedCategoriesIndex);
+            $this->assertStringContainsString("phase: 'idle'", $renderedCategoriesIndex);
+            $this->assertStringContainsString('window.uiSearchableSelect', $renderedCategoriesIndex);
+
+            $renderedCategoriesCreate = View::make('booking::user.categories.create')->render();
+            $this->assertStringContainsString('ایجاد دسته‌بندی جدید', $renderedCategoriesCreate);
+            $this->assertStringContainsString('window.uiSearchableSelect', $renderedCategoriesCreate);
+
+            $renderedCategoriesEdit = View::make('booking::user.categories.edit', [
+                'category' => $category,
+            ])->render();
+            $this->assertStringContainsString('ویرایش دسته‌بندی: ایمپلنت و جراحی', $renderedCategoriesEdit);
+            $this->assertStringContainsString('window.uiSearchableSelect', $renderedCategoriesEdit);
+
+            $renderedBookingDashboard = View::make('booking::user.dashboard', [
+                'period' => '30d',
+                'periodLabel' => '۳۰ روز اخیر',
+                'total' => 10,
+                'confirmed' => 6,
+                'done' => 2,
+                'canceled' => 1,
+                'noShow' => 0,
+                'pending' => 1,
+                'todaysAppointmentsCount' => 3,
+                'revenue' => 2500000,
+                'appointmentsGrowthPercent' => 15.0,
+                'revenueGrowthPercent' => 20.0,
+                'chartLabels' => ['09/01', '09/02'],
+                'chartData' => [4, 6],
+                'revenueChartData' => [1000000, 1500000],
+                'hourlyLabels' => ['09:00', '10:00'],
+                'hourlyData' => [2, 3],
+                'statusDistribution' => ['تایید شده' => 6, 'انجام شده' => 2],
+                'topServices' => collect([$service]),
+                'topProviders' => collect([['id' => $user->id, 'name' => $user->name, 'total' => 10, 'completed' => 8]]),
+                'upcomingAppointments' => collect([$dummyApt]),
+                'pendingAppointments' => collect([$dummyApt]),
+                'activeServicesCount' => 4,
+                'categoriesCount' => 2,
+                'statementsCount' => 6,
+                'draftStatementsCount' => 2,
+            ])->render();
+            $this->assertStringContainsString('داشبورد جامع نوبت‌دهی', $renderedBookingDashboard);
+            $this->assertStringContainsString('bookingDashboard', $renderedBookingDashboard);
+            $this->assertStringContainsString('appointmentsTrendChart', $renderedBookingDashboard);
+            $this->assertStringContainsString('statusDoughnutChart', $renderedBookingDashboard);
+            $this->assertStringContainsString('hourlyPeakChart', $renderedBookingDashboard);
+            $this->assertStringNotContainsString('font-mono', $renderedBookingDashboard);
+
+            $bookingSettings = \Modules\Booking\Entities\BookingSetting::current();
+            $renderedBookingSettings = View::make('booking::user.settings.edit', [
+                'settings' => $bookingSettings,
+                'rules' => [],
+                'roles' => Role::query()->get(),
+                'categories' => collect([$category]),
+                'globalExceptions' => collect(),
+                'services' => collect([$service]),
+                'providers' => collect([$user]),
+                'syncGroups' => [],
+                'allUsers' => collect([$user]),
+            ])->render();
+            $this->assertStringContainsString('تنظیمات سیستم نوبت‌دهی', $renderedBookingSettings);
+            $this->assertStringContainsString('مدیریت وضعیت‌های نوبت', $renderedBookingSettings);
+            $this->assertStringContainsString('مدیریت وضعیت‌های طرح درمان', $renderedBookingSettings);
+            $this->assertStringContainsString('برنامه زمانی هفتگی پایه سیستم', $renderedBookingSettings);
+            $this->assertStringContainsString('تنظیمات نمایش در داشبورد مشتریان', $renderedBookingSettings);
+            $this->assertStringContainsString('ذخیره خودکار در تقویم تعطیلات', $renderedBookingSettings);
+            $this->assertStringContainsString('serviceSyncComponent', $renderedBookingSettings);
+            $this->assertStringContainsString('adsTabManager', $renderedBookingSettings);
+            $this->assertStringContainsString('labTabManager', $renderedBookingSettings);
+            $this->assertStringNotContainsString('font-mono', $renderedBookingSettings);
+        } finally {
+            $service->serviceProviders()->delete();
+            $service->delete();
+            app(\App\Tenancy\TenantManager::class)->setTenant(null);
+        }
     }
 }

@@ -14,9 +14,16 @@ class FormController extends Controller
 
     public function index(Request $request)
     {
-        $forms = $this->forms->paginate($request->user(), 20);
+        $perPage = (int) $request->input('per_page', 20);
+        if (!in_array($perPage, [20, 50, 100], true)) {
+            $perPage = 20;
+        }
 
-        return view('booking::user.forms.index', compact('forms'));
+        $filters = $request->only(['search', 'q', 'status', 'form_type', 'creator_id']);
+        $forms = $this->forms->paginate($request->user(), $perPage, $filters);
+        $creators = $this->forms->getCreators($request->user());
+
+        return view('booking::user.forms.index', compact('forms', 'creators'));
     }
 
     public function create()

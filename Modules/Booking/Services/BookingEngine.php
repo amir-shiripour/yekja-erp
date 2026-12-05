@@ -3,6 +3,7 @@
 namespace Modules\Booking\Services;
 
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Log;
 use Modules\Booking\Entities\BookingSetting;
 use Modules\Booking\Entities\BookingService;
 use Modules\Booking\Entities\BookingServiceProvider;
@@ -51,8 +52,8 @@ class BookingEngine
         $settings = BookingSetting::current();
 
         $svc = $serviceId ? BookingService::query()->find($serviceId) : null;
-        if ($serviceId !== null && (!$svc || $svc->status !== BookingService::STATUS_ACTIVE)) {
-            \Illuminate\Support\Facades\Log::warning('[BookingEngine::resolveDayPolicy] Service inactive or not found', [
+        if ($serviceId !== null && (!$svc || strtoupper((string)$svc->status) !== BookingService::STATUS_ACTIVE)) {
+            Log::warning('[BookingEngine::resolveDayPolicy] Service inactive or not found', [
                 'serviceId' => $serviceId,
                 'status' => $svc?->status ?? 'NOT_FOUND',
             ]);
@@ -70,8 +71,8 @@ class BookingEngine
 
         $sp = $serviceId ? $this->getServiceProvider($serviceId, $providerUserId) : null;
 
-        if ($serviceId !== null && (!$sp || !$sp->is_active || $sp->effectiveStatus() !== BookingService::STATUS_ACTIVE)) {
-            \Illuminate\Support\Facades\Log::warning('[BookingEngine::resolveDayPolicy] Provider-Service pivot link inactive or missing', [
+        if ($serviceId !== null && (!$sp || !$sp->is_active || strtoupper((string)$sp->effectiveStatus()) !== BookingService::STATUS_ACTIVE)) {
+            Log::warning('[BookingEngine::resolveDayPolicy] Provider-Service pivot link inactive or missing', [
                 'serviceId' => $serviceId,
                 'providerUserId' => $providerUserId,
                 'sp_exists' => (bool)$sp,
@@ -96,26 +97,26 @@ class BookingEngine
         // then that scope is NOT active today (is_closed = true).
         // --------------------
         $providerHasAnyRules = BookingAvailabilityRule::query()
-            ->where('scope_type', BookingAvailabilityRule::SCOPE_SERVICE_PROVIDER)
-            ->where('scope_id', $providerUserId)
-            ->exists() || BookingAvailabilityException::query()
-            ->where('scope_type', BookingAvailabilityException::SCOPE_SERVICE_PROVIDER)
-            ->where('scope_id', $providerUserId)
-            ->exists();
+                ->where('scope_type', BookingAvailabilityRule::SCOPE_SERVICE_PROVIDER)
+                ->where('scope_id', $providerUserId)
+                ->exists() || BookingAvailabilityException::query()
+                ->where('scope_type', BookingAvailabilityException::SCOPE_SERVICE_PROVIDER)
+                ->where('scope_id', $providerUserId)
+                ->exists();
 
         $serviceHasAnyRules = $serviceId ? (BookingAvailabilityRule::query()
-            ->where('scope_type', BookingAvailabilityRule::SCOPE_SERVICE)
-            ->where('scope_id', $serviceId)
-            ->exists() || BookingAvailabilityException::query()
-            ->where('scope_type', BookingAvailabilityException::SCOPE_SERVICE)
-            ->where('scope_id', $serviceId)
-            ->exists()) : false;
+                ->where('scope_type', BookingAvailabilityRule::SCOPE_SERVICE)
+                ->where('scope_id', $serviceId)
+                ->exists() || BookingAvailabilityException::query()
+                ->where('scope_type', BookingAvailabilityException::SCOPE_SERVICE)
+                ->where('scope_id', $serviceId)
+                ->exists()) : false;
 
         $globalHasAnyRules = BookingAvailabilityRule::query()
-            ->where('scope_type', BookingAvailabilityRule::SCOPE_GLOBAL)
-            ->exists() || BookingAvailabilityException::query()
-            ->where('scope_type', BookingAvailabilityException::SCOPE_GLOBAL)
-            ->exists();
+                ->where('scope_type', BookingAvailabilityRule::SCOPE_GLOBAL)
+                ->exists() || BookingAvailabilityException::query()
+                ->where('scope_type', BookingAvailabilityException::SCOPE_GLOBAL)
+                ->exists();
 
         $layers = [];
 
@@ -293,7 +294,7 @@ class BookingEngine
         $finalWindows = ($isClosed || $effectiveWindows === null) ? [] : $this->normalizeWorkWindows($effectiveWindows);
 
         if ($isClosed || empty($finalWindows)) {
-            \Illuminate\Support\Facades\Log::info('[BookingEngine::resolveDayPolicy] Day is closed or no work windows', [
+            Log::info('[BookingEngine::resolveDayPolicy] Day is closed or no work windows', [
                 'serviceId' => $serviceId,
                 'providerUserId' => $providerUserId,
                 'date' => $localDateStr,
@@ -321,9 +322,10 @@ class BookingEngine
 
     protected function extractLayerConfig(
         ?BookingAvailabilityException $ex,
-        ?BookingAvailabilityRule $rule,
-        string $scopeLabel
-    ): ?array {
+        ?BookingAvailabilityRule      $rule,
+        string                        $scopeLabel
+    ): ?array
+    {
         if ($ex) {
             $windows = null;
             if ($ex->override_work_windows_json !== null) {
@@ -386,7 +388,7 @@ class BookingEngine
                 if (!$s2 || !$e2) continue;
 
                 $start = max($s1, $s2);
-                $end   = min($e1, $e2);
+                $end = min($e1, $e2);
 
                 if ($start < $end) {
                     $out[] = ['start' => $start, 'end' => $end];
@@ -525,7 +527,7 @@ class BookingEngine
      * Generate free slots with remaining capacity.
      *
      * @param string $fromLocalDate YYYY-MM-DD in schedule timezone
-     * @param string $toLocalDate   YYYY-MM-DD in schedule timezone
+     * @param string $toLocalDate YYYY-MM-DD in schedule timezone
      */
     public function generateSlots(
         int     $serviceId,
@@ -540,7 +542,7 @@ class BookingEngine
         $viewerTz = $viewerTimezone ?: config('booking.timezones.display_default', $scheduleTz);
 
         $from = Carbon::createFromFormat('Y-m-d', $fromLocalDate, $scheduleTz)->startOfDay();
-        $to   = Carbon::createFromFormat('Y-m-d', $toLocalDate, $scheduleTz)->startOfDay();
+        $to = Carbon::createFromFormat('Y-m-d', $toLocalDate, $scheduleTz)->startOfDay();
 
         if ($to->lt($from)) {
             [$from, $to] = [$to, $from];
@@ -552,7 +554,7 @@ class BookingEngine
             $policy = $this->resolveDayPolicy($serviceId, $providerUserId, $date);
 
             if ($policy['is_closed'] || empty($policy['work_windows'])) {
-                \Illuminate\Support\Facades\Log::warning('[BookingEngine::generateSlots] Day skipped because closed or work_windows empty', [
+                Log::warning('[BookingEngine::generateSlots] Day skipped because closed or work_windows empty', [
                     'date' => $date->toDateString(),
                     'serviceId' => $serviceId,
                     'providerUserId' => $providerUserId,
@@ -565,7 +567,7 @@ class BookingEngine
 
             // Day range in UTC for aggregation
             $dayStartUtc = $date->copy()->startOfDay()->timezone('UTC');
-            $dayEndUtc   = $date->copy()->addDay()->startOfDay()->timezone('UTC');
+            $dayEndUtc = $date->copy()->addDay()->startOfDay()->timezone('UTC');
 
             $statuses = (array)config('booking.capacity_consuming_statuses', []);
 
@@ -586,7 +588,7 @@ class BookingEngine
                 ->get(['start_at_utc', 'end_at_utc']);
 
             $dailyBooked = $dayAppointments->count();
-            $dailyHeld   = $dayHolds->count();
+            $dailyHeld = $dayHolds->count();
 
             // Fetch sibling service appointments and holds for the day
             $syncService = app(\Modules\Booking\Services\ServiceSyncService::class);
@@ -612,10 +614,10 @@ class BookingEngine
                     ->get(['start_at_utc', 'end_at_utc']);
             }
 
-            $slotDuration    = (int)$policy['slot_duration_minutes'];
+            $slotDuration = (int)$policy['slot_duration_minutes'];
             $capacityPerSlot = (int)($policy['capacity_per_slot'] ?? 0); // 0 => unlimited
-            $bufBefore       = (int)($policy['buffer_before_minutes'] ?? 0);
-            $bufAfter        = (int)($policy['buffer_after_minutes'] ?? 0);
+            $bufBefore = (int)($policy['buffer_before_minutes'] ?? 0);
+            $bufAfter = (int)($policy['buffer_after_minutes'] ?? 0);
 
             $capacityPerDay = $policy['capacity_per_day']; // null => unlimited
             $dailyRemaining = $capacityPerDay !== null
@@ -626,7 +628,7 @@ class BookingEngine
 
             foreach ($policy['work_windows'] as $win) {
                 $winStart = $this->makeLocalDateTime($date, $win['start'], $scheduleTz);
-                $winEnd   = $this->makeLocalDateTime($date, $win['end'], $scheduleTz);
+                $winEnd = $this->makeLocalDateTime($date, $win['end'], $scheduleTz);
 
                 if (!$winStart || !$winEnd || $winEnd->lte($winStart)) {
                     continue;
@@ -635,7 +637,7 @@ class BookingEngine
                 $cursor = $winStart->copy();
                 while ($cursor->copy()->addMinutes($slotDuration)->lte($winEnd)) {
                     $slotStartLocal = $cursor->copy();
-                    $slotEndLocal   = $cursor->copy()->addMinutes($slotDuration);
+                    $slotEndLocal = $cursor->copy()->addMinutes($slotDuration);
                     $ovBreak = $this->getOverlappingBreak($slotStartLocal, $slotEndLocal, $policy['breaks'] ?? []);
                     if ($ovBreak) {
                         if ($ovBreak['end']->gt($cursor)) {
@@ -647,7 +649,7 @@ class BookingEngine
                     }
 
                     $slotStartUtc = $slotStartLocal->copy()->timezone('UTC');
-                    $slotEndUtc   = $slotEndLocal->copy()->timezone('UTC');
+                    $slotEndUtc = $slotEndLocal->copy()->timezone('UTC');
 
                     // Skip past slots unless includePast is requested
                     if (!$includePast && $slotStartUtc->lt(now('UTC'))) {
@@ -656,14 +658,14 @@ class BookingEngine
                     }
 
                     $reqStartWithBuf = $slotStartUtc->copy()->subMinutes($bufBefore);
-                    $reqEndWithBuf   = $slotEndUtc->copy()->addMinutes($bufAfter);
+                    $reqEndWithBuf = $slotEndUtc->copy()->addMinutes($bufAfter);
 
                     $booked = $dayAppointments->filter(fn($a) => $a->start_at_utc < $reqEndWithBuf && $a->end_at_utc > $reqStartWithBuf)->count();
-                    $held   = $dayHolds->filter(fn($h) => $h->start_at_utc < $reqEndWithBuf && $h->end_at_utc > $reqStartWithBuf)->count();
+                    $held = $dayHolds->filter(fn($h) => $h->start_at_utc < $reqEndWithBuf && $h->end_at_utc > $reqStartWithBuf)->count();
 
                     // Check if sibling services occupied this slot
                     $siblingBookedCount = $siblingAppointments->filter(fn($a) => $a->start_at_utc < $reqEndWithBuf && $a->end_at_utc > $reqStartWithBuf)->count();
-                    $siblingHeldCount   = $siblingHolds->filter(fn($h) => $h->start_at_utc < $reqEndWithBuf && $h->end_at_utc > $reqStartWithBuf)->count();
+                    $siblingHeldCount = $siblingHolds->filter(fn($h) => $h->start_at_utc < $reqEndWithBuf && $h->end_at_utc > $reqStartWithBuf)->count();
                     $isSyncBlocked = ($siblingBookedCount + $siblingHeldCount) > 0;
 
                     // slot capacity
@@ -709,7 +711,7 @@ class BookingEngine
 
         usort($slotsOut, fn($a, $b) => strcmp($a['start_at_utc'], $b['start_at_utc']));
 
-        \Illuminate\Support\Facades\Log::info('[BookingEngine::generateSlots] Diagnostic Result', [
+        Log::info('[BookingEngine::generateSlots] Diagnostic Result', [
             'serviceId' => $serviceId,
             'providerUserId' => $providerUserId,
             'fromLocalDate' => $fromLocalDate,
@@ -844,10 +846,10 @@ class BookingEngine
             if (!is_array($w)) continue;
 
             $start = $w['start'] ?? $w['start_local'] ?? null;
-            $end   = $w['end'] ?? $w['end_local'] ?? null;
+            $end = $w['end'] ?? $w['end_local'] ?? null;
 
             $start = is_string($start) ? substr(trim($start), 0, 5) : null;
-            $end   = is_string($end) ? substr(trim($end), 0, 5) : null;
+            $end = is_string($end) ? substr(trim($end), 0, 5) : null;
 
             if (!$start || !$end) continue;
 

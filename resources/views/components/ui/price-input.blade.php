@@ -5,6 +5,7 @@
     'currency' => 'تومان',
     'placeholder' => 'مثال: 1,500,000',
     'showWords' => true,
+    'maxExpr' => null,
 ])
 
 <div
@@ -33,9 +34,16 @@
             return str;
         },
         onInput(e) {
-            const clean = this.toEnDigits(e.target.value).replace(/\D/g, '');
+            let clean = this.toEnDigits(e.target.value).replace(/\D/g, '');
+            @if($maxExpr)
+                const maxLimit = Math.max(0, Number({{ $maxExpr }}) || 0);
+                if (clean !== '' && Number(clean) > maxLimit) {
+                    clean = maxLimit > 0 ? String(Math.floor(maxLimit)) : '';
+                }
+            @endif
             this.raw = clean;
             this.updateDisplay();
+            e.target.value = this.display;
         },
         updateDisplay() {
             if (!this.raw) {
@@ -90,7 +98,7 @@
         }
     }"
     x-modelable="raw"
-    {{ $attributes->whereDoesntStartWith('class')->except(['label', 'name', 'value', 'currency', 'placeholder', 'showWords']) }}
+    {{ $attributes->whereDoesntStartWith('class')->except(['label', 'name', 'value', 'currency', 'placeholder', 'showWords', 'maxExpr']) }}
     class="space-y-1.5 {{ $attributes->get('class') }}"
 >
     @if($label)

@@ -568,6 +568,7 @@
                                             <select class="{{ $selectClass }} !pl-10" id="crm_theme_key"
                                                     name="crm_theme_key">
                                                 @foreach($availableThemes as $tKey => $theme)
+                                                    @continue(($theme['target'] ?? null) === 'portal')
                                                     <option
                                                         value="{{ $tKey }}" {{ ($crmThemeKey ?? 'default') === $tKey ? 'selected' : '' }}>
                                                         {{ $theme['name'] }} ({{ $tKey }})
@@ -732,6 +733,37 @@
                                 </div>
                                 <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-1">نوع صفحه پیش‌فرض هنگام باز
                                     کردن آدرس اصلی سایت.</p>
+                            </div>
+
+                            @php
+                                $portalThemes = collect($availableThemes ?? [])->filter(fn ($t) => ($t['target'] ?? null) === 'portal');
+                                $selectedPortalTheme = $settings['client_portal_theme_key'] ?? ($portalThemes->has('client-portal') ? 'client-portal' : 'default');
+                            @endphp
+                            <div class="md:col-span-2">
+                                <label for="client_portal_theme_key" class="{{ $labelClass }}">پوسته پورتال مشتریان (سمت کاربر نهایی)</label>
+                                <div class="select-wrapper relative">
+                                    <select class="{{ $selectClass }} !pl-10" id="client_portal_theme_key" name="client_portal_theme_key">
+                                        <option value="default" {{ $selectedPortalTheme === 'default' ? 'selected' : '' }}>
+                                            پیش‌فرض سیستم (default)
+                                        </option>
+                                        @foreach($portalThemes as $ptKey => $ptMeta)
+                                            <option value="{{ $ptKey }}" {{ $selectedPortalTheme === $ptKey ? 'selected' : '' }}>
+                                                {{ $ptMeta['name'] }} ({{ $ptKey }})
+                                                @if(!empty($ptMeta['total_overrides']))
+                                                    — [{{ $ptMeta['total_overrides'] }} فایل اورراید]
+                                                @endif
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <div
+                                        class="pointer-events-none absolute inset-y-0 left-0 flex items-center px-3 text-gray-500 dark:text-gray-400">
+                                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                  d="M8 9l4-4 4 4m0 6l-4 4-4-4"/>
+                                        </svg>
+                                    </div>
+                                </div>
+                                <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-1">قالب اختصاصی پنل پورتال مشتریان (/portal) بدون تداخل با پوسته پنل مدیریت CRM.</p>
                             </div>
 
                             @if($isContentForgeActive && $contentEntities->isNotEmpty())

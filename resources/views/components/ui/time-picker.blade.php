@@ -12,7 +12,7 @@
 
 @php
     $stepVal = max(1, min(30, (int) $step));
-    $initialRaw = old($name, $value);
+    $initialRaw = $name ? old($name, $value) : $value;
     $hasInitial = !empty($initialRaw) && is_string($initialRaw);
     $initHour = 0;
     $initMinute = 0;
@@ -29,12 +29,40 @@
 <div
     x-data="{
         open: false,
+        popupStyle: '',
         hour: {{ $initHour }},
         minute: {{ $initMinute }},
         time: @js($initialFormatted),
         init() {
             this.syncFromTime(this.time);
             this.$watch('time', (val) => this.syncFromTime(val));
+            this.$watch('open', (val) => {
+                if (val) {
+                    this.$nextTick(() => this.positionPopup());
+                }
+            });
+        },
+        positionPopup() {
+            const el = this.$refs.trigger;
+            if (!el) return;
+            const rect = el.getBoundingClientRect();
+            const popupWidth = 288;
+            const popupHeight = 360;
+            const preferred = @js($placement);
+            let top;
+            if (preferred === 'top') {
+                top = (rect.top > popupHeight + 12)
+                    ? (rect.top - popupHeight - 8)
+                    : (rect.bottom + 8);
+            } else {
+                top = (window.innerHeight - rect.bottom > popupHeight + 12)
+                    ? (rect.bottom + 8)
+                    : (rect.top - popupHeight - 8);
+            }
+            top = Math.max(12, Math.min(top, window.innerHeight - popupHeight - 12));
+            let left = rect.right - popupWidth;
+            left = Math.max(12, Math.min(left, window.innerWidth - popupWidth - 12));
+            this.popupStyle = `position: fixed; z-index: 9999; top: ${Math.round(top)}px; left: ${Math.round(left)}px;`;
         },
         syncFromTime(val) {
             if (!val || typeof val !== 'string' || val.trim() === '') {
@@ -108,7 +136,8 @@
     x-modelable="time"
     {{ $attributes->whereDoesntStartWith('class')->except(['id', 'name', 'value', 'label', 'placeholder', 'step', 'placement', 'clearable', 'disabled']) }}
     class="relative {{ $attributes->get('class') }}"
-    @click.outside="open = false"
+    @resize.window="if (open) positionPopup()"
+    @scroll.window="if (open) positionPopup()"
     @keydown.escape.window="open = false"
 >
     @if($label)
@@ -122,6 +151,7 @@
     @endif
 
     <div
+        x-ref="trigger"
         role="button"
         tabindex="{{ $disabled ? '-1' : '0' }}"
         @if(!$disabled)
@@ -167,17 +197,20 @@
         </span>
     </div>
 
-    <div
-        x-cloak
-        x-show="open"
-        x-transition:enter="transition ease-out duration-150"
-        x-transition:enter-start="opacity-0 translate-y-1 scale-95"
-        x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-        x-transition:leave="transition ease-in duration-100"
-        x-transition:leave-start="opacity-100 translate-y-0 scale-100"
-        x-transition:leave-end="opacity-0 translate-y-1 scale-95"
-        class="absolute z-50 w-72 p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-2xl space-y-3.5 start-0 {{ $placement === 'top' ? 'bottom-full mb-2' : 'top-full mt-2' }}"
-    >
+    <template x-teleport="body">
+        <div
+            x-cloak
+            x-show="open"
+            :style="popupStyle"
+            @click.outside="if (!$refs.trigger || !$refs.trigger.contains($event.target)) open = false"
+            x-transition:enter="transition ease-out duration-150"
+            x-transition:enter-start="opacity-0 translate-y-1 scale-95"
+            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+            x-transition:leave="transition ease-in duration-100"
+            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+            x-transition:leave-end="opacity-0 translate-y-1 scale-95"
+            class="w-72 p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-2xl space-y-3.5"
+        >
         <div class="flex items-center justify-between pb-2.5 border-b border-gray-100 dark:border-gray-700/60">
             <span class="text-xs font-black text-gray-700 dark:text-gray-200">انتخاب ساعت (۲۴ ساعته)</span>
             <div class="flex items-center gap-1.5">
@@ -274,5 +307,6 @@
                 تایید ساعت
             </button>
         </div>
-    </div>
+        </div>
+    </template>
 </div>

@@ -207,9 +207,9 @@ class AppointmentController extends Controller
         $shouldLog = (bool) config('app.debug') || (bool) config('booking.debug_logs', false);
 
         $data = $request->validate([
-            'service_id'        => ['required', 'integer', 'exists:booking_services,id'],
-            'provider_user_id'  => ['required', 'integer', 'exists:users,id'],
-            'client_id'         => ['required', 'integer', 'exists:clients,id'],
+            'service_id'        => ['required', 'integer', new \App\Rules\TenantExists('booking_services', 'id')],
+            'provider_user_id'  => ['required', 'integer', new \App\Rules\TenantExists('users', 'id')],
+            'client_id'         => ['required', 'integer', new \App\Rules\TenantExists('clients', 'id')],
             'waitlist_id'       => ['nullable', 'integer'],
 
             // از UI اسلات
@@ -968,9 +968,9 @@ class AppointmentController extends Controller
         $this->ensureAppointmentEditAccess($request->user(), $appointment, $settings);
 
         $data = $request->validate([
-            'service_id'        => ['required', 'integer', 'exists:booking_services,id'],
-            'provider_user_id'  => ['required', 'integer', 'exists:users,id'],
-            'client_id'         => ['required', 'integer', 'exists:clients,id'],
+            'service_id'        => ['required', 'integer', new \App\Rules\TenantExists('booking_services', 'id')],
+            'provider_user_id'  => ['required', 'integer', new \App\Rules\TenantExists('users', 'id')],
+            'client_id'         => ['required', 'integer', new \App\Rules\TenantExists('clients', 'id')],
             'status'            => ['required', Rule::in([
                 Appointment::STATUS_DRAFT,
                 Appointment::STATUS_PENDING,
@@ -1216,10 +1216,20 @@ class AppointmentController extends Controller
         }
 
         // 2. Then filter by active service providers
-        $providersQuery->whereIn('id', function ($sub) use ($serviceId) {
+        $tenantManager = app(\App\Tenancy\TenantManager::class);
+        $hasSpTenantCol = \Illuminate\Support\Facades\Schema::hasColumn('booking_service_providers', 'tenant_id');
+        $providersQuery->whereIn('id', function ($sub) use ($serviceId, $tenantManager, $hasSpTenantCol) {
             $sub->from('booking_service_providers')
                 ->select('provider_user_id')
                 ->where('is_active', 1);
+
+            if ($hasSpTenantCol) {
+                if ($tenantManager->hasTenant()) {
+                    $sub->where('tenant_id', $tenantManager->getTenantId());
+                } else {
+                    $sub->whereNull('tenant_id');
+                }
+            }
 
             if ($serviceId) {
                 $sub->where('service_id', $serviceId);
@@ -1448,7 +1458,17 @@ class AppointmentController extends Controller
         }
 
         if ($q !== '') {
-            $servicesQ->where('booking_services.name', 'like', "%{$q}%");
+            $qNormalized = strtr($q, [
+                'ي' => 'ی', 'ك' => 'ک',
+                '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
+                '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+            ]);
+            $qArabic = strtr($qNormalized, ['ی' => 'ي', 'ک' => 'ك']);
+            $servicesQ->where(function ($sq) use ($q, $qNormalized, $qArabic) {
+                foreach (array_unique([$q, $qNormalized, $qArabic]) as $term) {
+                    $sq->orWhere('booking_services.name', 'like', "%{$term}%");
+                }
+            });
         }
 
         $services = $servicesQ
@@ -1457,7 +1477,7 @@ class AppointmentController extends Controller
             ->orderBy('bc.name', 'asc')
             ->orderBy('booking_services.sort_order', 'asc')
             ->orderBy('booking_services.name', 'asc')
-            ->limit(100)
+            ->limit(30)
             ->get([
                 'booking_services.id',
                 'booking_services.name',
@@ -1480,7 +1500,25 @@ class AppointmentController extends Controller
         $this->ensureAppointmentCreateAccess($request, BookingSetting::current());
         $providerId = (int) $request->query('provider_id', 0);
         if (!$providerId) {
-            return response()->json(['data' => []]);
+            $rows = \Modules\Booking\Entities\BookingCategory::query()
+                ->whereExists(function ($sub) {
+                    $sub->from('booking_services')
+                        ->selectRaw('1')
+                        ->where('booking_services.status', BookingService::STATUS_ACTIVE)
+                        ->where(function ($q) {
+                            $q->whereColumn('booking_services.category_id', 'booking_categories.id')
+                              ->orWhereExists(function ($piv) {
+                                  $piv->from('booking_category_service')
+                                      ->selectRaw('1')
+                                      ->whereColumn('booking_category_service.category_id', 'booking_categories.id')
+                                      ->whereColumn('booking_category_service.service_id', 'booking_services.id');
+                              });
+                        });
+                })
+                ->orderBy('sort_order', 'asc')
+                ->orderBy('name', 'asc')
+                ->get(['id', 'name', 'sort_order']);
+            return response()->json(['data' => $rows]);
         }
 
         $serviceIds = BookingServiceProvider::query()
@@ -1534,7 +1572,17 @@ class AppointmentController extends Controller
         }
 
         if ($q !== '') {
-            $servicesQ->where('booking_services.name', 'like', "%{$q}%");
+            $qNormalized = strtr($q, [
+                'ي' => 'ی', 'ك' => 'ک',
+                '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
+                '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+            ]);
+            $qArabic = strtr($qNormalized, ['ی' => 'ي', 'ک' => 'ك']);
+            $servicesQ->where(function ($sq) use ($q, $qNormalized, $qArabic) {
+                foreach (array_unique([$q, $qNormalized, $qArabic]) as $term) {
+                    $sq->orWhere('booking_services.name', 'like', "%{$term}%");
+                }
+            });
         }
 
         $services = $servicesQ
@@ -1543,7 +1591,7 @@ class AppointmentController extends Controller
             ->orderBy('bc.name', 'asc')
             ->orderBy('booking_services.sort_order', 'asc')
             ->orderBy('booking_services.name', 'asc')
-            ->limit(100)
+            ->limit(30)
             ->get([
                 'booking_services.id',
                 'booking_services.name',
@@ -1696,23 +1744,31 @@ class AppointmentController extends Controller
 
         $q = trim((string)$request->query('q', ''));
 
+        if (mb_strlen($q) < 2) {
+            return response()->json(['data' => []]);
+        }
+
         $clientsQ = Client::query()->visibleForUser($user);
 
-        if ($q !== '') {
-            $clientsQ->where(function ($w) use ($q) {
-                $w->where('full_name', 'like', "%{$q}%")
-                    ->orWhere('phone', 'like', "%{$q}%")
-                    ->orWhere('email', 'like', "%{$q}%")
-                    ->orWhere('national_code', 'like', "%{$q}%")
-                    ->orWhere('case_number', 'like', "%{$q}%");
-                if (is_numeric($q)) {
-                    $w->orWhere('id', (int) $q);
-                }
-            });
-            $clients = $clientsQ->orderByDesc('id')->limit(50)->get(['id', 'full_name', 'phone', 'email', 'national_code', 'case_number']);
-        } else {
-            $clients = $clientsQ->orderByDesc('id')->limit(3)->get(['id', 'full_name', 'phone', 'email', 'national_code', 'case_number']);
-        }
+        $qNormalized = strtr($q, [
+            'ي' => 'ی', 'ك' => 'ک',
+            '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
+            '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+        ]);
+        $qArabic = strtr($qNormalized, ['ی' => 'ي', 'ک' => 'ك']);
+        $clientsQ->where(function ($w) use ($q, $qNormalized, $qArabic) {
+            foreach (array_unique([$q, $qNormalized, $qArabic]) as $term) {
+                $w->orWhere('full_name', 'like', "%{$term}%")
+                    ->orWhere('phone', 'like', "%{$term}%")
+                    ->orWhere('email', 'like', "%{$term}%")
+                    ->orWhere('national_code', 'like', "%{$term}%")
+                    ->orWhere('case_number', 'like', "%{$term}%");
+            }
+            if (is_numeric($qNormalized)) {
+                $w->orWhere('id', (int) $qNormalized);
+            }
+        });
+        $clients = $clientsQ->orderByDesc('id')->limit(20)->get(['id', 'full_name', 'phone', 'email', 'national_code', 'case_number']);
 
         return response()->json(['data' => $clients]);
     }

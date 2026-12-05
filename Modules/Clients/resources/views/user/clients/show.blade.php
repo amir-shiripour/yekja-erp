@@ -912,7 +912,7 @@
                                 if (!this.selectedWorkflowId) return;
                                 this.actionLoading = true;
                                 try {
-                                    const res = await fetch('/user/workflows/instances/start', {
+                                    const res = await fetch('{{ url('/user/workflows/instances/start') }}', {
                                         method: 'POST',
                                         headers: {
                                             'Content-Type': 'application/json',

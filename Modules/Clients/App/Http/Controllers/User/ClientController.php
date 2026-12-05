@@ -5,6 +5,7 @@ namespace Modules\Clients\App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use App\Models\Module;
 use App\Models\User;
+use App\Rules\TenantUnique;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -112,7 +113,7 @@ class ClientController extends Controller
     {
         $data = $request->validate([
             'full_name' => 'required|string|max:255',
-            'email' => 'nullable|email|unique:clients,email',
+            'email' => ['nullable', 'email', new TenantUnique('clients', 'email')],
             'phone' => 'nullable|string',
             'notes' => 'nullable|string',
         ]);
@@ -563,9 +564,9 @@ class ClientController extends Controller
     {
         $request->validate([
             'ids' => ['required', 'array', 'min:1', 'max:200'],
-            'ids.*' => ['integer', 'exists:clients,id'],
+            'ids.*' => ['integer', new \App\Rules\TenantExists('clients', 'id')],
             'action' => ['required', 'string', 'in:status,delete,restore,force_delete'],
-            'status_id' => ['required_if:action,status', 'nullable', 'integer', 'exists:client_statuses,id'],
+            'status_id' => ['required_if:action,status', 'nullable', 'integer', new \App\Rules\TenantExists('client_statuses', 'id', allowNullTenant: true)],
         ]);
 
         $ids = array_values(array_unique(array_map('intval', $request->input('ids'))));
@@ -638,7 +639,7 @@ class ClientController extends Controller
     {
         $data = $request->validate([
             'full_name' => 'required|string|max:255',
-            'email' => 'nullable|email|unique:clients,email',
+            'email' => ['nullable', 'email', new TenantUnique('clients', 'email')],
             'phone' => 'nullable|string',
             'notes' => 'nullable|string',
         ]);

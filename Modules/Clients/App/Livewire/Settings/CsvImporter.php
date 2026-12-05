@@ -63,7 +63,8 @@ class CsvImporter extends Component
     public function updatedFile()
     {
         $this->validate();
-        $this->filePath = $this->file->store('imports');
+        $dir = \App\Tenancy\TenantStorage::path('imports');
+        $this->filePath = $this->file->store($dir, 'local');
     }
 
     public function confirmUpload()
@@ -71,13 +72,29 @@ class CsvImporter extends Component
         $this->validate();
 
         if (!$this->filePath && $this->file) {
-            $this->filePath = $this->file->store('imports');
+            $dir = \App\Tenancy\TenantStorage::path('imports');
+            $this->filePath = $this->file->store($dir, 'local');
         }
 
         if ($this->filePath) {
             $this->parseCsv();
             $this->isParsed = true;
         }
+    }
+
+    protected function resolveSafeImportPath(): string
+    {
+        $relative = ltrim(str_replace('\\', '/', (string) $this->filePath), '/');
+        if ($relative === '' || str_contains($relative, '..')) {
+            throw new Exception('مسیر فایل ایمپورت نامعتبر است.');
+        }
+
+        $expectedPrefix = trim(str_replace('\\', '/', \App\Tenancy\TenantStorage::path('imports')), '/') . '/';
+        if (!str_starts_with($relative, $expectedPrefix)) {
+            throw new Exception('دسترسی غیرمجاز به فایل ایمپورت.');
+        }
+
+        return \Illuminate\Support\Facades\Storage::disk('local')->path($relative);
     }
 
     public function clearUploadedFile()
@@ -107,7 +124,7 @@ class CsvImporter extends Component
     public function parseCsv()
     {
         try {
-            $path = storage_path('app/' . $this->filePath);
+            $path = $this->resolveSafeImportPath();
             $file = new SplFileObject($path, 'r');
             $file->setFlags(SplFileObject::READ_CSV | SplFileObject::SKIP_EMPTY);
 
@@ -185,7 +202,7 @@ class CsvImporter extends Component
         if (!$this->importing || $this->isFinished) return;
 
         try {
-            $path = storage_path('app/' . $this->filePath);
+            $path = $this->resolveSafeImportPath();
             $file = new SplFileObject($path, 'r');
             $file->setFlags(SplFileObject::READ_CSV | SplFileObject::SKIP_EMPTY);
             ini_set('auto_detect_line_endings', TRUE);
@@ -262,7 +279,10 @@ class CsvImporter extends Component
             if (empty($clientData['password'])) unset($clientData['password']);
             if (!empty($metaData)) $clientData['meta'] = array_merge($existingClient->meta ?? [], $metaData);
             if (!empty($clientData['status_id'])) {
-                $status = ClientStatus::where('label', $clientData['status_id'])->orWhere('key', $clientData['status_id'])->first();
+                $statusVal = $clientData['status_id'];
+                $status = ClientStatus::where(function ($q) use ($statusVal) {
+                    $q->where('label', $statusVal)->orWhere('key', $statusVal);
+                })->first();
                 $clientData['status_id'] = $status->id ?? $existingClient->status_id;
             }
             $existingClient->update($clientData);
@@ -278,7 +298,11 @@ class CsvImporter extends Component
                 return;
             }
             $clientData['password'] = isset($clientData['password']) ? Hash::make($clientData['password'], ['rounds' => 4]) : Hash::make(Str::random(12), ['rounds' => 4]);
-            $clientData['status_id'] = !empty($clientData['status_id']) ? (ClientStatus::where('label', $clientData['status_id'])->orWhere('key', $clientData['status_id'])->first()->id ?? $defaultStatus?->id) : $defaultStatus?->id;
+            $clientData['status_id'] = !empty($clientData['status_id'])
+                ? (ClientStatus::where(function ($q) use ($clientData) {
+                    $q->where('label', $clientData['status_id'])->orWhere('key', $clientData['status_id']);
+                })->first()->id ?? $defaultStatus?->id)
+                : $defaultStatus?->id;
             $clientData['created_by'] = auth()->id();
             $clientData['meta'] = $metaData;
             Client::create($clientData);
@@ -312,7 +336,14 @@ class CsvImporter extends Component
         $this->importing = false;
         $this->isFinished = true;
         if ($this->filePath) {
-            \Storage::delete($this->filePath);
+            try {
+                $relative = ltrim(str_replace('\\', '/', (string) $this->filePath), '/');
+                $expectedPrefix = trim(str_replace('\\', '/', \App\Tenancy\TenantStorage::path('imports')), '/') . '/';
+                if (str_starts_with($relative, $expectedPrefix) && !str_contains($relative, '..')) {
+                    \Illuminate\Support\Facades\Storage::disk('local')->delete($relative);
+                }
+            } catch (\Throwable) {
+            }
             $this->filePath = null;
         }
     }

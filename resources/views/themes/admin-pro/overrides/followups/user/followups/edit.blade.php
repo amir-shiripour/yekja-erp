@@ -160,10 +160,6 @@
 
         <header
             class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all space-y-3 sm:space-y-4">
-            <x-ui.breadcrumb :items="[
-                ['label' => 'مدیریت پیگیری‌ها', 'href' => route('user.followups.index')],
-                ['label' => 'ویرایش: ' . $followUp->title, 'title' => 'ویرایش پیگیری شماره ' . $faNum($followUp->id)],
-            ]" />
 
             <div class="flex items-center justify-between gap-2.5 sm:gap-6">
                 <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">

@@ -83,6 +83,12 @@ class ServiceAvailabilityController extends Controller
     public function update(Request $request, BookingService $service)
     {
         $user = Auth::user();
+        $settings = BookingSetting::current();
+        $adminOwnerIds = $this->getAdminOwnerIds();
+        if (!$this->canEditServiceForUser($user, $service, $adminOwnerIds, $settings)) {
+            abort(403);
+        }
+
         $scopeCtx = $this->getScopeContext($user, $service);
 
         // --- normalize times before validation ---
@@ -269,10 +275,19 @@ class ServiceAvailabilityController extends Controller
             return [];
         }
 
-        return DB::table('model_has_roles')
-            ->whereIn('role_id', $roleIds)
-            ->where('model_type', User::class)
-            ->pluck('model_id')
+        $query = DB::table('model_has_roles')
+            ->join('users', 'users.id', '=', 'model_has_roles.model_id')
+            ->whereIn('model_has_roles.role_id', $roleIds)
+            ->where('model_has_roles.model_type', User::class);
+
+        $tenantManager = app(\App\Tenancy\TenantManager::class);
+        if ($tenantManager->hasTenant()) {
+            $query->where('users.tenant_id', $tenantManager->getTenantId());
+        } else {
+            $query->whereNull('users.tenant_id');
+        }
+
+        return $query->pluck('model_has_roles.model_id')
             ->map(fn ($v) => (int) $v)
             ->all();
     }

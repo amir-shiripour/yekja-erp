@@ -3,8 +3,8 @@
 namespace Modules\ContentForge\Entities;
 
 use App\Services\ThemeManager;
+use App\Tenancy\TenantCache;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Cache;
 
 class ContentSetting extends Model
 {
@@ -42,7 +42,7 @@ class ContentSetting extends Model
     public static function getValue(string $key, $default = null)
     {
         try {
-            return Cache::rememberForever("content_setting_{$key}", function () use ($key, $default) {
+            return TenantCache::rememberForever("content_setting_{$key}", function () use ($key, $default) {
                 $setting = self::where('key', $key)->first();
                 if ($setting) {
                     return $setting->value;
@@ -74,11 +74,11 @@ class ContentSetting extends Model
     public static function setValue(string $key, $value)
     {
         $setting = self::updateOrCreate(['key' => $key], ['value' => $value]);
-        Cache::forget("content_setting_{$key}");
+        TenantCache::forget("content_setting_{$key}");
 
         if (str_starts_with($key, 'crm.') || str_contains($key, 'theme')) {
-            Cache::forget('active_crm_theme_key');
-            Cache::forget('active_theme_entity_default');
+            TenantCache::forget('active_crm_theme_key');
+            TenantCache::forget('active_theme_entity_default');
             if (app()->bound(ThemeManager::class)) {
                 app(ThemeManager::class)->clearCache();
             }

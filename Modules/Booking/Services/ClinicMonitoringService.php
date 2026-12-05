@@ -134,6 +134,22 @@ class ClinicMonitoringService
     }
 
     /**
+     * Build base scoped query for appointments within an inclusive local date range.
+     */
+    public function buildDateRangeQuery(Carbon $startLocal, Carbon $endLocal, ?User $user = null): Builder
+    {
+        $startUtc = $startLocal->copy()->startOfDay()->timezone('UTC');
+        $endUtc = $endLocal->copy()->endOfDay()->timezone('UTC');
+
+        $query = Appointment::query()
+            ->whereBetween('start_at_utc', [$startUtc, $endUtc]);
+
+        $this->applyPermissionScope($query, $user ?? Auth::user());
+
+        return $query;
+    }
+
+    /**
      * Apply RBAC permission scoping: admin / view.all vs doctor / view.own.
      */
     public function applyPermissionScope(Builder $query, ?User $user): Builder
@@ -305,10 +321,12 @@ class ClinicMonitoringService
 
         $query = User::query()->orderBy('name');
 
-        if (class_exists(\App\Tenancy\TenantManager::class)) {
-            $tenantManager = app(\App\Tenancy\TenantManager::class);
+        $tenantManager = class_exists(\App\Tenancy\TenantManager::class) ? app(\App\Tenancy\TenantManager::class) : null;
+        if ($tenantManager) {
             if ($tenantManager->hasTenant()) {
                 $query->where('tenant_id', $tenantManager->getTenantId());
+            } else {
+                $query->whereNull('tenant_id');
             }
         }
 
@@ -326,10 +344,18 @@ class ClinicMonitoringService
         if (! empty($allowedRoleIds)) {
             $query->whereHas('roles', fn ($q) => $q->whereIn('id', $allowedRoleIds));
         } else {
-            $query->where(function ($q) {
+            $hasSpTenantCol = \Illuminate\Support\Facades\Schema::hasColumn('booking_service_providers', 'tenant_id');
+            $query->where(function ($q) use ($tenantManager, $hasSpTenantCol) {
                 $q->whereHas('roles', fn ($r) => $r->where('name', 'doctor'))
-                    ->orWhereIn('id', function ($sub) {
+                    ->orWhereIn('id', function ($sub) use ($tenantManager, $hasSpTenantCol) {
                         $sub->select('provider_user_id')->from('booking_service_providers')->where('is_active', true);
+                        if ($hasSpTenantCol && $tenantManager) {
+                            if ($tenantManager->hasTenant()) {
+                                $sub->where('tenant_id', $tenantManager->getTenantId());
+                            } else {
+                                $sub->whereNull('tenant_id');
+                            }
+                        }
                     });
             });
         }

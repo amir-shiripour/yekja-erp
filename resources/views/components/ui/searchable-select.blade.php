@@ -25,6 +25,12 @@
     'size' => 'default', // 'default' or 'sm'
     'rounded' => 'xl', // 'xl' or 'full'
     'showInitial' => null,
+    'dynamicOptions' => null, // Alpine expression returning options array
+    'dynamicValue' => null, // Alpine expression returning current selected value(s)
+    'searchUrl' => null, // Optional AJAX search URL (?q=...)
+    'searchUrlExpr' => null, // Optional Alpine expression returning AJAX search URL
+    'optionCheckboxes' => false, // Render custom UI checkbox per option
+    'maxVisible' => 100, // Maximum DOM rows rendered at once
 ])
 
 @php
@@ -161,174 +167,6 @@
     }
 @endphp
 
-@once
-    <script>
-        if (typeof window.uiSearchableSelect === 'undefined') {
-            window.uiSearchableSelect = function (cfg) {
-                return {
-                    name: cfg.name || '',
-                    multiple: !!cfg.multiple,
-                    open: false,
-                    search: '',
-                    searchable: cfg.searchable !== false,
-                    allLabel: cfg.allLabel || null,
-                    allValue: cfg.allValue || '__all__',
-                    options: cfg.options || [],
-                    selected: cfg.initialSelected,
-                    placeholder: cfg.placeholder || 'انتخاب کنید...',
-                    cardTitle: cfg.cardTitle || '',
-                    cardSubtitle: cfg.cardSubtitle || '',
-                    placement: cfg.placement || 'bottom',
-                    inFilterSheet: false,
-
-                    init() {
-                        this.inFilterSheet = !!(this.$el && this.$el.closest('[data-filter-sheet]'));
-                        this.$watch('open', (val) => {
-                            if (val && this.inFilterSheet && window.innerWidth < 640) {
-                                this.$nextTick(() => this.$el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
-                            }
-                        });
-                        if (this.multiple && !Array.isArray(this.selected)) {
-                            this.selected = (this.selected !== '' && this.selected !== null && this.selected !== undefined)
-                                ? [String(this.selected)]
-                                : [];
-                        } else if (!this.multiple) {
-                            this.selected = (this.selected !== null && this.selected !== undefined)
-                                ? String(this.selected)
-                                : '';
-                        }
-                        this.dispatchChange(false);
-                    },
-
-                    isSelected(val) {
-                        val = String(val);
-                        if (this.multiple) {
-                            return Array.isArray(this.selected) && this.selected.includes(val);
-                        }
-                        return String(this.selected) === val;
-                    },
-
-                    select(val) {
-                        val = String(val);
-                        if (this.multiple) {
-                            this.toggle(val);
-                        } else {
-                            this.selected = val;
-                            this.search = '';
-                            this.open = false;
-                            this.dispatchChange();
-                        }
-                    },
-
-                    toggle(val) {
-                        val = String(val);
-                        if (!this.multiple) {
-                            this.select(val);
-                            return;
-                        }
-                        if (!Array.isArray(this.selected)) this.selected = [];
-
-                        if (val === this.allValue) {
-                            if (this.isSelected(this.allValue)) {
-                                this.selected = [];
-                            } else {
-                                this.selected = [this.allValue];
-                            }
-                        } else {
-                            this.selected = this.selected.filter(v => v !== this.allValue);
-                            if (this.isSelected(val)) {
-                                this.selected = this.selected.filter(v => v !== val);
-                            } else {
-                                this.selected.push(val);
-                            }
-                        }
-                        this.dispatchChange();
-                    },
-
-                    clear() {
-                        this.selected = this.multiple ? [] : '';
-                        this.search = '';
-                        this.dispatchChange();
-                    },
-
-                    dispatchChange(emitNative = true) {
-                        if (this.name) {
-                            this.$dispatch(this.name + '-changed', this.selected);
-                        }
-                        if (emitNative) {
-                            this.$dispatch('input', this.selected);
-                            this.$dispatch('change', this.selected);
-                        }
-                    },
-
-                    get firstSelected() {
-                        if (this.multiple) {
-                            const firstVal = Array.isArray(this.selected) && this.selected.length ? this.selected[0] : null;
-                            if (!firstVal) return null;
-                            return this.options.find(o => String(o.value) === String(firstVal)) || null;
-                        }
-                        return this.options.find(o => String(o.value) === String(this.selected)) || null;
-                    },
-
-                    get selectedItems() {
-                        if (!this.multiple || !Array.isArray(this.selected)) return [];
-                        if (this.allLabel && this.isSelected(this.allValue)) {
-                            return [{value: this.allValue, label: this.allLabel}];
-                        }
-                        return this.options.filter(o => this.selected.includes(String(o.value)));
-                    },
-
-                    get selectedCount() {
-                        if (this.multiple) {
-                            return Array.isArray(this.selected) ? this.selected.length : 0;
-                        }
-                        return (this.selected !== '' && this.selected !== null && this.selected !== undefined) ? 1 : 0;
-                    },
-
-                    filteredOptions() {
-                        const term = (this.search || '').trim().toLowerCase();
-                        let list = this.options || [];
-
-                        const ctx = window.taskFormContext || {};
-                        if (this.name === 'related_user_ids' && ctx.users && ctx.selectedRelatedUserRoleIds) {
-                            const selectedRoles = (ctx.selectedRelatedUserRoleIds || []).filter(v => v !== '__all__').map(String);
-                            if (selectedRoles.length > 0) {
-                                const allUsers = ctx.users || [];
-                                list = list.filter(opt => {
-                                    const user = allUsers.find(u => String(u.id) === String(opt.value));
-                                    if (!user) return false;
-                                    const roleIds = (user.role_ids || []).map(String);
-                                    return selectedRoles.some(rid => roleIds.includes(rid));
-                                });
-                            }
-                        } else if (this.name === 'related_client_ids' && ctx.clients && ctx.selectedRelatedClientStatusIds) {
-                            const selectedStatuses = (ctx.selectedRelatedClientStatusIds || []).filter(v => v !== '__all__').map(String);
-                            if (selectedStatuses.length > 0) {
-                                const allClients = ctx.clients || [];
-                                list = list.filter(opt => {
-                                    const client = allClients.find(c => String(c.id) === String(opt.value));
-                                    if (!client) return false;
-                                    return selectedStatuses.includes(String(client.status_id));
-                                });
-                            }
-                        }
-
-                        if (!term) return list;
-                        return list.filter(o =>
-                            (o.label || '').toLowerCase().includes(term) ||
-                            (o.subtitle || '').toLowerCase().includes(term) ||
-                            (o.phone || '').toLowerCase().includes(term) ||
-                            (o.email || '').toLowerCase().includes(term) ||
-                            (o.badge || '').toLowerCase().includes(term) ||
-                            (o.company || '').toLowerCase().includes(term)
-                        );
-                    }
-                };
-            };
-        }
-    </script>
-@endonce
-
 <div
     x-data="window.uiSearchableSelect({
         name: {{ json_encode((string) $name, JSON_UNESCAPED_UNICODE) }},
@@ -342,11 +180,20 @@
         cardTitle: {{ json_encode((string) $cardTitle, JSON_UNESCAPED_UNICODE) }},
         cardSubtitle: {{ json_encode((string) $cardSubtitle, JSON_UNESCAPED_UNICODE) }},
         placement: @js($placement),
+        searchUrl: {{ json_encode($searchUrl, JSON_UNESCAPED_UNICODE) }},
+        maxVisible: @js($maxVisible),
     })"
+    @keydown.escape.prevent="close()"
+    @keydown.arrow-down.prevent="moveHighlight(1)"
+    @keydown.arrow-up.prevent="moveHighlight(-1)"
+    @keydown.enter.prevent="if (open && highlightedIndex >= 0) selectHighlighted()"
+    @if($dynamicOptions || $dynamicValue)
+        x-effect="@if($dynamicOptions) syncDynamicOptions({{ $dynamicOptions }}); @endif @if($dynamicValue) syncDynamicValue({{ $dynamicValue }}); @endif"
+    @endif
     x-modelable="selected"
-    class="relative w-full {{ $label ? 'space-y-1.5' : '' }}"
+    class="relative w-full {{ $label ? 'space-y-1.5' : '' }} {{ $disabled ? 'opacity-65 pointer-events-none' : '' }}"
     :class="open ? 'z-50' : ''"
-    {{ $attributes->whereDoesntStartWith('wire:model')->except(['name', 'options', 'value', 'placeholder', 'multiple', 'variant', 'color']) }}
+    {{ $attributes->whereDoesntStartWith('wire:model')->except(['name', 'options', 'value', 'placeholder', 'multiple', 'variant', 'color', 'dynamicOptions', 'dynamicValue', 'searchUrl', 'searchUrlExpr', 'optionCheckboxes']) }}
 >
     {{-- فیلدهای ارسالی مخفی فرم (Hidden inputs) --}}
     @if($name)
@@ -587,7 +434,7 @@
     <div
         x-show="open"
         x-cloak
-        @click.outside="open = false"
+        @click.outside="close()"
         x-transition:enter="transition ease-out duration-150"
         x-transition:enter-start="opacity-0 translate-y-1 scale-95"
         x-transition:enter-end="opacity-100 translate-y-0 scale-100"
@@ -607,6 +454,9 @@
                         type="text"
                         x-ref="searchInput"
                         x-model="search"
+                        @if($searchUrl || $searchUrlExpr)
+                            @input.debounce.350ms="fetchRemoteOptions($el.value, {{ $searchUrlExpr ?: 'searchUrl' }})"
+                        @endif
                         placeholder="{{ $searchPlaceholder }}"
                         class="w-full rounded-xl border border-gray-200/80 bg-white dark:bg-gray-900 dark:border-gray-700 pr-8 pl-2.5 py-1.5 text-xs text-gray-900 dark:text-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-hidden"
                     >
@@ -616,6 +466,14 @@
                               d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                     </svg>
                 </div>
+                <div x-show="remoteLoading" x-cloak class="mt-1.5 flex items-center justify-center gap-1.5 text-[11px] text-indigo-600 dark:text-indigo-400 font-bold">
+                    <svg class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                    </svg>
+                    <span>در حال جستجو...</span>
+                </div>
+                <div x-show="remoteError" x-cloak class="mt-1.5 px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200/70 dark:border-rose-800/40 text-[11px] text-rose-600 dark:text-rose-400 font-semibold text-center" x-text="remoteError"></div>
             </div>
         @endif
 
@@ -644,15 +502,27 @@
             @endif
 
             {{-- گزینه‌های داینامیک --}}
-            <template x-for="opt in filteredOptions()" :key="opt.value">
+            <template x-for="(opt, idx) in visibleOptions" :key="opt.value">
                 <li>
                     <button
                         type="button"
                         @click="select(opt.value)"
+                        @mouseenter="highlightedIndex = idx"
                         class="w-full text-right px-3 py-2 {{ $theme['item_hover'] }} flex items-center justify-between gap-2 transition-colors cursor-pointer"
-                        :class="isSelected(opt.value) ? '{{ $theme['item_active'] }} font-bold' : ''"
+                        :class="[
+                            isSelected(opt.value) ? '{{ $theme['item_active'] }} font-bold' : '',
+                            highlightedIndex === idx ? 'bg-gray-100/80 dark:bg-gray-700/50' : ''
+                        ]"
                     >
                         <div class="flex items-center gap-2 min-w-0">
+                            @if($optionCheckboxes)
+                                <span class="w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors"
+                                      :class="isSelected(opt.value) ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900'">
+                                    <svg x-show="isSelected(opt.value)" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                    </svg>
+                                </span>
+                            @endif
                             @if($variant === 'card' || $showInitial === true)
                                 <template x-if="opt.initial">
                                     <span
@@ -661,30 +531,37 @@
                                 </template>
                             @endif
                             <div class="min-w-0">
-                                <div class="flex items-center gap-2">
+                                <div class="flex items-center gap-2 flex-wrap">
                                     <span class="block truncate text-gray-900 dark:text-white font-semibold"
                                           x-text="opt.label"></span>
                                     <template x-if="opt.badge">
                                         <span
-                                            class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300"
+                                            class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-800/40"
                                             x-text="opt.badge"></span>
                                     </template>
                                 </div>
                                 <template x-if="opt.subtitle">
-                                    <span class="block text-[10px] text-gray-400 dir-ltr text-right truncate"
+                                    <span class="block text-[10px] text-gray-500 dark:text-gray-400 truncate mt-0.5"
                                           x-text="opt.subtitle"></span>
                                 </template>
                             </div>
                         </div>
-                        <span x-show="isSelected(opt.value)" class="{{ $theme['text'] }} shrink-0 font-black">✓</span>
+                        @if(!$optionCheckboxes)
+                            <span x-show="isSelected(opt.value)" class="{{ $theme['text'] }} shrink-0 font-black">✓</span>
+                        @endif
                     </button>
                 </li>
             </template>
 
             {{-- پیام در صورت خالی بودن نتیجه جستجو --}}
-            <template x-if="filteredOptions().length === 0">
+            <template x-if="visibleOptions.length === 0 && !remoteLoading && !remoteError">
                 <li class="px-4 py-4 text-xs text-gray-400 text-center">
                     {{ $emptyText }}
+                </li>
+            </template>
+            <template x-if="hasMoreOptions">
+                <li class="px-3 py-2 text-[11px] text-gray-400 dark:text-gray-500 text-center bg-gray-50/50 dark:bg-gray-900/30">
+                    برای مشاهده موارد بیشتر، عبارت دقیق‌تری جستجو کنید...
                 </li>
             </template>
         </ul>

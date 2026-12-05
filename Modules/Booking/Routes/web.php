@@ -68,6 +68,7 @@ Route::prefix('user')->name('user.')->middleware(['web', 'auth'])->group(functio
             ->name('services.installments.update');
         //cure routes
         Route::get('/cure',[CureController::class, 'index'])->name('cure.index');
+        Route::get('/cure/create',[CureController::class, 'create'])->name('cure.create');
         Route::get('/cure/client-plans/{clientId}', [CureController::class, 'clientPlans'])->name('cure.client-plans');
         Route::post('/cure',[CureController::class, 'store'])->name('cure.store');
         Route::get('/cure/list',[CureController::class, 'list'])->name('cure.list');
