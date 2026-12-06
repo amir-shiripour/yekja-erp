@@ -2,6 +2,9 @@
 
 @php
     $title = 'پروفایل کاربری';
+    $portalAccess = app(\Modules\Clients\App\Services\ClientPortalConfigService::class)->access();
+    $allowProfileEdit = (bool) ($portalAccess['allow_profile_edit'] ?? true);
+    $allowPasswordChange = (bool) ($portalAccess['allow_password_change'] ?? true);
     // گروه‌ها را برای تب‌ها آماده می‌کنیم
     $groups = array_keys($groupedFields);
     // display only: the group holding the username moves into «امنیت و ورود»; the other groups keep their own tab
@@ -116,7 +119,11 @@
                                         <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">اطلاعات مربوط به این بخش را می‌توانید مشاهده یا ویرایش کنید.</p>
                                     </div>
                                 @endif
+                                @if($allowProfileEdit)
                                     <x-portal.button type="submit" :icon="$saveIcon" x-bind:disabled="!dirty" class="[&>svg]:size-4 h-9! text-xs gap-1!">ذخیره تغییرات</x-portal.button>
+                                @else
+                                    <span class="rounded-full bg-gray-100 dark:bg-gray-800 px-3 py-1.5 text-xs text-gray-500 dark:text-gray-400">فقط مشاهده</span>
+                                @endif
 
                             </div>
 
@@ -440,6 +447,7 @@
                     @endforeach
 
                     {{-- «امنیت و ورود»: password part (under the username part when the form has one) --}}
+                    @if($allowPasswordChange)
                     <x-portal.card :padding="false" x-show="activeTab === 'security'" x-cloak>
                         <div class="p-4 lg:p-6">
                         <div class="mb-5">
@@ -511,6 +519,11 @@
                                 </div>
                             </div>
                     </x-portal.card>
+                    @else
+                        <x-portal.card x-show="activeTab === 'security'" x-cloak>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">تغییر رمز عبور در حال حاضر توسط مدیریت غیرفعال شده است.</p>
+                        </x-portal.card>
+                    @endif
                 </form>
 
                 {{-- پنل آدرس‌های من --}}

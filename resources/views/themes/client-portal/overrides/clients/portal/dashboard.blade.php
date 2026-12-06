@@ -2,24 +2,29 @@
 
 @php
     $title = 'داشبورد ناحیه کاربری';
-
-    // وضعیت حساب و رنگ آن حالا در App\View\Components\ClientPortal\Shell است (نقطه روی آواتار منو)
-
-    // کدهای چک کردن ماژول از اینجا حذف شد و جای آن متغیر $showMarketFeatures از کنترلر دریافت می‌شود (طبق معماری استاندارد)
+    $portalCfg = app(\Modules\Clients\App\Services\ClientPortalConfigService::class);
+    $portalBranding = $portalCfg->branding();
+    $portalWidgets = $portalCfg->widgets();
+    $clientDisplayName = $client->full_name ?: $client->username;
+    $welcomeHeadline = str_replace('{name}', $clientDisplayName, $portalBranding['welcome_title'] ?: 'خوش آمدید، {name}');
 @endphp
 
 @section('content')
     <x-client-portal.shell dark>
         <x-slot:header>
-            <div>
-                <p class="text-xs text-gray-600 dark:text-gray-400">خوش آمدید،</p>
-                <h1 class="mt-2 text-xl md:text-3xl font-medium  text-gray-900 dark:text-gray-100">
-                    {{ $client->full_name ?: $client->username }}
-                </h1>
-            </div>
+            @if($portalBranding['hero_enabled'] ?? true)
+                <div>
+                    <h1 class="text-xl md:text-3xl font-medium text-gray-900 dark:text-gray-100">
+                        {{ $welcomeHeadline }}
+                    </h1>
+                    @if(!empty($portalBranding['welcome_subtitle']))
+                        <p class="mt-1.5 text-xs md:text-sm text-gray-600 dark:text-gray-400">{{ $portalBranding['welcome_subtitle'] }}</p>
+                    @endif
+                </div>
+            @endif
         </x-slot:header>
         {{-- اعلان‌ها: داخل جعبه اعلان نوار بالا نمایش داده می‌شود --}}
-        @if(isset($recentAppointments) && $recentAppointments->where('status', 'PENDING_PAYMENT')->count() > 0)
+        @if(($portalWidgets['pending_payment_alert'] ?? true) && isset($recentAppointments) && $recentAppointments->where('status', 'PENDING_PAYMENT')->count() > 0)
             {{-- بدون پس‌زمینه: هم در جعبه اعلان و هم در مودال موقت (top-bar) نمایش داده می‌شود --}}
             <div class="flex gap-3 text-gray-950 dark:text-gray-100">
                 <div class="min-w-0 flex-1">
@@ -49,7 +54,9 @@
 
         {{-- کارت‌های آمار و اطلاعات --}}
         @php
-            $activeCards = 1; // صورت حساب همیشه هست
+            $showPaymentsCard = (bool) ($portalWidgets['payments'] ?? true);
+            $activeCards = 0;
+            if ($showPaymentsCard) $activeCards++;
             if ($showBookingFeatures) $activeCards++;
             if ($showMarketFeatures) $activeCards++;
             if ($showInvoiceFeatures ?? false) $activeCards++;
@@ -61,9 +68,11 @@
                 default => 'lg:grid-cols-2'
             };
         @endphp
+        @if($activeCards > 0)
         <div class="grid grid-cols-2 {{ $gridColsClass }} gap-3 md:gap-4">
 
             {{-- کارت صورت‌حساب--}}
+            @if($showPaymentsCard)
             <a href="{{ route('client.payments.index') }}"
                class="col-span-2 md:col-span-1 group flex flex-col justify-between gap-4 md:gap-7 rounded-2xl md:rounded-3xl bg-(--portal-primary-strong) p-4 md:p-5 shadow-(--portal-shadow) transition-shadow  focus-visible:ring-2 focus-visible:ring-(--portal-primary) focus-visible:ring-offset-2">
                 <div class="flex items-center gap-2.5">
@@ -77,6 +86,7 @@
                     <span class="whitespace-nowrap text-[10px] md:text-[11px] font-medium text-red-100 dark:text-rose-900">پرداخت نشده</span>
                 </div>
             </a>
+            @endif
 
             {{-- کارت نوبت ها --}}
             @if($showBookingFeatures)
@@ -147,13 +157,12 @@
             @endif
 
         </div>
-
-        {{-- کارت‌های آخرین فعالیت‌ها: هر بخش یک کارت، چیدمان ستونی (masonry) در دسکتاپ.
+        @endif
              موبایل: یک ستون و فقط ۳ مورد آخر هر کارت (بقیه با CSS پنهان، بدون تغییر در داده) --}}
         <div class="columns-1 gap-6 md:columns-2 2xl:columns-3">
 
             {{-- صورتحساب های اخیر: کارت رسید --}}
-            @if(isset($recentPayments) && $recentPayments->isNotEmpty())
+            @if(($showPaymentsCard ?? true) && isset($recentPayments) && $recentPayments->isNotEmpty())
                 <section class="mb-6 break-inside-avoid rounded-3xl md:rounded-(--portal-radius) bg-white dark:bg-gray-900 p-4 shadow-(--portal-shadow) md:p-5 lg:p-6">
                     @include('themes.client-portal.partials.card-header', [
                         'title' => 'لیست صورتحساب‌ها', 'more' => route('client.payments.index'),
@@ -212,7 +221,7 @@
             @endif
 
             {{-- آخرین فاکتورها: نسخه کوتاه «لیست صورتحساب‌ها»، فقط ۳ مورد، یک خط برای هر فاکتور --}}
-            @if(isset($recentInvoices) && $recentInvoices->isNotEmpty())
+            @if(($showInvoiceFeatures ?? false) && isset($recentInvoices) && $recentInvoices->isNotEmpty())
                 <section class="mb-6 break-inside-avoid rounded-3xl md:rounded-(--portal-radius) bg-white dark:bg-gray-900 p-4 shadow-(--portal-shadow) md:p-5 lg:p-6">
                     @include('themes.client-portal.partials.card-header', [
                         'title' => 'آخرین فاکتورها', 'more' => route('client.invoices.index'),
@@ -244,7 +253,7 @@
             @endif
 
             {{-- نوبت های اخیر: تاریخ به شکل تراشه --}}
-            @if(isset($recentAppointments) && $recentAppointments->isNotEmpty())
+            @if(($showBookingFeatures ?? false) && isset($recentAppointments) && $recentAppointments->isNotEmpty())
                 <section class="mb-6 break-inside-avoid rounded-3xl md:rounded-(--portal-radius) bg-white dark:bg-gray-900 p-4 shadow-(--portal-shadow) md:p-5 lg:p-6">
                     @include('themes.client-portal.partials.card-header', [
                         'title' => 'آخرین نوبت های شما', 'more' => route('client.appointments.index'),

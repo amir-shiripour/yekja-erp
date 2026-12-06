@@ -26,6 +26,14 @@ class ClientDashboardSettings extends Component
     public bool $showStatusBadge = true;
     public string $footerText = '';
     public string $customCss = '';
+    public string $customBrandColor = '#4f46e5';
+    public string $defaultThemeMode = 'system';
+    public bool $allowThemeToggle = true;
+    public int $portalRadius = 28;
+    public bool $glassDockEnabled = true;
+    public string $portalLogoUrl = '';
+    public bool $showFooter = true;
+    public array $portalNavItems = [];
 
     // ۲) ماژول‌ها، ویجت‌ها و لینک‌های دسترسی سریع
     public bool $showAppointments = true;
@@ -86,8 +94,9 @@ class ClientDashboardSettings extends Component
             $this->activeTab = $requestedTab;
         }
 
-        $branding = $portalConfig->branding();
-        $widgets  = $portalConfig->widgets();
+        $branding   = $portalConfig->branding();
+        $appearance = $portalConfig->appearance();
+        $widgets    = $portalConfig->widgets();
         $ann      = $portalConfig->announcement();
         $support  = $portalConfig->support();
         $access   = $portalConfig->access();
@@ -103,6 +112,14 @@ class ClientDashboardSettings extends Component
         $this->showStatusBadge  = $branding['show_status_badge'];
         $this->footerText       = $branding['footer_text'];
         $this->customCss        = (string) ($portalConfig->all()['dashboard.portal.custom_css'] ?? '');
+        $this->customBrandColor = $appearance['custom_brand_color'] ?: '#4f46e5';
+        $this->defaultThemeMode = $appearance['default_theme_mode'];
+        $this->allowThemeToggle = $appearance['allow_theme_toggle'];
+        $this->portalRadius     = $appearance['radius'];
+        $this->glassDockEnabled = $appearance['glass_dock_enabled'];
+        $this->portalLogoUrl    = $appearance['logo_url'];
+        $this->showFooter       = $appearance['show_footer'];
+        $this->portalNavItems   = $portalConfig->navItems();
 
         // ۲) ماژول‌ها و ویجت‌ها
         $this->showAppointments        = $widgets['appointments'];
@@ -162,25 +179,39 @@ class ClientDashboardSettings extends Component
         $this->validate([
             'portalTitle'      => ['nullable', 'string', 'max:150'],
             'portalSubtitle'   => ['nullable', 'string', 'max:200'],
-            'portalThemeColor' => ['required', 'in:indigo,emerald,blue,violet,rose,amber,slate'],
+            'portalThemeColor' => ['required', 'in:charcoal,indigo,emerald,blue,violet,rose,amber,slate,custom'],
+            'customBrandColor' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'defaultThemeMode' => ['required', 'in:system,light,dark'],
+            'portalRadius'     => ['required', 'integer', 'in:20,28,36'],
+            'portalLogoUrl'    => ['nullable', 'string', 'max:500', 'regex:/^(https?:\/\/|\/(?!\/))/i'],
             'welcomeTitle'     => ['nullable', 'string', 'max:200'],
             'welcomeSubtitle'  => ['nullable', 'string', 'max:400'],
             'footerText'       => ['nullable', 'string', 'max:250'],
             'customCss'        => ['nullable', 'string', 'max:5000'],
         ]);
 
-        $sanitizedCss = app(ClientPortalConfigService::class)->sanitizeCss($this->customCss);
+        $portalConfig = app(ClientPortalConfigService::class);
+        $sanitizedCss = $portalConfig->sanitizeCss($this->customCss);
+        $sanitizedHex = $portalConfig->sanitizeHexColor($this->customBrandColor);
+        $sanitizedLogo = $portalConfig->sanitizeUrl($this->portalLogoUrl);
 
         $this->persistSettings([
-            'dashboard.portal.title'             => trim($this->portalTitle),
-            'dashboard.portal.subtitle'          => trim($this->portalSubtitle),
-            'dashboard.portal.theme_color'       => $this->portalThemeColor,
-            'dashboard.portal.hero_enabled'      => $this->heroEnabled,
-            'dashboard.portal.welcome_title'     => trim($this->welcomeTitle) ?: 'خوش آمدید، {name}',
-            'dashboard.portal.welcome_subtitle'  => trim($this->welcomeSubtitle),
-            'dashboard.portal.show_status_badge' => $this->showStatusBadge,
-            'dashboard.portal.footer_text'       => trim($this->footerText),
-            'dashboard.portal.custom_css'        => $sanitizedCss,
+            'dashboard.portal.title'              => trim($this->portalTitle),
+            'dashboard.portal.subtitle'           => trim($this->portalSubtitle),
+            'dashboard.portal.theme_color'        => $this->portalThemeColor,
+            'dashboard.portal.custom_brand_color' => $sanitizedHex,
+            'dashboard.portal.default_theme_mode' => $this->defaultThemeMode,
+            'dashboard.portal.allow_theme_toggle' => $this->allowThemeToggle,
+            'dashboard.portal.radius'             => $this->portalRadius,
+            'dashboard.portal.glass_dock_enabled' => true,
+            'dashboard.portal.logo_url'           => $sanitizedLogo,
+            'dashboard.portal.show_footer'        => $this->showFooter,
+            'dashboard.portal.hero_enabled'       => $this->heroEnabled,
+            'dashboard.portal.welcome_title'      => trim($this->welcomeTitle) ?: 'خوش آمدید، {name}',
+            'dashboard.portal.welcome_subtitle'   => trim($this->welcomeSubtitle),
+            'dashboard.portal.show_status_badge'  => $this->showStatusBadge,
+            'dashboard.portal.footer_text'        => trim($this->footerText),
+            'dashboard.portal.custom_css'         => $sanitizedCss,
         ], 'تنظیمات برندینگ و ظاهر پرتال با موفقیت ذخیره شد.', 'تنظیمات برندینگ و ظاهر پرتال ذخیره شد.');
     }
 
@@ -205,6 +236,24 @@ class ClientDashboardSettings extends Component
             unset($this->customQuickLinks[$index]);
             $this->customQuickLinks = array_values($this->customQuickLinks);
         }
+    }
+
+    public function moveNavItem(int $index, int $delta): void
+    {
+        $target = $index + $delta;
+        if (!isset($this->portalNavItems[$index]) || !isset($this->portalNavItems[$target])) {
+            return;
+        }
+        $items = $this->portalNavItems;
+        [$moved] = array_splice($items, $index, 1);
+        array_splice($items, $target, 0, [$moved]);
+        $this->portalNavItems = array_values($items);
+    }
+
+    public function resetNavItems(): void
+    {
+        $this->portalNavItems = app(ClientPortalConfigService::class)->defaultNavItems();
+        $this->dispatch('toast', type: 'info', title: 'بازنشانی منو', message: 'آیتم‌های منوی پرتال به حالت پیش‌فرض بازگشتند. برای ثبت نهایی ذخیره کنید.');
     }
 
     public function saveModules(): void
@@ -239,7 +288,7 @@ class ClientDashboardSettings extends Component
             'dashboard.widgets.quick_access'          => $this->showQuickAccess,
             'dashboard.widgets.pending_payment_alert' => $this->showPendingPaymentAlert,
             'dashboard.portal.custom_links'           => json_encode($sanitizedLinks, JSON_UNESCAPED_UNICODE),
-        ], 'تنظیمات ماژول‌ها، ویجت‌ها و لینک‌های سریع ذخیره شد.', 'تنظیمات ماژول‌ها و لینک‌های سریع پرتال ذخیره شد.');
+        ], 'تنظیمات ماژول‌ها و لینک‌های سریع ذخیره شد.', 'تنظیمات ماژول‌ها و لینک‌های سریع پرتال ذخیره شد.');
     }
 
     public function saveAnnouncement(): void

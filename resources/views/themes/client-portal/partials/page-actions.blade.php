@@ -3,17 +3,19 @@
 @php($hasNotifications = $slot->hasActualContent())
 <div class="flex shrink-0 items-center gap-2">
     {{-- دسترسی سریع (دسکتاپ): x-portal.dropdown. آیتم‌ها و شرط‌ها در کلاس Shell --}}
-    <x-portal.dropdown class="max-lg:hidden" width="w-72"
-                       trigger-class="flex h-10 items-center gap-2 rounded-full bg-(--portal-primary) px-3 text-[13px] font-semibold text-(--portal-on-primary) transition-colors hover:bg-(--portal-primary-strong) focus-visible:ring-2 focus-visible:ring-(--portal-primary) focus-visible:ring-offset-2 sm:px-4">
-        <x-slot:trigger>
-            <svg class="size-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-            <span class="max-sm:sr-only">دسترسی سریع</span>
-            <svg class="size-3 shrink-0 transition-transform duration-200 max-sm:hidden" :class="open && 'rotate-180'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-        </x-slot:trigger>
-        @include('themes.client-portal.partials.quick-links')
-    </x-portal.dropdown>
-        {{-- حالت شب: only on dark-ready pages (Shell $dark). Saves the choice under the admin panel's 'theme' key --}}
-        @if($dark)
+    @if($showQuickAccess)
+        <x-portal.dropdown class="max-lg:hidden" width="w-72"
+                           trigger-class="flex h-10 items-center gap-2 rounded-full bg-(--portal-primary) px-3 text-[13px] font-semibold text-(--portal-on-primary) transition-colors hover:bg-(--portal-primary-strong) focus-visible:ring-2 focus-visible:ring-(--portal-primary) focus-visible:ring-offset-2 sm:px-4">
+            <x-slot:trigger>
+                <svg class="size-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                <span class="max-sm:sr-only">دسترسی سریع</span>
+                <svg class="size-3 shrink-0 transition-transform duration-200 max-sm:hidden" :class="open && 'rotate-180'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </x-slot:trigger>
+            @include('themes.client-portal.partials.quick-links')
+        </x-portal.dropdown>
+    @endif
+        {{-- حالت شب: only on dark-ready pages (Shell $dark) and when allowThemeToggle is true --}}
+        @if($dark && $allowThemeToggle)
             <button type="button" x-data="{ on: document.documentElement.classList.contains('dark') }"
                     @click="on = !on; document.documentElement.classList.toggle('dark', on); try { localStorage.setItem('theme', on ? 'dark' : 'light') } catch (e) {}"
                     :aria-pressed="on.toString()" aria-pressed="false" aria-label="حالت شب" title="حالت شب"
@@ -55,19 +57,25 @@
                            trigger-class="relative grid size-9 place-items-center rounded-full bg-white text-gray-900 shadow-(--portal-shadow) transition-colors dark:bg-gray-900 dark:text-gray-100 focus-visible:ring-2 focus-visible:ring-(--portal-primary)">
             <x-slot:trigger>
                 <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                <span class="absolute top-0 end-0 size-2 rounded-full ring-2 ring-white dark:ring-gray-900 {{ $statusDot }}" title="وضعیت حساب: {{ $statusLabel }}"></span>
+                @if($showStatusBadge)
+                    <span class="absolute top-0 end-0 size-2 rounded-full ring-2 ring-white dark:ring-gray-900 {{ $statusDot }}" title="وضعیت حساب: {{ $statusLabel }}"></span>
+                @endif
             </x-slot:trigger>
             <div class="px-3 pb-2 pt-1.5">
                 <p class="truncate text-sm font-semibold text-gray-900 mb-1 dark:text-gray-100">{{ $client?->full_name ?: $client?->username }}</p>
                 <p class="truncate text-xs text-gray-500 dark:text-gray-400">{{ $client?->username }}</p>
-                <p class="mt-3 flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400"><span class="size-2 rounded-full {{ $statusDot }}" aria-hidden="true"></span>وضعیت حساب: {{ $statusLabel }}</p>
+                @if($showStatusBadge)
+                    <p class="mt-3 flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400"><span class="size-2 rounded-full {{ $statusDot }}" aria-hidden="true"></span>وضعیت حساب: {{ $statusLabel }}</p>
+                @endif
             </div>
             <x-portal.dropdown-item :href="route('client.profile.show')" :aria-current="$profileCurrent ? 'page' : null"
                                     icon="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z">پروفایل من</x-portal.dropdown-item>
-            <form method="POST" action="{{ route('client.logout') }}">
-                @csrf
-                <x-portal.dropdown-item type="submit" danger icon="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1">خروج از حساب</x-portal.dropdown-item>
-            </form>
+            @if($showLogout)
+                <form method="POST" action="{{ route('client.logout') }}">
+                    @csrf
+                    <x-portal.dropdown-item type="submit" danger icon="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1">خروج از حساب</x-portal.dropdown-item>
+                </form>
+            @endif
         </x-portal.dropdown>
 </div>
 

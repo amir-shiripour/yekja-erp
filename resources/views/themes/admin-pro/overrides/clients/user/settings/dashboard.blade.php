@@ -149,6 +149,7 @@
     ];
 
     $themeSwatches = [
+        'charcoal'=> ['label' => 'مینیمال تیره', 'swatch' => 'bg-zinc-900', 'hero' => 'from-zinc-800 to-zinc-950'],
         'indigo'  => ['label' => 'نیلی', 'swatch' => 'bg-indigo-600', 'hero' => 'from-indigo-600 to-violet-700'],
         'emerald' => ['label' => 'زمردی', 'swatch' => 'bg-emerald-600', 'hero' => 'from-emerald-600 to-teal-700'],
         'blue'    => ['label' => 'آبی', 'swatch' => 'bg-blue-600', 'hero' => 'from-blue-600 to-indigo-700'],
@@ -156,6 +157,29 @@
         'rose'    => ['label' => 'رز', 'swatch' => 'bg-rose-600', 'hero' => 'from-rose-600 to-pink-700'],
         'amber'   => ['label' => 'کهربایی', 'swatch' => 'bg-amber-600', 'hero' => 'from-amber-500 to-orange-600'],
         'slate'   => ['label' => 'خاکستری تیره', 'swatch' => 'bg-slate-700', 'hero' => 'from-slate-700 to-gray-900'],
+        'custom'  => ['label' => 'رنگ دلخواه', 'swatch' => 'bg-gradient-to-tr from-indigo-500 via-rose-500 to-amber-500', 'hero' => 'from-indigo-600 to-violet-700'],
+    ];
+
+    $themeModeOptions = [
+        'system' => 'هماهنگ با سیستم',
+        'light'  => 'روشن',
+        'dark'   => 'تاریک',
+    ];
+
+    $activePublicTheme = 'client-portal';
+    try {
+        if (class_exists(\Modules\Settings\Entities\Setting::class)) {
+            $activePublicTheme = strtolower((string) (\Modules\Settings\Entities\Setting::where('key', 'client_portal_theme_key')->value('value') ?: 'client-portal'));
+        }
+    } catch (\Throwable) {
+    }
+    $defaultPreviewMode = $activePublicTheme === 'default' ? 'default' : 'client-portal';
+    $isPortalTheme = $defaultPreviewMode === 'client-portal';
+
+    $radiusOptions = [
+        '20' => '۲۰px (کلاسیک)',
+        '28' => '۲۸px (پیشنهادی)',
+        '36' => '۳۶px (فوق‌گرد)',
     ];
 
     $moduleWidgets = [
@@ -309,10 +333,21 @@
 
 <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 pb-32 md:pb-8"
      x-data="{
-         activeTab: @js($activeTabVal),
+         activeTab: $wire.entangle('activeTab'),
          themeColor: @js($portalThemeColorVal),
+         customBrandColor: @js($customBrandColor ?? '#4f46e5'),
+         defaultThemeMode: @js($defaultThemeMode ?? 'system'),
+         allowThemeToggle: @js((bool) ($allowThemeToggle ?? true)),
+         portalRadius: @js((string) ($portalRadius ?? 28)),
+         portalLogoUrl: @js($portalLogoUrl ?? ''),
+         showFooter: @js((bool) ($showFooter ?? true)),
+         showAccountLogout: @js((bool) ($showAccountLogoutVal ?? true)),
          heroEnabled: @js((bool) $heroEnabledVal),
          showStatusBadge: @js((bool) $showStatusBadgeVal),
+         announcementEnabled: @js((bool) $announcementEnabledVal),
+         supportEnabled: @js((bool) $supportEnabledVal),
+         maintenanceEnabled: @js((bool) $maintenanceEnabledVal),
+         termsEnabled: @js((bool) $termsEnabledVal),
          previewPortalTitle: @js($portalTitleVal),
          previewPortalSubtitle: @js($portalSubtitleVal),
          previewWelcomeTitle: @js($welcomeTitleVal),
@@ -323,11 +358,31 @@
          previewAnnBody: @js($announcementBodyVal),
          previewAnnCta: @js($announcementCtaLabelVal),
          showCustomCss: false,
+         init() {
+             this.$watch('customBrandColor', (val) => {
+                 if (typeof $wire !== 'undefined' && val) {
+                     $wire.set('customBrandColor', val, false);
+                 }
+             });
+         },
+         portalPrimaryHex() {
+             const map = {
+                 charcoal: '#27272a',
+                 indigo: '#4f46e5',
+                 emerald: '#059669',
+                 blue: '#2563eb',
+                 violet: '#7c3aed',
+                 rose: '#e11d48',
+                 amber: '#d97706',
+                 slate: '#475569',
+             };
+             if (this.themeColor === 'custom' && /^#[0-9A-Fa-f]{6}$/.test(this.customBrandColor)) {
+                 return this.customBrandColor;
+             }
+             return map[this.themeColor] || '#4f46e5';
+         },
          selectTab(tab) {
              this.activeTab = tab;
-             if (typeof $wire !== 'undefined') {
-                 $wire.set('activeTab', tab, false);
-             }
          }
      }">
 
@@ -391,9 +446,8 @@
         <div class="p-4 sm:p-6">
             <div x-show="activeTab === 'branding'" x-cloak>
                 <form wire:submit.prevent="saveBranding" class="space-y-6">
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                        <div class="lg:col-span-7 space-y-5">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="space-y-5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <label class="{{ $labelClass }}">عنوان اختصاصی پرتال</label>
                                     <input type="text"
@@ -432,6 +486,91 @@
                                             <span class="truncate">{{ $swatchMeta['label'] }}</span>
                                         </button>
                                     @endforeach
+                                </div>
+
+                                <div x-show="themeColor === 'custom'" x-cloak
+                                     class="mt-3 p-3.5 rounded-2xl border border-indigo-200/80 dark:border-indigo-800/60 bg-indigo-50/40 dark:bg-indigo-950/20 space-y-2">
+                                    <div wire:ignore>
+                                        <x-ui.color-picker
+                                            label="انتخاب رنگ برند دلخواه (OKLCH / Hex)"
+                                            x-model="customBrandColor"
+                                            :value="$customBrandColor ?? '#4f46e5'"
+                                        />
+                                    </div>
+                                    <p class="text-[11px] text-gray-500 dark:text-gray-400">تمام رنگ‌های اصلی و سایه‌های پورتال در تم جدید به‌صورت خودکار با OKLCH از همین رنگ ساخته می‌شوند.</p>
+                                </div>
+                            </div>
+
+                            {{-- تنظیمات پوسته و تجربه کاربری پورتال --}}
+                            <div class="rounded-2xl border border-gray-200/80 dark:border-gray-700/60 bg-gray-50/60 dark:bg-gray-900/40 p-4 space-y-4">
+                                <div>
+                                    <h3 class="text-xs sm:text-sm font-black text-gray-900 dark:text-white">توکن‌های ظاهری و تجربه کاربری پورتال</h3>
+                                    <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                                        @if($isPortalTheme)
+                                            کنترل حالت شب، انحنای کارت‌ها، لوگو و فوتر در تم فعال پورتال
+                                        @else
+                                            کنترل لوگوی اختصاصی و نمایش فوتر در پورتال پیش‌فرض
+                                        @endif
+                                    </p>
+                                </div>
+
+                                @if($isPortalTheme)
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="{{ $labelClass }}">حالت پیش‌فرض تم پورتال</label>
+                                            <x-ui.segmented-button
+                                                model="defaultThemeMode"
+                                                @change="if (typeof $wire !== 'undefined') $wire.set('defaultThemeMode', $event.detail, false)"
+                                                :value="$defaultThemeMode ?? 'system'"
+                                                :options="$themeModeOptions"
+                                                size="sm"
+                                                full-width
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label class="{{ $labelClass }}">انحنای گوشه کارت‌ها (Radius)</label>
+                                            <x-ui.segmented-button
+                                                model="portalRadius"
+                                                @change="if (typeof $wire !== 'undefined') $wire.set('portalRadius', parseInt($event.detail, 10), false)"
+                                                :value="(string) ($portalRadius ?? 28)"
+                                                :options="$radiusOptions"
+                                                size="sm"
+                                                full-width
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 gap-3">
+                                        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-white dark:bg-gray-800 border border-gray-200/70 dark:border-gray-700/60">
+                                            <div>
+                                                <span class="text-xs font-bold text-gray-800 dark:text-gray-200 block">دکمه تغییر حالت شب/روز توسط مشتری</span>
+                                                <span class="text-[11px] text-gray-500 dark:text-gray-400">نمایش کلید خورشید/ماه در هدر پورتال</span>
+                                            </div>
+                                            <x-ui.toggle wire:model.defer="allowThemeToggle"
+                                                         x-on:change="allowThemeToggle = $event.target.checked"
+                                                         size="sm"/>
+                                        </div>
+                                    </div>
+                                @endif
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-end">
+                                    <div>
+                                        <label class="{{ $labelClass }}">آدرس لوگوی اختصاصی منوی کناری (اختیاری)</label>
+                                        <input type="text"
+                                               wire:model.defer="portalLogoUrl"
+                                               x-model="portalLogoUrl"
+                                               dir="ltr"
+                                               class="{{ $inputClass }} text-left"
+                                               placeholder="/storage/logo.png یا https://...">
+                                    </div>
+
+                                    <div class="flex items-center justify-between gap-3 p-3 h-11 rounded-xl bg-white dark:bg-gray-800 border border-gray-200/70 dark:border-gray-700/60">
+                                        <span class="text-xs font-bold text-gray-800 dark:text-gray-200">نمایش متن فوتر پورتال</span>
+                                        <x-ui.toggle wire:model.defer="showFooter"
+                                                     x-on:change="showFooter = $event.target.checked"
+                                                     size="sm"/>
+                                    </div>
                                 </div>
                             </div>
 
@@ -515,99 +654,17 @@
                                     </div>
                                 </div>
                             </div>
-                        </div>
 
-                        <div class="lg:col-span-5 space-y-4">
-                            <div
-                                class="bg-gray-50/70 dark:bg-gray-900/40 rounded-2xl border border-gray-200/80 dark:border-gray-700/60 p-4 sm:p-5 space-y-4">
-                                <div class="flex items-center justify-between gap-2">
-                                    <span
-                                        class="text-xs font-black text-gray-900 dark:text-white">پیش‌نمایش زنده پرتال {{ $labelPlural }}</span>
-                                    <x-ui.badge variant="emerald" size="xs" dot>زنده</x-ui.badge>
-                                </div>
-
-                                <div
-                                    class="rounded-2xl bg-white dark:bg-gray-800 border border-gray-200/70 dark:border-gray-700/60 overflow-hidden shadow-xs">
-                                    <div
-                                        class="px-4 py-3 border-b border-gray-100 dark:border-gray-700/60 flex items-center justify-between">
-                                        <div class="flex items-center gap-2.5 min-w-0">
-                                            <span
-                                                class="w-8 h-8 rounded-xl bg-gradient-to-br text-white flex items-center justify-center shrink-0"
-                                                :class="{
-                                                      'from-indigo-500 to-violet-600': themeColor === 'indigo',
-                                                      'from-emerald-500 to-teal-600': themeColor === 'emerald',
-                                                      'from-blue-500 to-indigo-600': themeColor === 'blue',
-                                                      'from-violet-500 to-purple-600': themeColor === 'violet',
-                                                      'from-rose-500 to-pink-600': themeColor === 'rose',
-                                                      'from-amber-500 to-orange-600': themeColor === 'amber',
-                                                      'from-slate-600 to-gray-800': themeColor === 'slate'
-                                                  }">
-                                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24"
-                                                     stroke="currentColor" stroke-width="2">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                          d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-                                                </svg>
-                                            </span>
-                                            <div class="min-w-0">
-                                                <div class="text-xs font-black text-gray-900 dark:text-white truncate"
-                                                     x-text="previewPortalTitle || 'پنل {{ $labelPlural }}'"></div>
-                                                <div class="text-[10px] text-gray-400 truncate"
-                                                     x-text="previewPortalSubtitle || '{{ config('app.name') }}'"></div>
-                                            </div>
-                                        </div>
-                                        <span
-                                            class="px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-[10px] font-bold">خروج</span>
-                                    </div>
-
-                                    <div class="p-3.5 space-y-3">
-                                        <div x-show="heroEnabled"
-                                             class="rounded-2xl bg-gradient-to-br p-4 text-white space-y-2 transition-all"
-                                             :class="{
-                                                 'from-indigo-600 to-violet-700': themeColor === 'indigo',
-                                                 'from-emerald-600 to-teal-700': themeColor === 'emerald',
-                                                 'from-blue-600 to-indigo-700': themeColor === 'blue',
-                                                 'from-violet-600 to-purple-700': themeColor === 'violet',
-                                                 'from-rose-600 to-pink-700': themeColor === 'rose',
-                                                 'from-amber-500 to-orange-600': themeColor === 'amber',
-                                                 'from-slate-700 to-gray-900': themeColor === 'slate'
-                                             }">
-                                            <div class="flex items-start justify-between gap-2">
-                                                <div class="min-w-0">
-                                                    <div class="text-sm font-black truncate"
-                                                         x-text="(previewWelcomeTitle || 'خوش آمدید، {name}').replace('{name}', 'آرش کاظمی')"></div>
-                                                    <p class="text-[11px] text-white/85 mt-1 line-clamp-2"
-                                                       x-text="previewWelcomeSubtitle || 'از اینجا می‌توانید وضعیت حساب، سرویس‌ها و نوبت‌های خود را مشاهده کنید.'"></p>
-                                                </div>
-                                                <span x-show="showStatusBadge"
-                                                      class="px-2.5 py-1 rounded-lg bg-white/20 text-[10px] font-bold shrink-0">فعال</span>
-                                            </div>
-                                        </div>
-
-                                        <div x-show="!heroEnabled" x-cloak
-                                             class="rounded-xl border border-dashed border-gray-300 dark:border-gray-700 p-4 text-center text-[11px] text-gray-400">
-                                            بنر خوش‌آمدگویی مخفی است (محتوا مستقیماً از کارت‌های آمار شروع می‌شود)
-                                        </div>
-                                    </div>
-
-                                    <div
-                                        class="px-4 py-2.5 border-t border-gray-100 dark:border-gray-700/60 bg-gray-50/70 dark:bg-gray-900/40 text-center">
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div
-                                class="bg-gray-50/70 dark:bg-gray-900/40 rounded-2xl border border-gray-200/80 dark:border-gray-700/60 p-4 space-y-2">
+                            <div class="bg-gray-50/70 dark:bg-gray-900/40 rounded-2xl border border-gray-200/80 dark:border-gray-700/60 p-4 space-y-2">
                                 <label class="{{ $labelClass }}">متن اختصاصی فوتر پرتال</label>
                                 <input type="text"
                                        wire:model.defer="footerText"
                                        x-model="previewFooterText"
                                        class="{{ $inputClass }}"
                                        placeholder="پیش‌فرض: نام سامانه و کپی‌رایت خودکار">
-                                @error('footerText') <span
-                                    class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
+                                @error('footerText') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
                             </div>
                         </div>
-                    </div>
 
                     <x-ui.submit-bar
                         :cancel-href="$cancelUrl"
@@ -725,11 +782,11 @@
                                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">نمایش اعلان مهم (تخفیف، تغییر
                                     ساعات کاری یا اطلاعیه سیستمی) در بالای صفحات پرتال.</p>
                             </div>
-                            <x-ui.toggle wire:model.live="announcementEnabled"/>
+                            <x-ui.toggle wire:model.defer="announcementEnabled"
+                                         x-on:change="announcementEnabled = $event.target.checked"/>
                         </div>
 
-                        @if($announcementEnabledVal)
-                            <div class="space-y-4 pt-3 border-t border-gray-200/70 dark:border-gray-700/60">
+                            <div x-show="announcementEnabled" x-cloak class="space-y-4 pt-3 border-t border-gray-200/70 dark:border-gray-700/60">
                                 <div class="space-y-2">
                                     <label class="{{ $labelClass }}">نوع و رنگ‌بندی اطلاعیه</label>
                                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -800,7 +857,6 @@
                                           class="px-3 py-1.5 rounded-xl bg-white/80 dark:bg-gray-900/50 text-[11px] font-bold shrink-0"></span>
                                 </div>
                             </div>
-                        @endif
                     </div>
 
                     {{-- کارت ۲: ویجت پشتیبانی شناور --}}
@@ -813,11 +869,11 @@
                                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">نمایش یک دکمه شناور همیشگی
                                     برای تماس سریع با پشتیبانی، واتساپ، تلگرام و ایمیل.</p>
                             </div>
-                            <x-ui.toggle wire:model.live="supportEnabled"/>
+                            <x-ui.toggle wire:model.defer="supportEnabled"
+                                         x-on:change="supportEnabled = $event.target.checked"/>
                         </div>
 
-                        @if($supportEnabledVal)
-                            <div
+                            <div x-show="supportEnabled" x-cloak
                                 class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-3 border-t border-gray-200/70 dark:border-gray-700/60">
                                 <div>
                                     <label class="{{ $labelClass }}">عنوان دکمه پشتیبانی</label>
@@ -852,7 +908,6 @@
                                         class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
                                 </div>
                             </div>
-                        @endif
                     </div>
 
                     <x-ui.submit-bar
@@ -878,11 +933,11 @@
                                     تمام {{ $labelPlural }} به جای محتوای پرتال پیام در حال بروزرسانی را مشاهده
                                     می‌کنند.</p>
                             </div>
-                            <x-ui.toggle wire:model.live="maintenanceEnabled"/>
+                            <x-ui.toggle wire:model.defer="maintenanceEnabled"
+                                         x-on:change="maintenanceEnabled = $event.target.checked"/>
                         </div>
 
-                        @if($maintenanceEnabledVal)
-                            <div
+                            <div x-show="maintenanceEnabled" x-cloak
                                 class="grid grid-cols-1 gap-3.5 pt-3 border-t border-amber-200/70 dark:border-amber-800/40">
                                 <div>
                                     <label class="{{ $labelClass }}">تیتر صفحه تعمیر <span
@@ -900,7 +955,6 @@
                                         class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
                                 </div>
                             </div>
-                        @endif
                     </div>
 
                     {{-- مجوزهای پروفایل --}}
@@ -932,13 +986,11 @@
                         <div
                             class="flex items-center justify-between gap-3 p-4 rounded-2xl border border-gray-200/80 dark:border-gray-700/60 bg-gray-50/60 dark:bg-gray-900/40">
                             <div>
-                                <div class="text-xs sm:text-sm font-bold text-gray-900 dark:text-white">نمایش دکمه خروج
-                                    در هدر
-                                </div>
-                                <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">نمایش دکمه خروج از حساب
-                                    کاربری در نوار بالای پرتال</p>
+                                <div class="text-xs sm:text-sm font-bold text-gray-900 dark:text-white">نمایش دکمه خروج از حساب</div>
+                                <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">نمایش دکمه خروج در هدر پورتال کلاسیک و در منوی کناری / آواتار موبایل پوسته جدید</p>
                             </div>
-                            <x-ui.toggle wire:model.defer="showAccountLogout"/>
+                            <x-ui.toggle wire:model.defer="showAccountLogout"
+                                         x-on:change="showAccountLogout = $event.target.checked"/>
                         </div>
                     </div>
 
@@ -1012,11 +1064,11 @@
                                 قوانین خواهد بود.
                             </p>
                         </div>
-                        <x-ui.toggle wire:model.live="termsEnabled"/>
+                        <x-ui.toggle wire:model.defer="termsEnabled"
+                                     x-on:change="termsEnabled = $event.target.checked"/>
                     </div>
 
-                    @if($termsEnabledVal)
-                        <div class="space-y-5">
+                        <div x-show="termsEnabled" x-cloak class="space-y-5">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <label class="{{ $labelClass }}">عنوان مودال <span
@@ -1167,7 +1219,6 @@
                                 </div>
                             </div>
                         </div>
-                    @endif
 
                     <x-ui.submit-bar
                         :cancel-href="$cancelUrl"
