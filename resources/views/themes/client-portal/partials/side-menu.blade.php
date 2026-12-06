@@ -17,14 +17,18 @@
             lg:transition-[width,box-shadow] lg:duration-300
             lg:hover:w-64 lg:hover:shadow-2xl lg:hover:[--item-bg:transparent]
             lg:has-[:focus-visible]:w-64 lg:has-[:focus-visible]:shadow-2xl lg:has-[:focus-visible]:[--item-bg:transparent]">
-    {{-- جای لوگو + عنوان پنل (همان متن هدر) --}}
+    {{-- جای لوگو + عنوان پنل --}}
     <div class="hidden lg:mb-6 lg:flex lg:items-center lg:gap-3 lg:overflow-hidden">
-        <span class="grid size-11 shrink-0 place-items-center rounded-full bg-(--portal-primary) text-(--portal-on-primary) shadow-(--portal-shadow)" role="img" aria-label="لوگو">
-            <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/></svg>
-        </span>
+        @if(!empty($portalLogoUrl))
+            <img src="{{ $portalLogoUrl }}" alt="{{ $portalTitle }}" class="size-11 shrink-0 rounded-full object-cover bg-white shadow-(--portal-shadow)">
+        @else
+            <span class="grid size-11 shrink-0 place-items-center rounded-full bg-(--portal-primary) text-(--portal-on-primary) shadow-(--portal-shadow)" role="img" aria-label="لوگو">
+                <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/></svg>
+            </span>
+        @endif
         <div class="flex min-w-0 flex-col whitespace-nowrap max-lg:sr-only lg:opacity-0 lg:transition-[opacity,max-width,width] lg:duration-300 lg:group-hover/dock:opacity-100 lg:group-has-[:focus-visible]/dock:opacity-100">
-            <p class="text-sm font-bold text-gray-900 dark:text-white">پنل {{ config('clients.labels.plural', 'مشتریان') }}</p>
-            <span class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ config('app.name') }}</span>
+            <p class="text-sm font-bold text-gray-900 dark:text-white">{{ $portalTitle }}</p>
+            <span class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ $portalSubtitle }}</span>
         </div>
     </div>
 
@@ -58,25 +62,30 @@
 
     {{-- کاربر (فقط دسکتاپ؛ در موبایل در منوی آواتار سربرگ): آواتار با نقطه وضعیت + نام، نام کاربری و خروج وقتی منو باز است --}}
     <div class="flex items-center gap-1 max-lg:hidden lg:mt-6">
-        <form method="POST" action="{{ route('client.logout') }}" class="contents">
-            @csrf
-            <button type="submit" aria-label="خروج از حساب" title="خروج از حساب"
-                    class="grid size-10 shrink-0 place-items-center rounded-full text-gray-500 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-600 lg:w-0 lg:overflow-hidden lg:group-hover/dock:w-10 lg:group-has-[:focus-visible]/dock:w-10 lg:opacity-0 lg:transition-[opacity,max-width,width] lg:duration-300 lg:group-hover/dock:opacity-100 lg:group-has-[:focus-visible]/dock:opacity-100">
-                <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $logoutIcon }}"/></svg>
-            </button>
-        </form>
+        @if($showLogout)
+            <form method="POST" action="{{ route('client.logout') }}" class="contents">
+                @csrf
+                <button type="submit" aria-label="خروج از حساب" title="خروج از حساب"
+                        class="grid size-10 shrink-0 place-items-center rounded-full text-gray-500 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-600 lg:w-0 lg:overflow-hidden lg:group-hover/dock:w-10 lg:group-has-[:focus-visible]/dock:w-10 lg:opacity-0 lg:transition-[opacity,max-width,width] lg:duration-300 lg:group-hover/dock:opacity-100 lg:group-has-[:focus-visible]/dock:opacity-100">
+                    <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $logoutIcon }}"/></svg>
+                </button>
+            </form>
+        @endif
         <a href="{{ route('client.profile.show') }}" @if($profileCurrent) aria-current="page" @endif
            @class(['flex min-w-0 flex-1 items-center justify-end gap-3 rounded-full lg:gap-0 transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--portal-primary)'])>
             <span class="flex min-w-0 flex-col whitespace-nowrap max-lg:sr-only lg:max-w-0 lg:overflow-hidden lg:group-hover/dock:me-3 lg:group-hover/dock:max-w-40 lg:group-has-[:focus-visible]/dock:me-3 lg:group-has-[:focus-visible]/dock:max-w-40 lg:opacity-0 lg:transition-[opacity,max-width,margin] lg:duration-300 lg:group-hover/dock:opacity-100 lg:group-has-[:focus-visible]/dock:opacity-100">
                 <span class="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">{{ $client?->full_name ?: $client?->username }}</span>
                 <span class="truncate text-xs text-gray-500 dark:text-gray-400" dir="ltr">{{ $client?->username }}</span>
-                <span class="sr-only">وضعیت حساب: {{ $statusLabel }}</span>
+                @if($showStatusBadge)
+                    <span class="sr-only">وضعیت حساب: {{ $statusLabel }}</span>
+                @endif
             </span>
             <span class="relative grid size-10 shrink-0 place-items-center rounded-full bg-gray-200 text-gray-900 lg:me-1 dark:bg-gray-800 dark:text-gray-100">
                 <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                <span class="absolute top-0 end-0 size-2.5 rounded-full ring-2 ring-white dark:ring-gray-900 {{ $statusDot }}" title="وضعیت حساب: {{ $statusLabel }}"></span>
+                @if($showStatusBadge)
+                    <span class="absolute top-0 end-0 size-2.5 rounded-full ring-2 ring-white dark:ring-gray-900 {{ $statusDot }}" title="وضعیت حساب: {{ $statusLabel }}"></span>
+                @endif
             </span>
         </a>
-
     </div>
 </nav>

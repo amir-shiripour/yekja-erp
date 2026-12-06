@@ -5,10 +5,14 @@
 
     $labelPlural        = $portalData['labelPlural'];
     $branding           = $portalData['branding'];
+    $appearance         = $portalData['appearance'] ?? [];
     $portalTitle        = $branding['title'];
     $portalSubtitle     = $branding['subtitle'];
     $portalFooterText   = $branding['footer_text'];
     $portalCustomCss    = $branding['custom_css'];
+    $showFooter         = (bool) ($appearance['show_footer'] ?? true);
+    $portalLogoUrl      = (string) ($appearance['logo_url'] ?? '');
+    $defaultThemeMode   = (string) ($appearance['default_theme_mode'] ?? 'system');
     $logoGradient       = $portalData['logoGradient'];
 
     $access             = $portalData['access'];
@@ -66,12 +70,16 @@
 
                 {{-- بخش لوگو و عنوان --}}
                 <div class="flex items-center gap-3">
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br {{ $logoGradient }} text-white shadow-lg">
-                        {{-- آیکون کاربر --}}
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                        </svg>
-                    </div>
+                    @if($portalLogoUrl !== '')
+                        <img src="{{ $portalLogoUrl }}" alt="{{ $portalTitle ?: ('پنل ' . $labelPlural) }}" class="h-10 w-10 shrink-0 rounded-xl object-cover bg-white shadow-lg">
+                    @else
+                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br {{ $logoGradient }} text-white shadow-lg">
+                            {{-- آیکون کاربر --}}
+                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                            </svg>
+                        </div>
+                    @endif
                     <div class="flex flex-col justify-center">
                         <h1 class="text-sm font-bold text-gray-900 dark:text-white">
                             {{ $portalTitle !== '' ? $portalTitle : ('پنل ' . $labelPlural) }}
@@ -200,17 +208,19 @@
     </main>
 
     {{-- فوتر --}}
-    <footer class="mt-auto border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 py-6">
-        <div class="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
-            <p class="text-xs text-gray-500 dark:text-gray-400">
-                @if($portalFooterText !== '')
-                    {{ $portalFooterText }}
-                @else
-                    &copy; {{ date('Y') }} {{ config('app.name') }}. تمامی حقوق محفوظ است.
-                @endif
-            </p>
-        </div>
-    </footer>
+    @if($showFooter)
+        <footer class="mt-auto border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 py-6">
+            <div class="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
+                <p class="text-xs text-gray-500 dark:text-gray-400">
+                    @if($portalFooterText !== '')
+                        {{ $portalFooterText }}
+                    @else
+                        &copy; {{ date('Y') }} {{ $portalTitle ?: config('app.name') }}. تمامی حقوق محفوظ است.
+                    @endif
+                </p>
+            </div>
+        </footer>
+    @endif
 </div>
 
 @auth('client')

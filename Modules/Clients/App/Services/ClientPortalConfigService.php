@@ -28,6 +28,14 @@ class ClientPortalConfigService
         'dashboard.portal.show_status_badge' => true,
         'dashboard.portal.footer_text' => '',
         'dashboard.portal.custom_css' => '',
+        'dashboard.portal.custom_brand_color' => '',
+        'dashboard.portal.default_theme_mode' => 'system',
+        'dashboard.portal.allow_theme_toggle' => true,
+        'dashboard.portal.radius' => 28,
+        'dashboard.portal.glass_dock_enabled' => true,
+        'dashboard.portal.logo_url' => '',
+        'dashboard.portal.show_footer' => true,
+        'dashboard.portal.nav_items' => '[]',
 
         // Modules & Quick Links
         'dashboard.widgets.appointments' => true,
@@ -117,6 +125,129 @@ class ClientPortalConfigService
             'footer_text' => trim((string)$s['dashboard.portal.footer_text']),
             'custom_css' => $this->sanitizeCss((string)$s['dashboard.portal.custom_css']),
         ];
+    }
+
+    public function appearance(): array
+    {
+        $s = $this->all();
+        $mode = (string)($s['dashboard.portal.default_theme_mode'] ?? 'system');
+        if (!in_array($mode, ['system', 'light', 'dark'], true)) {
+            $mode = 'system';
+        }
+
+        $radius = (int)($s['dashboard.portal.radius'] ?? 28);
+        if (!in_array($radius, [20, 28, 36], true)) {
+            $radius = 28;
+        }
+
+        $themeColor = (string)($s['dashboard.portal.theme_color'] ?? 'indigo');
+        $customHex = $this->sanitizeHexColor((string)($s['dashboard.portal.custom_brand_color'] ?? ''));
+
+        return [
+            'theme_color'        => $themeColor,
+            'custom_brand_color' => $customHex,
+            'brand_css_value'    => $this->resolvePortalBrandCssValue($themeColor, $customHex),
+            'default_theme_mode' => $mode,
+            'allow_theme_toggle' => $this->toBool($s['dashboard.portal.allow_theme_toggle']),
+            'radius'             => $radius,
+            'glass_dock_enabled' => $this->toBool($s['dashboard.portal.glass_dock_enabled']),
+            'logo_url'           => $this->sanitizeUrl((string)($s['dashboard.portal.logo_url'] ?? '')),
+            'show_footer'        => $this->toBool($s['dashboard.portal.show_footer']),
+        ];
+    }
+
+    public function resolvePortalBrandCssValue(?string $themeColor = null, ?string $customHex = null): string
+    {
+        $s = $this->all();
+        $color = $themeColor ?? (string)($s['dashboard.portal.theme_color'] ?? 'indigo');
+        $hex = $customHex ?? $this->sanitizeHexColor((string)($s['dashboard.portal.custom_brand_color'] ?? ''));
+
+        if ($color === 'custom' && $hex !== '') {
+            return $hex;
+        }
+
+        return match ($color) {
+            'charcoal' => 'oklch(0.27 0.005 286)',
+            'slate'    => 'oklch(0.37 0.02 260)',
+            'emerald'  => 'oklch(0.55 0.16 160)',
+            'blue'     => 'oklch(0.54 0.21 255)',
+            'violet'   => 'oklch(0.52 0.23 295)',
+            'rose'     => 'oklch(0.56 0.22 15)',
+            'amber'    => 'oklch(0.62 0.18 70)',
+            default    => 'oklch(0.51 0.23 264)', // indigo
+        };
+    }
+
+    /**
+     * @return array<int, array{key: string, label: string, short: string, phone: bool, enabled: bool}>
+     */
+    public function defaultNavItems(): array
+    {
+        return [
+            ['key' => 'dashboard',    'label' => 'داشبورد',         'short' => 'داشبورد',   'phone' => true,  'enabled' => true],
+            ['key' => 'appointments', 'label' => 'نوبت‌های من',     'short' => 'نوبت‌ها',   'phone' => true,  'enabled' => true],
+            ['key' => 'payments',     'label' => 'صورت‌حساب‌ها',    'short' => 'پرداخت',    'phone' => true,  'enabled' => true],
+            ['key' => 'orders',       'label' => 'سفارش‌های خدمات', 'short' => 'سفارش‌ها',  'phone' => true,  'enabled' => true],
+            ['key' => 'invoices',     'label' => 'فاکتورها',        'short' => 'فاکتورها',  'phone' => false, 'enabled' => true],
+            ['key' => 'market',       'label' => 'سفارشات فروشگاه', 'short' => 'فروشگاه',   'phone' => false, 'enabled' => true],
+        ];
+    }
+
+    /**
+     * @return array<int, array{key: string, label: string, short: string, phone: bool, enabled: bool}>
+     */
+    public function navItems(): array
+    {
+        $s = $this->all();
+        $raw = $s['dashboard.portal.nav_items'] ?? '[]';
+        $decoded = is_array($raw) ? $raw : (json_decode((string)$raw, true) ?? []);
+
+        $defaults = collect($this->defaultNavItems())->keyBy('key');
+        if (!is_array($decoded) || empty($decoded)) {
+            return $defaults->values()->all();
+        }
+
+        $result = [];
+        $seen = [];
+        foreach ($decoded as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $key = (string)($item['key'] ?? '');
+            if ($key === '' || !$defaults->has($key) || isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $def = $defaults->get($key);
+            $label = trim((string)($item['label'] ?? ''));
+            $short = trim((string)($item['short'] ?? ''));
+
+            $result[] = [
+                'key'     => $key,
+                'label'   => $label !== '' ? mb_substr($label, 0, 40) : $def['label'],
+                'short'   => $short !== '' ? mb_substr($short, 0, 20) : ($label !== '' ? mb_substr($label, 0, 20) : $def['short']),
+                'phone'   => array_key_exists('phone', $item) ? (bool)$item['phone'] : $def['phone'],
+                'enabled' => array_key_exists('enabled', $item) ? (bool)$item['enabled'] : $def['enabled'],
+            ];
+        }
+
+        foreach ($defaults as $key => $def) {
+            if (!isset($seen[$key])) {
+                $result[] = $def;
+            }
+        }
+
+        return $result;
+    }
+
+    public function sanitizeHexColor(?string $color): string
+    {
+        $trimmed = trim((string)$color);
+        if (preg_match('/^#[0-9a-fA-F]{6}$/', $trimmed)) {
+            return strtolower($trimmed);
+        }
+
+        return '';
     }
 
     public function widgets(): array
@@ -294,6 +425,7 @@ class ClientPortalConfigService
         return [
             'labelPlural' => config('clients.labels.plural', 'مشتریان'),
             'branding' => $branding,
+            'appearance' => $this->appearance(),
             'logoGradient' => $gradients['logo'],
             'access' => $access,
             'isBlocked' => $this->isClientBlocked($client),

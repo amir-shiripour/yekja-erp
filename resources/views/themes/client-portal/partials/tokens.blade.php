@@ -1,8 +1,12 @@
+@php
+    $portalCfg = app(\Modules\Clients\App\Services\ClientPortalConfigService::class);
+    $portalAppearance = $portalCfg->appearance();
+    $portalBranding = $portalCfg->branding();
+@endphp
 <style>
     :root{
-        /* Theme colour: change only this. Everything below is derived from its hue at FIXED lightness,
-           so white-on-primary and ink-on-tint keep their contrast for any colour */
-        --portal-brand: oklch(0.27 0.005 286);
+        /* Theme colour: configured via ClientPortalConfigService (Settings -> Client Portal) */
+        --portal-brand: {{ $portalAppearance['brand_css_value'] }};
         --portal-primary: oklch(from var(--portal-brand) min(l, .45) c h);                  /* fills with white text */
         --portal-primary-strong: oklch(from var(--portal-brand) calc(min(l, .45) - .08) c h); /* hover */
         --portal-tint: oklch(from var(--portal-brand) .95 min(c, .045) h);                  /* soft highlight bg */
@@ -29,7 +33,7 @@
         --color-blue-100: oklch(95.5% .022 255);
         --color-indigo-100: oklch(95.4% 0.005 258.3);
         --color-purple-100: oklch(95.5% .024 307);
-        --portal-radius: 28px;
+        --portal-radius: {{ (int) ($portalAppearance['radius'] ?? 28) }}px;
         --portal-shadow: 0 2px 4px rgb(0 0 0 / .04), 0 1px 2px rgb(0 0 0 / .06), 0 0 1px rgb(0 0 0 / .06);
         --portal-on-primary: #fff;                                                           /* text/icons on primary fills */
         --default: lab(93.0314% .0993609 -.364041);
@@ -96,4 +100,7 @@
     body{font-weight: 500}
     /* iOS zooms into any field under 16px when it gets focus */
     @media (max-width: 1023.98px) { input, select, textarea { font-size: 16px; } }
+    @if(!empty($portalBranding['custom_css']))
+        {!! $portalBranding['custom_css'] !!}
+    @endif
 </style>
