@@ -39,7 +39,8 @@ final class ViewOverrideResolver
     public function isPortalView(string $relativePath): bool
     {
         return str_starts_with($relativePath, 'clients/portal/')
-            || str_starts_with($relativePath, 'clients/livewire/portal/');
+            || str_starts_with($relativePath, 'clients/livewire/portal/')
+            || $relativePath === 'clients/layouts/client';
     }
 
     /**

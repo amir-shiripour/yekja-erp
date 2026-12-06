@@ -146,7 +146,7 @@
 </head>
 <body class="bg-gray-50 text-gray-800 dark:bg-gray-900 dark:text-gray-100">
 
-<div x-data="dashboardLayout()" x-init="init()" class="min-h-dvh flex">
+<div x-data="dashboardLayout()" x-init="init()" @toggle-mobile-sidebar.window="mobileOpen = !mobileOpen" class="min-h-dvh flex">
 
     {{-- Desktop Sidebar --}}
     <aside :class="sidebarCollapsed ? 'w-20' : 'w-72'"

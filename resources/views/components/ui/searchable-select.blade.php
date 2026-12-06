@@ -53,6 +53,7 @@
                 'initial'  => $initial,
                 'subtitle' => $subtitle,
                 'badge'    => $badge,
+                'icon'     => $opt['icon'] ?? null,
                 'role_ids' => array_map('strval', (array) $roleIds),
                 'status_id'=> $statusId !== null ? (string) $statusId : null,
                 'email'    => $opt['email'] ?? null,
@@ -72,6 +73,7 @@
                 'initial'  => $initial,
                 'subtitle' => $subtitle,
                 'badge'    => $badge,
+                'icon'     => $opt->icon ?? null,
                 'role_ids' => [],
                 'status_id'=> null,
                 'email'    => $opt->email ?? null,
@@ -88,6 +90,7 @@
                 'initial'  => $initial,
                 'subtitle' => null,
                 'badge'    => null,
+                'icon'     => null,
                 'role_ids' => [],
                 'status_id'=> null,
                 'email'    => null,
@@ -389,6 +392,13 @@
                     @else
                         <template x-if="firstSelected">
                             <div class="flex items-center gap-2 min-w-0">
+                                <template x-if="firstSelected.icon">
+                                    <span class="w-6 h-6 rounded-md {{ $theme['avatar_light'] }} flex items-center justify-center shrink-0">
+                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" :d="firstSelected.icon"/>
+                                        </svg>
+                                    </span>
+                                </template>
                                 <span class="text-xs sm:text-sm font-bold text-gray-900 dark:text-white truncate"
                                       x-text="firstSelected.label"></span>
                                 <template x-if="firstSelected.badge">
@@ -489,6 +499,13 @@
                         :class="isSelected('{{ $allValue }}') ? '{{ $theme['item_active'] }} font-bold' : ''"
                     >
                         <div class="flex items-center gap-2 min-w-0">
+                            <template x-if="opt.icon">
+                                <span class="w-7 h-7 rounded-lg {{ $theme['avatar_light'] }} flex items-center justify-center shrink-0">
+                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" :d="opt.icon"/>
+                                    </svg>
+                                </span>
+                            </template>
                             @if($variant === 'card' || $showInitial === true)
                                 <span
                                     class="w-8 h-8 rounded-lg {{ $theme['avatar_light'] }} flex items-center justify-center font-bold text-xs shrink-0">★</span>
@@ -523,6 +540,13 @@
                                     </svg>
                                 </span>
                             @endif
+                            <template x-if="opt.icon">
+                                <span class="w-7 h-7 rounded-lg {{ $theme['avatar_light'] }} flex items-center justify-center shrink-0">
+                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" :d="opt.icon"/>
+                                    </svg>
+                                </span>
+                            </template>
                             @if($variant === 'card' || $showInitial === true)
                                 <template x-if="opt.initial">
                                     <span

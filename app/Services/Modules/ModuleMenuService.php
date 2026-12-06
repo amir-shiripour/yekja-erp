@@ -336,6 +336,12 @@ class ModuleMenuService
                         $moduleSettings = [];
 
                         foreach ($menu as $m) {
+                            if (isset($m['show'])) {
+                                $show = is_callable($m['show']) ? $m['show']() : (bool)$m['show'];
+                                if (!$show) {
+                                    continue;
+                                }
+                            }
                             $m['module'] = $module->slug;
                             $m['module_name'] = $module->name;
                             $isSettings = $this->isSettingsItem($m);
