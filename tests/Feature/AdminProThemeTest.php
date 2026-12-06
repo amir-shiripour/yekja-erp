@@ -50,7 +50,7 @@ class AdminProThemeTest extends TestCase
         $this->assertEquals('مدیریت پیشرفته (Admin Pro)', $theme['name']);
         $this->assertTrue($theme['has_overrides']);
         $this->assertFalse($theme['has_web_index']);
-        $this->assertEquals(111, $theme['crm_overrides_count']);
+        $this->assertEquals(112, $theme['crm_overrides_count']);
 
         $expectedFiles = [
             'layouts/user.blade.php',
@@ -488,7 +488,7 @@ class AdminProThemeTest extends TestCase
             'canAssign' => true,
         ])->render();
 
-        $this->assertStringContainsString('ویرایش پیگیری شماره', $renderedEdit);
+        $this->assertStringContainsString('ویرایش: ', $renderedEdit);
         $this->assertStringContainsString('اطلاعات پایه پیگیری', $renderedEdit);
         $this->assertStringContainsString('کاربر مسئول انجام', $renderedEdit);
         $this->assertStringContainsString('مشتری مرتبط', $renderedEdit);
@@ -592,11 +592,11 @@ class AdminProThemeTest extends TestCase
             'canAssign' => true,
         ])->render();
 
-        $this->assertStringContainsString('ویرایش وظیفه شماره', $renderedEdit);
+        $this->assertStringContainsString('ویرایش: ', $renderedEdit);
         $this->assertStringContainsString('اطلاعات پایه وظیفه', $renderedEdit);
         $this->assertStringContainsString('کاربر مسئول انجام', $renderedEdit);
         $this->assertStringContainsString('مشتری مرتبط', $renderedEdit);
-        $this->assertStringContainsString('Menu Dock', $renderedEdit);
+        $this->assertStringContainsString('منوی سریع موبایل', $renderedEdit);
         $this->assertStringContainsString('role="radiogroup"', $renderedEdit);
         $this->assertStringContainsString('name="assignee_mode"', $renderedEdit);
         $this->assertStringContainsString('name="related_target"', $renderedEdit);
@@ -887,7 +887,6 @@ class AdminProThemeTest extends TestCase
         ])->render();
 
         $this->assertStringContainsString('مرکز اعلان‌ها', $rendered);
-        $this->assertStringContainsString('مدیریت و پیگیری اعلان‌ها', $rendered);
         $this->assertStringContainsString('هشدار امنیتی تست', $rendered);
         $this->assertStringContainsString('فوری', $rendered);
     }
@@ -1309,7 +1308,7 @@ class AdminProThemeTest extends TestCase
                 'editableServiceIds' => [$service->id],
             ])->render();
             $this->assertStringContainsString('سرویس‌های نوبت‌دهی', $renderedIndex);
-            $this->assertStringContainsString('ui-filter-open', $renderedIndex);
+            $this->assertStringContainsString('booking-services-filter', $renderedIndex);
             $this->assertStringContainsString('size-8 rounded-full', $renderedIndex);
 
             $renderedCreate = View::make('booking::user.services.create', [

@@ -144,9 +144,20 @@
                     <li>
                         <a href="{{ route('settings.index') }}"
                            class="group flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold transition-all
-    {{ request()->routeIs('settings.*') ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/25' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-white' }}">
+    {{ request()->routeIs('settings.*') && !request()->routeIs('settings.mobile-dock.*') ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/25' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-white' }}">
                             <svg class="w-5 h-5 opacity-60 group-hover:opacity-100" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                             <span>تنظیمات عمومی</span>
+                        </a>
+                    </li>
+                @endif
+
+                @if(Route::has('user.settings.mobile-dock.index') && app(\App\Services\ThemeManager::class)->getActiveCrmTheme() === 'admin-pro')
+                    <li>
+                        <a href="{{ route('user.settings.mobile-dock.index') }}"
+                           class="group flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold transition-all
+    {{ request()->routeIs('user.settings.mobile-dock.*') ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/25' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-white' }}">
+                            <svg class="w-5 h-5 opacity-60 group-hover:opacity-100" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="8" y1="18" x2="16" y2="18"/></svg>
+                            <span>تنظیمات داک موبایل</span>
                         </a>
                     </li>
                 @endif
