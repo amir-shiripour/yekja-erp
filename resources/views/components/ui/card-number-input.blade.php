@@ -1,8 +1,10 @@
 @props([
     'label' => 'شماره کارت بانکی',
     'name' => null,
+    'nameExpr' => null,
     'value' => '',
     'placeholder' => '6037 9971 0000 0000',
+    'faDigits' => false,
 ])
 
 <div
@@ -49,19 +51,25 @@
             }
             return str;
         },
+        toFaDigits(str) {
+            const fa = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
+            return String(str).replace(/\d/g, (d) => fa[Number(d)]);
+        },
         syncFromValue(val) {
             const clean = this.toEnDigits(String(val || '')).replace(/\D/g, '').slice(0, 16);
             if (clean !== this.raw) {
                 this.raw = clean;
             }
-            this.display = clean.replace(/(.{4})/g, '$1 ').trim();
+            const formatted = clean.replace(/(.{4})/g, '$1 ').trim();
+            this.display = {{ $faDigits ? 'true' : 'false' }} ? this.toFaDigits(formatted) : formatted;
             this.detectBank();
             this.validate();
         },
         onInput(e) {
             const clean = this.toEnDigits(e.target.value).replace(/\D/g, '').slice(0, 16);
             this.raw = clean;
-            this.display = clean.replace(/(.{4})/g, '$1 ').trim();
+            const formatted = clean.replace(/(.{4})/g, '$1 ').trim();
+            this.display = {{ $faDigits ? 'true' : 'false' }} ? this.toFaDigits(formatted) : formatted;
             e.target.value = this.display;
             this.detectBank();
             this.validate();
@@ -94,7 +102,7 @@
         }
     }"
     x-modelable="raw"
-    {{ $attributes->whereDoesntStartWith('class')->except(['label', 'name', 'value', 'placeholder']) }}
+    {{ $attributes->whereDoesntStartWith('class')->except(['label', 'name', 'nameExpr', 'value', 'placeholder', 'faDigits']) }}
     class="space-y-1.5 {{ $attributes->get('class') }}"
 >
     @if($label)
@@ -105,7 +113,9 @@
         </div>
     @endif
 
-    @if($name)
+    @if($nameExpr)
+        <input type="hidden" :name="{{ $nameExpr }}" :value="raw">
+    @elseif($name)
         <input type="hidden" name="{{ $name }}" :value="raw">
     @endif
 
@@ -129,7 +139,7 @@
                 'border-rose-400 dark:border-rose-600 focus:border-rose-500 focus:ring-rose-500/20': status === 'invalid',
                 'border-gray-200 dark:border-gray-700 focus:border-indigo-500 focus:ring-indigo-500/20': status === 'idle'
             }"
-            class="w-full px-10 py-2.5 bg-white dark:bg-gray-900 border rounded-xl text-sm font-bold tracking-widest text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 transition-all text-left"
+            class="w-full h-11 px-10 bg-gray-50/70 dark:bg-gray-900/60 border rounded-xl text-sm font-bold tracking-widest text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:bg-white dark:focus:bg-gray-900 focus:outline-none focus:ring-2 transition-all text-left"
         >
 
         <span class="absolute right-3 flex items-center pointer-events-none">

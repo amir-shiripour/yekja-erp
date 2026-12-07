@@ -117,37 +117,42 @@
         }
 
         function renderPosDevices() {
+            if (!posDevicesContainer || posDevicesContainer.hasAttribute('data-alpine-managed')) return;
             posDevicesContainer.innerHTML = '';
             posDevices.forEach((device, index) => createPosDeviceItem(device, index));
             wrapSelects();
         }
 
-        posDevicesContainer.addEventListener('input', (e) => {
-            if (e.target.hasAttribute('data-field')) {
-                const index = e.target.closest('[data-index]').getAttribute('data-index');
-                posDevices[index][e.target.getAttribute('data-field')] = e.target.value;
-            }
-        });
-        posDevicesContainer.addEventListener('change', (e) => {
-            if (e.target.hasAttribute('data-field')) {
-                const index = e.target.closest('[data-index]').getAttribute('data-index');
-                posDevices[index][e.target.getAttribute('data-field')] = e.target.value;
-            }
-        });
+        if (posDevicesContainer && !posDevicesContainer.hasAttribute('data-alpine-managed')) {
+            posDevicesContainer.addEventListener('input', (e) => {
+                if (e.target.hasAttribute('data-field')) {
+                    const index = e.target.closest('[data-index]').getAttribute('data-index');
+                    posDevices[index][e.target.getAttribute('data-field')] = e.target.value;
+                }
+            });
+            posDevicesContainer.addEventListener('change', (e) => {
+                if (e.target.hasAttribute('data-field')) {
+                    const index = e.target.closest('[data-index]').getAttribute('data-index');
+                    posDevices[index][e.target.getAttribute('data-field')] = e.target.value;
+                }
+            });
 
-        addPosDeviceBtn.addEventListener('click', () => {
-            posDevices.push({id: generateUniqueId('pos')});
-            renderPosDevices();
-        });
-
-        posDevicesContainer.addEventListener('click', (e) => {
-            if (e.target.closest('.remove-pos-device-btn')) {
-                const item = e.target.closest('[data-index]');
-                const index = parseInt(item.getAttribute('data-index'));
-                posDevices.splice(index, 1);
-                renderPosDevices();
+            if (addPosDeviceBtn) {
+                addPosDeviceBtn.addEventListener('click', () => {
+                    posDevices.push({id: generateUniqueId('pos')});
+                    renderPosDevices();
+                });
             }
-        });
+
+            posDevicesContainer.addEventListener('click', (e) => {
+                if (e.target.closest('.remove-pos-device-btn')) {
+                    const item = e.target.closest('[data-index]');
+                    const index = parseInt(item.getAttribute('data-index'));
+                    posDevices.splice(index, 1);
+                    renderPosDevices();
+                }
+            });
+        }
 
         // ===================== Bank Accounts =====================
         const bankAccountsContainer = document.getElementById('bank-accounts-container');
@@ -227,52 +232,57 @@
         }
 
         function renderBankAccounts() {
+            if (!bankAccountsContainer || bankAccountsContainer.hasAttribute('data-alpine-managed')) return;
             bankAccountsContainer.innerHTML = '';
             bankAccounts.forEach((account, index) => createBankAccountItem(account, index));
             wrapSelects();
         }
 
-        bankAccountsContainer.addEventListener('input', (e) => {
-            if (e.target.hasAttribute('data-field')) {
-                const index = e.target.closest('[data-index]').getAttribute('data-index');
-                const field = e.target.getAttribute('data-field');
-                bankAccounts[index][field] = e.target.value;
-                if (field === 'bank_name') {
-                    bankAccounts[index]['name'] = e.target.value;
-                }
-            }
-        });
-        bankAccountsContainer.addEventListener('change', (e) => {
-            if (e.target.hasAttribute('data-field')) {
-                const index = e.target.closest('[data-index]').getAttribute('data-index');
-                const field = e.target.getAttribute('data-field');
-                bankAccounts[index][field] = e.target.value;
-                if (field === 'bank_id' && isAccountingActive) {
-                    const selectedOption = e.target.options[e.target.selectedIndex];
-                    const selectedText = selectedOption && selectedOption.value ? selectedOption.text : '';
-                    bankAccounts[index]['bank_name'] = selectedText;
-                    bankAccounts[index]['name'] = selectedText;
-                    const hiddenInput = e.target.closest('div').querySelector('input[data-field="bank_name"]');
-                    if (hiddenInput) {
-                        hiddenInput.value = selectedText;
+        if (bankAccountsContainer && !bankAccountsContainer.hasAttribute('data-alpine-managed')) {
+            bankAccountsContainer.addEventListener('input', (e) => {
+                if (e.target.hasAttribute('data-field')) {
+                    const index = e.target.closest('[data-index]').getAttribute('data-index');
+                    const field = e.target.getAttribute('data-field');
+                    bankAccounts[index][field] = e.target.value;
+                    if (field === 'bank_name') {
+                        bankAccounts[index]['name'] = e.target.value;
                     }
                 }
-            }
-        });
+            });
+            bankAccountsContainer.addEventListener('change', (e) => {
+                if (e.target.hasAttribute('data-field')) {
+                    const index = e.target.closest('[data-index]').getAttribute('data-index');
+                    const field = e.target.getAttribute('data-field');
+                    bankAccounts[index][field] = e.target.value;
+                    if (field === 'bank_id' && isAccountingActive) {
+                        const selectedOption = e.target.options[e.target.selectedIndex];
+                        const selectedText = selectedOption && selectedOption.value ? selectedOption.text : '';
+                        bankAccounts[index]['bank_name'] = selectedText;
+                        bankAccounts[index]['name'] = selectedText;
+                        const hiddenInput = e.target.closest('div').querySelector('input[data-field="bank_name"]');
+                        if (hiddenInput) {
+                            hiddenInput.value = selectedText;
+                        }
+                    }
+                }
+            });
 
-        addBankAccountBtn.addEventListener('click', () => {
-            bankAccounts.push({id: generateUniqueId('bank'), is_active: 1});
-            renderBankAccounts();
-        });
-
-        bankAccountsContainer.addEventListener('click', (e) => {
-            if (e.target.closest('.remove-bank-account-btn')) {
-                const item = e.target.closest('[data-index]');
-                const index = parseInt(item.getAttribute('data-index'));
-                bankAccounts.splice(index, 1);
-                renderBankAccounts();
+            if (addBankAccountBtn) {
+                addBankAccountBtn.addEventListener('click', () => {
+                    bankAccounts.push({id: generateUniqueId('bank'), is_active: 1});
+                    renderBankAccounts();
+                });
             }
-        });
+
+            bankAccountsContainer.addEventListener('click', (e) => {
+                if (e.target.closest('.remove-bank-account-btn')) {
+                    const item = e.target.closest('[data-index]');
+                    const index = parseInt(item.getAttribute('data-index'));
+                    bankAccounts.splice(index, 1);
+                    renderBankAccounts();
+                }
+            });
+        }
 
         // ===================== Installment Types =====================
         const availableServices = @json($availableServices ?? []);
@@ -1002,6 +1012,7 @@
         }
 
         function renderInstallmentTypes() {
+            if (!installmentContainer || installmentContainer.hasAttribute('data-alpine-managed')) return;
             installmentContainer.innerHTML = '';
             installmentTypes.forEach((type, index) => createInstallmentItem(type, index));
             wrapSelects();
@@ -1014,24 +1025,27 @@
             }
         }
 
-        addInstallmentBtn.addEventListener('click', () => {
-            installmentTypes.push({
-                id: generateUniqueId('inst'),
-                brand_configs: {},
-                price_tiers: [],
-                default_tier_config: {
-                    max_months: '',
-                    payment_stages: '',
-                    down_payments_map: {},
-                    fees_map: {},
-                    calculation_mode: 'default',
-                    custom_formula: '',
-                    allowed_intervals: [],
-                    default_interval: ''
-                }
-            });
-            renderInstallmentTypes();
-        });
+        if (installmentContainer && !installmentContainer.hasAttribute('data-alpine-managed')) {
+            if (addInstallmentBtn) {
+                addInstallmentBtn.addEventListener('click', () => {
+                    installmentTypes.push({
+                        id: generateUniqueId('inst'),
+                        brand_configs: {},
+                        price_tiers: [],
+                        default_tier_config: {
+                            max_months: '',
+                            payment_stages: '',
+                            down_payments_map: {},
+                            fees_map: {},
+                            calculation_mode: 'default',
+                            custom_formula: '',
+                            allowed_intervals: [],
+                            default_interval: ''
+                        }
+                    });
+                    renderInstallmentTypes();
+                });
+            }
 
         installmentContainer.addEventListener('click', (e) => {
             const header = e.target.closest('.installment-header');
@@ -1481,6 +1495,7 @@
                 installmentTypes[index][fieldName] = e.target.value;
             }
         });
+        }
 
         // Currency Change Listener
         const currencySelect = document.getElementById('payment_currency');

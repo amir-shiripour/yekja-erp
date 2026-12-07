@@ -1,10 +1,14 @@
 @props([
     'id' => null,
     'name' => null,
+    'nameExpr' => null,
     'value' => null,
+    'valueExpr' => null,
     'label' => null,
+    'labelExpr' => null,
     'description' => null,
     'checked' => false,
+    'checkedExpr' => null,
     'disabled' => false,
     'color' => 'indigo', // indigo | violet | emerald | rose
     'size' => 'md', // sm | md
@@ -68,9 +72,9 @@
     <input
         type="checkbox"
         @if($id) id="{{ $id }}" @endif
-        @if($name) name="{{ $name }}" @endif
-        @if(!is_null($value)) value="{{ $value }}" @endif
-        @if($checked) checked @endif
+        @if($nameExpr) :name="{{ $nameExpr }}" @elseif($name) name="{{ $name }}" @endif
+        @if($valueExpr) :value="{{ $valueExpr }}" @elseif(!is_null($value)) value="{{ $value }}" @endif
+        @if($checkedExpr) :checked="{{ $checkedExpr }}" @elseif($checked) checked @endif
         @if($disabled) disabled @endif
         {{ $attributes->merge(['class' => 'sr-only ui-cb-input']) }}
     >
@@ -80,9 +84,11 @@
         </svg>
     </span>
 
-    @if($label || $description || $slot->isNotEmpty())
+    @if($label || $labelExpr || $description || $slot->isNotEmpty())
         <div class="min-w-0 flex-1">
-            @if($label)
+            @if($labelExpr)
+                <span class="block text-xs font-bold text-gray-800 dark:text-gray-200 leading-snug" x-text="{{ $labelExpr }}"></span>
+            @elseif($label)
                 <span class="block text-xs font-bold text-gray-800 dark:text-gray-200 leading-snug">{{ $label }}</span>
             @endif
             @if($description)
