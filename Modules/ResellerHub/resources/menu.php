@@ -32,6 +32,20 @@ return [
         'position' => 31,
     ],
     [
+        'title' => 'بررسی احراز هویت (KYC)',
+        'route' => 'reseller.kyc.index',
+        'permission' => 'resellerhub.view',
+        'show' => function () {
+            $user = auth()->user();
+            if (!$user) return false;
+            if (app(TenantManager::class)->hasTenant()) return false;
+            return method_exists($user, 'hasRole') && ($user->hasRole('reseller') || $user->hasRole('super-admin') || $user->can('resellerhub.view') || $user->can('resellerhub.manage'));
+        },
+        'icon' => '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>',
+        'group' => 'resellerhub',
+        'position' => 33,
+    ],
+    [
         'title' => 'مدیریت پکیج‌ها',
         'route' => 'reseller.packages.index',
         'permission' => 'resellerhub.packages.view',
@@ -113,6 +127,19 @@ return [
         'icon' => '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/></svg>',
         'group' => 'subscription',
         'position' => 95,
+    ],
+    [
+        'title' => 'احراز هویت چندمرحله‌ای',
+        'route' => 'tenant.kyc.index',
+        'permission' => null,
+        'show' => function () {
+            $user = auth()->user();
+            if (!$user) return false;
+            return app(TenantManager::class)->hasTenant() && ((method_exists($user, 'hasRole') && $user->hasRole('admin')) || !empty($user->tenant_id));
+        },
+        'icon' => '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>',
+        'group' => 'subscription',
+        'position' => 96,
     ],
 ];
 

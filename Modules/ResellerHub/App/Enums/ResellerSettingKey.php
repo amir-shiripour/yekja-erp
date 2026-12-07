@@ -95,6 +95,11 @@ enum ResellerSettingKey: string
     case PortalFaqItems = 'portal_faq_items';
     case PortalCheckoutFastTrack = 'portal_checkout_fast_track';
 
+    // Multi-Tier KYC Settings
+    case KycEnforcementEnabled = 'kyc_enforcement_enabled';
+    case KycMaxAttemptsPerTier = 'kyc_max_attempts_per_tier';
+    case KycCapabilityMatrix = 'kyc_capability_matrix';
+
     /**
      * Resolve ResellerSettingKey instance safely from string or self.
      */

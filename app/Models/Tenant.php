@@ -13,9 +13,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Clients\Entities\Client;
+use Modules\ResellerHub\App\Enums\KycTier;
 use Modules\ResellerHub\App\Enums\OnboardingTourStatus;
 use Modules\ResellerHub\App\Models\Reseller;
 use Modules\ResellerHub\App\Models\ResellerInvoice;
+use Modules\ResellerHub\App\Models\ResellerKycSubmission;
 use Modules\ResellerHub\App\Models\ResellerOrder;
 use Modules\ResellerHub\App\Models\ResellerPackage;
 use Modules\ResellerHub\App\Models\ResellerSetting;
@@ -61,6 +63,8 @@ class Tenant extends Model
         'subdomain',
         'custom_domain',
         'status',
+        'kyc_level',
+        'kyc_verified_at',
         'plan_expires_at',
         'checkout_expires_at',
         'branding',
@@ -68,6 +72,8 @@ class Tenant extends Model
     ];
 
     protected $casts = [
+        'kyc_level' => 'integer',
+        'kyc_verified_at' => 'datetime',
         'plan_expires_at' => 'datetime',
         'checkout_expires_at' => 'datetime',
         'branding' => 'array',
@@ -126,6 +132,16 @@ class Tenant extends Model
     public function orders(): HasMany
     {
         return $this->hasMany(ResellerOrder::class, 'tenant_id');
+    }
+
+    public function kycSubmissions(): HasMany
+    {
+        return $this->hasMany(ResellerKycSubmission::class, 'tenant_id');
+    }
+
+    public function kycTier(): KycTier
+    {
+        return KycTier::fromInt((int) ($this->kyc_level ?? 0));
     }
 
 

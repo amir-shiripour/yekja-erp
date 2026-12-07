@@ -536,38 +536,20 @@ class OnboardingStateService
         };
 
         if (in_array(OnboardingStep::COMPLETE_KYC->value, $activeStepSlugs, true)) {
-            $subAccountFields = CustomUserField::forSubAccounts()->get();
-            if ($subAccountFields->isEmpty()) {
+            $tenantKycLevel = (int) ($tenantModel->kyc_level ?? 0);
+            if ($tenantKycLevel >= 1) {
                 if (!isset($states[OnboardingStep::COMPLETE_KYC->value]) || $states[OnboardingStep::COMPLETE_KYC->value]['status'] !== TenantOnboardingState::STATUS_COMPLETED) {
-                    $applyStepCompletion(OnboardingStep::COMPLETE_KYC->value, ['source' => 'no_fields_required']);
+                    $applyStepCompletion(OnboardingStep::COMPLETE_KYC->value, [
+                        'source' => 'kyc_level_verified',
+                        'kyc_level' => $tenantKycLevel,
+                    ]);
                 }
-            } else {
-                /** @var User|null $tenantUser */
-                $tenantUser = User::where('tenant_id', $tenantModel->id)->first();
-                if (!$tenantUser && $tenantModel->sub_account_id && $tenantModel->subAccount) {
-                    $tenantUser = $tenantModel->subAccount->user;
-                }
-
-                if ($tenantUser) {
-                    $requiredFieldNames = $subAccountFields->where('is_required', true)->pluck('field_name')->toArray();
-                    if (empty($requiredFieldNames)) {
-                        $requiredFieldNames = $subAccountFields->pluck('field_name')->toArray();
-                    }
-
-                    $existingValuesCount = UserCustomValue::where('user_id', $tenantUser->id)
-                        ->whereIn('field_name', $requiredFieldNames)
-                        ->whereNotNull('value')
-                        ->where('value', '!=', '')
-                        ->count();
-
-                    if ($existingValuesCount >= count($requiredFieldNames) && count($requiredFieldNames) > 0) {
-                        if (!isset($states[OnboardingStep::COMPLETE_KYC->value]) || $states[OnboardingStep::COMPLETE_KYC->value]['status'] !== TenantOnboardingState::STATUS_COMPLETED) {
-                            $applyStepCompletion(OnboardingStep::COMPLETE_KYC->value, [
-                                'source' => 'auto_verified',
-                                'user_id' => $tenantUser->id,
-                            ]);
-                        }
-                    }
+            } elseif (isset($states[OnboardingStep::COMPLETE_KYC->value]) && ($states[OnboardingStep::COMPLETE_KYC->value]['status'] ?? null) === TenantOnboardingState::STATUS_COMPLETED) {
+                // If tenant is at kyc_level 0, never treat old auto-verified/no-fields state as completed.
+                $src = $states[OnboardingStep::COMPLETE_KYC->value]['data']['source'] ?? null;
+                if (in_array($src, ['no_fields_required', 'auto_verified'], true)) {
+                    $this->revertStep($tenantModel->id, OnboardingStep::COMPLETE_KYC->value);
+                    unset($states[OnboardingStep::COMPLETE_KYC->value]);
                 }
             }
         }

@@ -9,8 +9,10 @@
     $fieldTypeOptions = [
         ['value' => 'text', 'label' => 'متن کوتاه (Text)'],
         ['value' => 'number', 'label' => 'عدد (Number)'],
-        ['value' => 'file', 'label' => 'تصویر یا مدرک (File)'],
-        ['value' => 'textarea', 'label' => 'متن چند خطی / آدرس (Textarea)'],
+        ['value' => 'image', 'label' => 'تصویر (Image)'],
+        ['value' => 'video', 'label' => 'ویدیو (Video)'],
+        ['value' => 'file', 'label' => 'فایل (File)'],
+        ['value' => 'textarea', 'label' => 'متن چند خطی (Textarea)'],
         ['value' => 'date', 'label' => 'تاریخ (Date)'],
         ['value' => 'select', 'label' => 'منوی کشویی تک انتخابی (Select)'],
         ['value' => 'checkbox', 'label' => 'چک‌باکس چند انتخابی (Checkbox)'],
@@ -43,7 +45,8 @@
          }"
     >
 
-        <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all space-y-3 sm:space-y-4">
+        <header
+            class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all space-y-3 sm:space-y-4">
 
             <div class="flex items-center justify-between gap-2.5 sm:gap-6">
                 <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -65,7 +68,8 @@
                    title="بازگشت به لیست فیلدهای زیرمجموعه"
                    aria-label="بازگشت به لیست فیلدهای زیرمجموعه"
                    class="inline-flex items-center justify-center gap-2 w-9 h-9 sm:w-auto sm:h-auto sm:px-4 sm:py-2.5 text-xs sm:text-sm font-bold rounded-xl border border-gray-200/90 bg-white text-gray-700 hover:bg-gray-50 hover:text-gray-900 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-700 shadow-2xs transition-colors shrink-0">
-                    <svg class="w-4 h-4 rtl:rotate-180 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <svg class="w-4 h-4 rtl:rotate-180 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                         stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
                     </svg>
                     <span class="hidden sm:inline">بازگشت به لیست فیلدهای زیرمجموعه</span>
@@ -204,7 +208,8 @@
                     </div>
 
                     <div class="md:col-span-2">
-                        <div class="flex items-center justify-between gap-4 p-4 rounded-xl border border-gray-200/80 dark:border-gray-700/70 bg-gray-50/70 dark:bg-gray-900/40">
+                        <div
+                            class="flex items-center justify-between gap-4 p-4 rounded-xl border border-gray-200/80 dark:border-gray-700/70 bg-gray-50/70 dark:bg-gray-900/40">
                             <label for="sub_account_is_required" class="space-y-0.5 cursor-pointer select-none">
                                 <span class="block text-xs font-bold text-gray-800 dark:text-gray-200">
                                     این فیلد در احراز هویت اجباری است

@@ -1,4 +1,4 @@
-@php use App\Tenancy\TenantManager;use Modules\ResellerHub\App\Http\Controllers\TenantSubscriptionController; @endphp
+@php use App\Tenancy\TenantManager;use Modules\ResellerHub\App\Http\Controllers\TenantSubscriptionController;use Modules\ResellerHub\App\Services\Kyc\KycGateService; @endphp
 @extends('layouts.user')
 
 @php
@@ -12,7 +12,7 @@
     <div class="mx-auto max-w-full space-y-6"
          x-data="{
              activeTab: (function() {
-                 const validTabs = ['profile', 'subscription', 'package_upgrade', 'billing_history', 'domain_branding', 'security', 'sessions', 'doctor'];
+                 const validTabs = ['profile', 'kyc', 'subscription', 'package_upgrade', 'billing_history', 'domain_branding', 'security', 'sessions', 'doctor'];
                  const urlParam = new URLSearchParams(window.location.search).get('active_tab');
                  if (validTabs.includes(urlParam)) return urlParam;
                  const hash = window.location.hash.replace('#', '');
@@ -22,7 +22,7 @@
                  return '{{ session('active_tab', request('active_tab', request()->has('invoices_page') ? 'billing_history' : 'profile')) }}';
              })(),
              init() {
-                 const validTabs = ['profile', 'subscription', 'package_upgrade', 'billing_history', 'domain_branding', 'security', 'sessions', 'doctor'];
+                 const validTabs = ['profile', 'kyc', 'subscription', 'package_upgrade', 'billing_history', 'domain_branding', 'security', 'sessions', 'doctor'];
                  const syncUrl = (val) => {
                      try {
                          if (!validTabs.includes(val)) return;
@@ -89,6 +89,29 @@
                                 {{ implode('، ', $userRolesDisplay) }}
                             </span>
                             @endif
+                            @php
+                                $profileTenant = app(TenantManager::class)->getTenant() ?? $user->tenant;
+                            @endphp
+                            @if($profileTenant && class_exists(KycGateService::class))
+                                @php
+                                    $profileKycGate = app(KycGateService::class);
+                                    $profileKycLabel = $profileKycGate->currentTierLabel($profileTenant);
+                                    $profileKycModel = $profileKycGate->currentTierModel($profileTenant);
+                                    $profileKycBadge = $profileKycModel
+                                        ? $profileKycModel->badgeClasses()
+                                        : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/50';
+                                    $profileKycUrl = \Illuminate\Support\Facades\Route::has('tenant.kyc.index') ? route('tenant.kyc.index') : url('/user/kyc');
+                                @endphp
+                                <button type="button" @click="activeTab = 'kyc'"
+                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-bold transition-opacity hover:opacity-85 cursor-pointer {{ $profileKycBadge }}">
+                                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24"
+                                         stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                              d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                                    </svg>
+                                    <span>احراز هویت: {{ $profileKycLabel }}</span>
+                                </button>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -110,6 +133,17 @@
                         </button>
 
                         @if(app(TenantManager::class)->hasTenant())
+                            <button @click="activeTab = 'kyc'"
+                                    :class="activeTab === 'kyc' ? 'bg-white border-gray-200 text-indigo-600 shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-indigo-300' : 'bg-transparent border-transparent text-gray-600 hover:text-gray-800 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-gray-800/60'"
+                                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-medium transition-all whitespace-nowrap">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                     stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                          d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                                </svg>
+                                <span>احراز هویت</span>
+                            </button>
+
                             <button @click="activeTab = 'subscription'"
                                     :class="activeTab === 'subscription' ? 'bg-white border-gray-200 text-indigo-600 shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-indigo-300' : 'bg-transparent border-transparent text-gray-600 hover:text-gray-800 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-gray-800/60'"
                                     class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-medium transition-all whitespace-nowrap">
@@ -193,7 +227,12 @@
             </div>
         </div>
         <div class="p-6 sm:p-8 bg-white dark:bg-gray-800"
-             :class="(activeTab === 'subscription' || activeTab === 'package_upgrade' || activeTab === 'billing_history' || activeTab === 'domain_branding') ? 'bg-gray-50/50 dark:bg-gray-900/40 rounded-3xl' : ''">
+             :class="(activeTab === 'kyc' || activeTab === 'subscription' || activeTab === 'package_upgrade' || activeTab === 'billing_history' || activeTab === 'domain_branding') ? 'bg-gray-50/50 dark:bg-gray-900/40 rounded-3xl' : ''">
+
+            {{-- احراز هویت چندمرحله‌ای مستاجر --}}
+            @if(app(TenantManager::class)->hasTenant() && view()->exists('resellerhub::tenant.kyc.profile-tab'))
+                @include('resellerhub::tenant.kyc.profile-tab')
+            @endif
 
             {{-- اطلاعات کاربری --}}
             <div x-show="activeTab === 'profile'" x-cloak>

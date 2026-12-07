@@ -95,7 +95,8 @@
 
                 <a href="{{ \Illuminate\Support\Facades\Route::has('reseller.dashboard') ? route('reseller.dashboard') : url('/') }}"
                    class="shrink-0 inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-4 h-8 sm:h-10 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-slate-700 dark:text-gray-200 border border-slate-200/80 dark:border-gray-600 text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap">
-                    <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 rtl:rotate-180 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 rtl:rotate-180 shrink-0" fill="none" stroke="currentColor"
+                         viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                               d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
                     </svg>
@@ -139,8 +140,10 @@
                                 @click="activeTab = 'general'; mobileMoreOpen = false"
                                 :class="activeTab === 'general' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-700/50'"
                                 class="flex items-center justify-center gap-1.5 px-2 py-2.5 rounded-xl text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap truncate">
-                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                 stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                             </svg>
                             <span class="truncate">عمومی</span>
                         </button>
@@ -149,8 +152,10 @@
                                 @click="activeTab = 'finance'; mobileMoreOpen = false"
                                 :class="activeTab === 'finance' ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-gray-700/50'"
                                 class="flex items-center justify-center gap-1.5 px-2 py-2.5 rounded-xl text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap truncate">
-                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                 stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                      d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                             </svg>
                             <span class="truncate">مالی و فاکتور</span>
                         </button>
@@ -301,9 +306,6 @@
             {{-- Tab: Portal & Public Pricing Customization --}}
             @include('resellerhub::user.settings.tabs.tab-portal')
 
-            {{-- Tab 4: KYC & Sub-Account Custom Fields --}}
-            @include('resellerhub::user.settings.tabs.tab-kyc')
-
             {{-- Tab 5: Automation & Workflows --}}
             @include('resellerhub::user.settings.tabs.tab-automation')
 
@@ -347,30 +349,18 @@
             </div>
         </form>
 
-        {{--
-            Tab 6: Tenancy Dynamic Models & Diagnostics
-            این تب شامل فرم‌های مستقل خودش است (افزودن/حذف مدل و همگام‌سازی).
-            قرار گرفتن آن داخل فرم اصلی باعث می‌شد مرورگر فرم اصلی را پیش از نوار ذخیره ببندد
-            و دکمه «ذخیره تنظیمات» عملاً هیچ درخواستی ارسال نکند؛ بنابراین بیرون از فرم رندر می‌شود.
-        --}}
+        @include('resellerhub::user.settings.tabs.tab-kyc')
+
         @include('resellerhub::user.settings.tabs.tab-tenancy')
 
-        {{--
-            Tab 7: Tenant Database & SQL Data Export (Super Admin Only)
-            این تب منحصراً برای سوپرادمین سیستم فعال است و امکان جستجو، فیلتر و دریافت خروجی دیتابیس (SQL Dump و JSON) را می‌دهد.
-            جهت جلوگیری از تداخل فرم جستجو با فرم ذخیره تنظیمات، بیرون از <form> رندر می‌شود.
-        --}}
         @if($isSuperAdmin)
             @include('resellerhub::user.settings.tabs.tab-database')
         @endif
 
-        {{-- Seed Workflows Confirmation Modal --}}
         @include('resellerhub::user.settings.modals.confirm-seed-modal')
     </div>
 
-    {{-- Shared Helpers & UI Presets --}}
     @include('resellerhub::user.packages.partials.icons-script')
 
-    {{-- Alpine Component Logic --}}
     @include('resellerhub::user.settings.partials.settings-script')
 @endsection

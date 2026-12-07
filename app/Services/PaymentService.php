@@ -2,7 +2,10 @@
 
 namespace App\Services;
 
+use App\Tenancy\TenantManager;
 use Illuminate\Support\Facades\Http;
+use Modules\ResellerHub\App\Enums\KycCapability;
+use Modules\ResellerHub\App\Services\Kyc\KycGateService;
 use Modules\Settings\Entities\Setting;
 use Illuminate\Support\Facades\Log;
 
@@ -69,8 +72,29 @@ class PaymentService
         return (int)$amount;
     }
 
+    protected function assertTenantOnlineGatewayKyc(): void
+    {
+        if (!class_exists(TenantManager::class) || !class_exists(KycGateService::class)) {
+            return;
+        }
+
+        $tenantManager = app(TenantManager::class);
+        // Only gate tenant-owned payment initiation; never block central reseller billing or bypassed contexts.
+        if (!$tenantManager->hasTenant() || $tenantManager->isBypassed()) {
+            return;
+        }
+
+        $tenant = $tenantManager->getTenant();
+        if ($tenant) {
+            app(KycGateService::class)
+                ->assertCan($tenant, KycCapability::PaymentOnlineGateway);
+        }
+    }
+
     public function requestPayment(float $amount, string $description, string $userEmail = null, string $userMobile = null, string $callbackUrl = null)
     {
+        $this->assertTenantOnlineGatewayKyc();
+
         if ($this->gateway === 'zarinpal') {
             return $this->requestZarinpalPayment($amount, $description, $userEmail, $userMobile, $callbackUrl);
         } elseif ($this->gateway === 'zibal') {
@@ -90,6 +114,8 @@ class PaymentService
      */
     public function requestPaymentInRials(int $amountInRials, string $description, string $userEmail = null, string $userMobile = null, string $callbackUrl = null)
     {
+        $this->assertTenantOnlineGatewayKyc();
+
         if ($this->gateway === 'zarinpal') {
             return $this->requestZarinpalPaymentRaw($amountInRials, $description, $userEmail, $userMobile, $callbackUrl);
         } elseif ($this->gateway === 'zibal') {

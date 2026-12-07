@@ -3,6 +3,7 @@
     use App\Tenancy\TenantManager;
     use Modules\ResellerHub\App\Enums\PackageColor;
     use Modules\ResellerHub\App\Enums\PackageIcon;
+    use Modules\ResellerHub\App\Models\ResellerKycTier;
     use Modules\ResellerHub\App\Models\ResellerPackage;
 
     $tenantManager = app(TenantManager::class);
@@ -11,6 +12,10 @@
     $pendingPaymentTenants = $pendingPaymentTenants ?? 0;
     $suspendedTenants = $suspendedTenants ?? 0;
     $expiredTenants = $expiredTenants ?? 0;
+    $kycTiersList = class_exists(ResellerKycTier::class)
+        ? ResellerKycTier::allAvailableForAdmin(auth()->user()?->reseller?->id)
+        : collect();
+    $kycTierMap = $kycTiersList->keyBy('level');
 @endphp
 
 <div
@@ -45,7 +50,7 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
                 {{-- Search Box--}}
-                <div class="relative lg:col-span-6 sm:col-span-2">
+                <div class="relative lg:col-span-4 sm:col-span-2">
                     <div class="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none text-gray-400">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -58,7 +63,7 @@
                            placeholder="جستجو بر اساس نام سامانه، کاربر، سابدامین، شماره تماس..."
                            class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 ps-10 pe-18 py-2.5 text-xs sm:text-sm font-medium text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all dark:text-white">
                     <div class="absolute inset-y-0 end-0 pe-1.5 flex items-center gap-1">
-                        @if(request()->hasAny(['search', 'q', 'status', 'sort_by', 'sort_order']))
+                        @if(request()->hasAny(['search', 'q', 'status', 'kyc_level', 'sort_by', 'sort_order']))
                             <a href="{{ route('reseller.tenants.index') }}"
                                class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
                                title="حذف فیلترها">
@@ -98,8 +103,28 @@
                     </select>
                 </div>
 
-                {{-- Sort Filter--}}
+                {{-- KYC Level Filter --}}
                 <div class="lg:col-span-3 sm:col-span-1">
+                    <select name="kyc_level" aria-label="فیلتر سطح احراز هویت"
+                            onchange="this.form.submit()"
+                            class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2.5 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-indigo-500/20 cursor-pointer">
+                        <option value="" @selected(request('kyc_level') === null || request('kyc_level') === '')>
+                            همه سطوح احراز هویت
+                        </option>
+                        <option value="0" @selected((string)request('kyc_level') === '0')>
+                            احراز نشده (سطح ۰)
+                        </option>
+                        @foreach($kycTiersList as $kTier)
+                            <option
+                                value="{{ $kTier->level }}" @selected((string)request('kyc_level') === (string)$kTier->level)>
+                                {{ $kTier->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                {{-- Sort Filter--}}
+                <div class="lg:col-span-2 sm:col-span-1">
                     <select name="sort_by" aria-label="مرتب‌سازی"
                             onchange="this.form.submit()"
                             class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2.5 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-indigo-500/20 cursor-pointer">
@@ -171,6 +196,9 @@
                     </th>
                     <th scope="col" class="py-3.5 px-4 sm:px-5 font-bold text-start">
                         <x-resellerhub::sort-header col="status" label="وضعیت دسترسی"/>
+                    </th>
+                    <th scope="col" class="py-3.5 px-4 sm:px-5 font-bold text-start">
+                        <x-resellerhub::sort-header col="kyc_level" label="سطح احراز هویت"/>
                     </th>
                     <th scope="col" class="py-3.5 px-4 sm:px-5 font-bold text-start">
                         <x-resellerhub::sort-header col="expires_at" label="اعتبار لایسنس"/>
@@ -270,6 +298,23 @@
                                     class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold whitespace-nowrap ring-1 ring-inset ring-gray-400/20 shadow-2xs {{ $tenant->status_badge }}">
                                     <span class="w-2 h-2 rounded-full {{ $tenant->status_dot_class }}"></span>
                                     <span>{{ $tenant->status_label }}</span>
+                                </span>
+                            @endif
+                        </td>
+                        <td class="py-4 px-4 sm:px-5">
+                            @php
+                                $tKycLvl = (int) ($tenant->kyc_level ?? 0);
+                                $tKycModel = $kycTierMap->get($tKycLvl);
+                            @endphp
+                            @if($tKycLvl <= 0)
+                                <span
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/50">
+                                    احراز نشده (۰)
+                                </span>
+                            @else
+                                <span
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap border {{ $tKycModel ? $tKycModel->badgeClasses() : 'bg-emerald-50 text-emerald-700 border-emerald-200' }}">
+                                    {{ $tKycModel ? $tKycModel->name : ('سطح ' . reseller_fa_num($tKycLvl)) }}
                                 </span>
                             @endif
                         </td>

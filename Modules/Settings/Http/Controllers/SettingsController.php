@@ -4,6 +4,7 @@ namespace Modules\Settings\Http\Controllers;
 
 use App\Services\JalaliHolidayService;
 use App\Services\ThemeManager;
+use App\Tenancy\TenantManager;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -15,6 +16,7 @@ use Modules\ContentForge\App\Services\ThemeResolver;
 use Modules\ContentForge\Entities\ContentSetting;
 use Modules\Properties\Entities\PropertyCategory;
 use Modules\Properties\Entities\PropertyStatus;
+use Modules\ResellerHub\App\Services\Kyc\KycGateService;
 use Modules\Settings\Entities\ApiKey;
 use Modules\Settings\Entities\Setting;
 use App\Services\GapGPTService;
@@ -59,7 +61,7 @@ class SettingsController extends Controller
 
         $isAccountingActive = NModule::has('Accounting') && NModule::isEnabled('Accounting');
 
-        $tenantManager = app(\App\Tenancy\TenantManager::class);
+        $tenantManager = app(TenantManager::class);
         $tenantId = $tenantManager->getTenantId();
 
         $banks = collect([]);
@@ -258,6 +260,15 @@ class SettingsController extends Controller
             }
         }
 
+        // SEC-01: Enforce tenant KYC payment capability gates on /settings as well
+        if (class_exists(TenantManager::class) && class_exists(KycGateService::class)) {
+            $tm = app(TenantManager::class);
+            if ($tm->hasTenant() && !$tm->isBypassed()) {
+                app(KycGateService::class)
+                    ->assertPaymentSettingsAllowed($tm->getTenant(), $data);
+            }
+        }
+
         if ($activeTab === 'general') {
             if (!$request->has('prevent_panel_indexing')) {
                 $data['prevent_panel_indexing'] = '0';
@@ -322,9 +333,13 @@ class SettingsController extends Controller
                 $value = str_replace(',', '', trim($value));
             }
 
-            // Handle file uploads safely with randomized hashName
+            // Handle file uploads safely with MIME whitelist & randomized hashName
             if ($request->hasFile($key)) {
                 $file = $request->file($key);
+                $allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/x-icon', 'image/vnd.microsoft.icon', 'application/pdf'];
+                if (!in_array((string) $file->getMimeType(), $allowedMimes, true) || $file->getSize() > 5 * 1024 * 1024) {
+                    return redirect()->back()->withErrors([$key => 'فرمت یا حجم فایل بارگذاری‌شده مجاز نیست.'])->withInput();
+                }
                 $filename = $file->hashName();
                 $file->move(public_path('uploads/settings'), $filename);
                 $value = 'uploads/settings/' . $filename;
@@ -360,7 +375,7 @@ class SettingsController extends Controller
                     $isAccountingActive = NModule::has('Accounting') && NModule::isEnabled('Accounting');
                     $banksMap = [];
                     if ($isAccountingActive && Schema::hasTable('accounting_fund_accounts')) {
-                        $tenantManager = app(\App\Tenancy\TenantManager::class);
+                        $tenantManager = app(TenantManager::class);
                         $banksQuery = DB::table('accounting_fund_accounts')->where('type', 'bank');
                         if (Schema::hasColumn('accounting_fund_accounts', 'tenant_id')) {
                             $tenantManager->hasTenant()

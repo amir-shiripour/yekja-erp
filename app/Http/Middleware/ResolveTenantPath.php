@@ -78,7 +78,8 @@ class ResolveTenantPath
                 if ($refererSlug) {
                     try {
                         $refererTenant = Tenant::where('subdomain', $refererSlug)->first();
-                        if ($refererTenant) {
+                        // SEC-04: Never bind inactive/suspended/expired tenant context via Livewire fallback header/referer
+                        if ($refererTenant && $refererTenant->isActive()) {
                             $tenantManager->setTenant($refererTenant);
                             app()->instance('currentTenant', $refererTenant);
                             view()->share('currentTenant', $refererTenant);

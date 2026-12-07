@@ -109,6 +109,18 @@
                         <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1.5">نوع کنترلی که برای ورود داده در صفحه زیرمجموعه قرار می‌گیرد.</p>
                     </div>
 
+                    {{-- مرحله احراز هویت (KYC Tier) --}}
+                    <div class="md:col-span-2">
+                        <label for="kyc_tier" class="{{ $labelClass }}">مرحله احراز هویت (KYC Tier)</label>
+                        <select id="kyc_tier" name="kyc_tier" class="{{ $selectClass }}">
+                            <option value="">عمومی (بدون وابستگی به مرحله KYC)</option>
+                            <option value="1" @selected((string) old('kyc_tier') === '1')>سطح ۱ — احراز پایه (کارت‌به‌کارت / انتقال بانکی)</option>
+                            <option value="2" @selected((string) old('kyc_tier') === '2')>سطح ۲ — احراز کسب‌وکار (درگاه اینترنتی / اقساط)</option>
+                            <option value="3" @selected((string) old('kyc_tier') === '3')>سطح ۳ — احراز حقوقی / پیشرفته</option>
+                        </select>
+                        <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1.5">مشخص کنید این فیلد در کدام مرحله از احراز هویت چندمرحله‌ای مستاجر نمایش داده شود.</p>
+                    </div>
+
                 </div>
 
                 {{-- تنظیمات پیشرفته (آکاردئون) --}}

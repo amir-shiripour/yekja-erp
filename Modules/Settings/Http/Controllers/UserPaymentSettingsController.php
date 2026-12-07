@@ -2,8 +2,10 @@
 
 namespace Modules\Settings\Http\Controllers;
 
+use App\Tenancy\TenantManager;
 use Illuminate\Routing\Controller;
 use Illuminate\Http\Request;
+use Modules\ResellerHub\App\Services\Kyc\KycGateService;
 use Modules\Settings\Entities\Setting;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +47,7 @@ class UserPaymentSettingsController extends Controller
 
         $isAccountingActive = NModule::has('Accounting') && NModule::isEnabled('Accounting');
 
-        $tenantManager = app(\App\Tenancy\TenantManager::class);
+        $tenantManager = app(TenantManager::class);
         $tenantId = $tenantManager->getTenantId();
 
         $banks = collect([]);
@@ -152,7 +154,7 @@ class UserPaymentSettingsController extends Controller
     public function update(Request $request)
     {
         abort_unless(auth()->user()->can('settings.payment.manage'), 403, 'دسترسی غیرمجاز');
-        
+
         $data = $request->except('_token');
 
         $nullableArrayKeys = [
@@ -162,10 +164,19 @@ class UserPaymentSettingsController extends Controller
             'active_payment_methods',
             'installment_due_days'
         ];
-        
+
         foreach ($nullableArrayKeys as $key) {
             if (!$request->has($key)) {
                 $data[$key] = [];
+            }
+        }
+
+        // Enforce tenant KYC capability gates before persisting any payment configuration
+        if (class_exists(TenantManager::class) && class_exists(KycGateService::class)) {
+            $tenantManager = app(TenantManager::class);
+            if ($tenantManager->hasTenant() && !$tenantManager->isBypassed()) {
+                app(KycGateService::class)
+                    ->assertPaymentSettingsAllowed($tenantManager->getTenant(), $data);
             }
         }
 
@@ -186,7 +197,7 @@ class UserPaymentSettingsController extends Controller
                     $isAccountingActive = NModule::has('Accounting') && NModule::isEnabled('Accounting');
                     $banksMap = [];
                     if ($isAccountingActive && Schema::hasTable('accounting_fund_accounts')) {
-                        $tenantManager = app(\App\Tenancy\TenantManager::class);
+                        $tenantManager = app(TenantManager::class);
                         $banksQuery = DB::table('accounting_fund_accounts')->where('type', 'bank');
                         if (Schema::hasColumn('accounting_fund_accounts', 'tenant_id')) {
                             $tenantManager->hasTenant()
@@ -217,7 +228,7 @@ class UserPaymentSettingsController extends Controller
             if (is_array($value)) {
                 $value = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             }
-            
+
             Setting::updateOrCreate(
                 ['key' => $key],
                 ['value' => $value]

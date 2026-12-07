@@ -20,7 +20,9 @@ Route::prefix('settings')->middleware(['auth'])->group(function () {
     Route::get('/gapgpt-logs', [GapGPTLogController::class, 'index'])->name('settings.gapgpt-logs.index');
     Route::get('/gapgpt-logs/{log}', [GapGPTLogController::class, 'show'])->name('settings.gapgpt-logs.show');
 
-    Route::post('/payment/request', [PaymentController::class, 'request'])->name('settings.payment.request');
+    Route::post('/payment/request', [PaymentController::class, 'request'])
+        ->middleware('kyc.capability:payment.online_gateway')
+        ->name('settings.payment.request');
     Route::post('/api-keys', [ApiKeyController::class, 'store'])->name('settings.api-keys.store');
     Route::delete('/api-keys/{apiKey}', [ApiKeyController::class, 'destroy'])->name('settings.api-keys.destroy');
     Route::patch('/api-keys/{apiKey}/toggle', [ApiKeyController::class, 'toggleActive'])->name('settings.api-keys.toggle');

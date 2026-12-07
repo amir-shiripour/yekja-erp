@@ -12,6 +12,8 @@ use Modules\ResellerHub\App\Http\Controllers\TenantDataExportController;
 use Modules\ResellerHub\App\Http\Controllers\ResellerBrandingController;
 use Modules\ResellerHub\App\Http\Controllers\ResellerSettingController;
 use Modules\ResellerHub\App\Http\Controllers\ResellerSubAccountController;
+use Modules\ResellerHub\App\Http\Controllers\ResellerKycReviewController;
+use Modules\ResellerHub\App\Http\Controllers\TenantKycController;
 use Modules\ResellerHub\App\Http\Controllers\TenantSsoController;
 use Modules\ResellerHub\App\Http\Controllers\TenantSubscriptionController;
 use Modules\ResellerHub\App\Http\Controllers\TenantDomainBrandingController;
@@ -280,7 +282,34 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::get('/user/quota-check', [TenantSubscriptionController::class, 'checkQuota'])->name('tenant.quota.check');
     Route::post('/user/tenant/domain', [TenantDomainBrandingController::class, 'updateDomain'])->name('tenant.domain.update');
     Route::post('/user/tenant/branding', [TenantDomainBrandingController::class, 'updateBranding'])->name('tenant.branding.update');
+
+    // Tenant Multi-Tier KYC Center
+    Route::get('/user/kyc', [TenantKycController::class, 'index'])->name('tenant.kyc.index');
+    Route::post('/user/kyc/{tier}', [TenantKycController::class, 'submit'])
+        ->whereNumber('tier')
+        ->middleware('throttle:5,10')
+        ->name('tenant.kyc.submit');
 });
+
+// Reseller / Super-Admin KYC Review Queue & Policy
+Route::middleware(['web', 'auth', 'role_or_permission:super-admin|resellerhub.view|resellerhub.manage'])
+    ->prefix('user/reseller/kyc')
+    ->name('reseller.kyc.')
+    ->group(function () {
+        Route::get('/', [ResellerKycReviewController::class, 'index'])->name('index');
+        Route::post('/policy', [ResellerKycReviewController::class, 'updatePolicy'])->name('policy.update');
+        Route::post('/tiers', [ResellerKycReviewController::class, 'storeTier'])->name('tiers.store');
+        Route::post('/tiers/reorder', [ResellerKycReviewController::class, 'reorderTiers'])->name('tiers.reorder');
+        Route::put('/tiers/{tier}', [ResellerKycReviewController::class, 'updateTier'])->name('tiers.update');
+        Route::delete('/tiers/{tier}', [ResellerKycReviewController::class, 'destroyTier'])->name('tiers.destroy');
+        Route::get('/{submission}', [ResellerKycReviewController::class, 'show'])->whereNumber('submission')->name('show');
+        Route::post('/{submission}/approve', [ResellerKycReviewController::class, 'approve'])->name('approve');
+        Route::post('/{submission}/reject', [ResellerKycReviewController::class, 'reject'])->name('reject');
+        Route::post('/{submission}/revoke', [ResellerKycReviewController::class, 'revoke'])->name('revoke');
+        Route::get('/{submission}/document/{index}', [ResellerKycReviewController::class, 'document'])
+            ->whereNumber('index')
+            ->name('document');
+    });
 
 Route::middleware(['web', 'auth'])->prefix('user/reseller')->group(function () {
     Route::get('/splash/registered', [SplashController::class, 'registered'])->name('splash.registered');
