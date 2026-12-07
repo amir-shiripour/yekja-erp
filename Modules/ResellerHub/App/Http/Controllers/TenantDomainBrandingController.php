@@ -10,9 +10,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Modules\ResellerHub\App\Enums\KycCapability;
 use Modules\ResellerHub\App\Http\Requests\UpdateTenantBrandingRequest;
 use Modules\ResellerHub\App\Http\Requests\UpdateTenantDomainRequest;
 use Modules\ResellerHub\App\Services\DomainVerificationService;
+use Modules\ResellerHub\App\Services\Kyc\KycGateService;
 
 class TenantDomainBrandingController extends Controller
 {
@@ -26,8 +28,9 @@ class TenantDomainBrandingController extends Controller
         $tenant = $tenantManager->getTenant();
 
         if (!$tenant && auth()->check() && !empty(auth()->user()->tenant_id)) {
-            $tenant = Tenant::find(auth()->user()->tenant_id);
-            if ($tenant) {
+            $candidate = Tenant::find(auth()->user()->tenant_id);
+            if ($candidate && $candidate->isActive()) {
+                $tenant = $candidate;
                 $tenantManager->setTenant($tenant);
             }
         }
@@ -60,7 +63,7 @@ class TenantDomainBrandingController extends Controller
         $rawDomain = (string)$request->input('custom_domain', '');
         $sanitized = $domainService->sanitizeDomain($rawDomain);
 
-        // 1. If disconnect/remove requested
+        // 1. If disconnect/remove requested (always allowed regardless of KYC tier)
         if (empty($sanitized)) {
             $tenant->update(['custom_domain' => null]);
             $msg = __('resellerhub::messages.tenants.domain_removed');
@@ -75,6 +78,12 @@ class TenantDomainBrandingController extends Controller
             }
 
             return back()->with('success', $msg);
+        }
+
+        // SEC-02: Enforce KYC capability gate before connecting a new custom domain
+        if (class_exists(KycGateService::class)) {
+            app(KycGateService::class)
+                ->assertCan($tenant, KycCapability::CustomDomain);
         }
 
         // 2. Validate domain syntax

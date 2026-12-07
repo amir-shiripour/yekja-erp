@@ -1,5 +1,5 @@
 @php
-    use App\Tenancy\TenantManager;$currentTenant = $currentTenant ?? app(TenantManager::class)->getTenant() ?? auth()->user()?->tenant;
+    use App\Tenancy\TenantManager;use Modules\ResellerHub\App\Services\Kyc\KycGateService;$currentTenant = $currentTenant ?? app(TenantManager::class)->getTenant() ?? auth()->user()?->tenant;
     $menuService = app(App\Services\Modules\ModuleMenuService::class);
     $menuData = $menuService->getAllForUser(auth()->user());
     $menuItems = $menuData['items'] ?? [];
@@ -84,6 +84,34 @@
         </svg>
     </button>
 </div>
+
+{{-- Tenant KYC Status Pill --}}
+@if(isset($currentTenant) && $currentTenant && class_exists(KycGateService::class))
+    @php
+        $sidebarKycGate = app(KycGateService::class);
+        $sidebarKycLevel = (int) ($currentTenant->kyc_level ?? 0);
+        $sidebarKycLabel = $sidebarKycGate->currentTierLabel($currentTenant);
+        $sidebarKycModel = $sidebarKycGate->currentTierModel($currentTenant);
+        $sidebarKycBadge = $sidebarKycModel
+            ? $sidebarKycModel->badgeClasses()
+            : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/50';
+        $sidebarKycUrl = \Illuminate\Support\Facades\Route::has('tenant.kyc.index') ? route('tenant.kyc.index') : url('/user/kyc');
+    @endphp
+    <div x-show="!sidebarCollapsed" class="px-3.5 pt-3 shrink-0">
+        <a href="{{ $sidebarKycUrl }}"
+           class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-[11px] font-bold transition-all hover:opacity-90 {{ $sidebarKycBadge }}">
+            <span class="flex items-center gap-1.5 min-w-0 truncate">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                     stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                </svg>
+                <span class="truncate">{{ $sidebarKycLabel }}</span>
+            </span>
+            <span class="shrink-0 text-[10px] underline">{{ $sidebarKycLevel > 0 ? 'مدیریت' : 'احراز هویت' }}</span>
+        </a>
+    </div>
+@endif
 
 {{-- Sidebar Search / Filter --}}
 <div x-show="!sidebarCollapsed"

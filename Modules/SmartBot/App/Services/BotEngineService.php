@@ -27,6 +27,11 @@ final class BotEngineService
         $session = BotSession::where('session_uuid', $uuid)->first();
 
         if (!$session) {
+            // Avoid global unique index collision when the same browser switches between tenant and central domains.
+            if (BotSession::withoutGlobalScopes()->where('session_uuid', $uuid)->exists()) {
+                $uuid = Str::uuid()->toString();
+            }
+
             $visitorType = 'guest';
             $visitorId = null;
 

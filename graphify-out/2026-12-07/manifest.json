@@ -11898,10 +11898,10 @@
     "semantic_hash": ""
   },
   "Modules/Settings/resources/views/partials/payment_scripts.blade.php": {
-    "mtime": 1793859252.8801563,
-    "seen": 1794898849.8322053,
-    "ast_hash": "b3daae2fca79340580c919826aeea701",
-    "semantic_hash": "b3daae2fca79340580c919826aeea701"
+    "mtime": 1796558303.3062167,
+    "seen": 1796622410.0351233,
+    "ast_hash": "4cc0434fbd3236c942458a17ed1412ee",
+    "semantic_hash": ""
   },
   "Modules/Settings/resources/views/partials/payment_settings.blade.php": {
     "mtime": 1790685191.5625856,
@@ -16002,9 +16002,9 @@
     "semantic_hash": ""
   },
   "resources/views/components/ui/iban-input.blade.php": {
-    "mtime": 1795261378.9972665,
-    "seen": 1795262151.9796033,
-    "ast_hash": "5411de2bd2a8e14e3cabb1f06e9d9a62",
+    "mtime": 1796557991.8940773,
+    "seen": 1796622410.03829,
+    "ast_hash": "3740e0e65e933e4313c27d1bbf05e9e3",
     "semantic_hash": ""
   },
   "resources/views/components/ui/menu-notch.blade.php": {
@@ -16032,9 +16032,9 @@
     "semantic_hash": ""
   },
   "resources/views/components/ui/price-input.blade.php": {
-    "mtime": 1796210704.801081,
-    "seen": 1796464510.9144437,
-    "ast_hash": "3cdb7800d1e6624af82b3f047a5b1393",
+    "mtime": 1796557991.9274812,
+    "seen": 1796622410.0383291,
+    "ast_hash": "3f969e41931f61f28bab49012148e1ad",
     "semantic_hash": ""
   },
   "tests/Feature/UiComponentsTest.php": {
@@ -16056,9 +16056,9 @@
     "semantic_hash": ""
   },
   "resources/views/components/ui/card-number-input.blade.php": {
-    "mtime": 1795261136.5174644,
-    "seen": 1795262151.9795525,
-    "ast_hash": "1df756944be216012d4b3aaa36bacd09",
+    "mtime": 1796557991.8577454,
+    "seen": 1796622410.0382197,
+    "ast_hash": "f4377b30743615eabc39384ea49f0ab1",
     "semantic_hash": ""
   },
   "resources/views/components/ui/password-input.blade.php": {
@@ -16068,9 +16068,9 @@
     "semantic_hash": ""
   },
   "resources/views/components/ui/price.blade.php": {
-    "mtime": 1795252618.7423527,
-    "seen": 1795252869.4082823,
-    "ast_hash": "0c694d39ffac6b9b67d83eabf7db0849",
+    "mtime": 1796559605.7760909,
+    "seen": 1796622410.0383325,
+    "ast_hash": "f1a0af9afb81134a42c32c477fa88bad",
     "semantic_hash": ""
   },
   "resources/views/components/ui/progress.blade.php": {
@@ -16236,15 +16236,15 @@
     "semantic_hash": ""
   },
   "resources/views/components/ui/searchable-select.blade.php": {
-    "mtime": 1796468825.652992,
-    "seen": 1796550488.0678976,
-    "ast_hash": "68bd02573fa31c02cb45e62569f94b36",
+    "mtime": 1796557991.8181107,
+    "seen": 1796622410.0383518,
+    "ast_hash": "ca7b6a26e316716a7bf9263f295831a6",
     "semantic_hash": ""
   },
   "resources/views/components/ui/segmented-button.blade.php": {
-    "mtime": 1795427352.896096,
-    "seen": 1795427477.9422073,
-    "ast_hash": "ec928af9150d82eecc5d04728bf73214",
+    "mtime": 1796557991.9637616,
+    "seen": 1796622410.0383558,
+    "ast_hash": "64c9db505b4a7c02d7395a371a261bcb",
     "semantic_hash": ""
   },
   "resources/views/components/ui/select.blade.php": {
@@ -16962,9 +16962,9 @@
     "semantic_hash": ""
   },
   "resources/views/components/ui/checkbox.blade.php": {
-    "mtime": 1796207627.384832,
-    "seen": 1796464510.9143746,
-    "ast_hash": "a099bb936e443195ecd8ddb662b33873",
+    "mtime": 1796559605.7142048,
+    "seen": 1796622410.03823,
+    "ast_hash": "96c53d860bdfe02514edfce9b06387e5",
     "semantic_hash": ""
   },
   "resources/views/components/ui/stepper.blade.php": {
@@ -17298,9 +17298,9 @@
     "semantic_hash": ""
   },
   "resources/views/themes/client-portal/overrides/clients/portal/dashboard.blade.php": {
-    "mtime": 1796537174.9184587,
-    "seen": 1796550488.068397,
-    "ast_hash": "93b12f62e87974cd8cb2b861ee27333e",
+    "mtime": 1796554536.7787676,
+    "seen": 1796622410.0390606,
+    "ast_hash": "f8389fb31fde204dc2f9df3c2f75cd7a",
     "semantic_hash": ""
   },
   "resources/views/themes/client-portal/overrides/clients/portal/invoices/index.blade.php": {
@@ -17493,6 +17493,18 @@
     "mtime": 1796552762.6358364,
     "seen": 1796553249.265668,
     "ast_hash": "6273bbc5744b917b075af33b4b6ec475",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/settings/user/settings/payment.blade.php": {
+    "mtime": 1796622238.4023032,
+    "seen": 1796622410.0389605,
+    "ast_hash": "13f35617a6770ccd044f00bb873e2ccb",
+    "semantic_hash": ""
+  },
+  "tests/Feature/UserPaymentSettingsViewTest.php": {
+    "mtime": 1796621320.387805,
+    "seen": 1796622410.0395892,
+    "ast_hash": "af6749f72cebe061c8c63298ca45650c",
     "semantic_hash": ""
   },
   "package-lock.json": {

@@ -10,7 +10,9 @@ use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Modules\ResellerHub\App\Helpers\ResellerHelper;
 use Modules\ResellerHub\App\Http\Middleware\EnforceOnboardingDependency;
+use Modules\ResellerHub\App\Http\Middleware\EnsureTenantKycCapability;
 use Modules\ResellerHub\App\Models\ResellerInvoice;
+use Modules\ResellerHub\App\Models\ResellerKycSubmission;
 use Modules\ResellerHub\App\Models\ResellerOrder;
 use Modules\ResellerHub\App\Models\ResellerSetting;
 use Illuminate\Console\Scheduling\Schedule;
@@ -21,6 +23,7 @@ use Modules\ResellerHub\App\Console\Commands\ScanExpiringOrdersCommand;
 use Modules\ResellerHub\App\Console\Commands\ScanOverdueInvoicesCommand;
 use Modules\ResellerHub\App\Console\Commands\SeedResellerWorkflows;
 use Modules\ResellerHub\App\Observers\ResellerOrderObserver;
+use Modules\ResellerHub\App\Policies\KycSubmissionPolicy;
 use Modules\ResellerHub\App\Policies\ResellerInvoicePolicy;
 use Modules\ResellerHub\App\Policies\ResellerOrderPolicy;
 use Modules\ResellerHub\App\Listeners\TriggerResellerWorkflowListener;
@@ -62,9 +65,14 @@ class ResellerHubServiceProvider extends ServiceProvider
             'onboarding.required',
             EnforceOnboardingDependency::class
         );
+        $this->app['router']->aliasMiddleware(
+            'kyc.capability',
+            EnsureTenantKycCapability::class
+        );
 
         Gate::policy(ResellerInvoice::class, ResellerInvoicePolicy::class);
         Gate::policy(ResellerOrder::class, ResellerOrderPolicy::class);
+        Gate::policy(ResellerKycSubmission::class, KycSubmissionPolicy::class);
 
         View::composer('resellerhub::*', function ($view) {
             $view->with([

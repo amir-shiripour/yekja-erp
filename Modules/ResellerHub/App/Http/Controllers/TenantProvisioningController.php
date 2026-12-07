@@ -101,10 +101,17 @@ class TenantProvisioningController extends Controller
             }
         }
 
+        // Filter by KYC Level
+        $kycLevelFilter = $request->input('kyc_level');
+        if ($kycLevelFilter !== null && $kycLevelFilter !== '' && is_numeric($kycLevelFilter)) {
+            $query->where('tenants.kyc_level', (int) $kycLevelFilter);
+        }
+
         $this->applySorting($query, $request, [
             'name' => 'tenants.name',
             'subdomain' => 'tenants.subdomain',
             'status' => 'tenants.status',
+            'kyc_level' => 'tenants.kyc_level',
             'expires_at' => fn($q, $dir) => $q->orderByRaw("tenants.plan_expires_at IS NULL, tenants.plan_expires_at {$dir}"),
             'plan_expires_at' => fn($q, $dir) => $q->orderByRaw("tenants.plan_expires_at IS NULL, tenants.plan_expires_at {$dir}"),
             'date' => 'tenants.created_at',

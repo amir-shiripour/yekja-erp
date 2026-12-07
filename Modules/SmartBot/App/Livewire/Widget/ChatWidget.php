@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\SmartBot\App\Livewire\Widget;
 
+use App\Tenancy\TenantManager;
 use Livewire\Component;
 use Modules\SmartBot\App\Services\BotEngineService;
 use Modules\SmartBot\App\Services\EntityResolverService;
@@ -75,7 +76,7 @@ class ChatWidget extends Component
         $this->botName = (string) BotSetting::getValue('name', 'SmartBot');
         $this->primaryColor = (string) BotSetting::getValue('primary_color', '#6366f1');
         $this->assistantLevel = (int) BotSetting::getValue('assistant_level', 1);
-        
+
         $hex = str_replace('#', '', $this->primaryColor);
         if (strlen($hex) === 3) {
             $r = hexdec(substr($hex, 0, 1) . substr($hex, 0, 1));
@@ -122,10 +123,15 @@ class ChatWidget extends Component
             };
         }
 
-        $this->uuid = $sessionUuid ?? (string) Session::get('smartbot_session_uuid');
+        $tenantScopeKey = class_exists(TenantManager::class)
+            ? (app(TenantManager::class)->getTenantId() ?? 'central')
+            : 'central';
+        $sessionKey = "smartbot_session_uuid_{$tenantScopeKey}";
+
+        $this->uuid = $sessionUuid ?? (string) Session::get($sessionKey);
         if (!$this->uuid) {
             $this->uuid = Str::uuid()->toString();
-            Session::put('smartbot_session_uuid', $this->uuid);
+            Session::put($sessionKey, $this->uuid);
         }
 
         if ($this->isStandalone) {
@@ -137,6 +143,11 @@ class ChatWidget extends Component
             'ip' => request()->ip(),
             'user_agent' => request()->userAgent(),
         ]);
+
+        if ($session->session_uuid !== $this->uuid) {
+            $this->uuid = $session->session_uuid;
+            Session::put($sessionKey, $this->uuid);
+        }
 
         $this->loadMessages($session);
         $this->suggestions = $engine->getSuggestedQuestions((int) BotSetting::getValue('max_suggestions', 5));
@@ -548,7 +559,7 @@ class ChatWidget extends Component
         }
 
         $this->messages[] = $botReply;
-        
+
         // Reset properties
         $this->lastUserMessage = '';
         $this->isThinking = false;
@@ -564,7 +575,7 @@ class ChatWidget extends Component
         if ($params) {
             // Dispatch event to Market's CartManager
             $this->dispatch('addToCart', variantId: $params['variant_id'], vendorProductId: $params['vendor_product_id'], quantity: 1);
-            
+
             // Mark session as converted in metadata
             $engine = app(BotEngineService::class);
             $session = $engine->getOrCreateSession($this->uuid);
@@ -590,7 +601,7 @@ class ChatWidget extends Component
     {
         $this->uuid = \Illuminate\Support\Str::uuid()->toString();
         \Illuminate\Support\Facades\Session::put('smartbot_session_uuid', $this->uuid);
-        
+
         $engine = app(BotEngineService::class);
         $session = $engine->getOrCreateSession($this->uuid, request()->fullUrl(), [
             'ip' => request()->ip(),
@@ -600,7 +611,7 @@ class ChatWidget extends Component
         $this->loadMessages($session);
         $this->userMessage = '';
         $this->isThinking = false;
-        
+
         $this->dispatch('chatScrollToBottom');
     }
 
@@ -634,7 +645,7 @@ class ChatWidget extends Component
             if (!empty($product['has_variations']) && empty($this->expandedVariants[$productId])) {
                 $resolver = app(EntityResolverService::class);
                 $variants = $resolver->resolveProductVariants($productId);
-                
+
                 // Get available attributes
                 $availableAttributes = [];
                 foreach ($variants as $variant) {

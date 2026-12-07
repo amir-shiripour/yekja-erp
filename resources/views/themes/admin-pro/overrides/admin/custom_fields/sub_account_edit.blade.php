@@ -9,7 +9,9 @@
     $fieldTypeOptions = [
         ['value' => 'text', 'label' => 'متن کوتاه (Text)'],
         ['value' => 'number', 'label' => 'عدد (Number)'],
-        ['value' => 'file', 'label' => 'تصویر یا مدرک (File)'],
+        ['value' => 'image', 'label' => 'تصویر (کارت ملی / مدرک - Image)'],
+        ['value' => 'video', 'label' => 'ویدیو احراز هویت / سلفی (Video)'],
+        ['value' => 'file', 'label' => 'فایل یا مدرک (PDF/تصویر - File)'],
         ['value' => 'textarea', 'label' => 'متن چند خطی / آدرس (Textarea)'],
         ['value' => 'date', 'label' => 'تاریخ (Date)'],
         ['value' => 'select', 'label' => 'منوی کشویی تک انتخابی (Select)'],

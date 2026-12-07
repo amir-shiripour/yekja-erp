@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 
@@ -28,6 +29,8 @@ class CustomUserField extends Model
 
     protected $fillable = [
         'entity_type',
+        'reseller_id',
+        'kyc_tier',
         'role_name',
         'field_name',
         'label',
@@ -54,6 +57,20 @@ class CustomUserField extends Model
     public function scopeForSubAccounts(Builder $query): Builder
     {
         return $query->where('entity_type', self::ENTITY_SUB_ACCOUNT);
+    }
+
+    public function scopeForKycTier(Builder $query, int $tier, ?int $resellerId = null): Builder
+    {
+        $query->where('entity_type', self::ENTITY_SUB_ACCOUNT)
+            ->where('kyc_tier', $tier);
+
+        if ($resellerId !== null && Schema::hasColumn('custom_user_fields', 'reseller_id')) {
+            $query->where(function (Builder $q) use ($resellerId) {
+                $q->where('reseller_id', $resellerId)->orWhereNull('reseller_id');
+            });
+        }
+
+        return $query;
     }
 
     public function getCategoryLabelAttribute(): string
@@ -131,5 +148,7 @@ class CustomUserField extends Model
         'rules' => 'array',
         'is_required' => 'bool',
         'sort_order' => 'int',
+        'kyc_tier' => 'int',
+        'reseller_id' => 'int',
     ];
 }

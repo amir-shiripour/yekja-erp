@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\CustomUserField;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Nwidart\Modules\Facades\Module;
+use Spatie\Permission\Models\Role;
 
 class CustomFieldController extends Controller
 {
@@ -54,7 +56,7 @@ class CustomFieldController extends Controller
         }
 
         // نقش‌ها را از Spatie بارگذاری کنید
-        $allRoles = \Spatie\Permission\Models\Role::orderBy('name')->pluck('display_name', 'name');
+        $allRoles = Role::orderBy('name')->pluck('display_name', 'name');
 
         // اگر کاربر ادمین است (نه سوپر ادمین)، نقش super-admin را از لیست حذف کن
         $roles = $allRoles;
@@ -88,9 +90,10 @@ class CustomFieldController extends Controller
 
         $rules = [
             'entity_type' => ['required', 'string', 'in:user,sub_account'],
-            'label'       => ['required', 'string', 'max:255'],
-            'field_type'  => ['required', 'string'],
+            'label' => ['required', 'string', 'max:255'],
+            'field_type' => ['required', 'string'],
             'is_required' => ['nullable', 'boolean'],
+            'kyc_tier' => ['nullable', 'integer', 'min:1', 'max:20'],
         ];
 
         if ($entityType === CustomUserField::ENTITY_USER) {
@@ -103,8 +106,10 @@ class CustomFieldController extends Controller
 
         if ($entityType === CustomUserField::ENTITY_SUB_ACCOUNT) {
             $data['role_name'] = 'sub_account';
+            if (Schema::hasColumn('custom_user_fields', 'reseller_id') && auth()->user()?->reseller) {
+                $data['reseller_id'] = (int)auth()->user()->reseller->id;
+            }
         } else {
-            // جلوگیری از ایجاد فیلد برای نقش super-admin توسط ادمین عادی
             if (!auth()->user()->hasRole('super-admin') && $data['role_name'] === 'super-admin') {
                 return back()
                     ->withErrors(['role_name' => 'شما نمی‌توانید فیلد برای نقش super-admin ایجاد کنید.'])
@@ -112,7 +117,7 @@ class CustomFieldController extends Controller
             }
         }
 
-        $data['is_required'] = (bool) ($data['is_required'] ?? false);
+        $data['is_required'] = (bool)($data['is_required'] ?? false);
 
         $data['field_name'] = $this->makeUniqueKey(
             $request->input('field_name') ?: $data['label'],
@@ -141,7 +146,7 @@ class CustomFieldController extends Controller
             return view('admin.custom_fields.sub_account_edit', compact('field', 'entityType'));
         }
 
-        $allRoles = \Spatie\Permission\Models\Role::orderBy('name')->pluck('display_name', 'name');
+        $allRoles = Role::orderBy('name')->pluck('display_name', 'name');
 
         $roles = $allRoles;
         if (!auth()->user()->hasRole('super-admin')) {
@@ -156,9 +161,10 @@ class CustomFieldController extends Controller
         $entityType = $request->input('entity_type', $field->entity_type ?? CustomUserField::ENTITY_USER);
 
         $rules = [
-            'label'       => ['required', 'string', 'max:255'],
-            'field_type'  => ['required', 'string'],
+            'label' => ['required', 'string', 'max:255'],
+            'field_type' => ['required', 'string'],
             'is_required' => ['nullable', 'boolean'],
+            'kyc_tier' => ['nullable', 'integer', 'min:1', 'max:20'],
         ];
 
         if ($entityType === CustomUserField::ENTITY_USER) {
@@ -180,7 +186,7 @@ class CustomFieldController extends Controller
         }
 
         $data['entity_type'] = $entityType;
-        $data['is_required'] = (bool) ($data['is_required'] ?? false);
+        $data['is_required'] = (bool)($data['is_required'] ?? false);
 
         $desiredKey = $request->input('field_name') ?: $data['label'];
         $needsNewKey = $desiredKey !== $field->field_name || $data['role_name'] !== $field->role_name || $entityType !== $field->entity_type;
@@ -224,11 +230,11 @@ class CustomFieldController extends Controller
         $i = 1;
 
         while (
-            CustomUserField::where('role_name', $roleName)
-                ->where('entity_type', $entityType)
-                ->where('field_name', $key)
-                ->when($ignoreId, fn($q) => $q->where('id', '<>', $ignoreId))
-                ->exists()
+        CustomUserField::where('role_name', $roleName)
+            ->where('entity_type', $entityType)
+            ->where('field_name', $key)
+            ->when($ignoreId, fn($q) => $q->where('id', '<>', $ignoreId))
+            ->exists()
         ) {
             $key = $base . '_' . $i;
             $i++;

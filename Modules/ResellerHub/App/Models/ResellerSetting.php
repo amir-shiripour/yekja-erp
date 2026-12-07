@@ -133,6 +133,9 @@ class ResellerSetting extends Model
         'portal_faq_enabled',
         'portal_faq_items',
         'portal_checkout_fast_track',
+        'kyc_enforcement_enabled',
+        'kyc_max_attempts_per_tier',
+        'kyc_capability_matrix',
     ];
 
     protected $casts = [
@@ -176,6 +179,9 @@ class ResellerSetting extends Model
         'portal_faq_enabled' => 'boolean',
         'portal_faq_items' => 'array',
         'portal_checkout_fast_track' => 'boolean',
+        'kyc_enforcement_enabled' => 'boolean',
+        'kyc_max_attempts_per_tier' => 'integer',
+        'kyc_capability_matrix' => 'array',
     ];
 
     /**

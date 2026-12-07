@@ -1,0 +1,408 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\ResellerHub\App\Services\Kyc;
+
+use App\Models\CustomUserField;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\UserCustomValue;
+use App\Tenancy\TenantStorage;
+use DomainException;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Modules\ResellerHub\App\Enums\KycSubmissionStatus;
+use Modules\ResellerHub\App\Enums\KycTier;
+use Modules\ResellerHub\App\Enums\OnboardingStep;
+use Modules\ResellerHub\App\Models\ResellerKycSubmission;
+use Modules\ResellerHub\App\Models\ResellerKycTier;
+use Modules\ResellerHub\App\Services\Onboarding\OnboardingStateService;
+use Modules\ResellerHub\App\Services\ResellerAuditService;
+use Throwable;
+
+class KycWorkflowService
+{
+    private const ALLOWED_MIMES = [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+        'application/pdf',
+    ];
+
+    private const ALLOWED_VIDEO_MIMES = [
+        'video/mp4',
+        'video/webm',
+        'video/quicktime',
+    ];
+
+    private const MAX_FILE_BYTES = 4 * 1024 * 1024; // 4MB for images/PDFs
+    private const MAX_VIDEO_BYTES = 25 * 1024 * 1024; // 25MB for selfie/liveness video
+
+    public function __construct(
+        protected OnboardingStateService $onboardingStateService,
+        protected ResellerAuditService   $auditService,
+    )
+    {
+    }
+
+    /**
+     * Submit a KYC stage application with immutable snapshot and private document storage.
+     *
+     * @param array<string, mixed> $input
+     * @param array<string, UploadedFile> $uploadedFiles
+     */
+    public function submit(
+        Tenant      $tenant,
+        User        $actor,
+        int|KycTier $tier,
+        array       $input = [],
+        array       $uploadedFiles = []
+    ): ResellerKycSubmission
+    {
+        $tierLevel = $tier instanceof KycTier ? $tier->value : $tier;
+        if ($tierLevel <= 0) {
+            throw ValidationException::withMessages(['tier' => 'مرحله احراز هویت انتخاب‌شده معتبر نیست.']);
+        }
+
+        $tierModel = null;
+        $activeTiers = collect();
+        if (Schema::hasTable('reseller_kyc_tiers')) {
+            $activeTiers = ResellerKycTier::forResellerOrSeed($tenant->reseller_id, true);
+            $tierModel = $activeTiers->firstWhere('level', $tierLevel);
+            if (!$tierModel) {
+                throw ValidationException::withMessages(['tier' => 'این مرحله احراز هویت فعال نیست یا وجود ندارد.']);
+            }
+        }
+
+        $tierLabel = $tierModel ? $tierModel->name : KycTier::fromInt($tierLevel)->label();
+        $currentLevel = (int)($tenant->kyc_level ?? 0);
+
+        // Enforce sequential progression across active tiers
+        if ($activeTiers->isNotEmpty()) {
+            $previousRequired = $activeTiers->where('level', '<', $tierLevel)->sortByDesc('level')->first();
+            if ($previousRequired && $currentLevel < (int)$previousRequired->level) {
+                throw ValidationException::withMessages([
+                    'tier' => "پیش از ارسال «{$tierLabel}»، ابتدا باید «{$previousRequired->name}» تایید شود.",
+                ]);
+            }
+        } elseif ($tierLevel > $currentLevel + 1) {
+            $prevTier = KycTier::fromInt($tierLevel - 1);
+            throw ValidationException::withMessages([
+                'tier' => "پیش از ارسال مدارک {$tierLabel}، ابتدا باید {$prevTier->label()} شما تایید شود.",
+            ]);
+        }
+
+        $hasPending = ResellerKycSubmission::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('tier', $tierLevel)
+            ->where('status', KycSubmissionStatus::Pending->value)
+            ->exists();
+
+        if ($hasPending) {
+            throw ValidationException::withMessages([
+                'tier' => "درخواست «{$tierLabel}» شما هم‌اکنون در صف بررسی است.",
+            ]);
+        }
+
+        // Enforce per-tier max submission attempts limit configured by the reseller
+        $remaining = app(KycGateService::class)->remainingAttempts($tenant, $tierLevel);
+        if ($remaining !== null && $remaining <= 0) {
+            throw ValidationException::withMessages([
+                'tier' => "سقف مجاز ارسال درخواست برای «{$tierLabel}» به پایان رسیده است. لطفاً با پشتیبانی تماس بگیرید.",
+            ]);
+        }
+
+        $fields = CustomUserField::withoutGlobalScopes()
+            ->forKycTier($tierLevel)
+            ->orderBy('sort_order')
+            ->get();
+        if ($tierLevel === 1 && $fields->isEmpty() && !CustomUserField::withoutGlobalScopes()->forSubAccounts()->whereNotNull('kyc_tier')->exists()) {
+            $fields = CustomUserField::withoutGlobalScopes()->forSubAccounts()->orderBy('sort_order')->get();
+        }
+
+        $payload = [];
+        $documents = [];
+
+        foreach ($fields as $field) {
+            $name = $field->field_name;
+            $type = strtolower((string)($field->field_type ?? 'text'));
+
+            if (in_array($type, ['file', 'image', 'video'], true)) {
+                $file = $uploadedFiles[$name] ?? null;
+                if ($field->is_required && !$file instanceof UploadedFile) {
+                    throw ValidationException::withMessages([
+                        "kycFiles.{$name}" => "بارگذاری «{$field->label}» الزامی است.",
+                    ]);
+                }
+
+                if ($file instanceof UploadedFile) {
+                    $documents[] = $this->storePrivateDocument($tenant, $tierLevel, $name, $file, $type === 'video');
+                }
+                continue;
+            }
+
+            $value = $input[$name] ?? null;
+            if ($field->is_required && ($value === null || $value === '' || $value === [])) {
+                throw ValidationException::withMessages([
+                    "kycForm.{$name}" => "تکمیل فیلد «{$field->label}» الزامی است.",
+                ]);
+            }
+
+            if ($value !== null && $value !== '') {
+                $payload[$name] = is_array($value) ? array_values($value) : trim((string)$value);
+            }
+        }
+
+        $autoApprove = $tierModel !== null && !$tierModel->requires_manual_review;
+
+        return DB::transaction(function () use ($tenant, $actor, $tierLevel, $tierLabel, $payload, $documents, $autoApprove) {
+            $submission = ResellerKycSubmission::create([
+                'tenant_id' => $tenant->id,
+                'reseller_id' => $tenant->reseller_id,
+                'user_id' => $actor->id,
+                'tier' => $tierLevel,
+                'status' => $autoApprove ? KycSubmissionStatus::Approved->value : KycSubmissionStatus::Pending->value,
+                'payload' => $payload,
+                'documents' => $documents,
+                'reviewed_by' => $autoApprove ? $actor->id : null,
+                'reviewed_at' => $autoApprove ? now() : null,
+            ]);
+
+            foreach ($payload as $fieldName => $val) {
+                $encoded = is_array($val) ? json_encode($val, JSON_UNESCAPED_UNICODE) : (string)$val;
+                UserCustomValue::updateOrCreate(
+                    ['user_id' => $actor->id, 'field_name' => $fieldName],
+                    ['value' => $encoded]
+                );
+            }
+
+            if ($autoApprove) {
+                $lockedTenant = Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
+                $newLevel = max((int)($lockedTenant->kyc_level ?? 0), $tierLevel);
+                $lockedTenant->forceFill([
+                    'kyc_level' => $newLevel,
+                    'kyc_verified_at' => now(),
+                ])->save();
+
+                if ($newLevel >= 1) {
+                    $this->onboardingStateService->markCompleted($lockedTenant->id, OnboardingStep::COMPLETE_KYC->value, [
+                        'source' => 'kyc_auto_approved',
+                        'submission_id' => $submission->id,
+                        'tier' => $newLevel,
+                    ]);
+                }
+                $this->safeAudit('kyc_auto_approved', "تایید خودکار «{$tierLabel}» برای مستاجر #{$tenant->id}", $submission);
+            } else {
+                $this->safeAudit('kyc_submitted', "ارسال مدارک «{$tierLabel}» توسط مستاجر #{$tenant->id}", $submission);
+            }
+
+            return $submission;
+        });
+    }
+
+    public function approve(ResellerKycSubmission $submission, User $reviewer): ResellerKycSubmission
+    {
+        return DB::transaction(function () use ($submission, $reviewer) {
+            /** @var ResellerKycSubmission $locked */
+            $locked = ResellerKycSubmission::query()->whereKey($submission->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status !== KycSubmissionStatus::Pending->value) {
+                throw new DomainException('فقط درخواست‌های در انتظار بررسی قابل تایید هستند.');
+            }
+
+            /** @var Tenant $tenant */
+            $tenant = Tenant::query()->whereKey($locked->tenant_id)->lockForUpdate()->firstOrFail();
+
+            $locked->update([
+                'status' => KycSubmissionStatus::Approved->value,
+                'reviewed_by' => $reviewer->id,
+                'reviewed_at' => now(),
+                'rejection_reason' => null,
+            ]);
+
+            $newLevel = max((int)($tenant->kyc_level ?? 0), (int)$locked->tier);
+            $tenant->forceFill([
+                'kyc_level' => $newLevel,
+                'kyc_verified_at' => now(),
+            ])->save();
+
+            if ($newLevel >= 1) {
+                $this->onboardingStateService->markCompleted($tenant->id, OnboardingStep::COMPLETE_KYC->value, [
+                    'source' => 'kyc_approved',
+                    'submission_id' => $locked->id,
+                    'tier' => $newLevel,
+                ]);
+            }
+
+            $this->safeAudit('kyc_approved', "تایید سطح {$locked->tier} برای مستاجر #{$tenant->id}", $locked);
+
+            return $locked->fresh();
+        });
+    }
+
+    public function reject(ResellerKycSubmission $submission, User $reviewer, string $reason): ResellerKycSubmission
+    {
+        $cleanReason = trim($reason);
+        if (mb_strlen($cleanReason) < 5) {
+            throw ValidationException::withMessages(['rejection_reason' => 'ذکر دلیل رد (حداقل ۵ کاراکتر) الزامی است.']);
+        }
+
+        return DB::transaction(function () use ($submission, $reviewer, $cleanReason) {
+            /** @var ResellerKycSubmission $locked */
+            $locked = ResellerKycSubmission::query()->whereKey($submission->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status !== KycSubmissionStatus::Pending->value) {
+                throw new DomainException('فقط درخواست‌های در انتظار بررسی قابل رد کردن هستند.');
+            }
+
+            $locked->update([
+                'status' => KycSubmissionStatus::Rejected->value,
+                'reviewed_by' => $reviewer->id,
+                'reviewed_at' => now(),
+                'rejection_reason' => $cleanReason,
+            ]);
+
+            $this->safeAudit('kyc_rejected', "رد سطح {$locked->tier} برای مستاجر #{$locked->tenant_id}: {$cleanReason}", $locked);
+
+            return $locked->fresh();
+        });
+    }
+
+    public function revoke(ResellerKycSubmission $submission, User $reviewer, string $reason): ResellerKycSubmission
+    {
+        $cleanReason = trim($reason);
+        if (mb_strlen($cleanReason) < 5) {
+            throw ValidationException::withMessages(['rejection_reason' => 'ذکر دلیل ابطال (حداقل ۵ کاراکتر) الزامی است.']);
+        }
+
+        return DB::transaction(function () use ($submission, $reviewer, $cleanReason) {
+            /** @var ResellerKycSubmission $locked */
+            $locked = ResellerKycSubmission::query()->whereKey($submission->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status !== KycSubmissionStatus::Approved->value) {
+                throw new DomainException('فقط درخواست‌های تاییدشده قابل ابطال هستند.');
+            }
+
+            /** @var Tenant $tenant */
+            $tenant = Tenant::query()->whereKey($locked->tenant_id)->lockForUpdate()->firstOrFail();
+
+            $locked->update([
+                'status' => KycSubmissionStatus::Revoked->value,
+                'reviewed_by' => $reviewer->id,
+                'reviewed_at' => now(),
+                'rejection_reason' => $cleanReason,
+            ]);
+
+            $approvedTiers = ResellerKycSubmission::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('status', KycSubmissionStatus::Approved->value)
+                ->where(function ($q) {
+                    $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
+                })
+                ->pluck('tier')
+                ->map(fn($t) => (int)$t)
+                ->unique()
+                ->all();
+
+            $orderedLevels = Schema::hasTable('reseller_kyc_tiers')
+                ? ResellerKycTier::forResellerOrSeed($tenant->reseller_id, true)->pluck('level')->map(fn($l) => (int)$l)->all()
+                : [1, 2, 3];
+
+            $recomputed = 0;
+            foreach ($orderedLevels as $lvl) {
+                if (in_array($lvl, $approvedTiers, true)) {
+                    $recomputed = $lvl;
+                } else {
+                    break;
+                }
+            }
+
+            $tenant->forceFill([
+                'kyc_level' => $recomputed,
+                'kyc_verified_at' => $recomputed > 0 ? $tenant->kyc_verified_at : null,
+            ])->save();
+
+            $this->safeAudit('kyc_revoked', "ابطال سطح {$locked->tier} برای مستاجر #{$tenant->id} (سطح جدید: {$recomputed}): {$cleanReason}", $locked);
+
+            return $locked->fresh();
+        });
+    }
+
+    /**
+     * Store KYC document strictly on the private `local` disk with real MIME verification.
+     *
+     * @return array{field: string, path: string, original_name: string, mime: string, size: int, sha256: string}
+     */
+    protected function storePrivateDocument(Tenant $tenant, int $tierLevel, string $fieldName, UploadedFile $file, bool $isVideo = false): array
+    {
+        $mime = (string)$file->getMimeType();
+        $allowedMimes = $isVideo ? self::ALLOWED_VIDEO_MIMES : self::ALLOWED_MIMES;
+        if (!in_array($mime, $allowedMimes, true)) {
+            throw ValidationException::withMessages([
+                "kycFiles.{$fieldName}" => $isVideo
+                    ? 'فرمت ویدیو مجاز نیست. فقط MP4، WEBM یا MOV پذیرفته می‌شوند.'
+                    : 'فرمت فایل مجاز نیست. فقط تصاویر JPG/PNG/WEBP و PDF پذیرفته می‌شوند.',
+            ]);
+        }
+
+        $maxBytes = $isVideo ? self::MAX_VIDEO_BYTES : self::MAX_FILE_BYTES;
+        $size = (int)$file->getSize();
+        if ($size <= 0 || $size > $maxBytes) {
+            throw ValidationException::withMessages([
+                "kycFiles.{$fieldName}" => $isVideo
+                    ? 'حجم ویدیو باید کمتر از ۲۵ مگابایت باشد.'
+                    : 'حجم فایل باید کمتر از ۴ مگابایت باشد.',
+            ]);
+        }
+
+        $ext = match ($mime) {
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            'application/pdf' => 'pdf',
+            'video/mp4' => 'mp4',
+            'video/webm' => 'webm',
+            'video/quicktime' => 'mov',
+            default => 'bin',
+        };
+
+        $relativePath = "kyc/tier-{$tierLevel}/" . Str::uuid()->toString() . ".{$ext}";
+        $contents = file_get_contents($file->getRealPath());
+        if ($contents === false) {
+            throw new DomainException('خواندن فایل بارگذاری‌شده با خطا مواجه شد.');
+        }
+
+        TenantStorage::put($relativePath, $contents, 'local', $tenant->id);
+
+        return [
+            'field' => $fieldName,
+            'path' => TenantStorage::path($relativePath, $tenant->id),
+            'original_name' => basename($file->getClientOriginalName()),
+            'mime' => $mime,
+            'size' => $size,
+            'sha256' => hash('sha256', $contents),
+        ];
+    }
+
+    protected function safeAudit(string $type, string $description, ResellerKycSubmission $submission): void
+    {
+        try {
+            if (method_exists($this->auditService, 'record')) {
+                $this->auditService->record($type, $description, $submission, [
+                    'submission_id' => $submission->id,
+                    'tenant_id' => $submission->tenant_id,
+                    'reseller_id' => $submission->reseller_id,
+                    'tier' => $submission->tier,
+                    'status' => $submission->status,
+                ]);
+            }
+        } catch (Throwable $e) {
+            Log::warning("[KycWorkflowService] Audit log failed: {$e->getMessage()}");
+        }
+    }
+}
