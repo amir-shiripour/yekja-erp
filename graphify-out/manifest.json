@@ -11844,9 +11844,9 @@
     "semantic_hash": "f9371e672d34d86165576a2d0fcf753f"
   },
   "Modules/Settings/resources/menu.php": {
-    "mtime": 1796470755.17292,
-    "seen": 1796550488.0653539,
-    "ast_hash": "35b8b858d04ad11e976ba95032de0043",
+    "mtime": 1796552762.5444603,
+    "seen": 1796553249.2631302,
+    "ast_hash": "dfac526248aa139c36a138628bb2a5ff",
     "semantic_hash": ""
   },
   "Modules/Settings/resources/views/api-keys/docs.blade.php": {
@@ -11928,9 +11928,9 @@
     "semantic_hash": "1b1e83d7ba54e5da228feafb61bfe9cf"
   },
   "Modules/Settings/routes/web.php": {
-    "mtime": 1796470716.5494661,
-    "seen": 1796550488.0654383,
-    "ast_hash": "1679f99277c629f1c43f4c1ac0b56956",
+    "mtime": 1796552762.473919,
+    "seen": 1796553249.2631662,
+    "ast_hash": "fbaa280f6345973750be871fb78f78c2",
     "semantic_hash": ""
   },
   "Modules/SmartBot/App/Livewire/Admin/AnalyticsDashboard.php": {
@@ -14550,9 +14550,9 @@
     "semantic_hash": "daf7acc1434018892528c16d9d5d14c1"
   },
   "resources/views/admin/partials/sidebar.blade.php": {
-    "mtime": 1796469231.2493708,
-    "seen": 1796550488.0675006,
-    "ast_hash": "0bed0a667945f60079c6f32d84e45572",
+    "mtime": 1796552762.5777998,
+    "seen": 1796553249.2646945,
+    "ast_hash": "5eb9f9cc574d372a5916d81f20428598",
     "semantic_hash": ""
   },
   "resources/views/admin/partials/topbar.blade.php": {
@@ -15984,9 +15984,9 @@
     "semantic_hash": ""
   },
   "resources/views/components/ui/dock.blade.php": {
-    "mtime": 1796470767.8096533,
-    "seen": 1796550488.0678303,
-    "ast_hash": "600f8e5340d82458df44c44b7fae81d2",
+    "mtime": 1796551465.1845338,
+    "seen": 1796553249.2649572,
+    "ast_hash": "9415d977cbf248d2da006c80189a959e",
     "semantic_hash": ""
   },
   "resources/views/components/ui/empty-state.blade.php": {
@@ -17460,9 +17460,9 @@
     "semantic_hash": ""
   },
   "Modules/Settings/Http/Controllers/MobileDockSettingsController.php": {
-    "mtime": 1796470665.8035915,
-    "seen": 1796550488.0653033,
-    "ast_hash": "ca696ca7936a5cefb51e155cd3347285",
+    "mtime": 1796552762.513085,
+    "seen": 1796553249.2630873,
+    "ast_hash": "50ffd87952fd396f6a8a5d3ba2b49806",
     "semantic_hash": ""
   },
   "app/Services/MobileDockConfigService.php": {
@@ -17472,9 +17472,9 @@
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/settings/mobile-dock.blade.php": {
-    "mtime": 1796472913.6908598,
-    "seen": 1796550488.0683234,
-    "ast_hash": "6a6f46ce2714662d07a7f1d2aad17ba2",
+    "mtime": 1796552762.6061232,
+    "seen": 1796553249.2653732,
+    "ast_hash": "b2fb94d6124ac95bef8bdc7eb8e20cf3",
     "semantic_hash": ""
   },
   "resources/views/themes/client-portal/overrides/clients/layouts/client.blade.php": {
@@ -17490,9 +17490,9 @@
     "semantic_hash": ""
   },
   "tests/Feature/MobileDockSettingsTest.php": {
-    "mtime": 1796469231.3225362,
-    "seen": 1796550488.068661,
-    "ast_hash": "78fd0f8a27f93e070ddee94af6003c27",
+    "mtime": 1796552762.6358364,
+    "seen": 1796553249.265668,
+    "ast_hash": "6273bbc5744b917b075af33b4b6ec475",
     "semantic_hash": ""
   },
   "package-lock.json": {

@@ -1,5 +1,6 @@
 @props([
     'name' => null,
+    'nameExpr' => null,
     'value' => null,
     'options' => [],
     'model' => null,
@@ -55,7 +56,19 @@
     {{ $attributes->merge(['class' => "items-center p-1 rounded-xl bg-gray-100/90 dark:bg-gray-800/90 border border-gray-200/60 dark:border-gray-700/60 gap-1 select-none {$containerWidth}"]) }}
     role="radiogroup"
 >
-    @if($name)
+    @if($nameExpr)
+        <input
+            type="hidden"
+            :name="{{ $nameExpr }}"
+            @if($model)
+                :value="{{ $model }}"
+            @elseif($wireModel)
+                wire:model="{{ $wireModel }}"
+            @else
+                :value="selected"
+            @endif
+        >
+    @elseif($name)
         <input
             type="hidden"
             name="{{ $name }}"

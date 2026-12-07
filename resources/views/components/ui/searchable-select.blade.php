@@ -20,6 +20,7 @@
     'required' => false,
     'disabled' => false,
     'model' => null,
+    'nameExpr' => null,
     'filterKey' => null,
     'placement' => 'bottom', // 'bottom' or 'top'
     'size' => 'default', // 'default' or 'sm'
@@ -196,10 +197,12 @@
     x-modelable="selected"
     class="relative w-full {{ $label ? 'space-y-1.5' : '' }} {{ $disabled ? 'opacity-65 pointer-events-none' : '' }}"
     :class="open ? 'z-50' : ''"
-    {{ $attributes->whereDoesntStartWith('wire:model')->except(['name', 'options', 'value', 'placeholder', 'multiple', 'variant', 'color', 'dynamicOptions', 'dynamicValue', 'searchUrl', 'searchUrlExpr', 'optionCheckboxes']) }}
+    {{ $attributes->whereDoesntStartWith('wire:model')->except(['name', 'nameExpr', 'options', 'value', 'placeholder', 'multiple', 'variant', 'color', 'dynamicOptions', 'dynamicValue', 'searchUrl', 'searchUrlExpr', 'optionCheckboxes']) }}
 >
     {{-- فیلدهای ارسالی مخفی فرم (Hidden inputs) --}}
-    @if($name)
+    @if($nameExpr)
+        <input type="hidden" :name="{{ $nameExpr }}" :value="selected">
+    @elseif($name)
         @if($multiple)
             <template x-for="val in selected" :key="val">
                 <input type="hidden" name="{{ $inputMultiName }}" :value="val">
@@ -337,6 +340,7 @@
         @php
             $triggerSizeClasses = match($size) {
                 'sm' => 'h-9 px-3 text-xs',
+                'lg' => 'h-11 px-3.5 text-xs sm:text-sm',
                 default => 'min-h-[38px] sm:min-h-[42px] px-3 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm',
             };
             $triggerRadiusClass = match($rounded) {

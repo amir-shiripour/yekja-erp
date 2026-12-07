@@ -1,7 +1,9 @@
 @props([
     'label' => 'شماره شبا (IBAN)',
     'name' => null,
+    'nameExpr' => null,
     'value' => '',
+    'faDigits' => false,
 ])
 
 <div
@@ -34,10 +36,15 @@
             }
             return str;
         },
+        toFaDigits(str) {
+            const fa = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
+            return String(str).replace(/\d/g, (d) => fa[Number(d)]);
+        },
         syncFromValue(val) {
             const clean = this.toEnDigits(String(val || '')).toUpperCase().replace(/^IR/, '').replace(/\D/g, '').slice(0, 24);
             this.digits = clean;
-            this.display = clean.replace(/(.{4})/g, '$1 ').trim();
+            const formatted = clean.replace(/(.{4})/g, '$1 ').trim();
+            this.display = {{ $faDigits ? 'true' : 'false' }} ? this.toFaDigits(formatted) : formatted;
             this.detectBank();
             this.validate();
         },
@@ -45,7 +52,9 @@
             const clean = this.toEnDigits(e.target.value).toUpperCase().replace(/^IR/, '').replace(/\D/g, '').slice(0, 24);
             this.digits = clean;
             this.iban = clean ? ('IR' + clean) : '';
-            this.display = clean.replace(/(.{4})/g, '$1 ').trim();
+            const formatted = clean.replace(/(.{4})/g, '$1 ').trim();
+            this.display = {{ $faDigits ? 'true' : 'false' }} ? this.toFaDigits(formatted) : formatted;
+            e.target.value = this.display;
             this.detectBank();
             this.validate();
         },
@@ -72,7 +81,7 @@
         }
     }"
     x-modelable="iban"
-    {{ $attributes->whereDoesntStartWith('class')->except(['label', 'name', 'value']) }}
+    {{ $attributes->whereDoesntStartWith('class')->except(['label', 'name', 'nameExpr', 'value', 'faDigits']) }}
     class="space-y-1.5 {{ $attributes->get('class') }}"
 >
     @if($label)
@@ -83,13 +92,15 @@
         </div>
     @endif
 
-    @if($name)
+    @if($nameExpr)
+        <input type="hidden" :name="{{ $nameExpr }}" :value="iban">
+    @elseif($name)
         <input type="hidden" name="{{ $name }}" :value="iban">
     @endif
 
     <div class="relative flex items-center" dir="ltr">
         <span
-            class="inline-flex items-center justify-center px-3.5 py-2.5 bg-gray-100 dark:bg-gray-800 border border-r-0 border-gray-200 dark:border-gray-700 rounded-l-xl text-sm font-black text-gray-700 dark:text-gray-200 select-none">
+            class="inline-flex items-center justify-center h-11 px-3.5 bg-gray-100 dark:bg-gray-800 border border-r-0 border-gray-200 dark:border-gray-700 rounded-l-xl text-sm font-black text-gray-700 dark:text-gray-200 select-none">
             IR
         </span>
         <input
@@ -104,7 +115,7 @@
                 'border-rose-400 dark:border-rose-600 focus:border-rose-500 focus:ring-rose-500/20': status === 'invalid',
                 'border-gray-200 dark:border-gray-700 focus:border-indigo-500 focus:ring-indigo-500/20': status === 'idle'
             }"
-            class="w-full px-3.5 py-2.5 pr-10 bg-white dark:bg-gray-900 border rounded-r-xl text-sm font-bold text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 transition-all text-left"
+            class="w-full h-11 px-3.5 pr-10 bg-gray-50/70 dark:bg-gray-900/60 border rounded-r-xl text-sm font-bold text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:bg-white dark:focus:bg-gray-900 focus:outline-none focus:ring-2 transition-all text-left"
         >
         <span class="absolute right-3 flex items-center pointer-events-none">
             <svg x-cloak x-show="status === 'valid'" class="w-5 h-5 text-emerald-500" fill="none" viewBox="0 0 24 24"
