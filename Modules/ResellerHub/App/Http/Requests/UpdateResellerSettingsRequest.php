@@ -98,6 +98,21 @@ class UpdateResellerSettingsRequest extends FormRequest
                 $this->merge(['portal_faq_items' => $cleanFaq]);
             }
         }
+
+        if ($this->has('portal_value_items') && is_string($this->input('portal_value_items'))) {
+            $decoded = json_decode($this->input('portal_value_items'), true);
+            if (is_array($decoded)) {
+                $cleanItems = [];
+                foreach ($decoded as $item) {
+                    $title = is_array($item) ? trim((string)($item['title'] ?? '')) : '';
+                    $text = is_array($item) ? trim((string)($item['text'] ?? '')) : '';
+                    if ($title !== '' || $text !== '') {
+                        $cleanItems[] = ['title' => $title, 'text' => $text];
+                    }
+                }
+                $this->merge(['portal_value_items' => $cleanItems]);
+            }
+        }
     }
 
     /**
@@ -188,6 +203,12 @@ class UpdateResellerSettingsRequest extends FormRequest
             'portal_faq_enabled' => ['nullable', 'boolean'],
             'portal_faq_items' => ['nullable', 'array'],
             'portal_checkout_fast_track' => ['nullable', 'boolean'],
+            'portal_value_enabled' => ['nullable', 'boolean'],
+            'portal_value_title' => ['nullable', 'string', 'max:255'],
+            'portal_value_text' => ['nullable', 'string', 'max:3000'],
+            'portal_value_items' => ['nullable', 'array', 'max:12'],
+            'portal_value_items.*.title' => ['nullable', 'string', 'max:150'],
+            'portal_value_items.*.text' => ['nullable', 'string', 'max:1000'],
 
             // Branding fields
             'company_name' => ['nullable', 'string', 'max:150'],

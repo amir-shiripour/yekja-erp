@@ -42,6 +42,16 @@ Route::middleware([
 
     Route::get('/', [PageController::class, 'home'])->name('home');
 
+    // yekja-website theme static pages (/blog stays with ContentForge; /pricing lives in ResellerHub routes)
+    Route::view('/features', 'themes.yekja-website.features');
+    Route::view('/contact', 'themes.yekja-website.contact');
+    Route::view('/about', 'themes.yekja-website.about');
+    Route::view('/guide', 'themes.yekja-website.guide');
+    Route::view('/terms', 'themes.yekja-website.terms');
+    Route::view('/demo-booking', 'themes.yekja-website.booking');
+    Route::view('/solutions', 'themes.yekja-website.landing-industries');
+    Route::view('/lp/beauty', 'themes.yekja-website.landing-beauty');
+
     Route::get('/debug-attributes', function () {
         $details = PropertyAttribute::where('section', 'details')->get(['id', 'name']);
         $features = PropertyAttribute::where('section', 'features')->get(['id', 'name']);

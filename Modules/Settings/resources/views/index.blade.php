@@ -568,7 +568,7 @@
                                             <select class="{{ $selectClass }} !pl-10" id="crm_theme_key"
                                                     name="crm_theme_key">
                                                 @foreach($availableThemes as $tKey => $theme)
-                                                    @continue(($theme['target'] ?? null) === 'portal')
+                                                    @continue(in_array(($theme['target'] ?? null), ['portal', 'web'], true))
                                                     <option
                                                         value="{{ $tKey }}" {{ ($crmThemeKey ?? 'default') === $tKey ? 'selected' : '' }}>
                                                         {{ $theme['name'] }} ({{ $tKey }})
@@ -691,6 +691,18 @@
                                             value="fieldservice" {{ ($settings['app_theme'] ?? '') == 'fieldservice' ? 'selected' : '' }}>
                                             خدمات میدانی و اعزام تکنسین (نصاب‌باشی)
                                         </option>
+                                        @php
+                                            $builtInWebThemes = ['default', 'booking', 'market', 'properties', 'fieldservice'];
+                                            $customWebThemes = collect($availableThemes ?? [])->filter(
+                                                fn ($t, $k) => !in_array($k, $builtInWebThemes, true) && ($t['target'] ?? null) === 'web'
+                                            );
+                                        @endphp
+                                        @foreach($customWebThemes as $wtKey => $wtMeta)
+                                            <option
+                                                value="{{ $wtKey }}" {{ ($settings['app_theme'] ?? '') === $wtKey ? 'selected' : '' }}>
+                                                {{ $wtMeta['name'] }} ({{ $wtKey }})
+                                            </option>
+                                        @endforeach
                                     </select>
                                     <div
                                         class="pointer-events-none absolute inset-y-0 left-0 flex items-center px-3 text-gray-500 dark:text-gray-400">

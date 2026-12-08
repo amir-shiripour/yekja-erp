@@ -136,6 +136,10 @@ class ResellerSetting extends Model
         'kyc_enforcement_enabled',
         'kyc_max_attempts_per_tier',
         'kyc_capability_matrix',
+        'portal_value_enabled',
+        'portal_value_title',
+        'portal_value_text',
+        'portal_value_items',
     ];
 
     protected $casts = [
@@ -182,6 +186,8 @@ class ResellerSetting extends Model
         'kyc_enforcement_enabled' => 'boolean',
         'kyc_max_attempts_per_tier' => 'integer',
         'kyc_capability_matrix' => 'array',
+        'portal_value_enabled' => 'boolean',
+        'portal_value_items' => 'array',
     ];
 
     /**
@@ -357,6 +363,34 @@ class ResellerSetting extends Model
         return ResellerPackage::where('is_active', true)
             ->where('reseller_id', $resellerId)
             ->find($setting->default_package_id);
+    }
+
+    /**
+     * Default copy for the pricing page's "why cheaper" section.
+     * Used when a setting is empty, by both the portal settings tab and the website pricing page.
+     *
+     * @return array<string, mixed>
+     */
+    public static function getDefaultPricingSections(): array
+    {
+        return [
+            'portal_value_title' => 'چرا اشتراک یکجا به‌صرفه‌تر است؟',
+            'portal_value_text' => 'طراحی جداگانه سایت سئوشده، خرید هاست و دامنه، تهیه نرم‌افزار نوبت‌دهی، پنل پیامک و سیستم حسابداری در سال اول ده‌ها میلیون تومان هزینه و هفته‌ها زمان می‌برد. در یکجا تمامی این زیرساخت‌ها در قالب یک سیستم مدیریت اشتراکی (SaaS ERP) آماده است؛ با پلن رایگان همیشگی شروع می‌کنید و حتی در پلن حرفه‌ای، هزینه اشتراک یک سال شما کمتر از خسارت ۲ نوبت کنسل‌شده در ماه است.',
+            'portal_value_items' => [
+                [
+                    'title' => 'تفاوت پرداخت پلن رایگان و پولی',
+                    'text' => 'در پلن رایگان همیشگی (تا ۲۰ نوبت و ۳ محصول)، پرداخت حضوری و کارت‌به‌کارت (آپلود فیش) فعال است. در پلن‌های پولی نوبت‌دهی روی زیرآدرس یکجا، پس از احراز هویت آنلاین می‌توانید درگاه تسهیم رسمی یکجا را فعال کنید؛ برای فروشگاه کالا و دامنه‌های اختصاصی نیز اتصال سریع درگاه مستقل شما فراهم است.',
+                ],
+                [
+                    'title' => 'دریافت دامنه اختصاصی .ir رایگان',
+                    'text' => 'با تهیه اشتراک ۶ ماهه یا سالانه پلن حرفه‌ای یا سازمانی، یک دامنه .ir به نام برند شما به‌صورت رایگان ثبت و به صفحه اختصاصی‌تان متصل می‌شود.',
+                ],
+                [
+                    'title' => 'شرایط لغو اشتراک و بازگشت وجه',
+                    'text' => 'مطابق قوانین و مقررات یکجا، تا ۷ روز پس از خرید اشتراک (در صورت عدم ثبت بیش از ۱۰ نوبت/سفارش)، امکان لغو و استرداد وجه پس از کسر هزینه‌های مصرفی (دامنه ثبت‌شده یا پیامک مصرفی) وجود دارد.',
+                ],
+            ],
+        ];
     }
 
     /**
