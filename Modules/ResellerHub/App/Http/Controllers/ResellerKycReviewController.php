@@ -16,6 +16,11 @@ use Illuminate\View\View;
 use Modules\ResellerHub\App\Enums\KycCapability;
 use Modules\ResellerHub\App\Enums\KycSubmissionStatus;
 use Modules\ResellerHub\App\Enums\KycTier;
+use Modules\ResellerHub\App\Http\Requests\Kyc\KycReasonRequest;
+use Modules\ResellerHub\App\Http\Requests\Kyc\ReorderKycTiersRequest;
+use Modules\ResellerHub\App\Http\Requests\Kyc\StoreKycTierRequest;
+use Modules\ResellerHub\App\Http\Requests\Kyc\UpdateKycPolicyRequest;
+use Modules\ResellerHub\App\Http\Requests\Kyc\UpdateKycTierRequest;
 use Modules\ResellerHub\App\Models\ResellerKycSubmission;
 use Modules\ResellerHub\App\Models\ResellerKycTier;
 use Modules\ResellerHub\App\Models\ResellerSetting;
@@ -121,13 +126,11 @@ class ResellerKycReviewController extends Controller
         }
     }
 
-    public function reject(Request $request, ResellerKycSubmission $submission): RedirectResponse
+    public function reject(KycReasonRequest $request, ResellerKycSubmission $submission): RedirectResponse
     {
         Gate::authorize('review', $submission);
 
-        $validated = $request->validate([
-            'rejection_reason' => ['required', 'string', 'min:5', 'max:1000'],
-        ]);
+        $validated = $request->validated();
 
         try {
             $this->workflow->reject($submission, auth()->user(), $validated['rejection_reason']);
@@ -137,13 +140,11 @@ class ResellerKycReviewController extends Controller
         }
     }
 
-    public function revoke(Request $request, ResellerKycSubmission $submission): RedirectResponse
+    public function revoke(KycReasonRequest $request, ResellerKycSubmission $submission): RedirectResponse
     {
         Gate::authorize('review', $submission);
 
-        $validated = $request->validate([
-            'rejection_reason' => ['required', 'string', 'min:5', 'max:1000'],
-        ]);
+        $validated = $request->validated();
 
         try {
             $this->workflow->revoke($submission, auth()->user(), $validated['rejection_reason']);
@@ -189,15 +190,10 @@ class ResellerKycReviewController extends Controller
         ]);
     }
 
-    public function updatePolicy(Request $request): RedirectResponse
+    public function updatePolicy(UpdateKycPolicyRequest $request): RedirectResponse
     {
         $reseller = $this->getReseller();
-        $validated = $request->validate([
-            'kyc_enforcement_enabled' => ['nullable', 'boolean'],
-            'kyc_max_attempts_per_tier' => ['nullable', 'integer', 'min:0', 'max:50'],
-            'kyc_capability_matrix' => ['nullable', 'array'],
-            'kyc_capability_matrix.*' => ['integer', 'min:0', 'max:3'],
-        ]);
+        $validated = $request->validated();
 
         $payload = [];
         if ($request->has('kyc_enforcement_enabled')) {
@@ -224,20 +220,10 @@ class ResellerKycReviewController extends Controller
         return back()->with('active_tab', 'kyc')->with('success', 'سیاست سطوح احراز هویت ذخیره شد.');
     }
 
-    public function storeTier(Request $request): RedirectResponse
+    public function storeTier(StoreKycTierRequest $request): RedirectResponse
     {
         $reseller = $this->getReseller();
-        $validated = $request->validate([
-            'level' => ['required', 'integer', 'min:2', 'max:20'],
-            'name' => ['required', 'string', 'max:120'],
-            'description' => ['nullable', 'string', 'max:1000'],
-            'color' => ['nullable', 'string', 'in:indigo,emerald,sky,amber,purple,rose'],
-            'requires_manual_review' => ['nullable', 'boolean'],
-            'unlocked_capabilities' => ['nullable', 'array'],
-            'unlocked_capabilities.*' => ['string', 'max:120'],
-            'selected_field_ids' => ['nullable', 'array'],
-            'selected_field_ids.*' => ['integer'],
-        ]);
+        $validated = $request->validated();
 
         $caps = array_values(array_unique(array_filter(array_map('trim', $validated['unlocked_capabilities'] ?? []))));
 
@@ -260,24 +246,13 @@ class ResellerKycReviewController extends Controller
         return back()->with('active_tab', 'kyc')->with('success', 'مرحله احراز هویت با موفقیت ثبت شد.');
     }
 
-    public function updateTier(Request $request, ResellerKycTier $tier): RedirectResponse
+    public function updateTier(UpdateKycTierRequest $request, ResellerKycTier $tier): RedirectResponse
     {
         $reseller = $this->getReseller();
         $isSuperAdmin = method_exists(auth()->user(), 'hasRole') && auth()->user()->hasRole('super-admin');
         abort_unless($isSuperAdmin || (int) $tier->reseller_id === (int) $reseller->id, 403, 'دسترسی غیرمجاز.');
 
-        $validated = $request->validate([
-            'level' => ['required', 'integer', 'min:1', 'max:20'],
-            'name' => ['required', 'string', 'max:120'],
-            'description' => ['nullable', 'string', 'max:1000'],
-            'color' => ['nullable', 'string', 'in:indigo,emerald,sky,amber,purple,rose'],
-            'requires_manual_review' => ['nullable', 'boolean'],
-            'is_active' => ['nullable', 'boolean'],
-            'unlocked_capabilities' => ['nullable', 'array'],
-            'unlocked_capabilities.*' => ['string', 'max:120'],
-            'selected_field_ids' => ['nullable', 'array'],
-            'selected_field_ids.*' => ['integer'],
-        ]);
+        $validated = $request->validated();
 
         $caps = array_values(array_unique(array_filter(array_map('trim', $validated['unlocked_capabilities'] ?? []))));
 
@@ -337,13 +312,10 @@ class ResellerKycReviewController extends Controller
         return back()->with('active_tab', 'kyc')->with('success', "مرحله «{$name}» حذف شد.");
     }
 
-    public function reorderTiers(Request $request): \Illuminate\Http\JsonResponse
+    public function reorderTiers(ReorderKycTiersRequest $request): \Illuminate\Http\JsonResponse
     {
         $reseller = $this->getReseller();
-        $validated = $request->validate([
-            'ids' => ['required', 'array', 'min:1'],
-            'ids.*' => ['integer'],
-        ]);
+        $validated = $request->validated();
 
         $ids = array_values(array_unique(array_map('intval', $validated['ids'])));
         $tiers = ResellerKycTier::query()

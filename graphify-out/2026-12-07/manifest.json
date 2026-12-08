@@ -14856,22 +14856,22 @@
     "semantic_hash": "8ca68a2fb3357ec39e757c87bce3946e"
   },
   "resources/views/errors/module-not-subscribed.blade.php": {
-    "mtime": 1789197995.4470046,
-    "seen": 1794898849.8328166,
-    "ast_hash": "806de35f0eb8fee9e98d0115c6711994",
-    "semantic_hash": "806de35f0eb8fee9e98d0115c6711994"
+    "mtime": 1796481220.0,
+    "seen": 1796622881.0241725,
+    "ast_hash": "7968f886541af547889a6bddb55886d1",
+    "semantic_hash": ""
   },
   "resources/views/errors/tenant-not-found.blade.php": {
-    "mtime": 1789197995.421927,
-    "seen": 1794898849.8328173,
-    "ast_hash": "d647dd100339fba0b4d5e2b147f1958f",
-    "semantic_hash": "d647dd100339fba0b4d5e2b147f1958f"
+    "mtime": 1796481220.0,
+    "seen": 1796622881.024178,
+    "ast_hash": "c1e06df2dec7b1e11246fdccb9d46312",
+    "semantic_hash": ""
   },
   "resources/views/errors/tenant-status.blade.php": {
-    "mtime": 1793179125.2099862,
-    "seen": 1794898849.8328187,
-    "ast_hash": "e0716f543c698659fbc1e19b96b15098",
-    "semantic_hash": "e0716f543c698659fbc1e19b96b15098"
+    "mtime": 1796481220.0,
+    "seen": 1796622881.0241816,
+    "ast_hash": "b8d96d11ebd9b0fb4f0467f71127d150",
+    "semantic_hash": ""
   },
   "resources/views/install/step1.blade.php": {
     "mtime": 1796014865.071135,
@@ -17505,6 +17505,72 @@
     "mtime": 1796621320.387805,
     "seen": 1796622410.0395892,
     "ast_hash": "af6749f72cebe061c8c63298ca45650c",
+    "semantic_hash": ""
+  },
+  "resources/views/errors/401.blade.php": {
+    "mtime": 1796481220.0,
+    "seen": 1796622881.024144,
+    "ast_hash": "5609d808d755dc895a0e7eb0e20fe398",
+    "semantic_hash": ""
+  },
+  "resources/views/errors/402.blade.php": {
+    "mtime": 1796481220.0,
+    "seen": 1796622881.0241501,
+    "ast_hash": "5609d808d755dc895a0e7eb0e20fe398",
+    "semantic_hash": ""
+  },
+  "resources/views/errors/403.blade.php": {
+    "mtime": 1796481220.0,
+    "seen": 1796622881.0241528,
+    "ast_hash": "5609d808d755dc895a0e7eb0e20fe398",
+    "semantic_hash": ""
+  },
+  "resources/views/errors/404.blade.php": {
+    "mtime": 1796481220.0,
+    "seen": 1796622881.024155,
+    "ast_hash": "5609d808d755dc895a0e7eb0e20fe398",
+    "semantic_hash": ""
+  },
+  "resources/views/errors/419.blade.php": {
+    "mtime": 1796481220.0,
+    "seen": 1796622881.0241575,
+    "ast_hash": "5609d808d755dc895a0e7eb0e20fe398",
+    "semantic_hash": ""
+  },
+  "resources/views/errors/429.blade.php": {
+    "mtime": 1796481220.0,
+    "seen": 1796622881.02416,
+    "ast_hash": "5609d808d755dc895a0e7eb0e20fe398",
+    "semantic_hash": ""
+  },
+  "resources/views/errors/4xx.blade.php": {
+    "mtime": 1796481220.0,
+    "seen": 1796622881.0241635,
+    "ast_hash": "5609d808d755dc895a0e7eb0e20fe398",
+    "semantic_hash": ""
+  },
+  "resources/views/errors/500.blade.php": {
+    "mtime": 1796481220.0,
+    "seen": 1796622881.0241659,
+    "ast_hash": "5609d808d755dc895a0e7eb0e20fe398",
+    "semantic_hash": ""
+  },
+  "resources/views/errors/503.blade.php": {
+    "mtime": 1796481220.0,
+    "seen": 1796622881.0241683,
+    "ast_hash": "5609d808d755dc895a0e7eb0e20fe398",
+    "semantic_hash": ""
+  },
+  "resources/views/errors/5xx.blade.php": {
+    "mtime": 1796481220.0,
+    "seen": 1796622881.02417,
+    "ast_hash": "5609d808d755dc895a0e7eb0e20fe398",
+    "semantic_hash": ""
+  },
+  "resources/views/errors/page.blade.php": {
+    "mtime": 1796622712.2881892,
+    "seen": 1796622881.0241745,
+    "ast_hash": "3c62c136818c152230e05100d716a8a3",
     "semantic_hash": ""
   },
   "package-lock.json": {
