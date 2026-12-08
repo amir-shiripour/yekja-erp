@@ -109,13 +109,29 @@ class TenantSsoController extends Controller
             $request->session()->regenerateToken();
         }
 
-        Auth::guard('web')->login($user, true);
+        // Enterprise security: Impersonation sessions MUST be ephemeral (remember = false)
+        // so no root-path remember_web_* cookie for the tenant user can hijack central sessions.
+        Auth::guard('web')->login($user, false);
         $request->session()->regenerate();
+        $request->session()->regenerateToken();
+
+        $recallerCookie = method_exists(Auth::guard('web'), 'getRecallerName')
+            ? Auth::guard('web')->getRecallerName()
+            : null;
 
         if ($impersonatorId) {
+            $lifetimeMinutes = max(15, (int) config('session.lifetime', 120));
+            $jti = Str::random(32);
+
+            Cache::put('impersonation_jti_' . $jti, [
+                'impersonator_id' => (int)$impersonatorId,
+                'tenant_id' => (int)$tenantId,
+            ], now()->addMinutes($lifetimeMinutes));
+
             session([
                 'impersonated_by' => $impersonatorId,
                 'impersonated_tenant_id' => $tenantId,
+                'impersonated_jti' => $jti,
                 'impersonated_at' => now()->timestamp,
             ]);
             try {
@@ -128,19 +144,30 @@ class TenantSsoController extends Controller
         $targetUrl = app(TenantManager::class)->getTenantUrl($tenant, 'user/dashboard');
         $response = redirect()->away($targetUrl)->with('success', __('resellerhub::messages.sso.login_success', ['name' => $tenant->name]));
 
+        // Scrub any legacy root-path remember_web_* cookie so it can never hijack central sessions
+        if ($recallerCookie) {
+            $response->withCookie(cookie()->forget($recallerCookie));
+        }
+
         if ($impersonatorId) {
             $response->withCookie(cookie(
                 'impersonator_token',
                 encrypt([
+                    'v' => 2,
+                    'jti' => $jti,
                     'impersonator_id' => (int)$impersonatorId,
                     'tenant_id' => (int)$tenantId,
+                    'ip_address' => $request->ip(),
+                    'user_agent_hash' => md5((string)$request->userAgent()),
                     'created_at' => now()->timestamp,
                 ]),
-                1440, // 24 hours fallback validity
-                null,
+                $lifetimeMinutes,
+                '/',
                 null,
                 $request->isSecure(),
-                true
+                true,
+                false,
+                'lax'
             ));
         }
 
@@ -154,14 +181,47 @@ class TenantSsoController extends Controller
     {
         $impersonatorId = session('impersonated_by');
         $tenantId = session('impersonated_tenant_id');
+        $sessionJti = session('impersonated_jti');
 
-        // Resilience: Fallback to encrypted cookie if session timed out or was garbage collected
+        if (is_string($sessionJti) && $sessionJti !== '') {
+            // Atomically consume server-side JTI so the recovery cookie can never be replayed after exit
+            Cache::forget('impersonation_jti_' . $sessionJti);
+        }
+
+        // Resilience (Fail-Closed v2): Fallback to encrypted cookie ONLY if it is a v2 payload
+        // with an active, unrevoked server-side JTI, fresh TTL, and matching IP + User-Agent.
+        // Any legacy/unbound/replayed cookie is rejected and scrubbed cleanly.
         if (!$impersonatorId && $request->hasCookie('impersonator_token')) {
             try {
                 $payload = decrypt((string)$request->cookie('impersonator_token'));
-                if (is_array($payload) && !empty($payload['impersonator_id'])) {
-                    $impersonatorId = (int)$payload['impersonator_id'];
-                    $tenantId = $tenantId ?: ($payload['tenant_id'] ?? null);
+                if (
+                    is_array($payload)
+                    && (int) ($payload['v'] ?? 0) === 2
+                    && !empty($payload['impersonator_id'])
+                    && !empty($payload['jti']) && is_string($payload['jti'])
+                    && !empty($payload['ip_address']) && is_string($payload['ip_address'])
+                    && !empty($payload['user_agent_hash']) && is_string($payload['user_agent_hash'])
+                ) {
+                    $maxAgeSeconds = max(900, (int) config('session.lifetime', 120) * 60);
+                    $createdAt = (int) ($payload['created_at'] ?? 0);
+                    $isFresh = $createdAt > 0 && (now()->timestamp - $createdAt) <= $maxAgeSeconds;
+
+                    $ipOk = $payload['ip_address'] === $request->ip()
+                        || (in_array($request->ip(), ['127.0.0.1', '::1'], true)
+                            && in_array($payload['ip_address'], ['127.0.0.1', '::1'], true));
+
+                    $uaOk = $this->userAgentMatches($payload, $request);
+
+                    if ($isFresh && $ipOk && $uaOk) {
+                        $jtiRecord = Cache::pull('impersonation_jti_' . $payload['jti']);
+                        if (
+                            is_array($jtiRecord)
+                            && (int) ($jtiRecord['impersonator_id'] ?? 0) === (int) $payload['impersonator_id']
+                        ) {
+                            $impersonatorId = (int) $payload['impersonator_id'];
+                            $tenantId = $tenantId ?: ($payload['tenant_id'] ?? ($jtiRecord['tenant_id'] ?? null));
+                        }
+                    }
                 }
             } catch (Throwable $e) {
                 Log::debug('[TenantSso] Impersonator cookie decrypt failed: ' . $e->getMessage());
@@ -185,29 +245,13 @@ class TenantSsoController extends Controller
         app()->instance('currentTenant', null);
         view()->share('currentTenant', null);
 
-        // Always resolve central base URL cleanly from app.url or current scheme and host
-        $centralBase = rtrim(config('app.url', ''), '/');
-        if (empty($centralBase) || !filter_var($centralBase, FILTER_VALIDATE_URL)) {
-            $protocol = $request->isSecure() ? 'https://' : 'http://';
-            $isTenantHost = false;
-            $subdomain = $tenantManager->extractSubdomain($request->getHost());
-            if ($subdomain) {
-                $isTenantHost = true;
-            } else {
-                $tenantWithDomain = Tenant::where('custom_domain', $request->getHost())->first();
-                if ($tenantWithDomain) {
-                    $isTenantHost = true;
-                }
-            }
+        // Resolve central base URL: preserve current central host (path-based tenancy)
+        // and only fall back to configured central domain when exiting a tenant subdomain/custom domain.
+        $centralBase = $this->resolveCentralBaseUrl($request, $tenantManager);
 
-            if (!$isTenantHost) {
-                $centralBase = $request->getSchemeAndHttpHost();
-            } else {
-                $centralDomains = $tenantManager->getCentralDomains();
-                $targetCentral = $centralDomains[0] ?? $request->getHost();
-                $centralBase = $protocol . $targetCentral;
-            }
-        }
+        $recallerCookie = method_exists(Auth::guard('web'), 'getRecallerName')
+            ? Auth::guard('web')->getRecallerName()
+            : null;
 
         Auth::guard('web')->logout();
         if ($request->hasSession()) {
@@ -219,6 +263,7 @@ class TenantSsoController extends Controller
             $returnToken = Str::random(64);
             Cache::put('sso_return_' . $returnToken, [
                 'user_id' => (int)$impersonatorId,
+                'exited_tenant_id' => $tenantId ? (int)$tenantId : null,
                 'ip_address' => $request->ip(),
                 'user_agent_hash' => md5((string)$request->userAgent()),
                 'created_at' => now()->timestamp,
@@ -231,6 +276,9 @@ class TenantSsoController extends Controller
         }
 
         $response->withCookie(cookie()->forget('impersonator_token'));
+        if ($recallerCookie) {
+            $response->withCookie(cookie()->forget($recallerCookie));
+        }
         if ($tenantId) {
             $tenantCookie = 'crm_sess_' . substr(md5('tenant_' . $tenantId), 0, 10);
             $response->withCookie(cookie()->forget($tenantCookie));
@@ -269,15 +317,30 @@ class TenantSsoController extends Controller
             return redirect()->route('login')->withErrors(['email' => __('resellerhub::messages.sso.invalid_context')]);
         }
 
+        $issuedAt = (int)($returnData['created_at'] ?? 0);
+        if ($issuedAt <= 0 || (now()->timestamp - $issuedAt) > $this->ssoTtl()) {
+            return redirect()->route('login')->withErrors(['email' => __('resellerhub::messages.sso.expired_token')]);
+        }
+
         $user = User::find($userId);
         if (!$user) {
             return redirect()->route('login');
         }
 
-        Auth::guard('web')->login($user, true);
+        $alreadySameUser = Auth::guard('web')->check()
+            && (int) Auth::guard('web')->id() === (int) $user->id;
+
+        if (!$alreadySameUser) {
+            Auth::guard('web')->login($user, false);
+        }
+
         if ($request->hasSession()) {
             $request->session()->forget(['impersonated_by', 'impersonated_tenant_id', 'impersonated_at', 'tenant_id']);
-            $request->session()->regenerate();
+            if (!$alreadySameUser) {
+                $request->session()->regenerate();
+            }
+            $request->session()->regenerateToken();
+            $request->session()->save();
         }
 
         $isPrivileged = method_exists($user, 'hasRole') && ($user->hasRole('reseller') || $user->hasRole('super-admin'));
@@ -285,8 +348,45 @@ class TenantSsoController extends Controller
 
         $response = redirect($targetPath)->with('success', __('resellerhub::messages.sso.return_success'));
         $response->withCookie(cookie()->forget('impersonator_token'));
+        if (!empty($returnData['exited_tenant_id'])) {
+            $tenantCookie = 'crm_sess_' . substr(md5('tenant_' . (int)$returnData['exited_tenant_id']), 0, 10);
+            $response->withCookie(cookie()->forget($tenantCookie));
+        }
 
         return $response;
+    }
+
+    /**
+     * Resolve the central host URL without blindly redirecting to a stale APP_URL
+     * when the current request is already served from a central host (path-based tenancy).
+     */
+    protected function resolveCentralBaseUrl(Request $request, TenantManager $tenantManager): string
+    {
+        $host = $request->getHost();
+        $isTenantHost = !empty($tenantManager->extractSubdomain($host));
+
+        if (!$isTenantHost) {
+            $cleanHost = preg_replace('/^www\./i', '', $host);
+            $isTenantHost = Tenant::where('custom_domain', $host)
+                ->orWhere('custom_domain', $cleanHost)
+                ->orWhere('custom_domain', 'www.' . $cleanHost)
+                ->exists();
+        }
+
+        if (!$isTenantHost && $request->getHttpHost()) {
+            return rtrim($request->getSchemeAndHttpHost(), '/');
+        }
+
+        $appUrl = rtrim((string) config('app.url', ''), '/');
+        if (!empty($appUrl) && filter_var($appUrl, FILTER_VALIDATE_URL)) {
+            return $appUrl;
+        }
+
+        $protocol = $request->isSecure() ? 'https://' : 'http://';
+        $centralDomains = $tenantManager->getCentralDomains();
+        $targetCentral = $centralDomains[0] ?? $request->getHttpHost();
+
+        return rtrim($protocol . $targetCentral, '/');
     }
 
     /**

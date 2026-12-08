@@ -39,13 +39,14 @@ class TenantExitImpersonationTest extends TestCase
         ], $attributes));
     }
 
-    public function test_exit_impersonation_route_is_exempt_from_csrf_and_accepts_post(): void
+    public function test_exit_impersonation_requires_post_and_valid_csrf_token(): void
     {
         $superAdmin = $this->makeUser(['tenant_id' => null]);
         $superAdmin->assignRole('super-admin');
 
         $tenantUser = $this->makeUser(['tenant_id' => $this->tenant->id]);
 
+        // Valid POST (TestCase includes CSRF token automatically) must succeed with 302
         $response = $this->actingAs($tenantUser)
             ->withSession([
                 'impersonated_by' => $superAdmin->id,
@@ -53,13 +54,12 @@ class TenantExitImpersonationTest extends TestCase
             ])
             ->post('/user/reseller/exit-impersonation');
 
-        // Must NOT be 419 (CSRF Token Mismatch)
         $this->assertNotEquals(419, $response->getStatusCode());
-        // Must be redirect (302)
         $response->assertStatus(302);
+        $this->assertStringContainsString('sso-return?token=', (string) $response->headers->get('Location'));
     }
 
-    public function test_exit_impersonation_accepts_get_request_without_405_error(): void
+    public function test_exit_impersonation_rejects_get_requests_to_prevent_csrf_and_prefetch_logout(): void
     {
         $superAdmin = $this->makeUser(['tenant_id' => null]);
         $superAdmin->assignRole('super-admin');
@@ -73,9 +73,7 @@ class TenantExitImpersonationTest extends TestCase
             ])
             ->get('/user/reseller/exit-impersonation');
 
-        // Must NOT be 405 (Method Not Allowed)
-        $this->assertNotEquals(405, $response->getStatusCode());
-        $response->assertStatus(302);
+        $response->assertStatus(405);
     }
 
     public function test_exit_impersonation_recovers_impersonator_from_encrypted_cookie_when_session_expired(): void
@@ -85,20 +83,56 @@ class TenantExitImpersonationTest extends TestCase
 
         $tenantUser = $this->makeUser(['tenant_id' => $this->tenant->id]);
 
+        $jti = 'test_jti_' . uniqid();
+        Cache::put('impersonation_jti_' . $jti, [
+            'impersonator_id' => $superAdmin->id,
+            'tenant_id' => $this->tenant->id,
+        ], 120);
+
         $cookiePayload = encrypt([
+            'v' => 2,
+            'jti' => $jti,
+            'impersonator_id' => $superAdmin->id,
+            'tenant_id' => $this->tenant->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent_hash' => md5('Symfony'),
+            'created_at' => now()->timestamp,
+        ]);
+
+        // Simulating an expired session: session has NO impersonated_by, but v2 JTI-bound cookie is present
+        $response = $this->actingAs($tenantUser)
+            ->withCookies(['impersonator_token' => $cookiePayload])
+            ->post('/user/reseller/exit-impersonation');
+
+        $response->assertStatus(302);
+        // Should redirect to sso-return because impersonator was recovered
+        $this->assertStringContainsString('sso-return?token=', (string) $response->headers->get('Location'));
+        // JTI must be atomically consumed (single-use)
+        $this->assertNull(Cache::get('impersonation_jti_' . $jti));
+    }
+
+    public function test_exit_impersonation_rejects_legacy_unbound_cookie_fail_closed(): void
+    {
+        $superAdmin = $this->makeUser(['tenant_id' => null]);
+        $superAdmin->assignRole('super-admin');
+
+        $tenantUser = $this->makeUser(['tenant_id' => $this->tenant->id]);
+
+        // Legacy v1 cookie without v=2, jti, ip_address, or user_agent_hash
+        $legacyCookie = encrypt([
             'impersonator_id' => $superAdmin->id,
             'tenant_id' => $this->tenant->id,
             'created_at' => now()->timestamp,
         ]);
 
-        // Simulating an expired session: session has NO impersonated_by, but cookie is present
         $response = $this->actingAs($tenantUser)
-            ->withCookies(['impersonator_token' => $cookiePayload])
-            ->get('/user/reseller/exit-impersonation');
+            ->withCookies(['impersonator_token' => $legacyCookie])
+            ->post('/user/reseller/exit-impersonation');
 
         $response->assertStatus(302);
-        // Should redirect to sso-return because impersonator was recovered
-        $this->assertStringContainsString('sso-return?token=', $response->headers->get('Location'));
+        // Must fail closed to /login (NOT sso-return)
+        $this->assertStringContainsString('/login', (string) $response->headers->get('Location'));
+        $this->assertFalse(Auth::guard('web')->check());
     }
 
     public function test_exit_impersonation_handles_completely_expired_session_gracefully_without_error(): void
@@ -107,11 +141,11 @@ class TenantExitImpersonationTest extends TestCase
 
         // No session data, no cookie
         $response = $this->actingAs($tenantUser)
-            ->get('/user/reseller/exit-impersonation');
+            ->post('/user/reseller/exit-impersonation');
 
         $response->assertStatus(302);
         // Must redirect to login safely
-        $this->assertStringContainsString('/login', $response->headers->get('Location'));
+        $this->assertStringContainsString('/login', (string) $response->headers->get('Location'));
         // Web guard must be logged out
         $this->assertFalse(Auth::guard('web')->check());
     }

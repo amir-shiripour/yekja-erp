@@ -705,9 +705,14 @@
 <script>
     document.addEventListener('livewire:init', function () {
         if (window.Livewire && typeof window.Livewire.hook === 'function') {
-            window.Livewire.hook('request', ({ options }) => {
+            window.Livewire.hook('request', ({ options, fail }) => {
                 options.headers = options.headers || {};
                 options.headers['X-Tenant-Slug'] = @json($currentTenant->subdomain);
+                fail(({ status, preventDefault }) => {
+                    if (status === 419 && window.__crmExitingImpersonation) {
+                        preventDefault();
+                    }
+                });
             });
         }
     });

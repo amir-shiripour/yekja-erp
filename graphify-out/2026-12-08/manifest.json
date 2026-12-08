@@ -3732,16 +3732,16 @@
     "semantic_hash": "754125feb2b3e47c02c06eccccbc9190"
   },
   "Modules/ContractForge/App/Http/Controllers/ContractController.php": {
-    "mtime": 1782979312.3906176,
-    "seen": 1794898849.830751,
-    "ast_hash": "4e11e2ca3ae8871c55810c2ea815265a",
-    "semantic_hash": "4e11e2ca3ae8871c55810c2ea815265a"
+    "mtime": 1794824633.2414944,
+    "seen": 1796705708.945572,
+    "ast_hash": "bd737717af4f3da11537107249aef309",
+    "semantic_hash": ""
   },
   "Modules/ContractForge/App/Http/Controllers/ContractRuleController.php": {
-    "mtime": 1784964887.8882623,
-    "seen": 1794898849.830752,
-    "ast_hash": "70d8305f3ab4a4f0fa6b7e32cf3c0215",
-    "semantic_hash": "70d8305f3ab4a4f0fa6b7e32cf3c0215"
+    "mtime": 1794823298.9285612,
+    "seen": 1796705708.9455764,
+    "ast_hash": "8d82ef9aa3418c200b7d51a60134b33d",
+    "semantic_hash": ""
   },
   "Modules/ContractForge/App/Http/Controllers/ContractSettingController.php": {
     "mtime": 1782651643.8241096,
@@ -3750,16 +3750,16 @@
     "semantic_hash": "ccd144b78b66e9e4700f1841f1f207d6"
   },
   "Modules/ContractForge/App/Http/Controllers/ContractTemplateController.php": {
-    "mtime": 1790685340.0568528,
-    "seen": 1794898849.8307538,
-    "ast_hash": "c6cb5e7b840d8b0ef497a78c9abdd9d7",
-    "semantic_hash": "c6cb5e7b840d8b0ef497a78c9abdd9d7"
+    "mtime": 1796293093.0326803,
+    "seen": 1796705708.9455822,
+    "ast_hash": "2702aa6753ca2871e6a34ffde7c13865",
+    "semantic_hash": ""
   },
   "Modules/ContractForge/App/Models/Contract.php": {
-    "mtime": 1782651593.0605838,
-    "seen": 1794898849.8307548,
-    "ast_hash": "d62a6c8526edff0821bd7b3b53a218e8",
-    "semantic_hash": "d62a6c8526edff0821bd7b3b53a218e8"
+    "mtime": 1794820347.8003685,
+    "seen": 1796705708.9455845,
+    "ast_hash": "16e2056e131e8903cf85e256dde33f61",
+    "semantic_hash": ""
   },
   "Modules/ContractForge/App/Models/ContractRule.php": {
     "mtime": 1782651591.1898673,
@@ -3798,8 +3798,8 @@
     "semantic_hash": "4c22c2c6f360f10d974dfc90e9d69227"
   },
   "Modules/ContractForge/Installer.php": {
-    "mtime": 1786177688.2499938,
-    "seen": 1794898849.8307617,
+    "mtime": 1782651630.8823931,
+    "seen": 1796705708.9456038,
     "ast_hash": "bf6c8c9e01484a916edf0c04bf6fe046",
     "semantic_hash": "bf6c8c9e01484a916edf0c04bf6fe046"
   },
@@ -3810,10 +3810,10 @@
     "semantic_hash": "0e3469725852114c381da4bb4a7b9b7b"
   },
   "Modules/ContractForge/Routes/web.php": {
-    "mtime": 1782979312.3916185,
-    "seen": 1794898849.8307638,
-    "ast_hash": "af935c353f051a995d75bf3b9f5b527b",
-    "semantic_hash": "af935c353f051a995d75bf3b9f5b527b"
+    "mtime": 1794824631.0675948,
+    "seen": 1796705708.9456098,
+    "ast_hash": "606499ab96d49a32a7c362aad7d21b00",
+    "semantic_hash": ""
   },
   "Modules/ContractForge/Services/ConditionEvaluator.php": {
     "mtime": 1782979312.3926175,
@@ -3822,16 +3822,16 @@
     "semantic_hash": "423b34428c30150584bad1b269e6cee7"
   },
   "Modules/ContractForge/Services/ContractEngine.php": {
-    "mtime": 1790685340.057538,
-    "seen": 1794898849.8307655,
-    "ast_hash": "036bcacced6f0cfe9f66d32d5d080c01",
-    "semantic_hash": "036bcacced6f0cfe9f66d32d5d080c01"
+    "mtime": 1794828753.1675277,
+    "seen": 1796705708.9456148,
+    "ast_hash": "e39b644a2acedd966b43e752f3e08009",
+    "semantic_hash": ""
   },
   "Modules/ContractForge/Services/TokenResolver.php": {
-    "mtime": 1790685340.057538,
-    "seen": 1794898849.8307667,
-    "ast_hash": "4e6c696c58de35abeedd6d264134a589",
-    "semantic_hash": "4e6c696c58de35abeedd6d264134a589"
+    "mtime": 1794822622.2487192,
+    "seen": 1796705708.9456205,
+    "ast_hash": "c6d65704df45354b34c6dc22342d8648",
+    "semantic_hash": ""
   },
   "Modules/ContractForge/install-tables.php": {
     "mtime": 1782651570.4249127,
@@ -3840,10 +3840,10 @@
     "semantic_hash": "68cdc8ae75a01ac1d0afc8897b89c5ed"
   },
   "Modules/ContractForge/lang/fa/menu.php": {
-    "mtime": 1782720939.1557279,
-    "seen": 1794898849.8307683,
-    "ast_hash": "b48db88a425f0349229084c07e6a1b58",
-    "semantic_hash": "b48db88a425f0349229084c07e6a1b58"
+    "mtime": 1794822336.615163,
+    "seen": 1796705708.9456258,
+    "ast_hash": "cac56b5d4e602d8f3253eb854741eb10",
+    "semantic_hash": ""
   },
   "Modules/ContractForge/lang/fa/messages.php": {
     "mtime": 1782653506.5963342,
@@ -3858,74 +3858,74 @@
     "semantic_hash": "4ffa31aca2d5262f94c9ab5e14f1cc2b"
   },
   "Modules/ContractForge/resources/menu.php": {
-    "mtime": 1782651634.641333,
-    "seen": 1794898849.8307712,
-    "ast_hash": "fa07121f1aa1b814250e25749486b305",
-    "semantic_hash": "fa07121f1aa1b814250e25749486b305"
+    "mtime": 1794822334.9120471,
+    "seen": 1796705708.9456336,
+    "ast_hash": "30e5f369df15129afe0ca61066b4b242",
+    "semantic_hash": ""
   },
   "Modules/ContractForge/resources/views/user/contracts/index.blade.php": {
-    "mtime": 1790685340.0585408,
-    "seen": 1794898849.8307722,
-    "ast_hash": "59d8d5a3acd0a8c08af5d22dba254326",
-    "semantic_hash": "59d8d5a3acd0a8c08af5d22dba254326"
+    "mtime": 1794820570.666925,
+    "seen": 1796705708.9456358,
+    "ast_hash": "9712321c179cb8836758e348c70a0b0a",
+    "semantic_hash": ""
   },
   "Modules/ContractForge/resources/views/user/contracts/pdf.blade.php": {
-    "mtime": 1790685340.0585408,
-    "seen": 1794898849.8307734,
-    "ast_hash": "63f28ff1c6f7c4290adc21c826ab00db",
-    "semantic_hash": "63f28ff1c6f7c4290adc21c826ab00db"
+    "mtime": 1794822348.888819,
+    "seen": 1796705708.9456384,
+    "ast_hash": "749d45e6595fb33cb15a4a18dcb70def",
+    "semantic_hash": ""
   },
   "Modules/ContractForge/resources/views/user/contracts/print.blade.php": {
-    "mtime": 1790685340.0595417,
-    "seen": 1794898849.8307745,
-    "ast_hash": "1aa8d3c6d96eb89d50ddd56179b822e6",
-    "semantic_hash": "1aa8d3c6d96eb89d50ddd56179b822e6"
+    "mtime": 1794822346.614124,
+    "seen": 1796705708.9456408,
+    "ast_hash": "8303544bdd677360809155c3fba665ee",
+    "semantic_hash": ""
   },
   "Modules/ContractForge/resources/views/user/contracts/show.blade.php": {
-    "mtime": 1796456607.8858383,
-    "seen": 1796464510.9014883,
-    "ast_hash": "fc510dccbc1aade5c99c4f40d8d6cac8",
+    "mtime": 1794822344.7866807,
+    "seen": 1796705708.9456434,
+    "ast_hash": "3da699a42ea61c5bd2eac60e08fdf84c",
     "semantic_hash": ""
   },
   "Modules/ContractForge/resources/views/user/rules/create.blade.php": {
-    "mtime": 1790685340.0606053,
-    "seen": 1794898849.8307767,
-    "ast_hash": "42188bb8ac5f137a9392813b5aad68f6",
-    "semantic_hash": "42188bb8ac5f137a9392813b5aad68f6"
+    "mtime": 1794823302.3914118,
+    "seen": 1796705708.945646,
+    "ast_hash": "b965e4da978c9bb9502112d3428aea6f",
+    "semantic_hash": ""
   },
   "Modules/ContractForge/resources/views/user/rules/edit.blade.php": {
-    "mtime": 1790685340.062549,
-    "seen": 1794898849.8307776,
-    "ast_hash": "2a16c5308daf63652b51f7bc409a527b",
-    "semantic_hash": "2a16c5308daf63652b51f7bc409a527b"
+    "mtime": 1794823494.2193844,
+    "seen": 1796705708.945649,
+    "ast_hash": "0f156b6430118e494205a76f328c68c0",
+    "semantic_hash": ""
   },
   "Modules/ContractForge/resources/views/user/rules/index.blade.php": {
-    "mtime": 1790685340.0626428,
-    "seen": 1794898849.8307788,
+    "mtime": 1790084844.7579086,
+    "seen": 1796705708.9456515,
     "ast_hash": "ee0131133eefabcf6287cfed52031da7",
     "semantic_hash": "ee0131133eefabcf6287cfed52031da7"
   },
   "Modules/ContractForge/resources/views/user/settings/edit.blade.php": {
-    "mtime": 1790685340.0626428,
-    "seen": 1794898849.8307798,
+    "mtime": 1790084827.1947863,
+    "seen": 1796705708.945654,
     "ast_hash": "cabf70cacaa350587d62b480863a78b9",
     "semantic_hash": "cabf70cacaa350587d62b480863a78b9"
   },
   "Modules/ContractForge/resources/views/user/templates/create.blade.php": {
-    "mtime": 1790685340.0640101,
-    "seen": 1794898849.830781,
-    "ast_hash": "14b420df462e5c05cd17116f565dee59",
-    "semantic_hash": "14b420df462e5c05cd17116f565dee59"
+    "mtime": 1796293110.63693,
+    "seen": 1796705708.9456563,
+    "ast_hash": "6655ec4738ae03cf2d97bba19a4805e1",
+    "semantic_hash": ""
   },
   "Modules/ContractForge/resources/views/user/templates/edit.blade.php": {
-    "mtime": 1790685340.0645566,
-    "seen": 1794898849.8307817,
-    "ast_hash": "d9aa0c57489316201b8689834a2c2875",
-    "semantic_hash": "d9aa0c57489316201b8689834a2c2875"
+    "mtime": 1796293113.5611064,
+    "seen": 1796705708.9456592,
+    "ast_hash": "c78c37af51de18d021b5743fe3262b47",
+    "semantic_hash": ""
   },
   "Modules/ContractForge/resources/views/user/templates/index.blade.php": {
-    "mtime": 1790685340.0655572,
-    "seen": 1794898849.8307827,
+    "mtime": 1790157146.2210808,
+    "seen": 1796705708.9456615,
     "ast_hash": "ae5afea4fa94e4781415ae36270dfd24",
     "semantic_hash": "ae5afea4fa94e4781415ae36270dfd24"
   },
@@ -17598,9 +17598,9 @@
     "semantic_hash": ""
   },
   "Modules/ResellerHub/App/Http/Controllers/ResellerKycReviewController.php": {
-    "mtime": 1796644029.3591218,
-    "seen": 1796646496.7493079,
-    "ast_hash": "80378b06a105d5a37172b31c5354b0e6",
+    "mtime": 1796705075.3270335,
+    "seen": 1796705708.9496238,
+    "ast_hash": "9ffa0b2f2651528813c9a2aafe8ab980",
     "semantic_hash": ""
   },
   "Modules/ResellerHub/App/Http/Controllers/TenantKycController.php": {
@@ -17751,6 +17751,12 @@
     "mtime": 1796640197.2038045,
     "seen": 1796646496.753589,
     "ast_hash": "202e6d5aac91199fc042c8057702e88f",
+    "semantic_hash": ""
+  },
+  "Modules/ContractForge/Services/ContractModuleHelper.php": {
+    "mtime": 1794820231.3471096,
+    "seen": 1796705708.945618,
+    "ast_hash": "42a8dde5c1218b61a7e73816b8866533",
     "semantic_hash": ""
   },
   "package-lock.json": {

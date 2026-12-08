@@ -1,17 +1,17 @@
-# Graph Report - crm-laravel  (2026-12-07)
+# Graph Report - crm-laravel  (2026-12-08)
 
 ## Corpus Check
-- 2945 files · ~2,488,416 words
+- 2946 files · ~2,494,931 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 107 file(s) not represented in the graph (top: .stub 48, (none) 40, .scss 7)
 
 ## Summary
-- 17965 nodes · 36796 edges · 1951 communities (409 shown, 1542 thin omitted)
+- 17978 nodes · 36841 edges · 1958 communities (421 shown, 1537 thin omitted)
 - Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 2311 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ce03b97f`
+- Built from commit: `7e39293d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -22,17 +22,17 @@
 - Tenant
 - TestCase
 - Illuminate\Database\Eloquent\Relations\BelongsTo
-- Document
-- VendorController.php
-- ExpenseController.php
+- AccountingEngine
+- Illuminate\Http\RedirectResponse
+- Illuminate\Database\Eloquent\SoftDeletes
 - BookingLaboratoryStage
 - Campaign
 - Project
 - .current
 - BookingService
-- Category
-- LaboratoryService.php
-- Carbon\Carbon
+- Morilog\Jalali\Jalalian
+- BookingLaboratoryOrder
+- ResellerHelper
 - TenantProvisioningController.php
 - Web/CheckoutModal.php
 - UserController.php
@@ -45,19 +45,20 @@
 - SearchController.php
 - public
 - ResellerHub: ResellerSettingKey
-- Modules\Booking\Entities\BookingForm
+- .log
 - Illuminate\Queue\SerializesModels
 - Cheque
 - TriggerResellerWorkflowListener.php
 - OnboardingStateService
 - EventServiceProvider.php
+- CampaignLeadsTab.php
 - Installer
 - resources
 - CheckoutFormManager
 - Illuminate\Database\Seeder
 - ProjectsController.php
 - ResellerInvoicePayment
-- Morilog\Jalali\Jalalian
+- SmsManager
 - .getFinalPriceForMonths
 - .computeTotals
 - CampaignLeadManager
@@ -69,14 +70,14 @@
 - Client
 - WarehouseStockController.php
 - QuotaKey
-- Appointment
+- ClinicMonitoringService.php
 - ResellerHub: PortalCheckoutRequest
 - Market: ShippingManager
 - Services/App/Http/Controllers/InvoiceController.php
-- Invoice
+- Modules\ResellerHub\App\Http\Controllers\ResellerInvoiceController
 - BookingClientSchedule
 - DailyAppointmentsWidget
-- WorkflowController
+- Carbon\Carbon
 - DomainManager: DomainController
 - FollowUpController
 - DisplayCategoryManager
@@ -87,47 +88,45 @@
 - LaboratoryManager
 - routes/web.php
 - caveman-compress/README.md
-- App\Http\Controllers\Controller
+- App\Models\User
 - PaymentService
-- ServicesController.php
 - BookingWaitlist
-- StatementController.php
 - ClinicMonitoringService
-- PROJECT_GUIDE.md
+- ImageOptimizerService
 - Illuminate\Database\Eloquent\Builder
 - ThemeManager
 - ChatWidget
 - .getValue
 - MasterProduct
-- BookingDashboardController.php
+- ClientsServiceProvider
 - Modules\Booking\Entities\BookingSetting
 - ProductForm
 - Workflows: ClientWorkflowService
 - resources
 - .isPaid
-- App\Models\User
+- Modules\ResellerHub\App\Http\Controllers\TenantSubscriptionController
 - CampaignLeadsTab
 - Illuminate\Routing\Controller
 - ResellerHub: PackageIcon
 - Market: resources
-- Tests\TestCase
-- FortifyServiceProvider.php
+- BookingUpgradeMultiTenancyTest.php
+- ProjectDocument
 - .agents: AnthropicSdkUnavailable
 - ResellerHub: Money
 - Property
 - Rules
 - OrderForm
-- .getValue
+- .session
 - TenancyModelRegistry
 - Market: CheckoutModal
 - ScheduleManager
 - BookingSetting
 - Services: ServicePackageController
 - UiRegressionGuardTest
-- Livewire\WithPagination
+- ProductManager.php
 - ReviewManager
 - TaskTab
-- VendorForm
+- Vendor
 - ContentFrontController
 - Modules\Reminders\Entities\Reminder
 - BrandColor
@@ -135,8 +134,8 @@
 - CatalogImporter
 - LaboratoryDailyBoard
 - HasResellerTest.php
-- PendingPaymentLifecycleTest
-- Module
+- StatementController
+- CheckoutForm
 - .runAction
 - App\Models\Tenant
 - Order
@@ -144,7 +143,7 @@
 - App\Tenancy\TenancyModelRegistry
 - ClientAddressManager
 - .groupAndTranslate
-- SalesReport
+- Modules\ResellerHub\App\Http\Controllers\TenantDataExportController
 - ResellerHub: OnboardingStepIcon
 - StoreTransactionRequest
 - RoleController.php
@@ -162,10 +161,10 @@
 - CheckoutModal
 - ClientForm
 - .view
-- ClientCall
+- ClientCallController
 - ResellerPackage
 - UserFactory.php
-- Clients/Routes/web.php
+- CsvExporter
 - ContentPost
 - Sales: CallCenterTab
 - .get
@@ -175,8 +174,9 @@
 - JalaliHolidayService
 - BotEngineService
 - ResellerQuotaServiceProvider.php
-- ShippingMethod
-- Api/ReportController.php
+- CategoryManager
+- LocationModal
+- .setValue
 - TenantArchitectureAdvancementsTest.php
 - Contract
 - PackagePriceType
@@ -187,13 +187,14 @@
 - LaboratoryIntegrationService
 - MasterProductForm
 - API Contracts (نمونه Request/Response)
+- ProjectActivity
 - package.json
 - BookingWaitlistManager
 - CockpitGoalManager
 - GoogleCalendarService
 - Project.php
 - package.json: AlignClass
-- DuplicateInvoiceGuardTest
+- InvoiceStatus
 - ResellerInvoice
 - ResellerHubServiceProvider
 - CockpitMain
@@ -203,11 +204,11 @@
 - CurrencyService
 - routes/admin.php
 - SmsMessage
-- Modules\Workflows\Services\WorkflowEngine
+- WorkflowInstance
 - QuestionManager
 - ResellerHub: ResellerHub/composerjson
 - ServiceCategory
-- .redirect
+- ResellerHub/routes/web.php
 - TaskController
 - ProjectStatus
 - 2026_10_22_000001_drop_owner_id_from_tenants_table.php
@@ -216,7 +217,7 @@
 - ClientFormBuilder
 - TenantRoleController
 - .agents: Path
-- Market/Routes/web.php
+- MasterProductController
 - ResellerHub
 - composer.json
 - booking/user/cure/create.blade.php
@@ -224,14 +225,14 @@
 - ResellerSubAccount
 - package.json
 - .agents: Path
-- App\Actions\Fortify\CreateNewUser
-- Illuminate\Support\Str
+- Modules\ResellerHub\App\Http\Controllers\ResellerDashboardController
+- FortifyServiceProvider.php
 - ClientCalls: ClientCalls/packagejso
-- Vendor
-- Illuminate\Foundation\Auth\Access\AuthorizesRequests
+- ContentPanelController
+- Livewire\Component
 - BookingWaitlistModal
 - Clients: Clients/packagejson
-- OtpLoginController
+- get_setting
 - ExportProjectContext
 - Projects: Projects/packagejson
 - SalesServiceProvider
@@ -244,11 +245,11 @@
 - Installer
 - SmsReseller: SmsReseller/packagejso
 - .agents: Body of compressfile; runs
-- PageController.php
+- .redirect
 - ClientCalls: ClientCalls/composerjs
 - Clients: Clients/composerjson
 - ContentForge: ContentForge/composer
-- channels.php
+- .tasks
 - Market: Market/composerjson
 - Installer
 - Projects: Projects/composerjson
@@ -276,12 +277,12 @@
 - 2026_09_29_130000_add_tenant_id_to_all_module_tables.php
 - Booking: resources
 - booking/user/settings/edit.blade.php
-- Livewire\Component
+- PopupCart
 - Installer
 - QueryBudgetTest.php
-- CockpitMain.php
+- .pricing
 - CustomUserField
-- ContentCategory
+- Modules\ResellerHub\App\Http\Requests\StoreTenantRequest
 - SmsResellerServiceProvider
 - .getValue
 - Illuminate\Support\ServiceProvider
@@ -301,11 +302,11 @@
 - RBAC (نقش‌ها و مجوزها)
 - Properties: PropertiesDatabaseSeede
 - CsvImporter
-- Illuminate\Bus\Queueable
+- PendingPaymentLifecycleTest
 - QueryBudgetTest
 - Modules\SmartBot\App\Services\EntityResolverService
 - caveman-commit
-- ExpenseCreate
+- WorkflowNode
 - ResellerHub: ResellerHub/resources/views/user/orders/showbladephp
 - CronTask
 - Settings: Settings/composerjson
@@ -318,14 +319,15 @@
 - .config
 - database
 - DealTab
-- ResellerSettingController
+- ZeroTouchTenancyTest
+- User/PropertyController.php
 - Market: resources
 - ResellerHub: ResellerHub/resources/views/user/dashboard/indexbladephp
 - ResellerHub
 - ResellerHub
 - Properties/Routes/web.php
 - 2026_09_16_000022_add_period_prices_and_renewal_fields.php
-- Illuminate\Validation\Rule
+- FundAccount
 - Illuminate\Database\Eloquent\Relations\HasMany
 - ServicesController
 - ClientSetting
@@ -348,19 +350,19 @@
 - Market: Installer
 - Market: resources
 - Projects: resources
-- ServiceAvailabilityController.php
+- OnboardingTourStatus
 - Ponytail Help
 - Services/routes/web.php
 - 2025_10_31_152607_create_themes_table.php
 - Booking Module (Appointments / Online Booking)
-- TenantModuleActivator
+- ConcurrencyAndIdempotencyTest.php
 - 2026_12_05_000001_harden_multi_tenant_schema_and_unique_indexes.php
 - Exception
 - Workflows: Workflows/composerjson
 - Market: resources
 - .agents: Path
 - Review Caveman evidence
-- .update
+- CalendarController
 - NotificationService
 - Sales: resources
 - resources
@@ -370,15 +372,14 @@
 - caveman-setup/SKILL.md
 - Installer
 - 2026_06_09_133938_add_cure_to_booking_settings_table.php
-- MenuCustomizationService
+- Illuminate\Http\JsonResponse
 - Order
 - PipelineKanban
-- RouteRegistrationTest
-- StoreReceiptRequest
+- CurrencyConverter
 - ProjectsServiceProvider
 - SalesServiceProvider
 - ServicesServiceProvider
-- StoreResellerInvoiceRequest
+- ClientCall
 - ResellerHub
 - AccountingServiceProvider
 - ResellerHub
@@ -399,17 +400,17 @@
 - Installer
 - database
 - UpdateChequeRequest
-- DeleteDnsRecordRequest
+- BroadcastNotificationController
 - .now
 - TreatmentPlan
 - Clients: Database
 - StoreInvoiceRequest
 - Installer
 - Installer
-- KycWizard
+- TenantUnique
 - Illuminate\Http\Request
 - OnboardingRegistry
-- Service
+- ServiceManagementService
 - Services: Database
 - Settings/resources/views/index.blade.php
 - RouteServiceProvider
@@ -419,7 +420,7 @@
 - package.json: resources
 - views/user/settings/csv-exporter.blade.php
 - ContentForge: resources
-- 2026_04_25_135922_create_market_vendors_table.php
+- CalendarEventService.php
 - Installer
 - ShippingManager.php
 - views/user/clients/show.blade.php
@@ -430,7 +431,7 @@
 - Booking Engine (Slot generation + merge policy)
 - RouteServiceProvider
 - AddChildHostRequest
-- ProjectTimeLog
+- ClientSyncService
 - UX Flow & Screens (پیشنهادی + وضعیت پیاده‌سازی)
 - ViewOverrideResolver
 - Clients: RouteServiceProvider
@@ -446,11 +447,11 @@
 - Market: resources
 - Market: resources
 - RouteServiceProvider
-- Livewire\WithFileUploads
+- AttributeManager
 - Illuminate\Foundation\Http\FormRequest
 - 2026_10_11_122340_add_entity_type_to_custom_user_fields_table.php
 - sms/user/logs/send.blade.php
-- PropertyCategory
+- WalletController
 - ModuleInstallerInterface
 - clients/user/clients/show.blade.php
 - ResellerHub: Schema & Migrations
@@ -475,13 +476,14 @@
 - notifications/admin/broadcast/create.blade.php
 - RouteServiceProvider
 - AddDnsSecRequest
-- مستند فنی معماری چندمستأجری (Multi-Tenancy) و ماژول نمایندگی فروش (ResellerHub)
+- Modules\ResellerHub\App\Services\TenantProvisioningService
 - Reseller
-- ManualPaymentGuardTest
+- RentalController
 - RouteServiceProvider
 - 2026_08_02_152906_add_cheque_id_to_accounting_documents_table.php
+- PropertyStatusesManager
 - 2026_08_19_000001_add_appointment_statuses_to_booking_settings_table.php
-- RoleController
+- SettingsManager
 - .install
 - ContentForge: resources
 - 2026_08_03_160000_add_status_to_accounting_documents_table.php
@@ -499,7 +501,6 @@
 - ponytail-review/SKILL.md
 - Ponytail
 - Market: resources
-- get_setting
 - 2026_02_24_170000_add_statement_roles_to_booking_settings.php
 - 2026_08_17_000003_add_stats_to_doctor_profiles_table.php
 - 2024_07_29_100000_add_is_treasury_related_to_categories_table.php
@@ -514,11 +515,11 @@
 - 2026_05_26_123259_add_visibility_to_doctor_profiles.php
 - ResellerHub: Schema & Migrations
 - ResellerHub
-- ZeroTouchTenancyTest
+- CustomerTab
 - 2026_07_16_180122_add_locked_balance_to_domain_resellers_table.php
-- AppServiceProvider.php
+- Illuminate\View\View
 - .__construct
-- 2026_09_08_130000_make_api_key_nullable_and_add_manual_reseller_to_domain_resellers_table.php
+- QnAManager
 - 2025_03_01_000008_add_cheque_id_to_accounting_documents_table.php
 - 2026_09_03_000002_add_sort_order_to_booking_services_table.php
 - SalesAutomationService.php
@@ -543,9 +544,8 @@
 - 2026_09_28_000028_add_period_prices_to_reseller_packages_table.php
 - Background Jobs / Commands
 - 2025_12_14_000013_create_booking_audit_logs_table.php
-- DeleteChildHostRequest
-- 2026_08_17_153100_increase_subject_length_in_projects_activities_table.php
-- RedirectManager
+- .hasTenant
+- CommentStatus
 - 2026_09_05_000001_add_live_monitoring_settings_to_booking_settings_table.php
 - Sales: resources
 - Services: resources
@@ -558,22 +558,22 @@
 - 2026_06_03_134347_add_brand_id_to_market_categories_table.php
 - 2026_06_09_102045_change_columns_to_json_in_market_shipping_slots_table.php
 - RouteServiceProvider
-- 2026_07_25_000000_add_source_invoice_id_to_market_orders_table.php
+- StoreServiceRequest
 - 2026_10_24_000045_add_rounding_settings_to_reseller_settings_table.php
 - 2026_08_18_120002_upgrade_projects_checklist_items_table.php
 - 2026_08_22_163500_add_category_to_projects_documents_table.php
 - 2026_07_07_000003_add_deal_id_to_sales_calls_table.php
 - 2026_09_29_000001_add_user_id_to_property_owners_table.php
 - 2025_02_20_000600_add_video_to_properties.php
-- TagManager
+- Illuminate\Support\Facades\Facade
 - Illuminate\Foundation\Support\Providers\RouteServiceProvider
 - 2026_09_01_000002_add_order_id_to_da_accounts_table.php
 - 2026_09_08_130000_make_password_nullable_and_add_manual_servers_to_da_servers_table.php
 - 2025_02_20_001200_add_building_id_to_properties_table.php
 - 2026_06_13_125020_add_cart_limit_fields_to_market_vendor_products_table.php
 - 2025_02_20_001500_create_property_buildings_table.php
-- RecordCumulativeReconciliationRequest
-- InstallationLifecycleTest
+- ContentShortLink
+- ProductVariantSelector
 - RouteServiceProvider
 - TenantExitImpersonationTest
 - CsvImporter
@@ -585,9 +585,9 @@
 - 2026_09_12_000003_add_tenant_id_to_core_tables.php
 - 2026_09_23_141623_add_enable_module_itemized_pricing_to_reseller_settings_table.php
 - 2026_09_28_000029_add_discount_expires_at_to_reseller_packages_table.php
-- 2026_06_10_140000_add_enable_questions_to_market_master_products_table.php
+- AddToCartButton
 - ClientForm
-- StoreFundAccountRequest
+- RecordAccountingDocumentRequest
 - 2026_10_17_000038_remove_max_tenants_from_resellers_table.php
 - 2026_09_30_000030_add_print_and_stamp_settings_to_reseller_settings_table.php
 - 2026_08_17_100816_add_pin_fields_to_projects_messages_table.php
@@ -617,12 +617,12 @@
 - 2026_06_23_101900_add_converted_at_to_service_invoices_table.php
 - 2026_08_09_124801_add_allow_manual_time_override_to_booking_settings.php
 - 2026_06_23_102000_add_payment_fields_to_service_invoices_table.php
-- OnboardingServiceProvider
-- 2026_08_06_000001_add_appearance_and_description_to_booking.php
+- RecordPanelExpenseDocumentRequest
+- 2024_08_04_100000_fix_cheques_table_final.php
 - 2026_07_25_000001_add_is_default_to_market_order_statuses_table.php
 - clients/user/clients/index.blade.php
 - 2026_06_07_130000_add_unit_price_to_market_warehouse_transactions_table.php
-- 2026_11_26_000001_upgrade_booking_laboratory_multilayer_stages.php
+- 2026_09_09_141000_upgrade_booking_cure_and_services_settings.php
 - 2026_08_18_120001_add_manager_id_to_projects_tasks_table.php
 - RouteServiceProvider
 - 2026_10_20_000043_remove_reward_columns_from_reseller_settings_table.php
@@ -639,7 +639,6 @@
 - 2026_06_23_102900_add_allowed_users_to_services_statuses_table.php
 - Projects: Projects/resources/views/
 - 2026_06_23_103100_add_custom_service_name_to_service_invoice_items_table.php
-- 2025_01_11_000000_create_client_calls_table.php
 - 2026_06_28_100000_create_contract_forge_tables.php
 - PropertyController
 - 2026_06_22_100600_create_services_invoices_table.php
@@ -648,7 +647,7 @@
 - ponytail-debt/SKILL.md
 - Properties: Properties/resources/vi
 - 2026_06_23_101100_edited_icon_column_on_service_categories_table.php
-- DoctorProfileServiceProvider
+- 2026_09_24_000027_add_limits_to_reseller_packages_and_sub_accounts.php
 - 2026_08_25_180000_add_custom_fields_use_default_price_to_service_package_items_table.php
 - 2026_11_04_000060_add_category_group_and_scope_to_custom_user_fields_table.php
 - SaveTenantBrandingRequest
@@ -669,11 +668,11 @@
 - overrides/admin/custom_fields/sub_account_edit.blade.php
 - overrides/admin/users/create.blade.php
 - 2026_02_27_000000_create_registration_requests_table.php
-- 2024_08_05_100000_create_accounting_settings_table_final.php
+- Design Specification: Sales Module
 - 2026_06_23_102300_edite_service_invoices.php
 - AccountStatus
 - ResellerHub
-- 2026_06_23_102500_add_triggers_conversion_to_services_statuses_table.php
+- LocalQnAAdapter
 - RenewDomainRequest
 - 2026_06_23_102600_add_allowed_roles_to_services_statuses_table.php
 - SaveDnsRecordRequest
@@ -681,7 +680,7 @@
 - 2025_11_06_185923_create_custom_user_fields_table.php
 - 2025_11_08_073212_add_display_name_to_roles_table.php
 - clients/user/settings/csv-importer.blade.php
-- 2025_02_20_120002_create_accounting_invoice_items_table.php
+- 2026_08_18_123000_create_sms_reseller_storage_tables.php
 - 2026_08_11_184500_create_google_calendar_imported_events_table.php
 - 2026_07_18_124347_add_base_price_type_to_service_orders_table.php
 - 2025_12_10_160415_000001_create_sms_templates_table.php
@@ -703,11 +702,11 @@
 - 2026_08_01_000001_add_credit_client_wallet_to_booking_services_table.php
 - 2026_09_12_000002_create_tenant_modules_table.php
 - 2026_08_11_000001_create_holiday_events_table.php
-- 2024_05_20_090003_create_accounting_transactions_table.php
+- Modules\ResellerHub\App\Http\Requests\Kyc\ReorderKycTiersRequest
 - 2024_07_20_100000_create_accounting_cheques_table.php
 - 2026_08_17_000001_add_province_and_city_to_doctor_profiles_table.php
-- UpdateNameserversRequest
-- 2025_03_01_000003_add_accounting_invoice_payments_table.php
+- ModifyDomainContactsRequest
+- SaveChildHostRequest
 - Settings: resources
 - SmartBot: resources
 - 2025_03_01_000005_create_accounting_source_documents_table.php
@@ -724,7 +723,7 @@
 - Market: resources
 - resources
 - Core App: TrustHosts
-- UpdateResellerOrderRequest
+- UpdateDomainClientRequest
 - 2026_06_09_134709_create_market_order_statuses_table.php
 - 2025_02_20_000200_create_property_categories_table.php
 - 2026_05_28_000000_create_client_addresses_table.php
@@ -746,14 +745,14 @@
 - overrides/admin/users/index.blade.php
 - 2026_09_24_000026_add_module_limits_to_reseller_sub_accounts.php
 - 2026_09_03_000001_add_sort_order_to_booking_categories_table.php
-- OtpController.php
+- 2026_08_17_150200_create_projects_phases_table.php
 - 2025_01_15_000100_create_client_forms_table.php
 - 2026_04_26_135920_create_market_market_attributes_table.php
 - megacave/README.md
 - 2025_01_10_000000_create_clients_table.php
 - 2026_05_26_164000_add_payment_fields_to_market_orders_table.php
 - RouteServiceProvider
-- 2026_07_06_120004_create_content_tags_table.php
+- 2026_09_29_000004_create_property_rental_tables.php
 - migration/SKILL.md
 - 2026_07_06_120006_create_content_short_links_table.php
 - 2026_07_06_120007_create_content_redirects_table.php
@@ -773,9 +772,9 @@
 - 2026_09_16_000025_add_custom_pricing_to_reseller_packages_table.php
 - 2026_10_10_000031_add_default_package_registration_to_reseller_settings_table.php
 - 2014_10_12_200000_add_two_factor_columns_to_users_table.php
-- 2026_10_13_000034_add_is_active_to_reseller_packages_table.php
+- 2026_06_21_203000_add_cure_allowed_categories_to_booking_settings_table.php
 - policy.md
-- 2026_06_08_140001_create_market_shipping_methods_table.php
+- 2026_09_25_000001_add_laboratory_settings_to_booking_settings_table.php
 - 2026_06_08_140002_create_market_shipping_rates_table.php
 - terms.md
 - 2026_02_25_000000_add_version_modules_table.php
@@ -797,10 +796,10 @@
 - 2026_06_23_102100_add_installment_plan_fields_to_service_invoices_table.php
 - 2026_06_23_101600_update_renewal_prices_in_services_table.php
 - 2026_06_23_102200_add_tax_percent_to_service_invoices_table.php
-- 2026_08_15_135027_create_projects_documents_table.php
+- 2026_10_18_000002_add_client_schedule_to_booking_settings_table.php
 - 2026_08_17_141800_create_projects_activities_table.php
 - 2026_06_23_101800_make_invoice_number_nullable_in_service_invoices_table.php
-- 2026_06_08_140000_create_market_shipping_zones_table.php
+- 2026_09_02_000001_add_service_order_id_to_domain_records_table.php
 - 2026_06_23_103000_add_proforma_invoice_number_to_service_invoices_table.php
 - 2025_01_16_000100_add_auth_columns_to_clients_table.php
 - Market: resources
@@ -808,7 +807,7 @@
 - Market: resources
 - 2026_08_17_141900_create_projects_time_logs_table.php
 - 2025_02_20_000400_create_property_images_table.php
-- 2026_08_18_152902_add_operator_selling_prices_to_sms_reseller_settings_table.php
+- 2026_06_10_130000_add_likes_and_dislikes_to_market_product_reviews_table.php
 - 2026_09_02_163119_add_is_public_to_calendar_events_table.php
 - 2026_08_15_132309_create_projects_tasks_table.php
 - 2026_08_17_000002_change_specialty_and_education_to_text_in_doctor_profiles_table.php
@@ -826,7 +825,7 @@
 - 2026_06_16_193000_create_activity_logs_table.php
 - 2025_12_10_160415_000003_create_sms_otps_table.php
 - 2026_06_09_143000_add_stepper_fields_to_market_order_statuses_table.php
-- StoreCategoryRequest
+- 2026_07_11_102530_add_unique_to_gtin_in_market_master_products_table.php
 - .endorse
 - 401.blade.php
 - 402.blade.php
@@ -847,7 +846,7 @@
 - 503.blade.php
 - 5xx.blade.php
 - errors/page.blade.php
-- AccountingServiceProvider
+- ReminderSettingsController
 - clients/user/settings/csv-exporter.blade.php
 - 2025_12_14_000015_add_custom_schedule_to_booking_services_table.php
 - 2025_12_14_000015_add_entry_exit_times_to_appointments.php
@@ -864,7 +863,7 @@
 - 2026_06_06_135732_add_patient_id_to_treatment_plans_table.php
 - 2026_06_15_190000_add_installments_to_booking_services_table.php
 - 2026_08_18_000001_add_ads_to_booking_settings_table.php
-- 2026_08_22_000002_add_queue_settings_to_booking_settings_table.php
+- PackagePresenter
 - SmsReseller: SmsReseller/resources/
 - 2026_08_24_000001_add_duration_and_form_response_to_booking_waitlists_table.php
 - 2026_11_15_000052_add_portal_pricing_settings_to_reseller_settings_table.php
@@ -876,7 +875,7 @@
 - Core App: EncryptCookies
 - Core App: PreventRequestsDuringMain
 - Core App: TrimStrings
-- 2026_09_25_000002_create_booking_laboratory_orders_table.php
+- 2026_10_11_000032_add_subdomain_pattern_to_reseller_settings_table.php
 - Core App: ValidateSignature
 - Core App: VerifyCsrfToken
 - Booking: resources
@@ -909,7 +908,7 @@
 - DomainManager: resources
 - DomainManager: resources
 - DomainManager: DomainManager/resour
-- UsernameGenerator.php
+- 2026_07_09_000003_add_assigned_role_to_sales_campaigns_table.php
 - Market: resources
 - Market: resources
 - Market: resources
@@ -935,7 +934,7 @@
 - Services: resources
 - Services: resources
 - Services: resources
-- Modules\Market\Traits\HasMarketVendor
+- 2026_06_23_103200_add_status_to_service_invoice_payments_table.php
 - Sms: resources
 - Tasks: resources
 - Tasks: resources
@@ -1271,16 +1270,16 @@
 - 2025_02_20_001400_add_filter_settings_to_property_attributes.php
 - 2025_02_21_000000_add_agent_id_to_properties_table.php
 - KycReasonRequest
-- RemoveOrderItemRequest
+- WalletServiceProvider
 - RenewTenantRequest
 - 2025_10_31_152107_create_modules_table.php
-- SaveModulePricingsRequest
-- UpdateBrandingRequest
+- 2024_05_20_090002_create_accounting_documents_table.php
+- 2025_02_20_120001_create_accounting_invoices_table.php
 - clients/portal/invoices/show.blade.php
 - CureController.php
 - clients/portal/payments/show_invoice.blade.php
 - views/user/reminders/snooze-history.blade.php
-- UpdateTenantRequest
+- 2025_03_01_000002_create_accounting_proforma_items_table.php
 - 2026_09_01_000001_create_da_settings_table.php
 - booking-pay-sheet.blade.php
 - 2026_09_14_000016_add_package_id_to_tenants_table.php
@@ -1288,25 +1287,25 @@
 - 2026_12_07_000058_add_reseller_id_to_custom_user_fields_table.php
 - 2026_12_07_000059_add_kyc_max_attempts_to_reseller_settings_table.php
 - reminders/user/reminders/snooze-history.blade.php
-- 2026_06_21_000010_add_fields_to_client_calls_table.php
-- 2026_07_09_000002_add_assigned_role_to_sales_campaign_contacts_table.php
-- 2026_09_15_000019_create_reseller_invoice_items_table.php
+- 2025_12_14_000006_create_booking_availability_rules_table.php
+- 2026_06_06_095650_create_treatment_plans_table.php
+- 2026_08_22_000001_create_booking_waitlists_table.php
 - followups/user/followups/create.blade.php
 - followups/user/followups/edit.blade.php
 - followups/user/followups/index.blade.php
 - 2026_06_23_101300_add_show_in_invoice_to_services_custom_fields.php
 - invoice-pay-sheet.blade.php
-- 2025_03_01_000001_create_accounting_proformas_table.php
+- 2026_09_25_000003_create_booking_laboratory_stages_table.php
 - 2026_07_19_100100_update_customer_id_foreign_key_in_services_projects_table.php
 - reminders/user/settings/index.blade.php
 - views/user/cure/create.blade.php
 - 2026_07_20_170023_update_status_in_services_table.php
 - 2026_09_01_000001_add_is_locked_to_service_categories_table.php
-- 2026_08_18_134500_add_default_categories_to_sms_reseller_settings_table.php
+- 2026_07_06_120003_create_content_posts_table.php
 - 2026_06_14_110000_create_workflow_nodes_and_edges_tables.php
 - 2026_06_16_194000_create_notifications_table.php
-- ConditionEvaluator
-- 2026_09_01_000001_create_calendar_events_table.php
+- Modules\Workflows\Services\WorkflowEngine
+- 2026_07_16_000002_create_da_accounts_table.php
 - 2024_05_20_090000_create_accounting_categories_table.php
 - 2024_05_20_090001_create_accounting_fund_accounts_table.php
 - sms/user/logs/index.blade.php
@@ -1316,14 +1315,14 @@
 - notifications/user/index.blade.php
 - notifications/user/settings.blade.php
 - 2026_08_15_131901_create_projects_members_table.php
-- 2026_06_20_000002_create_sales_campaign_contacts_table.php
+- 2026_04_25_135920_create_market_categories_table.php
 - 2025_12_14_000001_create_booking_settings_table.php
 - booking/user/categories/edit.blade.php
 - 2025_12_14_000002_create_booking_categories_table.php
 - 2025_12_14_000005_create_booking_service_providers_table.php
 - 2026_10_06_120000_create_tenant_onboarding_states_table.php
 - booking/user/forms/create.blade.php
-- 2025_12_14_000007_create_booking_availability_exceptions_table.php
+- 2026_04_25_135928_create_market_vendor_products_table.php
 - 2025_12_14_000008_create_appointments_table.php
 - 2025_12_14_000009_create_booking_slot_holds_table.php
 - booking/user/forms/edit.blade.php
@@ -1332,23 +1331,23 @@
 - booking/user/services/edit.blade.php
 - 2026_05_23_132011_create_doctor_media_table.php
 - 2026_06_20_113007_create_booking_category_service_table.php
-- 2026_09_25_000004_create_booking_laboratory_daily_logs_table.php
+- 2026_04_28_120003_create_market_settings_table.php
 - notifications/admin/broadcast/index.blade.php
 - 2026_06_20_000005_create_sales_follow_ups_table.php
 - 2026_07_07_000002_create_sales_deals_table.php
 - 2025_01_01_000000_create_client_settings_table.php
-- 2026_09_14_000015_create_reseller_packages_table.php
+- 2026_06_03_151500_create_market_display_categories_table.php
 - clients/portal/appointments/show.blade.php
 - 2025_01_09_000100_create_client_statuses_table.php
-- 2026_07_06_120001_create_content_entities_table.php
+- 2026_06_08_140005_create_market_shipping_rules_table.php
 - 2026_07_06_120002_create_content_categories_table.php
 - 2026_07_06_120005_create_content_post_tag_table.php
 - 2026_07_06_120008_create_content_post_revisions_table.php
 - 2026_07_16_000001_create_domain_resellers_table.php
 - 2026_07_16_000002_create_domain_records_table.php
 - clients/layouts/client.blade.php
-- KycWizard.php
-- 2026_06_22_100700_create_service_invoice_payments_table.php
+- 2026_06_10_110000_create_market_product_reviews_table.php
+- 2026_08_15_132931_create_projects_checklist_items_table.php
 - 2025_01_01_000000_create_gapgpt_logs_table.php
 - 2026_04_25_135918_create_market_brands_table.php
 - 2026_04_25_135924_create_market_products_table.php
@@ -1388,11 +1387,11 @@
 - invoice-detail.blade.php
 - page-actions.blade.php
 - side-menu.blade.php
-- 2026_04_29_100000_create_market_warehouses_table.php
+- 2026_08_18_120003_create_projects_checklist_comments_table.php
 - 2026_04_29_100001_create_market_warehouse_stocks_table.php
 - 2025_12_10_160415_000000_create_sms_messages_table.php
 - 2026_05_23_140000_create_checkout_forms_table.php
-- 2026_06_03_153500_create_market_master_product_display_category_table.php
+- 2026_08_22_170500_create_projects_settings_table.php
 - 2026_06_08_140003_create_market_shipping_slots_table.php
 - 2026_08_01_000002_create_wallet_transactions_table.php
 - 2026_06_08_140004_create_market_shipping_slot_bookings_table.php
@@ -1401,11 +1400,11 @@
 - RouteServiceProvider
 - 2026_08_15_135205_create_projects_messages_table.php
 - 2026_08_17_145400_create_projects_task_comments_table.php
-- 2026_08_18_150001_create_projects_roles_table.php
+- 2025_02_20_000000_create_property_statuses_table.php
 - 2026_08_22_140000_create_projects_templates_table.php
-- 2026_08_23_140000_create_projects_checklist_item_users_table.php
+- Reminder.php
 - 2025_02_20_001000_create_property_owners_table.php
-- 2025_12_06_000001_create_reminders_table.php
+- 2026_09_13_000013_create_reseller_sub_accounts_table.php
 - RequestTenantUpgradeRequest
 - 2026_09_12_000010_create_resellers_table.php
 - 2026_09_12_000011_create_reseller_allowed_modules_table.php
@@ -1417,7 +1416,7 @@
 - 2026_06_20_000004_create_sales_calls_table.php
 - 2026_06_20_000006_create_sales_pipelines_table.php
 - 2026_07_07_000001_create_sales_loss_reasons_table.php
-- 2026_06_22_100200_create_service_templates_table.php
+- 2026_09_15_000018_create_reseller_invoices_table.php
 - 2026_06_22_100500_create_services_statuses_table.php
 - 2026_07_18_000003_create_bot_sessions_table.php
 - 2026_07_18_000005_create_bot_settings_table.php
@@ -1428,16 +1427,20 @@
 - review-index.blade.php
 - review-show.blade.php
 - kyc/index.blade.php
+- 2026_09_19_140000_create_reseller_settings_table.php
+- 2026_06_20_000003_create_sales_campaign_results_table.php
+- 2026_06_21_000011_create_cockpit_goals_table.php
+- 2026_06_23_103300_create_service_orders_table.php
 
 ## God Nodes (most connected - your core abstractions)
-1. `User` - 462 edges
+1. `User` - 461 edges
 2. `ResellerInvoice` - 255 edges
 3. `Tenant` - 225 edges
-4. `Controller` - 204 edges
+4. `Controller` - 198 edges
 5. `ResellerOrder` - 169 edges
 6. `Project` - 157 edges
 7. `ResellerPackage` - 132 edges
-8. `Client` - 115 edges
+8. `Client` - 114 edges
 9. `Reseller` - 106 edges
 10. `ResellerHelper` - 100 edges
 
@@ -1446,17 +1449,17 @@
   docs/TENANCY_AND_RESELLER.md → app/Services/Modules/ModuleMenuService.php
 - `۴. ماژول اختصاصی نمایندگی (`Modules/ResellerHub`)` --references--> `Tenant`  [INFERRED]
   docs/TENANCY_AND_RESELLER.md → app/Models/Tenant.php
-- `۴. ماژول اختصاصی نمایندگی (`Modules/ResellerHub`)` --references--> `TenantProvisioningService`  [INFERRED]
-  docs/TENANCY_AND_RESELLER.md → Modules/ResellerHub/App/Services/TenantProvisioningService.php
 - `۲. لایه تفکیک کوئری‌ها (Eloquent Global Scope)` --references--> `TenantScope`  [INFERRED]
   docs/TENANCY_AND_RESELLER.md → app/Tenancy/Scopes/TenantScope.php
 - `۲. لایه تفکیک کوئری‌ها (Eloquent Global Scope)` --references--> `BelongsToTenant`  [INFERRED]
   docs/TENANCY_AND_RESELLER.md → app/Tenancy/Traits/BelongsToTenant.php
+- `۵. نحوه عملکرد در پروژه لاراول` --references--> `JalaliHolidayService`  [INFERRED]
+  database/data/README.md → app/Services/JalaliHolidayService.php
 
 ## Import Cycles
 - None detected.
 
-## Communities (1951 total, 1542 thin omitted)
+## Communities (1958 total, 1537 thin omitted)
 
 ### Community 0 - "Illuminate\Database\Schema\Blueprint"
 Cohesion: 0.01
@@ -1464,71 +1467,75 @@ Nodes (162): {closure#1}(), {closure#1}(), {closure#2}(), {closure#3}(), {closur
 
 ### Community 1 - "Illuminate\Database\Eloquent\Model"
 Cohesion: 0.02
-Nodes (45): CalendarEvent, CronTaskLog, GoogleCalendarImportedEvent, HolidayEvent, Payment, UserDashboardSetting, WidgetSetting, Customer (+37 more)
+Nodes (37): CalendarEvent, CronTaskLog, GoogleCalendarImportedEvent, HolidayEvent, Module, Payment, RegistrationRequest, Theme (+29 more)
 
 ### Community 2 - "VersionControlController"
 Cohesion: 0.14
 Nodes (3): VersionControlController, VersionLog, GitHubService
 
 ### Community 3 - "Tenant"
-Cohesion: 0.04
-Nodes (18): Tenant, KycCapability, ClientWallet, CustomDomain, PaymentCardToCard, PaymentInstallment, PaymentOnlineGateway, SmsBulk (+10 more)
+Cohesion: 0.06
+Nodes (16): Tenant, KycCapability, ClientWallet, CustomDomain, PaymentCardToCard, PaymentInstallment, PaymentOnlineGateway, SmsBulk (+8 more)
 
 ### Community 4 - "TestCase"
-Cohesion: 0.04
-Nodes (14): TestCase, BladeCompilationTest, UsesIsolatedDatabase, {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}(), {closure#5}() (+6 more)
+Cohesion: 0.03
+Nodes (11): RenewalPeriodResolver, TestCase, BladeCompilationTest, UsesIsolatedDatabase, DateCastingTest, InstallationLifecycleTest, PaymentIdempotencyTest, RenewalIdempotencyTest (+3 more)
 
 ### Community 5 - "Illuminate\Database\Eloquent\Relations\BelongsTo"
-Cohesion: 0.01
-Nodes (33): DoctorMedia, BookingAuditLog, BookingLaboratoryDailyLog, BookingLaboratoryOrder, BookingSlotHold, ClientTermsAcceptance, ContentPostRevision, ContentRedirect (+25 more)
+Cohesion: 0.02
+Nodes (32): DoctorMedia, BookingAuditLog, BookingLaboratoryDailyLog, BookingSlotHold, ContentComment, ContentPostRevision, NotificationPreference, NotificationUserSetting (+24 more)
 
-### Community 6 - "Document"
-Cohesion: 0.04
-Nodes (18): {closure#3}(), {closure#4}(), {closure#5}(), {closure#6}(), {closure#7}(), DocumentController, CrossModuleTransactionListener, RecordPaymentInAccounting (+10 more)
+### Community 6 - "AccountingEngine"
+Cohesion: 0.03
+Nodes (28): FileSizeHelper, {closure#3}(), {closure#4}(), {closure#5}(), {closure#6}(), {closure#7}(), DocumentController, {closure#25}() (+20 more)
 
-### Community 8 - "ExpenseController.php"
-Cohesion: 0.04
-Nodes (9): FileSizeHelper, ActivityLog, ActivityLogger, {closure#13}(), {closure#25}(), ExpenseController, StoreExpenseRequest, UpdateExpenseRequest (+1 more)
+### Community 7 - "Illuminate\Http\RedirectResponse"
+Cohesion: 0.06
+Nodes (5): FileUploadTrait, DoctorController, ClientCallsController, ResellerBrandingController, SalesController
+
+### Community 8 - "Illuminate\Database\Eloquent\SoftDeletes"
+Cohesion: 0.03
+Nodes (9): ActivityLog, ActivityLogger, Customer, SourceDocument, ActivityLog, CustomField, CustomFieldValue, {closure#1}() (+1 more)
 
 ### Community 9 - "BookingLaboratoryStage"
-Cohesion: 0.10
-Nodes (4): BookingLaboratoryStage, {closure#12}(), {closure#7}(), {closure#8}()
+Cohesion: 0.07
+Nodes (8): BookingLaboratoryStage, {closure#1}(), {closure#12}(), {closure#13}(), {closure#2}(), {closure#3}(), {closure#7}(), {closure#8}()
 
 ### Community 10 - "Campaign"
-Cohesion: 0.07
+Cohesion: 0.08
 Nodes (4): CampaignController, CampaignReportController, CampaignContactManager, Campaign
 
 ### Community 11 - "Project"
 Cohesion: 0.07
-Nodes (5): ProjectsDocumentController, Project, ProjectObserver, ProjectPolicy, {closure#2}()
+Nodes (6): ProjectsMessageController, ProjectsTimeLogController, Project, ProjectObserver, ProjectPolicy, {closure#2}()
 
 ### Community 12 - ".current"
-Cohesion: 0.06
-Nodes (17): AppointmentObserver, BookingPaymentObserver, {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}(), {closure#5}(), {closure#6}() (+9 more)
+Cohesion: 0.04
+Nodes (26): AppointmentObserver, BookingPaymentObserver, Appointment, {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}(), {closure#5}() (+18 more)
 
 ### Community 14 - "BookingService"
-Cohesion: 0.04
-Nodes (10): BookingServiceObserver, BookingAvailabilityException, BookingService, BookingServiceProvider, ServiceController, GlobalExceptionController, ProviderExceptionController, ServiceExceptionController (+2 more)
+Cohesion: 0.07
+Nodes (9): BookingServiceObserver, BookingService, {closure#2}(), {closure#3}(), {closure#6}(), {closure#7}(), OnlineBookingController, BookingApiController (+1 more)
 
-### Community 15 - "Category"
+### Community 15 - "Morilog\Jalali\Jalalian"
+Cohesion: 0.03
+Nodes (14): CategoryController, ReceiptController, {closure#1}(), StoreExpenseRequest, StoreInvoiceRequest, StoreReceiptRequest, UpdateCategoryRequest, UpdateInvoiceRequest (+6 more)
+
+### Community 16 - "BookingLaboratoryOrder"
 Cohesion: 0.05
-Nodes (7): CategoryController, DashboardController, UpdateCategoryRequest, AccountingSettings, Category, CategoryService, AccountingCategorySeeder
+Nodes (3): {closure#2}(), BookingLaboratoryOrder, LaboratoryService
 
-### Community 16 - "LaboratoryService.php"
-Cohesion: 0.09
-Nodes (5): {closure#1}(), {closure#13}(), {closure#2}(), {closure#3}(), LaboratoryService
-
-### Community 17 - "Carbon\Carbon"
-Cohesion: 0.02
-Nodes (47): UpdateInvoiceDTO, CurrencyConverter, reseller_add_jalali_months(), reseller_base_domain(), reseller_calculate_tax(), reseller_clean_domain(), reseller_compute_totals(), reseller_currency_conversion_factor() (+39 more)
+### Community 17 - "ResellerHelper"
+Cohesion: 0.03
+Nodes (30): PackageDiscountType, AMOUNT, reseller_calculate_tax(), reseller_can_tenant_renew(), reseller_clean_domain(), reseller_compute_totals(), reseller_currency_conversion_factor(), reseller_days_remaining() (+22 more)
 
 ### Community 18 - "TenantProvisioningController.php"
-Cohesion: 0.03
-Nodes (17): ResellerHubException, {closure#8}(), {closure#14}(), {closure#8}(), {closure#1}(), {closure#4}(), {closure#5}(), {closure#8}() (+9 more)
+Cohesion: 0.06
+Nodes (4): {closure#14}(), {closure#8}(), UpdateTenantRequest, ResellerModulePricing
 
 ### Community 19 - "Web/CheckoutModal.php"
-Cohesion: 0.04
-Nodes (6): VendorProductController, {closure#4}(), {closure#2}(), StockService, ProductVariant, VendorProduct
+Cohesion: 0.03
+Nodes (9): ProvinceCity, VendorProductController, OrderMeta, ShippingService, MarketAttributeValue, ProductVariant, ShippingMethod, VendorProduct (+1 more)
 
 ### Community 20 - "UserController.php"
 Cohesion: 0.08
@@ -1539,24 +1546,24 @@ Cohesion: 0.09
 Nodes (5): {closure#1}(), GapGPTServiceProvider, GapGPTService, ContentAIService, AIController
 
 ### Community 22 - "Controllers/ReportController.php"
-Cohesion: 0.05
-Nodes (3): {closure#4}(), Transaction, TransactionService
+Cohesion: 0.04
+Nodes (4): {closure#4}(), RecordPayment, Transaction, TransactionService
 
 ### Community 23 - "BillingCycle"
 Cohesion: 0.05
-Nodes (14): BillingCycle, ANNUAL, BIENNIAL, CUSTOM, LIFETIME, MONTHLY, QUARTERLY, SEMI_ANNUAL (+6 more)
+Nodes (21): BillingCycle, ANNUAL, BIENNIAL, CUSTOM, LIFETIME, MONTHLY, QUARTERLY, SEMI_ANNUAL (+13 more)
 
 ### Community 24 - "ResellerInvoicePayment"
-Cohesion: 0.06
-Nodes (11): {closure#2}(), PortalCheckoutController, {closure#7}(), GatewayCatalog, PaymentGatewayFactory, {closure#2}(), InvoicePaymentService, GatewayAmountResolver (+3 more)
+Cohesion: 0.08
+Nodes (9): {closure#1}(), PortalCheckoutController, GatewayCatalog, PaymentGatewayFactory, InvoicePaymentService, GatewayAmountResolver, ProcessInvoicePaymentService, GatewayAmountResolverTest (+1 more)
 
 ### Community 25 - "ResellerBillingService"
-Cohesion: 0.05
-Nodes (24): ApplyTaxModeAction, {closure#1}(), CreateInvoiceAction, {closure#1}(), MarkInvoicePaidAction, UpdateInvoiceAction, {closure#1}(), {closure#3}() (+16 more)
+Cohesion: 0.03
+Nodes (31): ApplyTaxModeAction, {closure#1}(), CreateInvoiceAction, {closure#1}(), MarkInvoicePaidAction, {closure#1}(), UpdateInvoiceAction, {closure#1}() (+23 more)
 
 ### Community 26 - "ResellerOrder"
-Cohesion: 0.03
-Nodes (18): OrderProvisionStatus, FAILED, NOT_PROVISIONED, PROVISIONED, OrderStatus, ACTIVE, CANCELLED, COMPLETED (+10 more)
+Cohesion: 0.02
+Nodes (21): OrderProvisionStatus, FAILED, NOT_PROVISIONED, PROVISIONED, OrderStatus, ACTIVE, CANCELLED, COMPLETED (+13 more)
 
 ### Community 27 - "SearchController.php"
 Cohesion: 0.05
@@ -1570,73 +1577,77 @@ Nodes (60): a(), Ae(), at(), be(), bi(), c(), Ci(), d() (+52 more)
 Cohesion: 0.02
 Nodes (80): ResellerSettingKey, AllowCustomDomains, AutoSuspendExpired, BankAccountHolder, BankCardNumber, BankName, BankShabaNumber, BrandPrimaryColor (+72 more)
 
+### Community 30 - ".log"
+Cohesion: 0.05
+Nodes (9): BookingForm, BookingServiceProvider, AppointmentController, AvailabilityController, FormController, ServiceController, FormController, AuditLogger (+1 more)
+
 ### Community 31 - "Illuminate\Queue\SerializesModels"
-Cohesion: 0.07
-Nodes (18): PaymentRecorded, ProjectMessageEvent, ProjectTaskEvent, InvoiceCancelled, InvoiceCreated, InvoicePaid, InvoiceStatusChanged, OrderCreated (+10 more)
+Cohesion: 0.08
+Nodes (19): PaymentRecorded, ProjectMessageEvent, ProjectTaskEvent, InvoiceCancelled, InvoiceCreated, InvoicePaid, InvoiceStatusChanged, OrderCreated (+11 more)
 
 ### Community 32 - "Cheque"
 Cohesion: 0.07
 Nodes (11): ChequeController, StoreChequeRequest, ChequeService, {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}(), {closure#5}() (+3 more)
 
 ### Community 33 - "TriggerResellerWorkflowListener.php"
-Cohesion: 0.06
-Nodes (26): {closure#1}(), {closure#1}(), {closure#2}(), {closure#1}(), {closure#10}(), {closure#11}(), {closure#12}(), {closure#13}() (+18 more)
+Cohesion: 0.07
+Nodes (23): {closure#1}(), {closure#1}(), {closure#10}(), {closure#11}(), {closure#12}(), {closure#13}(), {closure#14}(), {closure#15}() (+15 more)
 
 ### Community 34 - "OnboardingStateService"
-Cohesion: 0.08
-Nodes (10): EnforceOnboardingDependency, TenantOnboardingState, {closure#2}(), {closure#1}(), {closure#2}(), {closure#3}(), {closure#2}(), {closure#4}() (+2 more)
+Cohesion: 0.10
+Nodes (6): EnforceOnboardingDependency, TenantOnboardingState, {closure#2}(), {closure#4}(), {closure#5}(), OnboardingStateService
+
+### Community 36 - "CampaignLeadsTab.php"
+Cohesion: 0.05
+Nodes (4): Deal360View, SalesReport, SalesLossReason, SalesPipeline
 
 ### Community 38 - "resources"
 Cohesion: 0.05
 Nodes (53): a(), Ae(), be(), bi(), c(), Ci(), De(), e() (+45 more)
 
-### Community 39 - "CheckoutFormManager"
-Cohesion: 0.06
-Nodes (4): AdminOrderForm, CheckoutFormManager, {closure#7}(), CheckoutForm
-
 ### Community 40 - "Illuminate\Database\Seeder"
 Cohesion: 0.03
-Nodes (32): DatabaseSeeder, ModuleSeeder, RegistrationRequestsPermissionsSeeder, AccountingDatabaseSeeder, AccountingPermissionsSeeder, PermissionsSeeder, BookingPermissionsSeeder, BookingSeeder (+24 more)
+Nodes (33): DatabaseSeeder, ModuleSeeder, RegistrationRequestsPermissionsSeeder, RolePermissionSeeder, ThemeSeeder, AccountingPermissionsSeeder, PermissionsSeeder, BookingPermissionsSeeder (+25 more)
 
 ### Community 41 - "ProjectsController.php"
-Cohesion: 0.04
-Nodes (8): InvalidStatusTransitionException, ProjectsController, ProjectsTaskController, StoreProjectRequest, StoreProjectTaskRequest, ProjectsService, StatusTransitionService, HandlesJalaliDate
+Cohesion: 0.06
+Nodes (4): InvalidStatusTransitionException, ProjectsController, ProjectsService, StatusTransitionService
 
 ### Community 42 - "ResellerInvoicePayment"
-Cohesion: 0.05
-Nodes (13): CancelInvoiceAction, {closure#1}(), reseller_payment_method_label(), {closure#8}(), TenantSubscriptionController, ResellerInvoicePayment, WalletAdapterInterface, {closure#12}() (+5 more)
-
-### Community 43 - "Morilog\Jalali\Jalalian"
 Cohesion: 0.04
-Nodes (12): InvoiceController, ReceiptController, StoreInvoiceRequest, UpdateInvoiceRequest, RecordPayment, AccountingSetting, InvoiceService, {closure#1}() (+4 more)
+Nodes (13): CancelInvoiceAction, {closure#1}(), reseller_payment_method_label(), {closure#8}(), TenantSubscriptionController, {closure#1}(), ResellerInvoicePayment, WalletAdapterInterface (+5 more)
 
-### Community 44 - ".getFinalPriceForMonths"
-Cohesion: 0.13
-Nodes (3): {closure#1}(), {closure#2}(), CheckoutPricingService
+### Community 43 - "SmsManager"
+Cohesion: 0.08
+Nodes (7): UnifiedAuth, ProcessScheduledSms, SmsGatewaySetting, SmsLogController, SmsSettingsController, {closure#1}(), SmsManager
+
+### Community 45 - ".computeTotals"
+Cohesion: 0.08
+Nodes (5): BillingCalculator, InvoiceTotalsCalculator, PriceRoundingService, BillingCalculatorTest, ExampleTest
 
 ### Community 47 - "TestCase"
 Cohesion: 0.03
-Nodes (21): RouteServiceProvider, PortalPricingSettingsTest, CreatesApplication, UserRoleManagementTest, ApiTokenPermissionsTest, AuthenticationTest, BookingSoloModeTest, BrowserSessionsTest (+13 more)
+Nodes (22): RouteServiceProvider, PortalPricingSettingsTest, CreatesApplication, UserRoleManagementTest, ApiTokenPermissionsTest, AuthenticationTest, BookingSoloModeTest, BrowserSessionsTest (+14 more)
 
 ### Community 48 - "ProjectTask"
-Cohesion: 0.07
-Nodes (10): ProjectsChecklistController, {closure#1}(), {closure#2}(), {closure#4}(), ProjectChecklistItem, {closure#1}(), {closure#2}(), {closure#3}() (+2 more)
+Cohesion: 0.06
+Nodes (14): ProjectsChecklistCommentController, ProjectsChecklistController, {closure#1}(), {closure#2}(), ProjectsTaskController, {closure#4}(), ProjectChecklistItem, {closure#1}() (+6 more)
 
 ### Community 49 - "ui-searchable-select.js"
 Cohesion: 0.13
 Nodes (18): _applyContextFilter(), clear(), close(), dispatchChange(), fetchRemoteOptions(), filtered(), _formatBadge(), init() (+10 more)
 
 ### Community 50 - "TenantManager"
-Cohesion: 0.03
-Nodes (4): TenantManager, TenantSubdomainUrl, TenantRoleManagementTest, TenantUserManagementTest
+Cohesion: 0.07
+Nodes (3): TenantManager, TenantSubdomainUrl, TenantUserManagementTest
 
 ### Community 51 - "Throwable"
-Cohesion: 0.05
-Nodes (4): {closure#1}(), Handler, ContentSetting, Setting
+Cohesion: 0.03
+Nodes (11): {closure#1}(), Handler, SlugService, ContentSetting, {closure#3}(), ScanExpiringOrdersCommand, {closure#1}(), ResellerSetting (+3 more)
 
 ### Community 52 - "Client"
-Cohesion: 0.06
-Nodes (8): ClientAdminController, ClientPortalAutoLoginController, ClientController, ClientObserver, Client, OrderSyncLog, {closure#1}(), {closure#2}()
+Cohesion: 0.03
+Nodes (12): ClientAdminController, ClientController, ClientObserver, Client, OrderSyncLog, {closure#1}(), {closure#2}(), SmsResellerDailySummary (+4 more)
 
 ### Community 53 - "WarehouseStockController.php"
 Cohesion: 0.09
@@ -1644,51 +1655,63 @@ Nodes (5): {closure#10}(), {closure#3}(), WarehouseStockService, WarehouseStock,
 
 ### Community 54 - "QuotaKey"
 Cohesion: 0.04
-Nodes (39): {closure#1}(), QuotaKey, Appointments, BookingProviders, ClientImportExport, ClientPortal, Clients, ClientWallet (+31 more)
+Nodes (45): {closure#1}(), QuotaKey, Appointments, BookingProviders, ClientImportExport, ClientPortal, Clients, ClientWallet (+37 more)
 
-### Community 55 - "Appointment"
-Cohesion: 0.03
-Nodes (21): Appointment, BookingForm, AppointmentController, AvailabilityController, FormController, AppointmentService, {closure#1}(), {closure#2}() (+13 more)
+### Community 55 - "ClinicMonitoringService.php"
+Cohesion: 0.11
+Nodes (4): {closure#12}(), {closure#13}(), {closure#14}(), {closure#15}()
+
+### Community 56 - "ResellerHub: PortalCheckoutRequest"
+Cohesion: 0.10
+Nodes (4): PortalCheckoutRequest, Checkout, {closure#1}(), {closure#2}()
 
 ### Community 59 - "Services/App/Http/Controllers/InvoiceController.php"
-Cohesion: 0.09
-Nodes (7): {closure#36}(), {closure#37}(), {closure#40}(), {closure#41}(), {closure#43}(), {closure#44}(), InvoiceController
+Cohesion: 0.06
+Nodes (18): {closure#1}(), {closure#2}(), {closure#20}(), {closure#1}(), {closure#36}(), {closure#37}(), {closure#38}(), {closure#40}() (+10 more)
 
-### Community 60 - "Invoice"
-Cohesion: 0.11
-Nodes (4): {closure#2}(), Invoice, {closure#3}(), InvoiceMergeService
+### Community 60 - "Modules\ResellerHub\App\Http\Controllers\ResellerInvoiceController"
+Cohesion: 0.06
+Nodes (8): {closure#9}(), ResellerInvoiceController, MarkAsPaidRequest, StorePaymentRequest, UpdateResellerInvoiceStatusRequest, {closure#1}(), {closure#2}(), {closure#3}()
+
+### Community 63 - "Carbon\Carbon"
+Cohesion: 0.12
+Nodes (4): CalendarEventSource, HandlesCustomUserFields, CalendarEventService, reseller_add_jalali_months()
 
 ### Community 69 - "DomainReseller"
-Cohesion: 0.08
-Nodes (5): DomainReseller, ConnectionController, DashboardController, StoreConnectionRequest, UpdateConnectionRequest
+Cohesion: 0.07
+Nodes (6): DomainRecord, DomainReseller, ConnectionController, DashboardController, StoreConnectionRequest, UpdateConnectionRequest
 
 ### Community 70 - "Illuminate\Http\Resources\Json\AnonymousResourceCollection"
 Cohesion: 0.12
 Nodes (6): CategoryApiController, EntityApiController, PostApiController, CategoryResource, EntityResource, PostResource
 
+### Community 72 - "routes/web.php"
+Cohesion: 0.10
+Nodes (4): RegisteredUserController, InstallController, EnvWriter, GET /_e2e/login()
+
 ### Community 73 - "caveman-compress/README.md"
 Cohesion: 0.08
 Nodes (22): Before / After, Benchmarks, How It Work, <img src="../../docs/assets/dancing-rock.svg" width="20" height="20" alt="rock"/> Caveman (421 tokens), Install, Original (827 tokens), Part of Caveman, Provider / model (+14 more)
 
-### Community 75 - "App\Http\Controllers\Controller"
-Cohesion: 0.07
-Nodes (5): ResellerKycReviewController, TenantKycController, ResellerKycTier, {closure#4}(), KycWorkflowService
+### Community 75 - "App\Models\User"
+Cohesion: 0.03
+Nodes (17): BookingSettingsController, KycSubmissionStatus, Approved, Pending, Rejected, Revoked, ResellerKycReviewController, TenantKycController (+9 more)
 
 ### Community 78 - "BookingWaitlist"
 Cohesion: 0.07
 Nodes (3): BookingWaitlist, {closure#1}(), today
 
-### Community 81 - "PROJECT_GUIDE.md"
-Cohesion: 0.09
-Nodes (7): DashboardController, InstallController, CheckInstallationStatus, EnvWriter, ImageOptimizerService, RolePermissionSeeder, ThemeSeeder
-
 ### Community 82 - "Illuminate\Database\Eloquent\Builder"
-Cohesion: 0.05
-Nodes (28): {closure#1}(), {closure#1}(), {closure#10}(), {closure#5}(), {closure#6}(), {closure#7}(), {closure#8}(), {closure#9}() (+20 more)
+Cohesion: 0.06
+Nodes (31): {closure#1}(), {closure#1}(), {closure#1}(), {closure#2}(), {closure#1}(), {closure#10}(), {closure#5}(), {closure#6}() (+23 more)
 
 ### Community 86 - "MasterProduct"
-Cohesion: 0.06
-Nodes (4): ProductReviews, DisplayCategory, MarketAttribute, MasterProduct
+Cohesion: 0.04
+Nodes (3): ProductQuestions, ProductReviews, MasterProduct
+
+### Community 87 - "ClientsServiceProvider"
+Cohesion: 0.10
+Nodes (4): ClientsServiceProvider, ContentForgeServiceProvider, PropertiesServiceProvider, SmartBotServiceProvider
 
 ### Community 88 - "Modules\Booking\Entities\BookingSetting"
 Cohesion: 0.09
@@ -1698,17 +1721,17 @@ Nodes (4): TenantExists, {closure#1}(), ServiceAvailabilityController, ServiceCo
 Cohesion: 0.11
 Nodes (28): at(), d(), et(), ht(), a(), D(), e(), f() (+20 more)
 
-### Community 93 - "App\Models\User"
-Cohesion: 0.08
-Nodes (7): KycSubmissionStatus, Approved, Pending, Rejected, Revoked, ResellerKycSubmission, KycSubmissionPolicy
+### Community 93 - "Modules\ResellerHub\App\Http\Controllers\TenantSubscriptionController"
+Cohesion: 0.09
+Nodes (7): PublicPricingController, {closure#1}(), {closure#4}(), {closure#5}(), {closure#8}(), {closure#8}(), PricingComparisonService
 
 ### Community 94 - "CampaignLeadsTab"
 Cohesion: 0.10
 Nodes (3): CampaignLeadsTab, SalesSettings, SalesSetting
 
 ### Community 95 - "Illuminate\Routing\Controller"
-Cohesion: 0.04
-Nodes (11): AccountingController, SettingController, NotificationPreferenceController, AttributesController, BuildingController, ReminderSettingsController, GapGPTLog, GapGPTLogController (+3 more)
+Cohesion: 0.03
+Nodes (16): AccountingController, BookingAvailabilityException, BookingDashboardController, GlobalExceptionController, ProviderAvailabilityController, ProviderExceptionController, ServiceExceptionController, SettingsController (+8 more)
 
 ### Community 96 - "ResellerHub: PackageIcon"
 Cohesion: 0.05
@@ -1718,13 +1741,13 @@ Nodes (33): PackageIcon, ACADEMIC, BOOK, BRIEFCASE, BUILDING, CALCULATOR, CAMERA
 Cohesion: 0.05
 Nodes (39): deleteMethod, deleteRate, deleteRule, deleteSlot, deleteZone, deselectAllCities, deselectAllFilteredBrands, deselectAllFilteredCategories (+31 more)
 
-### Community 99 - "Tests\TestCase"
-Cohesion: 0.16
-Nodes (4): Shell, ClientPortalSettingsTest, MobileDockSettingsTest, UserPaymentSettingsViewTest
+### Community 99 - "BookingUpgradeMultiTenancyTest.php"
+Cohesion: 0.05
+Nodes (7): AppServiceProvider, ThemeServiceProvider, Shell, DoctorProfileServiceProvider, ClientPortalSettingsTest, MobileDockSettingsTest, UserPaymentSettingsViewTest
 
-### Community 100 - "FortifyServiceProvider.php"
-Cohesion: 0.06
-Nodes (8): UpdateUserProfileInformation, {closure#3}(), {closure#4}(), {closure#5}(), FortifyServiceProvider, toResponse(), JetstreamServiceProvider, {closure#1}()
+### Community 100 - "ProjectDocument"
+Cohesion: 0.11
+Nodes (5): ProjectsDocumentController, {closure#2}(), ProjectDocument, {closure#1}(), StoreProjectDocumentRequest
 
 ### Community 101 - ".agents: AnthropicSdkUnavailable"
 Cohesion: 0.08
@@ -1734,41 +1757,37 @@ Nodes (15): AnthropicSdkUnavailable, call_anthropic_sdk(), call_claude(), call_c
 Cohesion: 0.09
 Nodes (5): {closure#1}(), Money, {closure#1}(), {closure#2}(), MoneyAndPricingTest
 
-### Community 103 - "Property"
-Cohesion: 0.10
-Nodes (4): RentalCalendarController, RentalController, Property, {closure#2}()
-
 ### Community 104 - "Rules"
 Cohesion: 0.09
 Nodes (20): caveman, Example output, How to invoke, See also, What it does, 1. Answer first, 2. Kill ceremony, 3. Short word (+12 more)
 
-### Community 106 - ".getValue"
-Cohesion: 0.04
-Nodes (9): ShortLinkController, ContentSettings, ThemeStudio, ContentShortLink, ShortLinkService, {closure#1}(), {closure#2}(), {closure#1}() (+1 more)
-
-### Community 108 - "Market: CheckoutModal"
-Cohesion: 0.08
-Nodes (3): PendingSyncs, CheckoutModal, ClientSyncService
+### Community 106 - ".session"
+Cohesion: 0.05
+Nodes (5): CategoryManager, CommentManager, PostEditor, TagManager, ThemeStudio
 
 ### Community 109 - "ScheduleManager"
-Cohesion: 0.04
-Nodes (9): ScheduleManager, BookingAvailabilityRule, {closure#2}(), {closure#3}(), {closure#6}(), {closure#7}(), OnlineBookingController, {closure#3}() (+1 more)
+Cohesion: 0.05
+Nodes (5): ScheduleManager, BookingSeeder, BookingAvailabilityRule, {closure#3}(), BookingEngine
 
 ### Community 111 - "Services: ServicePackageController"
 Cohesion: 0.09
-Nodes (4): {closure#11}(), {closure#5}(), ServicePackageController, StoreServicePackageRequest
+Nodes (5): {closure#11}(), {closure#5}(), ServicePackageController, ServicePackage, StoreServicePackageRequest
 
-### Community 112 - "UiRegressionGuardTest"
-Cohesion: 0.09
-Nodes (6): OnboardingTourStatus, COMPLETED, IN_PROGRESS, PENDING, POSTPONED, UiRegressionGuardTest
+### Community 114 - "ReviewManager"
+Cohesion: 0.08
+Nodes (3): ReviewManager, InteractionsManager, ProductReview
 
-### Community 113 - "Livewire\WithPagination"
-Cohesion: 0.04
-Nodes (5): BrandManager, VendorProductReview, ProductManager, CustomerTab, QnAManager
+### Community 116 - "Vendor"
+Cohesion: 0.06
+Nodes (7): VendorForm, KycWizard, VendorObserver, {closure#1}(), Vendor, CommissionService, HasMarketVendor
+
+### Community 117 - "ContentFrontController"
+Cohesion: 0.13
+Nodes (4): ContentFrontController, ThemeResolver, {closure#1}(), {closure#2}()
 
 ### Community 118 - "Modules\Reminders\Entities\Reminder"
-Cohesion: 0.06
-Nodes (10): {closure#1}(), {closure#2}(), Reminder, {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}(), ReminderController (+2 more)
+Cohesion: 0.07
+Nodes (8): Reminder, {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}(), ReminderController, SnoozeEscalationNotification, SnoozeEscalationService
 
 ### Community 119 - "BrandColor"
 Cohesion: 0.12
@@ -1778,17 +1797,17 @@ Nodes (10): BrandColor, CLASSIC_INDIGO, CORPORATE_NAVY, DARK_SLATE, HEALTH_CRIMS
 Cohesion: 0.14
 Nodes (17): {closure#1}(), {closure#10}(), {closure#11}(), {closure#12}(), {closure#13}(), {closure#14}(), {closure#2}(), {closure#3}() (+9 more)
 
-### Community 125 - "Module"
+### Community 125 - "CheckoutForm"
 Cohesion: 0.10
-Nodes (3): Module, Theme, ContentTag
+Nodes (3): FormSchemaContract, AdminOrderForm, CheckoutForm
 
 ### Community 126 - ".runAction"
-Cohesion: 0.11
-Nodes (5): WorkflowsSeeder, WorkflowAction, WorkflowStage, {closure#1}(), {closure#9}()
+Cohesion: 0.16
+Nodes (4): WorkflowsSeeder, WorkflowAction, WorkflowStage, WorkflowEngine
 
 ### Community 127 - "App\Models\Tenant"
-Cohesion: 0.09
-Nodes (4): reseller_currency_label(), EnforceTenantQuotaMiddleware, DashboardMetricsService, TenantQuotaService
+Cohesion: 0.07
+Nodes (7): TenantModuleActivator, reseller_currency_label(), reseller_price(), EnforceTenantQuotaMiddleware, DashboardMetricsService, {closure#11}(), TenantQuotaService
 
 ### Community 128 - "Order"
 Cohesion: 0.06
@@ -1798,13 +1817,25 @@ Nodes (4): CheckoutController, OrderController, Order, PaymentService
 Cohesion: 0.12
 Nodes (8): {closure#1}(), {closure#2}(), {closure#3}(), TenantScope, {closure#1}(), TenantUserScope, BelongsToTenant, ۲. لایه تفکیک کوئری‌ها (Eloquent Global Scope)
 
+### Community 133 - "Modules\ResellerHub\App\Http\Controllers\TenantDataExportController"
+Cohesion: 0.14
+Nodes (5): {closure#1}(), {closure#2}(), TenantDataExportController, TenantDataExporterService, HasResellerPagination
+
 ### Community 134 - "ResellerHub: OnboardingStepIcon"
 Cohesion: 0.07
 Nodes (24): {closure#1}(), OnboardingStepIcon, ADJUSTMENTS_HORIZONTAL, BUILDING_OFFICE, CALENDAR_DAYS, CHART_BAR, CHAT_BUBBLE, CHECK_CIRCLE (+16 more)
 
+### Community 136 - "RoleController.php"
+Cohesion: 0.06
+Nodes (3): PermissionCatalog, ClientsModuleSeeder, {closure#4}()
+
 ### Community 138 - "InvoiceItemType"
 Cohesion: 0.12
 Nodes (8): InvoiceItemType, CUSTOM, CUSTOM_DOMAIN, MODULE, PACKAGE, PACKAGE_UPGRADE, SETUP_FEE, WHITE_LABEL
+
+### Community 140 - "TenantStorage"
+Cohesion: 0.24
+Nodes (3): tenant_cache(), tenant_storage(), TenantStorage
 
 ### Community 141 - "ResellerHub: OnboardingStepPreset"
 Cohesion: 0.10
@@ -1819,64 +1850,56 @@ Cohesion: 0.11
 Nodes (31): applyClientSuggestedSlot, applyWaitlistFilter, bookFromWaitlist, cancelAppointment, clearModalClient, closeDetailsModal, closeModal, closeWaitlistDrawer (+23 more)
 
 ### Community 144 - "Modules\ResellerHub\App\Services\TenantQuotaService"
-Cohesion: 0.10
-Nodes (7): {closure#1}(), {closure#5}(), {closure#6}(), {closure#7}(), {closure#9}(), {closure#11}(), {closure#3}()
+Cohesion: 0.05
+Nodes (6): {closure#1}(), {closure#2}(), {closure#1}(), ModuleTitleResolver, {closure#3}(), ModuleTitleUnificationTest
 
 ### Community 147 - "OnboardingStep"
-Cohesion: 0.17
+Cohesion: 0.15
 Nodes (7): {closure#1}(), {closure#1}(), OnboardingStep, COMPLETE_KYC, CONFIGURE_BRANDING, CONFIGURE_DOMAIN, SELECT_PACKAGE
 
+### Community 148 - "CheckoutModal"
+Cohesion: 0.09
+Nodes (6): CheckoutModal, {closure#4}(), {closure#7}(), {closure#2}(), OrderService, StockService
+
 ### Community 150 - ".view"
-Cohesion: 0.07
-Nodes (5): ProjectCategoryController, ProjectsTemplateController, ProjectCategory, ProjectTemplate, StoreProjectTemplateRequest
-
-### Community 151 - "ClientCall"
-Cohesion: 0.08
-Nodes (3): ClientCallController, ClientCallObserver, ClientCall
-
-### Community 152 - "ResellerPackage"
-Cohesion: 0.07
-Nodes (4): {closure#2}(), ResellerPackage, PackagePresenter, PriceResolver
+Cohesion: 0.06
+Nodes (7): ProjectCategoryController, {closure#5}(), ProjectsTemplateController, ProjectCategory, ProjectTemplate, StoreProjectCategoryRequest, StoreProjectTemplateRequest
 
 ### Community 153 - "UserFactory.php"
 Cohesion: 0.16
 Nodes (4): CustomUserFieldFactory, TenantFactory, {closure#2}(), UserFactory
 
 ### Community 155 - "ContentPost"
-Cohesion: 0.04
-Nodes (13): CommentStatus, Approved, Pending, Spam, PostType, Page, Post, ContentPanelController (+5 more)
+Cohesion: 0.08
+Nodes (8): PostType, Page, Post, CommentForm, ContentPost, ContentCategoryObserver, ContentPostObserver, SchemaMarkupService
 
 ### Community 160 - "Payment"
 Cohesion: 0.14
 Nodes (3): {closure#1}(), {closure#2}(), Payment
 
 ### Community 161 - "JalaliHolidayService"
-Cohesion: 0.15
+Cohesion: 0.17
 Nodes (8): JalaliHolidayService, مستندات فنی: بانک اطلاعاتی محلی مناسبت‌ها و تعطیلات (persian_holidays.json), ۱. منبع اصلی داده‌ها (Data Origin), ۲. ساختار پایگاه داده مرجع (SQLite Schema), ۳. مراحل پاک‌سازی و تبدیل داده‌ها (Data Extraction Pipeline), ۴. نمونه فرمت خروجی فایل JSON, ۵. نحوه عملکرد در پروژه لاراول, ۶. اسکریپت به‌روزرسانی برای سال‌های جدید (برای آینده)
-
-### Community 162 - "BotEngineService"
-Cohesion: 0.16
-Nodes (4): AiAdapterInterface, LocalQnAAdapter, BotEngineService, IntentMatcherService
 
 ### Community 163 - "ResellerQuotaServiceProvider.php"
 Cohesion: 0.16
 Nodes (3): {closure#4}(), {closure#5}(), ResellerQuotaServiceProvider
 
 ### Community 167 - "TenantArchitectureAdvancementsTest.php"
-Cohesion: 0.07
-Nodes (9): {closure#1}(), {closure#4}(), {closure#6}(), {closure#7}(), {closure#8}(), ThemeServiceProvider, TenantEloquentUserProvider, {closure#2}() (+1 more)
+Cohesion: 0.10
+Nodes (9): {closure#1}(), {closure#4}(), {closure#6}(), {closure#7}(), {closure#8}(), TenancyServiceProvider, TenantEloquentUserProvider, {closure#2}() (+1 more)
 
 ### Community 169 - "PackagePriceType"
 Cohesion: 0.12
 Nodes (4): PackagePriceType, FREE, ONE_TIME, SUBSCRIPTION
 
 ### Community 171 - "Task"
-Cohesion: 0.10
+Cohesion: 0.09
 Nodes (8): FollowUpPulseOverview, {closure#1}(), {closure#2}(), TaskObserver, {closure#1}(), {closure#2}(), {closure#3}(), Task
 
 ### Community 172 - "Closure"
 Cohesion: 0.06
-Nodes (15): EnsureTenantHasModule, IdentifyTenant, RedirectIfAuthenticated, RedirectIfInstalled, RedirectIfNotInstalled, ResolveTenantPath, TenantRunner, ۱. میدلور `App\Http\Middleware\IdentifyTenant` (+7 more)
+Nodes (16): CheckInstallationStatus, EnsureTenantHasModule, IdentifyTenant, RedirectIfAuthenticated, RedirectIfInstalled, RedirectIfNotInstalled, ResolveTenantPath, TenantRunner (+8 more)
 
 ### Community 176 - "API Contracts (نمونه Request/Response)"
 Cohesion: 0.13
@@ -1887,20 +1910,20 @@ Cohesion: 0.12
 Nodes (17): devDependencies, autoprefixer@^10.4.7, laravel-vite-plugin@^1.0.0, postcss@^8.4.14, tailwindcss@^4.1.17, @tailwindcss/forms@^0.5.2, @tailwindcss/postcss@^4.1.17, tailwindcss-rtl@^0.9.0 (+9 more)
 
 ### Community 180 - "CockpitGoalManager"
-Cohesion: 0.08
-Nodes (4): {closure#1}(), CockpitGoalManager, TodayTab, CockpitGoal
+Cohesion: 0.04
+Nodes (5): {closure#1}(), CockpitGoalManager, {closure#1}(), TodayTab, CockpitGoal
 
 ### Community 183 - "package.json: AlignClass"
 Cohesion: 0.11
 Nodes (21): dependencies, alpinejs@^3.15.1, chart.js@^4.5.1, leaflet@^1.9.4, leaflet-geosearch@^4.0.0, @majidh1/jalalidatepicker@^0.9.12, puppeteer@^22.15.0, quill@^2.0.3 (+13 more)
 
-### Community 184 - "DuplicateInvoiceGuardTest"
-Cohesion: 0.10
-Nodes (6): {closure#1}(), CreateInvoiceDTO, InvoiceItemDTO, InvoiceType, OFFICIAL, DuplicateInvoiceGuardTest
+### Community 184 - "InvoiceStatus"
+Cohesion: 0.05
+Nodes (16): ReconcileInvoicesCommand, {closure#1}(), CreateInvoiceDTO, UpdateInvoiceDTO, {closure#1}(), InvoiceStatus, CANCELLED, DRAFT (+8 more)
 
 ### Community 185 - "ResellerInvoice"
-Cohesion: 0.03
-Nodes (22): {closure#1}(), {closure#1}(), InvoiceStatus, CANCELLED, DRAFT, OVERDUE, PAID, UNPAID (+14 more)
+Cohesion: 0.04
+Nodes (12): {closure#1}(), {closure#6}(), {closure#1}(), {closure#2}(), ResellerInvoice, InvoicePresenter, {closure#1}(), {closure#2}() (+4 more)
 
 ### Community 189 - "ProcessWorkflowsCommand.php"
 Cohesion: 0.16
@@ -1908,23 +1931,23 @@ Nodes (15): {closure#1}(), {closure#11}(), {closure#12}(), {closure#14}(), {clos
 
 ### Community 191 - "CurrencyService"
 Cohesion: 0.04
-Nodes (16): MoneyCast, BankController, {closure#1}(), {closure#1}(), {closure#2}(), {closure#3}(), ProformaController, StoreProformaRequest (+8 more)
+Nodes (17): MoneyCast, BankController, {closure#1}(), {closure#1}(), {closure#2}(), {closure#3}(), ProformaController, StoreProformaRequest (+9 more)
 
 ### Community 193 - "SmsMessage"
-Cohesion: 0.05
-Nodes (11): SmsMessage, SmsLogController, SmsSettingsController, {closure#1}(), SmsSender, BaseDriver, DriverInterface, ExampleHttpDriver (+3 more)
-
-### Community 194 - "Modules\Workflows\Services\WorkflowEngine"
 Cohesion: 0.07
-Nodes (10): WorkflowInstance, WorkflowNode, NodeReached, PatientStageAdvanced, WorkflowCompleted, HandleNodeReached, HandleSubWorkflowCompletion, {closure#6}() (+2 more)
+Nodes (7): SmsMessage, SmsSender, BaseDriver, DriverInterface, ExampleHttpDriver, LimoSmsDriver, NullDriver
+
+### Community 194 - "WorkflowInstance"
+Cohesion: 0.09
+Nodes (6): WorkflowInstance, PatientStageAdvanced, WorkflowCompleted, {closure#12}(), HandleSubWorkflowCompletion, {closure#7}()
 
 ### Community 196 - "ResellerHub: ResellerHub/composerjson"
 Cohesion: 0.10
 Nodes (19): authors, autoload, autoload-dev, psr-4, psr-4, description, extra, laravel (+11 more)
 
-### Community 198 - ".redirect"
-Cohesion: 0.03
-Nodes (20): FileUploadTrait, DoctorController, reseller_format_jalali(), ResellerBrandingController, ResellerHubController, {closure#9}(), ResellerPackageController, TenantDataExportController (+12 more)
+### Community 198 - "ResellerHub/routes/web.php"
+Cohesion: 0.05
+Nodes (6): GET /pricing(), GET /reseller/{any?}(), GET /resellerhub/pricing(), GET /resellerhub/splash/registered(), GET /resellerhub/splash/welcome-back(), GET /user/billing-history()
 
 ### Community 200 - "ProjectStatus"
 Cohesion: 0.12
@@ -1963,8 +1986,8 @@ Cohesion: 0.13
 Nodes (4): {closure#1}(), MapIrMapService, MapServiceInterface, NeshanMapService
 
 ### Community 212 - "ResellerSubAccount"
-Cohesion: 0.04
-Nodes (10): reseller_normalize_mobile(), ResellerSubAccountController, QuickStoreResellerSubAccountRequest, StoreResellerSubAccountRequest, UpdateResellerSubAccountRequest, ResellerSubAccount, SubAccountResolver, {closure#1}() (+2 more)
+Cohesion: 0.05
+Nodes (8): TenantModule, ResellerSubAccountController, ResellerSubAccount, SubAccountResolver, {closure#1}(), {closure#2}(), TenantDeletionService, HardDeleteSafetyGuardTest
 
 ### Community 213 - "package.json"
 Cohesion: 0.08
@@ -1974,37 +1997,33 @@ Nodes (23): author, bugs, url, description, directories, doc, test, homepage (+1
 Cohesion: 0.18
 Nodes (6): detect_file_type(), _is_code_line(), is_generated(), _is_json_content(), _is_yaml_content(), should_compress()
 
-### Community 215 - "App\Actions\Fortify\CreateNewUser"
-Cohesion: 0.13
-Nodes (5): CreateNewUser, PasswordValidationRules, ResetUserPassword, UpdateUserPassword, UserCustomValue
+### Community 215 - "Modules\ResellerHub\App\Http\Controllers\ResellerDashboardController"
+Cohesion: 0.08
+Nodes (7): UserCustomValue, reseller_format_jalali(), reseller_tenant_renewal_periods(), ResellerDashboardController, TenantDomainBrandingController, DomainVerificationService, HasResellerSorting
 
-### Community 216 - "Illuminate\Support\Str"
+### Community 216 - "FortifyServiceProvider.php"
 Cohesion: 0.03
-Nodes (3): {closure#2}(), {closure#1}(), ClientStatus
+Nodes (9): {closure#3}(), {closure#4}(), {closure#5}(), FortifyServiceProvider, toResponse(), JetstreamServiceProvider, {closure#1}(), {closure#2}() (+1 more)
 
 ### Community 217 - "ClientCalls: ClientCalls/packagejso"
 Cohesion: 0.15
 Nodes (16): devDependencies, axios@^1.1.2, laravel-vite-plugin@^0.7.5, postcss@^8.3.7, sass@^1.69.5, vite@^4.0.0, axios, laravel-vite-plugin (+8 more)
 
-### Community 218 - "Vendor"
-Cohesion: 0.17
-Nodes (4): VendorObserver, {closure#1}(), Vendor, CommissionService
-
-### Community 219 - "Illuminate\Foundation\Auth\Access\AuthorizesRequests"
-Cohesion: 0.06
-Nodes (4): EntityManager, PostList, ShortLinkManager, PropertyStatusesManager
+### Community 219 - "Livewire\Component"
+Cohesion: 0.03
+Nodes (13): AgentCallPerformance, DailyCallOverview, EntityManager, PostList, RedirectManager, ShortLinkManager, ContentRedirect, AgentCallPerformance (+5 more)
 
 ### Community 221 - "Clients: Clients/packagejson"
 Cohesion: 0.15
 Nodes (16): devDependencies, axios@^1.1.2, laravel-vite-plugin@^0.7.5, postcss@^8.3.7, sass@^1.69.5, vite@^4.0.0, axios, laravel-vite-plugin (+8 more)
 
+### Community 222 - "get_setting"
+Cohesion: 0.17
+Nodes (7): OtpLoginController, {closure#1}(), AccountingSettingController, get_setting(), is_panel_indexing_blocked(), is_public_indexing_blocked(), PreventPanelIndexingMiddleware
+
 ### Community 224 - "Projects: Projects/packagejson"
 Cohesion: 0.15
 Nodes (16): devDependencies, axios@^1.1.2, laravel-vite-plugin@^0.7.5, postcss@^8.3.7, sass@^1.69.5, vite@^4.0.0, axios, laravel-vite-plugin (+8 more)
-
-### Community 226 - "WorkflowEngine"
-Cohesion: 0.21
-Nodes (3): ProcessWorkflowsCommand, Workflow, WorkflowEngine
 
 ### Community 228 - "ResellerHub: ResellerHub/packagejson"
 Cohesion: 0.15
@@ -2029,6 +2048,10 @@ Nodes (16): devDependencies, axios@^1.1.2, laravel-vite-plugin@^0.7.5, postcss@^
 ### Community 234 - ".agents: Body of compressfile; runs"
 Cohesion: 0.12
 Nodes (9): build_compress_prompt(), build_fix_prompt(), _compress_file_locked(), find_credential(), _is_smaller_than_body(), mask_code_blocks(), read_source(), restore_code_blocks() (+1 more)
+
+### Community 235 - ".redirect"
+Cohesion: 0.06
+Nodes (7): {closure#5}(), PageController, ClientInvoiceController, VendorController, TenantSsoController, GoogleCalendarController, PaymentController
 
 ### Community 236 - "ClientCalls: ClientCalls/composerjs"
 Cohesion: 0.12
@@ -2078,13 +2101,9 @@ Nodes (15): authors, autoload, autoload-dev, psr-4, psr-4, description, extra, l
 Cohesion: 0.13
 Nodes (14): approveTransferRequest, clearWarehouseFilter, closeRejectTransferForm, closeTransactionForm, closeTransferForm, cancelEdit, setTab, openRejectTransferForm (+6 more)
 
-### Community 253 - "TenantArchitectureAdvancementsTest.php"
-Cohesion: 0.15
-Nodes (4): PropagateTenantContext, TenantAwareJob, {closure#2}(), performUpload()
-
 ### Community 254 - "Illuminate\Support\Facades\Schema"
 Cohesion: 0.04
-Nodes (4): BaseModuleInstaller, ModuleUpdaterService, {closure#1}(), up()
+Nodes (3): BaseModuleInstaller, {closure#1}(), up()
 
 ### Community 255 - "ResellerHub: ResellerHub/resources/views/user/settings/indexbladephp"
 Cohesion: 0.13
@@ -2122,10 +2141,6 @@ Nodes (16): booking::user.laboratory.partials.order-stages-timeline, booking::us
 Cohesion: 0.20
 Nodes (9): layouts.user, themes.admin-pro.overrides.booking.user.settings.partials.tab-ads, themes.admin-pro.overrides.booking.user.settings.partials.tab-appearance, themes.admin-pro.overrides.booking.user.settings.partials.tab-cure, themes.admin-pro.overrides.booking.user.settings.partials.tab-general, themes.admin-pro.overrides.booking.user.settings.partials.tab-holidays, themes.admin-pro.overrides.booking.user.settings.partials.tab-laboratory, themes.admin-pro.overrides.booking.user.settings.partials.tab-schedule (+1 more)
 
-### Community 268 - "Livewire\Component"
-Cohesion: 0.05
-Nodes (9): AgentCallPerformance, DailyCallOverview, AgentCallPerformance, ProductVariantSelector, AddToCartButton, CartCounter, PopupCart, TenantProvisioningLoader (+1 more)
-
 ### Community 270 - "QueryBudgetTest.php"
 Cohesion: 0.13
 Nodes (6): {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}(), {closure#5}(), {closure#6}()
@@ -2134,17 +2149,13 @@ Nodes (6): {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}(), {closure#
 Cohesion: 0.18
 Nodes (3): CustomFieldController, CustomUserField, {closure#6}()
 
-### Community 273 - "ContentCategory"
-Cohesion: 0.07
-Nodes (13): PostStatus, Archived, Draft, Published, Scheduled, PostVisibility, Password, Private (+5 more)
-
 ### Community 275 - ".getValue"
-Cohesion: 0.06
-Nodes (13): GeolocationHelper, MarketController, CheckMultiVendorMode, MarketSettings, CartManager, LocationModal, ProductService, MarketSetting (+5 more)
+Cohesion: 0.08
+Nodes (11): GeolocationHelper, MarketController, CheckMultiVendorMode, MarketSettings, CartManager, MarketSetting, {closure#1}(), {closure#2}() (+3 more)
 
 ### Community 276 - "Illuminate\Support\ServiceProvider"
 Cohesion: 0.03
-Nodes (21): WidgetServiceProvider, WidgetRegistry, BookingServiceProvider, ClientCallsServiceProvider, ClientsServiceProvider, ClientsServiceProvider, ThemeBuildCommand, ContentForgeServiceProvider (+13 more)
+Nodes (16): BroadcastServiceProvider, WidgetServiceProvider, WidgetRegistry, AccountingServiceProvider, ClientCallsServiceProvider, ClientsServiceProvider, ContentForgeServiceProvider, ContractForgeServiceProvider (+8 more)
 
 ### Community 277 - "Sales: resources"
 Cohesion: 0.15
@@ -2168,11 +2179,11 @@ Nodes (11): Boundaries, Caveman Compress, Compress, Compression Rules, Pattern, 
 
 ### Community 284 - "ProjectDocument"
 Cohesion: 0.04
-Nodes (9): ProjectsRoleController, ProjectDocument, ProjectRole, ProjectSetting, {closure#1}(), StoreProjectDocumentRequest, {closure#1}(), {closure#21}() (+1 more)
+Nodes (8): ProjectsRoleController, ProjectsSettingsController, ProjectRole, ProjectSetting, StoreProjectRequest, {closure#1}(), {closure#21}(), ProjectsRoleSeeder
 
 ### Community 285 - "Modules\Clients\Entities\Client"
-Cohesion: 0.08
-Nodes (9): TenantUnique, ClientController, {closure#6}(), {closure#8}(), {closure#9}(), StoreClientRequest, UpdateClientRequest, {closure#1}() (+1 more)
+Cohesion: 0.11
+Nodes (7): ClientController, {closure#6}(), {closure#8}(), {closure#9}(), {closure#1}(), {closure#3}(), ClientTermsAcceptance
 
 ### Community 286 - "SmartBot: SmartBot/packagejson"
 Cohesion: 0.19
@@ -2194,9 +2205,13 @@ Nodes (3): md, skillFile, skill
 Cohesion: 0.17
 Nodes (11): 1) category_management_scope, 2) form_management_scope, 3) service_category_selection_scope و service_form_selection_scope, 4) allow_role_service_creation + allowed_roles, Permissionهای استفاده‌شده در UI/User routes, RBAC (نقش‌ها و مجوزها), Scope Rules (طبق Spec), مثال‌ها (+3 more)
 
-### Community 294 - "Illuminate\Bus\Queueable"
+### Community 294 - "PendingPaymentLifecycleTest"
+Cohesion: 0.10
+Nodes (8): GeneralNotification, ExportTenantDataJob, ProvisionTenantJob, {closure#12}(), PendingPaymentLifecycleTest, CreateFollowupTaskJob, SystemNotification, TestSampleTenantJob
+
+### Community 295 - "QueryBudgetTest"
 Cohesion: 0.15
-Nodes (5): GeneralNotification, ExportTenantDataJob, CreateFollowupTaskJob, SystemNotification, TestSampleTenantJob
+Nodes (4): {closure#2}(), {closure#1}(), {closure#7}(), QueryBudgetTest
 
 ### Community 296 - "Modules\SmartBot\App\Services\EntityResolverService"
 Cohesion: 0.16
@@ -2205,6 +2220,10 @@ Nodes (3): {closure#5}(), {closure#7}(), EntityResolverService
 ### Community 297 - "caveman-commit"
 Cohesion: 0.18
 Nodes (9): caveman-commit, Example output, How to invoke, See also, What it does, Auto-Clarity, Boundaries, Examples (+1 more)
+
+### Community 298 - "WorkflowNode"
+Cohesion: 0.18
+Nodes (3): WorkflowNode, NodeReached, HandleNodeReached
 
 ### Community 299 - "ResellerHub: ResellerHub/resources/views/user/orders/showbladephp"
 Cohesion: 0.17
@@ -2235,12 +2254,16 @@ Cohesion: 0.18
 Nodes (10): autoload-dev, psr-4, description, keywords, license, minimum-stability, name, prefer-stable (+2 more)
 
 ### Community 308 - ".config"
-Cohesion: 0.05
-Nodes (23): PackageColor, AMBER, BLUE, CYAN, EMERALD, GRAY, INDIGO, ORANGE (+15 more)
+Cohesion: 0.08
+Nodes (15): PackageColor, AMBER, BLUE, CYAN, EMERALD, GRAY, INDIGO, ORANGE (+7 more)
 
 ### Community 309 - "database"
 Cohesion: 0.24
 Nodes (9): {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}(), {closure#5}(), {closure#6}(), dropIndexIfExists(), hasIndex() (+1 more)
+
+### Community 312 - "User/PropertyController.php"
+Cohesion: 0.04
+Nodes (5): CategoryController, PropertyBuilding, PropertyCategory, PropertyOwner, PropertySetting
 
 ### Community 313 - "Market: resources"
 Cohesion: 0.18
@@ -2262,17 +2285,17 @@ Nodes (10): layouts.user, partials.jalali-date-picker, resellerhub::user.package
 Cohesion: 0.17
 Nodes (6): {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}(), {closure#6}(), {closure#8}()
 
-### Community 319 - "Illuminate\Validation\Rule"
-Cohesion: 0.06
-Nodes (12): AccountingWalletHelper, FundAccountController, {closure#1}(), {closure#1}(), UpdateFundAccountRequest, FundAccount, {closure#1}(), {closure#3}() (+4 more)
+### Community 319 - "FundAccount"
+Cohesion: 0.07
+Nodes (5): DashboardController, UpdateFundAccountRequest, FundAccount, FundAccountService, AccountingDatabaseSeeder
 
 ### Community 320 - "Illuminate\Database\Eloquent\Relations\HasMany"
-Cohesion: 0.02
-Nodes (13): DoctorProfile, ContentComment, ContentEntity, {closure#1}(), SalesLossReason, SalesPipeline, CustomField, CustomFieldValue (+5 more)
+Cohesion: 0.03
+Nodes (16): DoctorProfile, PostStatus, Archived, Draft, Published, Scheduled, PostVisibility, Password (+8 more)
 
 ### Community 322 - "ClientSetting"
-Cohesion: 0.11
-Nodes (5): ClientSettingsController, ClientTermsController, ClientAuthSettings, ClientUsernameSettings, ClientSetting
+Cohesion: 0.05
+Nodes (7): ClientSettingsController, ClientProfileController, ClientTermsController, ClientAuthSettings, ClientUsernameSettings, UsernameGenerator, ClientSetting
 
 ### Community 323 - ".agents"
 Cohesion: 0.20
@@ -2299,8 +2322,8 @@ Cohesion: 0.50
 Nodes (3): clientcalls::components.client-call-manager, followups::components.client-followup-manager, layouts.user
 
 ### Community 333 - "Illuminate\Contracts\Validation\ValidationRule"
-Cohesion: 0.05
-Nodes (5): RecordAccountingDocumentRequest, RecordPanelExpenseDocumentRequest, RecordUserIncomeDocumentRequest, SaveMarginPricesRequest, SaveSettingsRequest
+Cohesion: 0.06
+Nodes (4): RecordCumulativeReconciliationRequest, RecordUserIncomeDocumentRequest, SaveMarginPricesRequest, SaveSettingsRequest
 
 ### Community 334 - "theme-studio.blade.php"
 Cohesion: 0.14
@@ -2316,7 +2339,7 @@ Nodes (48): {closure#1}(), {closure#1}(), {closure#1}(), CreateWidgetSettingsTab
 
 ### Community 338 - "User"
 Cohesion: 0.03
-Nodes (14): DeleteUser, CalendarEventSource, HandlesCustomUserFields, Role, User, CalendarEventService, {closure#1}(), NotificationBroadcast (+6 more)
+Nodes (15): CreateNewUser, PasswordValidationRules, ResetUserPassword, UpdateUserPassword, UpdateUserProfileInformation, DeleteUser, Role, User (+7 more)
 
 ### Community 340 - "Market: resources"
 Cohesion: 0.20
@@ -2325,6 +2348,10 @@ Nodes (9): closeNewAddressModal, closeTransferModal, confirmTransfer, market::li
 ### Community 341 - "Projects: resources"
 Cohesion: 0.20
 Nodes (9): layouts.user, projects::projects.partials.tab-documents, projects::projects.partials.modal-apply-template, projects::projects.partials.modal-subtask, projects::projects.partials.tab-activity, projects::projects.partials.tab-dashboard, projects::projects.partials.tab-kanban, projects::projects.partials.tab-messages (+1 more)
+
+### Community 342 - "OnboardingTourStatus"
+Cohesion: 0.17
+Nodes (5): OnboardingTourStatus, COMPLETED, IN_PROGRESS, PENDING, POSTPONED
 
 ### Community 343 - "Ponytail Help"
 Cohesion: 0.22
@@ -2338,13 +2365,17 @@ Nodes (3): {closure#1}(), {closure#2}(), {closure#3}()
 Cohesion: 0.22
 Nodes (8): 1) اولویت merge policy, 2) ظرفیت دقیق (بدون ابهام), 3) Online booking, Booking Module (Appointments / Online Booking), محدودیت فعلی (نیاز به تصمیم/هماهنگی), مسیرهای API, نصب, نکات مهم طراحی
 
+### Community 347 - "ConcurrencyAndIdempotencyTest.php"
+Cohesion: 0.15
+Nodes (8): InvoiceNumberGenerator, {closure#1}(), OrderNumberGenerator, {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}(), ConcurrencyAndIdempotencyTest
+
 ### Community 348 - "2026_12_05_000001_harden_multi_tenant_schema_and_unique_indexes.php"
 Cohesion: 0.33
 Nodes (5): {closure#1}(), {closure#2}(), {closure#3}(), indexExists(), up()
 
 ### Community 349 - "Exception"
 Cohesion: 0.03
-Nodes (29): SourceDocument, ActivityLog, TransactionStatus, CANCELLED, COMPLETED, FAILED, PENDING, TransactionType (+21 more)
+Nodes (32): AccountingWalletHelper, {closure#13}(), {closure#1}(), UpdateExpenseRequest, {closure#1}(), {closure#2}(), {closure#3}(), TransactionStatus (+24 more)
 
 ### Community 350 - "Workflows: Workflows/composerjson"
 Cohesion: 0.20
@@ -2363,8 +2394,8 @@ Cohesion: 0.25
 Nodes (7): Hard rules, Review Caveman evidence, Step 1 — Load context, Step 2 — Establish baseline, Step 3 — Test the leading explanation with traces, Step 4 — Inspect representative traces, Step 5 — Report
 
 ### Community 355 - "NotificationService"
-Cohesion: 0.10
-Nodes (6): NotificationCenter, BroadcastNotificationController, {closure#1}(), NotificationsServiceProvider, NotificationService, Sms
+Cohesion: 0.24
+Nodes (3): {closure#1}(), NotificationsServiceProvider, NotificationService
 
 ### Community 356 - "Sales: resources"
 Cohesion: 0.22
@@ -2386,17 +2417,13 @@ Nodes (7): Manage eval-gated experiments, Non-negotiable gates, Step 1 — Load 
 Cohesion: 0.25
 Nodes (7): Failure templates (use verbatim, filled in — never soften), Rules (non-negotiable), Step 1 — Find every live LLM callsite, Step 2 — Pick the app slug, Step 3 — Wire each callsite, Step 4 — Verify with one real request, Step 5 — Report
 
-### Community 364 - "MenuCustomizationService"
-Cohesion: 0.17
-Nodes (3): DashboardController, MenuCustomizationService, ModuleMenuService
+### Community 364 - "Illuminate\Http\JsonResponse"
+Cohesion: 0.06
+Nodes (5): DashboardController, MenuCustomizationService, ModuleMenuService, ResellerHubController, MenuManagerController
 
 ### Community 365 - "Order"
-Cohesion: 0.05
-Nodes (5): OrderDisplayHelper, DomainRecord, {closure#12}(), OrderController, Order
-
-### Community 366 - "PipelineKanban"
-Cohesion: 0.10
-Nodes (8): Deal360View, PipelineKanban, 1. Overview & Objectives, 2. Core Entities & Database Schema, 3. UI Components & Livewire Architecture, 5. Styling & Visual Guidelines, Design Specification: Sales Module, Key Interface Views:
+Cohesion: 0.06
+Nodes (4): OrderDisplayHelper, {closure#12}(), OrderController, Order
 
 ### Community 373 - "ResellerHub"
 Cohesion: 0.22
@@ -2411,8 +2438,8 @@ Cohesion: 0.25
 Nodes (7): addConditionalRule, addField, addSystemField, confirmReorder, loadForm, newForm, toggleReorderMode
 
 ### Community 381 - "Controller"
-Cohesion: 0.03
-Nodes (17): Controller, DashboardController, CartController, MarketDashboardController, CheckOverdueTasksCommand, ProjectsChecklistCommentController, ProjectsMessageController, ProjectsMessageSseController (+9 more)
+Cohesion: 0.04
+Nodes (16): Controller, DashboardController, ImportController, ShortLinkController, CartController, MarketDashboardController, ProjectsMessageSseController, ProjectsTaskCommentController (+8 more)
 
 ### Community 382 - "Market: resources"
 Cohesion: 0.25
@@ -2447,28 +2474,28 @@ Cohesion: 0.39
 Nodes (7): addCompoundIndex(), {closure#1}(), {closure#2}(), down(), dropIndexIfExists(), hasIndex(), up()
 
 ### Community 394 - ".now"
-Cohesion: 0.06
-Nodes (12): {closure#1}(), {closure#1}(), {closure#5}(), {closure#2}(), ReconcileInvoicesCommand, {closure#1}(), {closure#1}(), UnifiedAuth (+4 more)
+Cohesion: 0.08
+Nodes (6): RegistrationRequestController, {closure#1}(), {closure#1}(), {closure#2}(), ManualPaymentGuardTest, FollowUpTab
 
 ### Community 395 - "TreatmentPlan"
-Cohesion: 0.09
-Nodes (5): TreatmentPlanWorkflowController, {closure#1}(), TreatmentPlan, TreatmentPlanWorkflowBinding, TreatmentPlanObserver
+Cohesion: 0.08
+Nodes (4): TreatmentPlanWorkflowController, TreatmentPlan, TreatmentPlanWorkflowBinding, TreatmentPlanObserver
 
 ### Community 396 - "Clients: Database"
 Cohesion: 0.32
 Nodes (7): {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}(), down(), hasIndex(), up()
 
+### Community 400 - "TenantUnique"
+Cohesion: 0.17
+Nodes (3): TenantUnique, StoreClientRequest, UpdateClientRequest
+
 ### Community 401 - "Illuminate\Http\Request"
-Cohesion: 0.02
-Nodes (24): ModuleController, CalendarController, TrustProxies, ReportController, ClientCallsController, ClientInvoiceController, ImportController, EnsureClientsModuleEnabled (+16 more)
+Cohesion: 0.03
+Nodes (16): ModuleController, TrustProxies, ModuleUpdaterService, ReportController, ReportController, ClientPaymentController, EnsureClientsModuleEnabled, CheckVendorStatus (+8 more)
 
 ### Community 402 - "OnboardingRegistry"
-Cohesion: 0.09
+Cohesion: 0.10
 Nodes (11): JourneyData, StepData, OnboardingJourney, CRM_SETUP, {closure#1}(), {closure#1}(), {closure#2}(), {closure#3}() (+3 more)
-
-### Community 403 - "Service"
-Cohesion: 0.17
-Nodes (3): Service, {closure#1}(), ServiceManagementService
 
 ### Community 404 - "Services: Database"
 Cohesion: 0.29
@@ -2498,9 +2525,9 @@ Nodes (6): addAll, addField, moveDown, moveUp, removeField, removeAll
 Cohesion: 0.29
 Nodes (6): aiGenerateExcerpt, aiGenerateSeoDescription, aiSuggestTags, aiSuggestTitle, save, removeGalleryImage
 
-### Community 413 - "2026_04_25_135922_create_market_vendors_table.php"
-Cohesion: 0.33
-Nodes (3): {closure#1}(), {closure#2}(), {closure#3}()
+### Community 415 - "ShippingManager.php"
+Cohesion: 0.04
+Nodes (5): BrandManager, ProductService, Brand, Category, DisplayCategory
 
 ### Community 416 - "views/user/clients/show.blade.php"
 Cohesion: 0.29
@@ -2527,7 +2554,7 @@ Cohesion: 0.29
 Nodes (6): 1) Admin Dashboard (Booking KPI), 2) Service Editor, 3) Provider Customization UI, 4) Operator Booking Flow, 5) Online Booking Flow, UX Flow & Screens (پیشنهادی + وضعیت پیاده‌سازی)
 
 ### Community 426 - "ViewOverrideResolver"
-Cohesion: 0.26
+Cohesion: 0.25
 Nodes (3): {closure#1}(), ViewOverrideResolver, ThemeOverrideViewFinder
 
 ### Community 428 - "Clients: resources"
@@ -2538,21 +2565,21 @@ Nodes (6): closeForm, deleteAddress, editAddress, makeDefault, openAddForm, sele
 Cohesion: 0.29
 Nodes (6): closeForm, deleteAddress, editAddress, makeDefault, openAddForm, selectSearchResult
 
+### Community 430 - "ContractRuleController"
+Cohesion: 0.18
+Nodes (3): ContractRuleController, ContractRule, ContractModuleHelper
+
 ### Community 431 - "DirectAdmin: DirectAdmin/composerjs"
 Cohesion: 0.29
 Nodes (6): autoload, psr-4, description, name, Modules\\DirectAdmin\\, type
-
-### Community 432 - ".session"
-Cohesion: 0.05
-Nodes (6): CommentManager, PostEditor, InteractionsManager, ProductQuestions, reseller_fa_num(), OnboardingWidget
 
 ### Community 434 - "2026_10_17_000040_add_explicit_columns_to_orders_and_invoices.php"
 Cohesion: 0.25
 Nodes (4): {closure#1}(), {closure#2}(), {closure#4}(), {closure#5}()
 
 ### Community 435 - ".setTenant"
-Cohesion: 0.08
-Nodes (5): tenant_cache(), BookingUpgradeMultiTenancyTest, MultiTenancyDataIsolationTest, {closure#1}(), TenantArchitectureAdvancementsTest
+Cohesion: 0.11
+Nodes (4): BookingUpgradeMultiTenancyTest, MultiTenancyDataIsolationTest, performUpload(), TenantArchitectureAdvancementsTest
 
 ### Community 437 - "Market: resources"
 Cohesion: 0.29
@@ -2562,13 +2589,9 @@ Nodes (6): approve, cancelReject, confirmReject, delete, promptReject, setFilter
 Cohesion: 0.29
 Nodes (6): approve, cancelReject, confirmReject, delete, promptReject, setFilter
 
-### Community 440 - "Livewire\WithFileUploads"
-Cohesion: 0.11
-Nodes (3): AttributeManager, PropertyCreateWizard, SettingsManager
-
 ### Community 441 - "Illuminate\Foundation\Http\FormRequest"
 Cohesion: 0.03
-Nodes (19): StoreRoleRequest, StoreUserRequest, UpdateRoleRequest, UpdateUserRequest, ModifyDomainContactsRequest, SaveChildHostRequest, UpdateDomainClientRequest, StoreProjectCategoryRequest (+11 more)
+Nodes (16): StoreRoleRequest, StoreUserRequest, UpdateRoleRequest, UpdateUserRequest, StoreCategoryRequest, StoreFundAccountRequest, DeleteChildHostRequest, DeleteDnsRecordRequest (+8 more)
 
 ### Community 447 - "clients/user/clients/show.blade.php"
 Cohesion: 0.29
@@ -2630,21 +2653,25 @@ Nodes (5): clearClient, decrementItem, incrementItem, addItem, removeItem
 Cohesion: 0.33
 Nodes (5): deleteGoal, editGoal, openCreateModal, setPreset, toggleGoalActive
 
-### Community 470 - "مستند فنی معماری چندمستأجری (Multi-Tenancy) و ماژول نمایندگی فروش (ResellerHub)"
-Cohesion: 0.18
-Nodes (10): راهنمای جامع معماری، استقرار در پروداکشن و بازبینی فنی, مستند فنی معماری چندمستأجری (Multi-Tenancy) و ماژول نمایندگی فروش (ResellerHub), ۱. تنظیم دامنه‌های مرکزی در فایل `.env` سرور, ۱. خلاصه معماری (Architecture Overview), ۲. تنظیم وب‌سرور Nginx (وایلدکارت سابدامین), ۳. اجرای مایگریشن‌های پایگاه‌داده, ۴. دستورات برگشت‌پذیری (Rollback Safety), ۴. ماژول اختصاصی نمایندگی (`Modules/ResellerHub`) (+2 more)
+### Community 470 - "Modules\ResellerHub\App\Services\TenantProvisioningService"
+Cohesion: 0.08
+Nodes (11): راهنمای جامع معماری، استقرار در پروداکشن و بازبینی فنی, مستند فنی معماری چندمستأجری (Multi-Tenancy) و ماژول نمایندگی فروش (ResellerHub), ۱. تنظیم دامنه‌های مرکزی در فایل `.env` سرور, ۱. خلاصه معماری (Architecture Overview), ۲. تنظیم وب‌سرور Nginx (وایلدکارت سابدامین), ۳. اجرای مایگریشن‌های پایگاه‌داده, ۴. دستورات برگشت‌پذیری (Rollback Safety), ۴. ماژول اختصاصی نمایندگی (`Modules/ResellerHub`) (+3 more)
 
 ### Community 471 - "Reseller"
-Cohesion: 0.02
-Nodes (27): AppLayout, GuestLayout, UserLayout, UpdateResellerSettingsAction, reseller_jalali_year(), PublicPricingController, ResellerDashboardController, ResellerInvoiceController (+19 more)
+Cohesion: 0.03
+Nodes (15): UpdateResellerSettingsAction, {closure#1}(), {closure#10}(), {closure#5}(), ResellerPricingController, ResellerSettingController, {closure#1}(), {closure#13}() (+7 more)
+
+### Community 472 - "RentalController"
+Cohesion: 0.24
+Nodes (3): RentalController, PropertyRentalConfig, {closure#2}()
 
 ### Community 479 - "ContentForge: resources"
 Cohesion: 0.33
 Nodes (5): delete, edit, makeDefault, resetForm, save
 
 ### Community 483 - ".isEnabled"
-Cohesion: 0.09
-Nodes (10): {closure#1}(), {closure#2}(), {closure#1}(), {closure#38}(), {closure#42}(), {closure#1}(), ApiKey, {closure#2}() (+2 more)
+Cohesion: 0.13
+Nodes (4): ApiKey, {closure#2}(), PropertyApiController, ApiKeyController
 
 ### Community 486 - "skills/caveman-learn — the Caveman Learn editing skill (Apache-2.0, public)"
 Cohesion: 0.40
@@ -2674,10 +2701,6 @@ Nodes (4): Before you write, Levels, Ponytail, The smallest complete change
 Cohesion: 0.33
 Nodes (5): approve, cancelReject, confirmReject, promptReject, setFilter
 
-### Community 495 - "get_setting"
-Cohesion: 0.28
-Nodes (5): {closure#1}(), AccountingSettingController, get_setting(), is_panel_indexing_blocked(), is_public_indexing_blocked()
-
 ### Community 500 - "Properties: Properties/resources/vi"
 Cohesion: 0.33
 Nodes (5): layouts.user, properties::user.partials.ai-search-modal, properties::user.partials.empty-row, properties::user.partials.filter-inputs, properties::user.partials.property-row
@@ -2694,9 +2717,9 @@ Nodes (4): backfill(), {closure#1}(), {closure#2}(), up()
 Cohesion: 0.33
 Nodes (5): nextStep, removeBrandFavicon, removeBrandLogo, setPrimaryColor, setWhiteLabelType
 
-### Community 510 - "ZeroTouchTenancyTest"
-Cohesion: 0.39
-Nodes (3): {closure#1}(), DummyExternalModel, ZeroTouchTenancyTest
+### Community 512 - "Illuminate\View\View"
+Cohesion: 0.06
+Nodes (13): AppLayout, GuestLayout, UserLayout, ThemeComposer, reseller_base_domain(), reseller_jalali_year(), ResellerPackageController, {closure#16}() (+5 more)
 
 ### Community 518 - "SmsReseller: resources"
 Cohesion: 0.33
@@ -2762,6 +2785,10 @@ Nodes (4): confirmApiTokenDeletion, deleteApiToken, manageApiTokenPermissions, u
 Cohesion: 0.40
 Nodes (4): 1) booking:cleanup-holds, 2) booking:handle-payment-timeouts, 3) booking:dispatch-reminders, Background Jobs / Commands
 
+### Community 542 - "CommentStatus"
+Cohesion: 0.22
+Nodes (5): CommentStatus, Approved, Pending, Spam, CommentList
+
 ### Community 544 - "Sales: resources"
 Cohesion: 0.40
 Nodes (4): deleteDeal, editDeal, openCreateModal, selectDeal
@@ -2791,7 +2818,7 @@ Cohesion: 0.33
 Nodes (3): {closure#1}(), {closure#2}(), {closure#3}()
 
 ### Community 576 - "Illuminate\Validation\Rule"
-Cohesion: 0.08
+Cohesion: 0.09
 Nodes (7): BookingCategory, {closure#1}(), {closure#2}(), CategoryController, CategoryController, CategoryService, {closure#1}()
 
 ### Community 579 - "2026_09_12_000003_add_tenant_id_to_core_tables.php"
@@ -2799,8 +2826,8 @@ Cohesion: 0.29
 Nodes (4): {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}()
 
 ### Community 583 - "ClientForm"
-Cohesion: 0.09
-Nodes (4): FormSchemaContract, ClientForm, {closure#2}(), {closure#3}()
+Cohesion: 0.13
+Nodes (3): ClientForm, {closure#2}(), {closure#3}()
 
 ### Community 590 - "2025_03_01_000007_add_reference_number_and_attachment_to_accounting_documents_table.php"
 Cohesion: 0.29
@@ -2830,7 +2857,7 @@ Nodes (4): delete, edit, resetForm, save
 Cohesion: 0.40
 Nodes (4): delete, edit, resetForm, save
 
-### Community 615 - "2026_08_06_000001_add_appearance_and_description_to_booking.php"
+### Community 615 - "2024_08_04_100000_fix_cheques_table_final.php"
 Cohesion: 0.29
 Nodes (4): {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}()
 
@@ -2842,7 +2869,7 @@ Nodes (3): {closure#1}(), {closure#2}(), up()
 Cohesion: 0.50
 Nodes (3): clientcalls::components.client-call-manager, followups::components.client-followup-manager, layouts.user
 
-### Community 619 - "2026_11_26_000001_upgrade_booking_laboratory_multilayer_stages.php"
+### Community 619 - "2026_09_09_141000_upgrade_booking_cure_and_services_settings.php"
 Cohesion: 0.29
 Nodes (4): {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}()
 
@@ -2886,6 +2913,10 @@ Nodes (3): Boundaries, Output, Scan
 Cohesion: 0.40
 Nodes (4): createNew, delete, edit, save
 
+### Community 651 - "2026_09_24_000027_add_limits_to_reseller_packages_and_sub_accounts.php"
+Cohesion: 0.29
+Nodes (4): {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}()
+
 ### Community 656 - "2026_06_28_000000_create_treatment_plan_workflow_bindings_table.php"
 Cohesion: 0.33
 Nodes (3): {closure#1}(), {closure#2}(), {closure#3}()
@@ -2898,6 +2929,10 @@ Nodes (4): themes.client-portal.partials.tokens, themes.client-portal.partials.g
 Cohesion: 0.50
 Nodes (3): DB Schema (DDL Summary), ERD (متنی), Tables
 
+### Community 674 - "Design Specification: Sales Module"
+Cohesion: 0.29
+Nodes (6): 1. Overview & Objectives, 2. Core Entities & Database Schema, 3. UI Components & Livewire Architecture, 5. Styling & Visual Guidelines, Design Specification: Sales Module, Key Interface Views:
+
 ### Community 676 - "AccountStatus"
 Cohesion: 0.20
 Nodes (3): AccountStatus, ACTIVE, SUSPENDED
@@ -2905,6 +2940,10 @@ Nodes (3): AccountStatus, ACTIVE, SUSPENDED
 ### Community 677 - "ResellerHub"
 Cohesion: 0.40
 Nodes (4): resellerhub::partials.notice-modal, resellerhub::tenant.partials.subscription.modals, resellerhub::tenant.partials.subscription.scripts, resellerhub::tenant.partials.subscription.invoices-section
+
+### Community 686 - "2026_08_18_123000_create_sms_reseller_storage_tables.php"
+Cohesion: 0.29
+Nodes (4): {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}()
 
 ### Community 692 - "DirectAdminClient"
 Cohesion: 0.03
@@ -2978,6 +3017,14 @@ Nodes (3): dismissReminder, initiateTodayCall, completeTask
 Cohesion: 0.50
 Nodes (3): downloadTemplate, resetState, startImport
 
+### Community 759 - "2026_08_17_150200_create_projects_phases_table.php"
+Cohesion: 0.33
+Nodes (3): {closure#1}(), {closure#2}(), {closure#3}()
+
+### Community 766 - "2026_09_29_000004_create_property_rental_tables.php"
+Cohesion: 0.33
+Nodes (3): {closure#1}(), {closure#2}(), {closure#3}()
+
 ### Community 779 - "Booking: resources"
 Cohesion: 0.50
 Nodes (3): closeModal, save, selectClient
@@ -2996,7 +3043,7 @@ Nodes (3): directadmin::partials.suspend-modal, directadmin::partials.toast, lay
 
 ### Community 799 - "Illuminate\Console\Command"
 Cohesion: 0.02
-Nodes (38): IsolateTenancyTablesCommand, MergeVendors, UpdateModulePermissions, TenantModule, BookingCleanupHolds, BookingDispatchReminders, BookingInstall, BookingUpdatePermissions (+30 more)
+Nodes (32): IsolateTenancyTablesCommand, MergeVendors, UpdateModulePermissions, BookingCleanupHolds, BookingDispatchReminders, BookingHandlePaymentTimeouts, BookingInstall, BookingUpdatePermissions (+24 more)
 
 ### Community 821 - "Market: resources"
 Cohesion: 0.50
@@ -3080,7 +3127,7 @@ Nodes (3): clients::layouts.client, themes.client-portal.partials.invoice-detail
 
 ### Community 1701 - "CureController.php"
 Cohesion: 0.07
-Nodes (5): NumberToWords, {closure#12}(), {closure#13}(), CureController, {closure#3}()
+Nodes (6): NumberToWords, {closure#12}(), {closure#13}(), CureController, {closure#1}(), {closure#3}()
 
 ### Community 1702 - "clients/portal/payments/show_invoice.blade.php"
 Cohesion: 0.50
@@ -3094,25 +3141,29 @@ Nodes (3): themes.client-portal.partials.pay-amount-row, themes.client-portal.pa
 Cohesion: 0.50
 Nodes (3): themes.client-portal.partials.pay-amount-row, themes.client-portal.partials.pay-bank-picker, themes.client-portal.partials.pay-methods
 
+### Community 1756 - "Modules\Workflows\Services\WorkflowEngine"
+Cohesion: 0.12
+Nodes (5): ConditionEvaluator, {closure#1}(), {closure#6}(), {closure#8}(), {closure#9}()
+
 ## Knowledge Gaps
-- **1632 isolated node(s):** `PaymentCardToCard`, `PaymentOnlineGateway`, `PaymentInstallment`, `CustomDomain`, `SmsBulk` (+1627 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 7554 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **1542 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **1632 isolated node(s):** `layouts.user`, `layouts.user`, `layouts.user`, `layouts.user`, `layouts.user` (+1627 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 7552 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **1537 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `User` connect `User` to `Illuminate\Database\Schema\Blueprint`, `Illuminate\Database\Eloquent\Model`, `TestCase`, `Illuminate\Database\Eloquent\Relations\BelongsTo`, `VendorController.php`, `ExpenseController.php`, `Project`, `.current`, `BookingService`, `Carbon\Carbon`, `TenantProvisioningController.php`, `UserController.php`, `ResellerInvoicePayment`, `ResellerBillingService`, `SearchController.php`, `Modules\Booking\Entities\BookingForm`, `OnboardingStateService`, `CampaignLeadsTab.php`, `ProjectsController.php`, `ResellerInvoicePayment`, `TestCase`, `ProjectTask`, `TenantManager`, `Throwable`, `Client`, `Appointment`, `TenantExitImpersonationTest`, `Illuminate\Validation\Rule`, `routes/web.php`, `BookingWaitlist`, `StatementController.php`, `ClinicMonitoringService`, `PROJECT_GUIDE.md`, `Illuminate\Database\Eloquent\Builder`, `Modules\Booking\Entities\BookingSetting`, `Workflows: ClientWorkflowService`, `.isPaid`, `App\Models\User`, `Illuminate\Routing\Controller`, `FortifyServiceProvider.php`, `Livewire\WithPagination`, `Modules\Reminders\Entities\Reminder`, `HasResellerTest.php`, `PendingPaymentLifecycleTest`, `Module`, `App\Tenancy\TenancyModelRegistry`, `RoleController.php`, `StatusBuilderController`, `Notification`, `TenantUserController`, `ClientForm`, `.view`, `ClientCall`, `UserFactory.php`, `Payment`, `MenuCustomizationService.php`, `Api/ReportController.php`, `Contract`, `Task`, `Closure`, `BookingWaitlistManager`, `CockpitGoalManager`, `Project.php`, `DuplicateInvoiceGuardTest`, `ResellerInvoice`, `routes/admin.php`, `Modules\Workflows\Services\WorkflowEngine`, `QuestionManager`, `.redirect`, `TaskController`, `ProjectStatus`, `ResellerSubAccount`, `App\Actions\Fortify\CreateNewUser`, `Illuminate\Support\Str`, `Vendor`, `OtpLoginController`, `ResellerHub: OnboardingInternalRoute`, `Illuminate\Support\Facades\Schema`, `SmsSendController.php`, `TaskTab.php`, `WarehouseManager`, `QueryBudgetTest.php`, `.getValue`, `Illuminate\Support\ServiceProvider`, `Modules\Clients\Entities\Client`, `Illuminate\Console\Command`, `User/AppointmentController.php`, `Illuminate\Validation\Rule`, `Illuminate\Database\Eloquent\Relations\HasMany`, `ServiceAvailabilityController.php`, `Exception`, `NotificationService`, `MenuCustomizationService`, `Order`, `TreatmentPlan`, `OnboardingRegistry`, `UsernameGenerator.php`, `ProjectTimeLog`, `.session`, `.setTenant`, `PropertyCategory`, `Modules\Market\Traits\HasMarketVendor`, `Reseller`, `.isEnabled`?**
-  _High betweenness centrality (0.057) - this node is a cross-community bridge._
+- **Why does `User` connect `User` to `Illuminate\Database\Schema\Blueprint`, `Illuminate\Database\Eloquent\Model`, `Illuminate\Database\Eloquent\Relations\BelongsTo`, `AccountingEngine`, `Illuminate\Database\Eloquent\SoftDeletes`, `Campaign`, `Project`, `.current`, `Morilog\Jalali\Jalalian`, `UserController.php`, `ResellerInvoicePayment`, `ResellerBillingService`, `SearchController.php`, `TenantRoleBoundary.php`, `.log`, `OnboardingStateService`, `CampaignLeadsTab.php`, `Illuminate\Database\Seeder`, `ProjectsController.php`, `ResellerInvoicePayment`, `SmsManager`, `.computeTotals`, `TestCase`, `ProjectTask`, `TenantManager`, `Throwable`, `Client`, `ClinicMonitoringService.php`, `Modules\ResellerHub\App\Http\Controllers\ResellerInvoiceController`, `TenantExitImpersonationTest`, `Carbon\Carbon`, `Illuminate\Validation\Rule`, `FollowUpController`, `routes/web.php`, `App\Models\User`, `BookingWaitlist`, `StatementController.php`, `ClinicMonitoringService`, `Illuminate\Database\Eloquent\Builder`, `Modules\Booking\Entities\BookingSetting`, `Workflows: ClientWorkflowService`, `.isPaid`, `Illuminate\Routing\Controller`, `UiRegressionGuardTest`, `Vendor`, `Modules\Reminders\Entities\Reminder`, `WarehouseStockController.php`, `HasResellerTest.php`, `StatementController`, `Modules\Clients\App\Http\Controllers\Portal\ClientAppointmentController`, `App\Tenancy\TenancyModelRegistry`, `RoleController.php`, `Notification`, `TenantUserController`, `ClientForm`, `.view`, `ClientCallController`, `UserFactory.php`, `Payment`, `Task`, `ProjectActivity`, `BookingWaitlistManager`, `CockpitGoalManager`, `Project.php`, `InvoiceStatus`, `ResellerInvoice`, `CockpitMain`, `TaskController`, `ProjectStatus`, `ResellerSubAccount`, `Modules\ResellerHub\App\Http\Controllers\ResellerDashboardController`, `FortifyServiceProvider.php`, `Modules\Workflows\Services\WorkflowEngine`, `get_setting`, `ResellerHub: OnboardingInternalRoute`, `Illuminate\Support\Facades\Schema`, `SmsSendController.php`, `TaskController.php`, `WarehouseManager`, `QueryBudgetTest.php`, `Modules\ResellerHub\App\Http\Requests\StoreTenantRequest`, `.getValue`, `Illuminate\Support\ServiceProvider`, `Modules\Clients\Entities\Client`, `User/AppointmentController.php`, `PendingPaymentLifecycleTest`, `ContractTemplate`, `DealTab`, `User/PropertyController.php`, `Illuminate\Database\Eloquent\Relations\HasMany`, `ClientSetting`, `Exception`, `NotificationService`, `Illuminate\Http\JsonResponse`, `ClientCall`, `Controller`, `Reminder.php`, `TreatmentPlan`, `Illuminate\Http\Request`, `OnboardingRegistry`, `CalendarEventService.php`, `.session`, `.setTenant`, `WalletController`, `Modules\ResellerHub\App\Services\TenantProvisioningService`, `Reseller`, `.isEnabled`, `BookingWaitlistModal.php`?**
+  _High betweenness centrality (0.062) - this node is a cross-community bridge._
 - **Are the 18 inferred relationships involving `User` (e.g. with `PROJECT_GUIDE.md` and `.test_policy_blocks_idor_across_tenants_and_resellers()`) actually correct?**
   _`User` has 18 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `PaymentCardToCard`, `PaymentOnlineGateway`, `PaymentInstallment` to the rest of the system?**
+- **What connects `layouts.user`, `layouts.user`, `layouts.user` to the rest of the system?**
   _1632 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Illuminate\Database\Schema\Blueprint` be split into smaller, more focused modules?**
-  _Cohesion score 0.012540779982640448 - nodes in this community are weakly interconnected._
-- **Why does `Controller` connect `Controller` to `Illuminate\Database\Eloquent\Model`, `VersionControlController`, `Illuminate\Database\Eloquent\Relations\BelongsTo`, `Document`, `VendorController.php`, `Campaign`, `Project`, `.current`, `Services/App/Http/Controllers/InvoiceController.php`, `Web/CheckoutModal.php`, `UserController.php`, `Controllers/ReportController.php`, `ResellerInvoicePayment`, `ResellerOrder`, `TriggerResellerWorkflowListener.php`, `ProjectsController.php`, `Morilog\Jalali\Jalalian`, `ProjectTask`, `TenantManager`, `Client`, `QuotaKey`, `Appointment`, `Market: MarketControllerphp`, `Services/App/Http/Controllers/InvoiceController.php`, `Illuminate\Http\Resources\Json\AnonymousResourceCollection`, `routes/web.php`, `Modules\Clients\App\Http\Controllers\Portal\ClientPaymentController`, `App\Http\Controllers\Controller`, `ServicesController.php`, `PROJECT_GUIDE.md`, `.getValue`, `Illuminate\Routing\Controller`, `FortifyServiceProvider.php`, `.getValue`, `Services: ServicePackageController`, `ContentFrontController`, `Order`, `RoleController.php`, `StatusBuilderController`, `TenantUserController`, `.view`, `ClientCall`, `ContentPost`, `Contract`, `routes/admin.php`, `ServiceCategory`, `.redirect`, `ProjectStatus`, `TenantRoleController`, `Market/Routes/web.php`, `ResellerSubAccount`, `Illuminate\Support\Str`, `Illuminate\Foundation\Auth\Access\AuthorizesRequests`, `OtpLoginController`, `PageController.php`, `Modules\Clients\App\Http\Controllers\Portal\ClientOrderController`, `Illuminate\Support\Facades\Schema`, `ContentCategory`, `.getValue`, `ProjectDocument`, `CronTask`, `ContractTemplate`, `.config`, `ResellerSettingController`, `ServicesController`, `ClientSetting`, `Services/routes/web.php`, `Exception`, `MenuCustomizationService`, `Order`, `ContractController.php`, `TreatmentPlan`, `Illuminate\Http\Request`, `ShippingManager.php`, `ProjectTimeLog`, `ContractRuleController`, `ContractEngine.php`, `Illuminate\Support\Facades\Route`, `Reseller`, `RoleController`?**
-  _High betweenness centrality (0.028) - this node is a cross-community bridge._
+  _Cohesion score 0.01264591439688716 - nodes in this community are weakly interconnected._
+- **Why does `Tenant` connect `Tenant` to `Illuminate\View\View`, `Illuminate\Database\Eloquent\Model`, `App\Tenancy\TenancyModelRegistry`, `Illuminate\Database\Schema\Blueprint`, `TestCase`, `Illuminate\Database\Eloquent\Relations\BelongsTo`, `Modules\ResellerHub\App\Http\Controllers\TenantDataExportController`, `Illuminate\Http\RedirectResponse`, `RoleController.php`, `Illuminate\Database\Eloquent\SoftDeletes`, `TenantStorage`, `ResellerHelper`, `TenantProvisioningController.php`, `Modules\ResellerHub\App\Http\Requests\StoreTenantRequest`, `OnboardingRegistry`, `Illuminate\Support\ServiceProvider`, `ResellerInvoicePayment`, `UserFactory.php`, `ResellerBillingService`, `TenantRoleBoundary.php`, `Illuminate\Queue\SerializesModels`, `TriggerResellerWorkflowListener.php`, `OnboardingStateService`, `PendingPaymentLifecycleTest`, `ResellerInvoicePayment`, `SmsManager`, `Closure`, `.computeTotals`, `TestCase`, `.session`, `TenantManager`, `.setTenant`, `Throwable`, `QuotaKey`, `ZeroTouchTenancyTest`, `ResellerHub: PortalCheckoutRequest`, `ResellerInvoice`, `Modules\ResellerHub\App\Http\Controllers\ResellerInvoiceController`, `TenantExitImpersonationTest`, `Carbon\Carbon`, `Illuminate\Database\Eloquent\Relations\HasMany`, `App\Models\User`, `TenantRoleController`, `Illuminate\Database\Eloquent\Builder`, `User`, `ResellerSubAccount`, `OnboardingTourStatus`, `Modules\ResellerHub\App\Http\Controllers\ResellerDashboardController`, `Modules\ResellerHub\App\Services\TenantProvisioningService`, `Reseller`, `Modules\ResellerHub\App\Http\Controllers\TenantSubscriptionController`, `UiRegressionGuardTest`, `ResellerHub: OnboardingInternalRoute`, `TenantArchitectureAdvancementsTest.php`, `Illuminate\Support\Facades\Schema`, `App\Models\Tenant`?**
+  _High betweenness centrality (0.026) - this node is a cross-community bridge._
 - **Should `Illuminate\Database\Eloquent\Model` be split into smaller, more focused modules?**
-  _Cohesion score 0.017164179104477612 - nodes in this community are weakly interconnected._
-- **Why does `ResellerInvoice` connect `ResellerInvoice` to `Illuminate\Database\Schema\Blueprint`, `Illuminate\Database\Eloquent\Model`, `TestCase`, `Illuminate\Database\Eloquent\Relations\BelongsTo`, `.now`, `QueryBudgetTest.php`, `Carbon\Carbon`, `TenantProvisioningController.php`, `BillingCycle`, `ResellerInvoicePayment`, `ResellerBillingService`, `ResellerOrder`, `Illuminate\Console\Command`, `Illuminate\Queue\SerializesModels`, `TriggerResellerWorkflowListener.php`, `QueryBudgetTest`, `ResellerInvoicePayment`, `TenantManager`, `Throwable`, `.config`, `DuplicateInvoiceGuardTest`, `ProcessWorkflowsCommand.php`, `Illuminate\Database\Eloquent\Relations\HasMany`, `Modules\Workflows\Services\WorkflowEngine`, `.redirect`, `Illuminate\Database\Eloquent\Builder`, `ResellerSubAccount`, `Reseller`, `ManualPaymentGuardTest`, `.isPaid`, `ResellerHub: Money`, `Illuminate\Support\Facades\Schema`?**
+  _Cohesion score 0.020883534136546186 - nodes in this community are weakly interconnected._
+- **Why does `ResellerInvoice` connect `ResellerInvoice` to `Illuminate\Database\Schema\Blueprint`, `Illuminate\Database\Eloquent\Model`, `TestCase`, `Illuminate\Http\RedirectResponse`, `Illuminate\Database\Eloquent\SoftDeletes`, `RoleController.php`, `.now`, `QueryBudgetTest.php`, `Illuminate\Support\ServiceProvider`, `ResellerInvoicePayment`, `ResellerBillingService`, `ResellerOrder`, `Illuminate\Queue\SerializesModels`, `Illuminate\Console\Command`, `TriggerResellerWorkflowListener.php`, `QueryBudgetTest`, `ResellerInvoicePayment`, `.computeTotals`, `Throwable`, `InvoiceStatus`, `Modules\ResellerHub\App\Http\Controllers\ResellerInvoiceController`, `ProcessWorkflowsCommand.php`, `Illuminate\Database\Eloquent\Relations\HasMany`, `Illuminate\Database\Eloquent\Builder`, `User`, `ResellerSubAccount`, `Modules\ResellerHub\App\Services\TenantProvisioningService`, `Reseller`, `Modules\ResellerHub\App\Http\Controllers\ResellerDashboardController`, `ConcurrencyAndIdempotencyTest.php`, `.isPaid`, `Modules\ResellerHub\App\Http\Controllers\TenantSubscriptionController`, `Modules\Workflows\Services\WorkflowEngine`, `ResellerHub: Money`, `Illuminate\Support\Facades\Schema`?**
   _High betweenness centrality (0.020) - this node is a cross-community bridge._

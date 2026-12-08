@@ -326,11 +326,26 @@
                         }
 
                         // ۲. بررسی دوره‌ای (Polling) برای تضمین همگام‌سازی بلادرنگ شمارنده، آیتم‌ها و صدای هشدار
-                        setInterval(() => {
-                            fetch('{{ route('user.notifications.unread-count') }}')
-                                .then(res => res.json())
+                        this._notifPollTimer = setInterval(() => {
+                            if (window.__crmExitingImpersonation) {
+                                clearInterval(this._notifPollTimer);
+                                return;
+                            }
+                            fetch('{{ route('user.notifications.unread-count') }}', {
+                                headers: {
+                                    'Accept': 'application/json',
+                                    'X-Requested-With': 'XMLHttpRequest'
+                                }
+                            })
+                                .then(res => {
+                                    if (res.status === 401 || res.status === 419) {
+                                        clearInterval(this._notifPollTimer);
+                                        return null;
+                                    }
+                                    return res.ok ? res.json() : null;
+                                })
                                 .then(data => {
-                                    if (typeof data.count === 'number') {
+                                    if (data && typeof data.count === 'number') {
                                         const previousCount = this.unreadCount;
                                         this.unreadCount = data.count;
                                         if (data.count > previousCount) {
@@ -734,15 +749,18 @@
             @endif
 
             @if((session('impersonated_by') || request()->hasCookie('impersonator_token')) && Route::has('tenant.exit-impersonation'))
-                <a href="{{ route('tenant.exit-impersonation') }}"
-                   class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-100/90 dark:bg-amber-500/20 hover:bg-amber-200 dark:hover:bg-amber-500/30 rounded-xl transition-colors border border-amber-300 dark:border-amber-600/40 shadow-sm"
-                   title="در حال مدیریت این سامانه به عنوان نماینده هستید. برای بازگشت کلیک کنید.">
-                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
-                    </svg>
-                    <span>بازگشت به نمایندگی</span>
-                </a>
+                <form method="POST" action="{{ route('tenant.exit-impersonation') }}" onsubmit="window.__crmExitingImpersonation = true;" class="inline-flex">
+                    @csrf
+                    <button type="submit"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-100/90 dark:bg-amber-500/20 hover:bg-amber-200 dark:hover:bg-amber-500/30 rounded-xl transition-colors border border-amber-300 dark:border-amber-600/40 shadow-sm cursor-pointer"
+                            title="در حال مدیریت این سامانه به عنوان نماینده هستید. برای بازگشت کلیک کنید.">
+                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
+                        </svg>
+                        <span>بازگشت به نمایندگی</span>
+                    </button>
+                </form>
             @endif
 
             {{-- منوی کاربر --}}
@@ -799,14 +817,17 @@
 
                     @if((session('impersonated_by') || request()->hasCookie('impersonator_token')) && Route::has('tenant.exit-impersonation'))
                         <div class="h-px bg-gray-100 dark:bg-gray-700 my-1 mx-2"></div>
-                        <a href="{{ route('tenant.exit-impersonation') }}"
-                           class="w-full flex items-center gap-2 px-3 py-2 text-sm font-bold text-amber-600 dark:text-amber-500 bg-amber-50 dark:bg-amber-500/10 hover:bg-amber-100 dark:hover:bg-amber-500/20 rounded-lg transition-colors">
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
-                            </svg>
-                            خروج و بازگشت به نمایندگی
-                        </a>
+                        <form method="POST" action="{{ route('tenant.exit-impersonation') }}" onsubmit="window.__crmExitingImpersonation = true;">
+                            @csrf
+                            <button type="submit"
+                                    class="w-full flex items-center gap-2 px-3 py-2 text-sm font-bold text-amber-600 dark:text-amber-500 bg-amber-50 dark:bg-amber-500/10 hover:bg-amber-100 dark:hover:bg-amber-500/20 rounded-lg transition-colors cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                          d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
+                                </svg>
+                                خروج و بازگشت به نمایندگی
+                            </button>
+                        </form>
                     @endif
 
                     <div class="h-px bg-gray-100 dark:bg-gray-700 my-1 mx-2"></div>
