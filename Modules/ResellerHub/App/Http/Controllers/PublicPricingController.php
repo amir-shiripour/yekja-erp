@@ -18,6 +18,22 @@ class PublicPricingController extends Controller
      */
     public function index(): View
     {
+        return view('resellerhub::public.pricing', $this->pricingData());
+    }
+
+    /**
+     * Display the same pricing data inside the public website theme (/pricing).
+     */
+    public function website(): View
+    {
+        return view('themes.yekja-website.pricing', $this->pricingData());
+    }
+
+    /**
+     * Shared data for both pricing pages.
+     */
+    private function pricingData(): array
+    {
         $reseller = null;
         if (auth()->check()) {
             $user = auth()->user();
@@ -103,7 +119,7 @@ class PublicPricingController extends Controller
 
         $comparisonData = $this->buildComparisonData($allPackages, $availablePeriods);
 
-        return view('resellerhub::public.pricing', compact(
+        return compact(
             'packages',
             'availablePeriods',
             'defaultPeriod',
@@ -111,7 +127,7 @@ class PublicPricingController extends Controller
             'comparisonData',
             'packagePeriods',
             'settings',
-        ));
+        );
     }
 
     /**

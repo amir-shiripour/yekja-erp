@@ -50,6 +50,18 @@
     }
 
     $portalCheckoutFastTrack = !empty($settings['portal_checkout_fast_track']);
+
+    // ROI calculator + "why cheaper" sections (empty value = default copy)
+    $sectionDefaults = \Modules\ResellerHub\App\Models\ResellerSetting::getDefaultPricingSections();
+    $sectionText = static fn(string $key) => filled($settings[$key] ?? null) ? $settings[$key] : $sectionDefaults[$key];
+    $portalValueEnabled = $settings['portal_value_enabled'] ?? true;
+    $portalValueItems = $settings['portal_value_items'] ?? null;
+    if (is_string($portalValueItems)) {
+        $portalValueItems = json_decode($portalValueItems, true);
+    }
+    if (!is_array($portalValueItems)) {
+        $portalValueItems = $sectionDefaults['portal_value_items'];
+    }
 @endphp
 
 <div role="tabpanel"
@@ -146,6 +158,15 @@
             this.faqItems.splice(idx, 1);
         },
 
+        valueEnabled: {{ $portalValueEnabled ? 'true' : 'false' }},
+        valueItems: {{ \Illuminate\Support\Js::from($portalValueItems) }},
+        addValueItem() {
+            this.valueItems.push({ title: '', text: '' });
+        },
+        removeValueItem(idx) {
+            this.valueItems.splice(idx, 1);
+        },
+
         checkoutFastTrack: {{ $portalCheckoutFastTrack ? 'true' : 'false' }}
      }"
      class="space-y-6 pb-24">
@@ -166,6 +187,8 @@
     <input type="hidden" name="portal_faq_enabled" :value="faqEnabled ? '1' : '0'">
     <input type="hidden" name="portal_faq_items" :value="JSON.stringify(faqItems)">
     <input type="hidden" name="portal_checkout_fast_track" :value="checkoutFastTrack ? '1' : '0'">
+    <input type="hidden" name="portal_value_enabled" :value="valueEnabled ? '1' : '0'">
+    <input type="hidden" name="portal_value_items" :value="JSON.stringify(valueItems)">
 
     {{-- Quick Preview & Action Banner --}}
     <x-resellerhub::card
@@ -746,7 +769,97 @@
         </div>
     </x-resellerhub::card>
 
-    {{-- SECTION 6: Checkout Flow & Onboarding Speed --}}
+    {{-- SECTION 6: "why is the subscription cheaper" on the website pricing page --}}
+    <x-resellerhub::card class="p-4 sm:p-6 md:p-8 space-y-6">
+        <div
+            class="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-gray-700/60 flex-wrap gap-3">
+            <div class="flex items-center gap-3">
+                <span
+                    class="p-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/50 dark:border-indigo-800/40 rounded-xl shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </span>
+                <div>
+                    <h3 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">۶. چرا اشتراک به‌صرفه‌تر است؟</h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">توضیح ارزش اشتراک و کارت‌های شفاف‌سازی در صفحه تعرفه‌های سایت</p>
+                </div>
+            </div>
+
+            <label
+                class="flex items-center gap-2 px-3 py-1.5 rounded-xl border cursor-pointer select-none transition-all text-xs font-bold"
+                :class="valueEnabled ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800' : 'bg-gray-50 text-gray-500 dark:bg-gray-800 dark:text-gray-400 border-gray-200 dark:border-gray-700'">
+                <input type="checkbox" x-model="valueEnabled"
+                       class="w-4 h-4 text-indigo-600 rounded border-gray-300 dark:border-gray-600 focus:ring-indigo-500 cursor-pointer">
+                <span>نمایش این بخش</span>
+            </label>
+        </div>
+
+        <div x-show="valueEnabled" x-transition.opacity class="space-y-5">
+                <div>
+                    <x-resellerhub::label>عنوان بخش</x-resellerhub::label>
+                    <input type="text"
+                           name="portal_value_title"
+                           value="{{ $sectionText('portal_value_title') }}"
+                           placeholder="مثال: چرا اشتراک یکجا به‌صرفه‌تر است؟"
+                           class="w-full rounded-xl border border-gray-200 bg-gray-50/70 dark:bg-gray-900/50 dark:border-gray-700 px-3.5 py-2.5 text-xs sm:text-sm font-medium text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 transition-all shadow-2xs dark:text-white dark:placeholder-gray-500">
+                </div>
+
+            <div>
+                <x-resellerhub::label>متن معرفی</x-resellerhub::label>
+                <textarea name="portal_value_text"
+                          rows="4"
+                          class="w-full rounded-xl border border-gray-200 bg-gray-50/70 dark:bg-gray-900/50 dark:border-gray-700 px-3.5 py-2.5 text-xs sm:text-sm font-medium text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 transition-all shadow-2xs dark:text-white dark:placeholder-gray-500">{{ $sectionText('portal_value_text') }}</textarea>
+            </div>
+
+            <div class="space-y-4">
+                <x-resellerhub::label>کارت‌های توضیحی</x-resellerhub::label>
+                <template x-for="(item, idx) in valueItems" :key="idx">
+                    <div
+                        class="p-4 rounded-2xl border border-gray-200/80 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-850 space-y-3 relative">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-black text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+                                <span
+                                    class="w-5 h-5 rounded-full bg-indigo-100 dark:bg-indigo-950 flex items-center justify-center text-[10px]"
+                                    x-text="idx + 1"></span>
+                                <span>کارت</span>
+                            </span>
+                            <button type="button"
+                                    @click="removeValueItem(idx)"
+                                    class="text-gray-400 hover:text-rose-600 dark:hover:text-rose-400 p-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
+                                    title="حذف این کارت">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <input type="text"
+                               x-model="item.title"
+                               placeholder="عنوان کارت (مثال: دریافت دامنه اختصاصی .ir رایگان)"
+                               class="w-full rounded-xl border border-gray-200 bg-white dark:bg-gray-900 dark:border-gray-700 px-3 py-2 text-xs font-bold text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 dark:text-white">
+
+                        <textarea x-model="item.text"
+                                  rows="2"
+                                  placeholder="متن کارت..."
+                                  class="w-full rounded-xl border border-gray-200 bg-white dark:bg-gray-900 dark:border-gray-700 px-3 py-2 text-xs font-medium text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 dark:text-white"></textarea>
+                    </div>
+                </template>
+
+                <button type="button"
+                        @click="addValueItem()"
+                        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-dashed border-indigo-300 dark:border-indigo-700 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50/60 dark:hover:bg-indigo-950/40 text-xs font-bold transition-all cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    <span>افزودن کارت جدید</span>
+                </button>
+            </div>
+        </div>
+    </x-resellerhub::card>
+
+    {{-- SECTION 7: Checkout Flow & Onboarding Speed --}}
     <x-resellerhub::card class="p-4 sm:p-6 md:p-8 space-y-6">
         <div class="flex items-center gap-3 pb-4 border-b border-gray-100 dark:border-gray-700/60">
             <span
@@ -756,7 +869,7 @@
                 </svg>
             </span>
             <div>
-                <h3 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">۶. فرآیند چک‌اوت و ثبت‌نام
+                <h3 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">۷. فرآیند چک‌اوت و ثبت‌نام
                     سریع</h3>
                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">بهینه‌سازی نرخ تبدیل و سرعت ایجاد خودکار
                     سامانه مشتری</p>

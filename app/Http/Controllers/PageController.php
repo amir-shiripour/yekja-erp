@@ -155,6 +155,8 @@ class PageController extends Controller
                     return redirect()->route('market.public.index');
                 }
                 return $this->redirectToDashboard();
+            } elseif (view()->exists("themes.{$appThemeLower}.index")) {
+                return view("themes.{$appThemeLower}.index", $data);
             } else {
                 // شرکتی و سایر مواردی که هنوز تعریف نشده‌اند
                 return $this->redirectToDashboard();

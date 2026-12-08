@@ -268,6 +268,23 @@ class UpdateResellerSettingsAction
             $data[ResellerSettingKey::PortalCheckoutFastTrack->value] = $request->boolean(ResellerSettingKey::PortalCheckoutFastTrack->value);
         }
 
+        // Pricing page "why cheaper" section
+        if ($request->has(ResellerSettingKey::PortalValueEnabled->value)) {
+            $data[ResellerSettingKey::PortalValueEnabled->value] = $request->boolean(ResellerSettingKey::PortalValueEnabled->value);
+        }
+        foreach ([
+            ResellerSettingKey::PortalValueTitle,
+            ResellerSettingKey::PortalValueText,
+        ] as $key) {
+            if (array_key_exists($key->value, $validated)) {
+                $data[$key->value] = trim((string)($validated[$key->value] ?? ''));
+            }
+        }
+        if (array_key_exists(ResellerSettingKey::PortalValueItems->value, $validated)) {
+            $items = $validated[ResellerSettingKey::PortalValueItems->value];
+            $data[ResellerSettingKey::PortalValueItems->value] = is_array($items) ? $items : [];
+        }
+
         return $data;
     }
 

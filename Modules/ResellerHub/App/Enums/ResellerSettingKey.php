@@ -99,6 +99,10 @@ enum ResellerSettingKey: string
     case KycEnforcementEnabled = 'kyc_enforcement_enabled';
     case KycMaxAttemptsPerTier = 'kyc_max_attempts_per_tier';
     case KycCapabilityMatrix = 'kyc_capability_matrix';
+    case PortalValueEnabled = 'portal_value_enabled';
+    case PortalValueTitle = 'portal_value_title';
+    case PortalValueText = 'portal_value_text';
+    case PortalValueItems = 'portal_value_items';
 
     /**
      * Resolve ResellerSettingKey instance safely from string or self.

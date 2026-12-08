@@ -1,0 +1,177 @@
+/* 2. 3-WAY COMPARISON TABLE (INSTAGRAM VS SITE BUILDERS VS YEKJA) */
+.compare-table-wrap {
+  margin-top: 40px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 24px;
+  overflow-x: auto;
+  box-shadow: var(--shadow-sm);
+}
+
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+}
+
+.compare-table th,
+.compare-table td {
+  padding: 15px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+.compare-table thead th {
+  padding: 18px 18px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-heading);
+  background: var(--bg-surface);
+  text-align: center;
+}
+
+.compare-table thead th.col-feature {
+  text-align: right;
+}
+
+.compare-table th.col-feature,
+.compare-table td.col-feature {
+  text-align: right;
+  width: 42%;
+}
+
+.col-feature strong {
+  display: block;
+  font-size: 14px;
+  color: var(--text-heading);
+  font-weight: 800;
+}
+
+.col-feature span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.compare-table th.col-else,
+.compare-table td.col-else {
+  width: 28%;
+  text-align: center;
+  font-size: 13px;
+  color: var(--status-danger-text);
+  font-weight: 700;
+}
+
+.compare-table th.col-yekja {
+  background: linear-gradient(165deg, #070D1F 0%, #0F2860 100%);
+  color: #FFFFFF;
+  border-top: 3px solid var(--gold-500);
+  width: 30%;
+  text-align: center;
+}
+
+.compare-table td.col-yekja {
+  background: rgba(12, 122, 107, 0.055);
+  font-weight: 800;
+  color: var(--teal-700);
+  width: 30%;
+  text-align: center;
+  font-size: 13px;
+}
+
+.compare-table tbody tr:hover td:not(.col-yekja) {
+  background: rgba(15, 40, 96, 0.015);
+}
+
+[data-theme="dark"] .compare-table td.col-yekja {
+  background: rgba(240, 187, 9, 0.07);
+  color: var(--gold-500);
+}
+
+.compare-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.cmp-pill-else {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--status-danger-bg);
+  color: var(--status-danger-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.cmp-pill-yekja {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--teal-100);
+  color: var(--teal-700);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+@media (max-width: 640px) {
+  .compare-table th, .compare-table td { padding: 12px 8px; }
+  .compare-table thead th { font-size: 12.5px; padding: 14px 8px; }
+  .col-feature strong { font-size: 12.5px; }
+  .col-feature span { display: none; }
+  .cmp-pill-else, .cmp-pill-yekja { font-size: 11px; padding: 4px 7px; }
+}
+
+.cmp-yes {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--teal-50);
+  color: var(--teal-700);
+  font-size: 14px;
+  font-weight: 900;
+}
+
+[data-theme="dark"] .cmp-yes {
+  background: rgba(117, 205, 196, 0.18);
+  color: var(--teal-300);
+}
+
+.cmp-no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--status-danger-bg);
+  color: var(--status-danger-text);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.cmp-note {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.cmp-yekja-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--teal-700);
+}
+
+[data-theme="dark"] .cmp-yekja-note {
+  color: var(--teal-300);
+}
