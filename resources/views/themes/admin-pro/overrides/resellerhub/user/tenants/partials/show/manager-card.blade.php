@@ -7,19 +7,19 @@
     </h2>
 
     <div class="space-y-4 text-sm flex-1 pt-4">
-        <div class="flex justify-between items-center">
-            <span class="text-gray-500 dark:text-gray-400">نام و نام خانوادگی:</span>
+        <div class="flex justify-between items-center gap-3">
+            <span class="text-gray-500 dark:text-gray-400 shrink-0 whitespace-nowrap">نام و نام خانوادگی:</span>
             <span class="font-bold text-gray-900 dark:text-white">{{ $managerName }}</span>
         </div>
 
-        <div class="flex justify-between items-center">
-            <span class="text-gray-500 dark:text-gray-400">شماره موبایل:</span>
+        <div class="flex justify-between items-center gap-3">
+            <span class="text-gray-500 dark:text-gray-400 shrink-0 whitespace-nowrap">شماره موبایل:</span>
             <span class="font-medium dir-ltr">{{ $managerMobile ? reseller_fa_num($managerMobile) : '—' }}</span>
         </div>
 
-        <div class="flex justify-between items-center">
-            <span class="text-gray-500 dark:text-gray-400">نشانی ایمیل:</span>
-            <span class="text-xs font-bold text-gray-800 dark:text-gray-200 dir-ltr">{{ $managerEmail }}</span>
+        <div class="flex justify-between items-center gap-3">
+            <span class="text-gray-500 dark:text-gray-400 shrink-0 whitespace-nowrap">نشانی ایمیل:</span>
+            <span class="text-xs font-bold text-gray-800 dark:text-gray-200 dir-ltr truncate" title="{{ $managerEmail }}">{{ $managerEmail }}</span>
         </div>
 
         {{-- Multi-Tier KYC Status & Submissions Summary --}}
@@ -53,7 +53,7 @@
                 </div>
 
                 <div
-                    class="flex items-center justify-between p-3 rounded-xl border {{ $detailKycModel ? $detailKycModel->badgeClasses() : 'bg-amber-50/70 text-amber-800 border-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:border-amber-800/50' }}">
+                    class="flex items-center justify-between p-3 rounded-xl {{ $detailKycModel ? $detailKycModel->badgeClasses() : 'bg-amber-50/70 text-amber-800 border-amber-200 dark:bg-amber-950/30 dark:text-amber-300 dark:border-amber-800/50' }}">
                     <span class="text-xs font-black">{{ $detailKycLabel }}</span>
                     @if($tenant->kyc_verified_at)
                         <span

@@ -4,30 +4,28 @@
 {{-- Header (admin-pro hero box): title on its own row on mobile, icon-only buttons below --}}
 <header
     class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6">
-        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-3 sm:gap-x-6">
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0 grow basis-64">
+            {{-- Back to list (icon only) --}}
+            <a href="{{ route('reseller.dashboard') }}"
+               title="بازگشت به لیست" aria-label="بازگشت به لیست"
+               class="inline-flex items-center justify-center w-9 h-9 shrink-0 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                <svg class="w-4 h-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                </svg>
+            </a>
             <span
                 class="flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800/50 shadow-2xs shrink-0 text-sm sm:text-lg font-black">
                 {{ mb_substr($tenant->name ?: $tenant->subdomain, 0, 1) }}
             </span>
-            <div class="min-w-0">
+            <div class="min-w-0 flex-1">
                 <h1 class="text-sm sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight truncate sm:whitespace-normal">
                     {{ $tenant->name }}
                 </h1>
             </div>
         </div>
 
-        <div class="flex items-center justify-start sm:justify-end gap-2 shrink-0 flex-wrap">
-            {{-- Back to list --}}
-            <a href="{{ route('reseller.dashboard') }}"
-               title="بازگشت به لیست" aria-label="بازگشت به لیست"
-               class="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-auto p-0 sm:px-4 sm:py-2.5 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors whitespace-nowrap">
-                <svg class="w-4 h-4 rtl:rotate-180 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                </svg>
-                <span class="hidden sm:inline">بازگشت به لیست</span>
-            </a>
-
+        <div class="flex items-center justify-start gap-2 flex-wrap">
             {{-- Edit --}}
             <a href="{{ route('reseller.tenants.edit', $tenant->id) }}"
                title="ویرایش سامانه" aria-label="ویرایش سامانه"

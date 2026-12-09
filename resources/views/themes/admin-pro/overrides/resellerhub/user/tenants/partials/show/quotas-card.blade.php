@@ -60,7 +60,7 @@
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {{-- 1. System Health --}}
         <div
-            class="p-3.5 rounded-2xl bg-gray-50/60 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-700/50 flex items-center gap-3">
+            class="p-3.5 rounded-2xl bg-gray-50/60 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-700/50 flex flex-col items-center lg:flex-row gap-3">
             <span
                 class="w-10 h-10 rounded-xl {{ $allHealthy ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400' : 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400' }} flex items-center justify-center shrink-0 border {{ $allHealthy ? 'border-emerald-100 dark:border-emerald-800/40' : 'border-rose-100 dark:border-rose-800/40' }}">
                 @if($allHealthy)
@@ -75,7 +75,7 @@
                     </svg>
                 @endif
             </span>
-            <div class="min-w-0">
+            <div class="min-w-0 text-center lg:text-right">
                 <span class="text-xs font-bold text-gray-400 block">سلامت منابع سامانه</span>
                 <span
                     class="text-xs font-black {{ $allHealthy ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }} block truncate">
@@ -86,14 +86,14 @@
 
         {{-- 2. Unlimited Resources --}}
         <div
-            class="p-3.5 rounded-2xl bg-gray-50/60 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-700/50 flex items-center gap-3">
+            class="p-3.5 rounded-2xl bg-gray-50/60 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-700/50 flex flex-col items-center lg:flex-row gap-3">
             <span
                 class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-100 dark:border-indigo-800/40">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
                 </svg>
             </span>
-            <div class="min-w-0">
+            <div class="min-w-0 text-center lg:text-right">
                 <span class="text-xs font-bold text-gray-400 block">منابع با سقف نامحدود</span>
                 <span class="text-xs font-black text-gray-900 dark:text-white tabular-nums">
                     {{ reseller_fa_num($unlimitedCount) }} <span class="text-xs font-bold text-gray-400">از {{ reseller_fa_num(count($quotas)) }} منبع</span>
@@ -103,7 +103,7 @@
 
         {{-- 3. Constrained Limits --}}
         <div
-            class="p-3.5 rounded-2xl bg-gray-50/60 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-700/50 flex items-center gap-3">
+            class="p-3.5 rounded-2xl bg-gray-50/60 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-700/50 flex flex-col items-center lg:flex-row gap-3">
             <span
                 class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-100 dark:border-amber-800/40">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
@@ -111,7 +111,7 @@
                           d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
                 </svg>
             </span>
-            <div class="min-w-0">
+            <div class="min-w-0 text-center lg:text-right">
                 <span class="text-xs font-bold text-gray-400 block">سقف‌های عددی فعال</span>
                 <span class="text-xs font-black text-gray-900 dark:text-white tabular-nums">
                     {{ reseller_fa_num($limitedCount) }} <span
@@ -122,7 +122,7 @@
 
         {{-- 4. Active Features --}}
         <div
-            class="p-3.5 rounded-2xl bg-gray-50/60 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-700/50 flex items-center gap-3">
+            class="p-3.5 rounded-2xl bg-gray-50/60 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-700/50 flex flex-col items-center lg:flex-row gap-3">
             <span
                 class="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 border border-purple-100 dark:border-purple-800/40">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
@@ -130,7 +130,7 @@
                           d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
                 </svg>
             </span>
-            <div class="min-w-0">
+            <div class="min-w-0 text-center lg:text-right">
                 <span class="text-xs font-bold text-gray-400 block">قابلیت‌های ویژه فعال</span>
                 <span class="text-xs font-black text-gray-900 dark:text-white tabular-nums">
                     {{ reseller_fa_num($activeFeaturesCount) }} <span class="text-xs font-bold text-gray-400">از {{ reseller_fa_num($totalFeaturesCount) }} قابلیت</span>
@@ -191,7 +191,7 @@
     </div>
 
     {{-- Quotas Grid --}}
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-x-4 gap-y-4">
         @forelse($quotas as $key => $q)
             @php
                 $isModuleActive = in_array($q['module'], $activeModuleSlugs, true);
@@ -217,24 +217,23 @@
                          (quotaFilter === 'unlimited' && {{ $isUnlimited ? 'true' : 'false' }}) ||
                          (quotaFilter === 'warnings' && ({{ $percent >= 75 ? 'true' : 'false' }} || {{ $isExceeded ? 'true' : 'false' }}))"
                  x-cloak
-                 class="p-5 rounded-2xl bg-gray-50/60 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-700/50 flex flex-col justify-between space-y-4 hover:border-gray-200 dark:hover:border-gray-600 transition-colors {{ !$isModuleActive ? 'opacity-85' : '' }}">
+                 class="row-span-4 grid grid-rows-subgrid gap-y-3 p-4 sm:p-5 rounded-2xl bg-gray-50/60 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-700/50 hover:border-gray-200 dark:hover:border-gray-600 transition-colors {{ !$isModuleActive ? 'opacity-85' : '' }}">
 
                 {{-- Card Top Row: Icon + Module Tag + Status Pill --}}
-                <div class="space-y-3">
                     <div class="flex items-start justify-between gap-2">
-                        <div class="flex items-center gap-2.5">
+                        <div class="flex items-start gap-2.5 min-w-0 flex-1">
                             <span
                                 class="w-10 h-10 rounded-xl {{ $quotaStyling['bg'] }} flex items-center justify-center shrink-0 shadow-2xs">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     {!! $quotaStyling['icon'] !!}
                                 </svg>
                             </span>
-                            <div>
-                                <span class="text-xs font-bold text-gray-900 dark:text-white block line-clamp-1"
+                            <div class="min-w-0">
+                                <span class="text-xs font-bold text-gray-900 dark:text-white block line-clamp-2 leading-5"
                                       title="{{ $q['title'] }}">
                                     {{ $q['title'] }}
                                 </span>
-                                <div class="flex items-center gap-1.5 mt-0.5">
+                                <div class="flex flex-wrap items-center gap-1.5 mt-1">
                                     <x-ui.badge variant="gray">{{ $q['module_title'] }}</x-ui.badge>
                                     @if(!$isModuleActive)
                                         <span class="text-xs text-amber-600 dark:text-amber-400 font-bold"
@@ -261,8 +260,8 @@
                     </div>
 
                     {{-- Usage / Limit Metric Numbers --}}
-                    <div class="pt-1">
-                        <div class="flex items-baseline justify-between">
+                    <div class="self-end">
+                        <div class="flex items-baseline justify-between gap-2">
                             <span class="text-2xl font-black text-gray-900 dark:text-white tabular-nums tracking-tight">
                                 {{ reseller_fa_num($used) }}
                             </span>
@@ -280,12 +279,11 @@
 
                     {{-- Solid Progress Bar --}}
                     <x-ui.progress :value="$isUnlimited ? 100 : min(100, $percent)" :show-percent="false"
-                                   :color="$isUnlimited ? 'emerald' : ($isExceeded || $percent >= 90 ? 'rose' : ($percent >= 75 ? 'amber' : 'indigo'))" />
-                </div>
+                                   :color="$isUnlimited ? 'emerald' : ($isExceeded || $percent >= 90 ? 'rose' : ($percent >= 75 ? 'amber' : 'indigo'))" class="self-center" />
 
                 {{-- Footer Info: Remaining Count or Unlimited Tag --}}
                 <div
-                    class="pt-2 border-t border-gray-100 dark:border-gray-800/80 flex items-center justify-between text-xs">
+                    class="pt-3 border-t border-gray-100 dark:border-gray-700/50 flex items-center justify-between gap-2 text-xs whitespace-nowrap">
                     @if($isUnlimited)
                         <span class="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
