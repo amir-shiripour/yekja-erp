@@ -2000,7 +2000,7 @@
   "Modules/Booking/docs/ddl.sql": {
     "mtime": 1779347077.0,
     "seen": 1796101399.5710144,
-    "ast_hash": "85435d79af99ec3c68cac40cb5e9e2af",
+    "ast_hash": "",
     "semantic_hash": ""
   },
   "Modules/Booking/install-tables.php": {
@@ -3732,15 +3732,15 @@
     "semantic_hash": "754125feb2b3e47c02c06eccccbc9190"
   },
   "Modules/ContractForge/App/Http/Controllers/ContractController.php": {
-    "mtime": 1794824633.2414944,
-    "seen": 1796705708.945572,
+    "mtime": 1796800347.1547449,
+    "seen": 1796812072.1888435,
     "ast_hash": "bd737717af4f3da11537107249aef309",
     "semantic_hash": ""
   },
   "Modules/ContractForge/App/Http/Controllers/ContractRuleController.php": {
-    "mtime": 1794823298.9285612,
-    "seen": 1796705708.9455764,
-    "ast_hash": "8d82ef9aa3418c200b7d51a60134b33d",
+    "mtime": 1796733241.727192,
+    "seen": 1796812072.1888463,
+    "ast_hash": "02c0f1c2c74b4772de36e4899ac2b4a2",
     "semantic_hash": ""
   },
   "Modules/ContractForge/App/Http/Controllers/ContractSettingController.php": {
@@ -3750,14 +3750,14 @@
     "semantic_hash": "ccd144b78b66e9e4700f1841f1f207d6"
   },
   "Modules/ContractForge/App/Http/Controllers/ContractTemplateController.php": {
-    "mtime": 1796293093.0326803,
-    "seen": 1796705708.9455822,
-    "ast_hash": "2702aa6753ca2871e6a34ffde7c13865",
+    "mtime": 1796804224.2491577,
+    "seen": 1796812072.188851,
+    "ast_hash": "3c63547eeaf6367423bc4c463976cb1f",
     "semantic_hash": ""
   },
   "Modules/ContractForge/App/Models/Contract.php": {
-    "mtime": 1794820347.8003685,
-    "seen": 1796705708.9455845,
+    "mtime": 1796800347.1665735,
+    "seen": 1796812072.188859,
     "ast_hash": "16e2056e131e8903cf85e256dde33f61",
     "semantic_hash": ""
   },
@@ -3774,8 +3774,8 @@
     "semantic_hash": "a86b7993cda7d9f6036e790c6f68a1e6"
   },
   "Modules/ContractForge/App/Models/ContractTemplate.php": {
-    "mtime": 1782651589.4495928,
-    "seen": 1794898849.8307576,
+    "mtime": 1796800347.1676693,
+    "seen": 1796812072.18887,
     "ast_hash": "7b5507e44102f111f1543a562d2f2165",
     "semantic_hash": "7b5507e44102f111f1543a562d2f2165"
   },
@@ -3810,9 +3810,9 @@
     "semantic_hash": "0e3469725852114c381da4bb4a7b9b7b"
   },
   "Modules/ContractForge/Routes/web.php": {
-    "mtime": 1794824631.0675948,
-    "seen": 1796705708.9456098,
-    "ast_hash": "606499ab96d49a32a7c362aad7d21b00",
+    "mtime": 1796803542.8128908,
+    "seen": 1796812072.1888895,
+    "ast_hash": "1b04779a597213de10ede06f2ae8902e",
     "semantic_hash": ""
   },
   "Modules/ContractForge/Services/ConditionEvaluator.php": {
@@ -3822,9 +3822,9 @@
     "semantic_hash": "423b34428c30150584bad1b269e6cee7"
   },
   "Modules/ContractForge/Services/ContractEngine.php": {
-    "mtime": 1794828753.1675277,
-    "seen": 1796705708.9456148,
-    "ast_hash": "e39b644a2acedd966b43e752f3e08009",
+    "mtime": 1796802880.0465596,
+    "seen": 1796812072.1888945,
+    "ast_hash": "1bcd5cc30cbac5676443036e4f75f652",
     "semantic_hash": ""
   },
   "Modules/ContractForge/Services/TokenResolver.php": {
@@ -3840,8 +3840,8 @@
     "semantic_hash": "68cdc8ae75a01ac1d0afc8897b89c5ed"
   },
   "Modules/ContractForge/lang/fa/menu.php": {
-    "mtime": 1794822336.615163,
-    "seen": 1796705708.9456258,
+    "mtime": 1796803223.0409975,
+    "seen": 1796812072.188907,
     "ast_hash": "cac56b5d4e602d8f3253eb854741eb10",
     "semantic_hash": ""
   },
@@ -3858,9 +3858,9 @@
     "semantic_hash": "4ffa31aca2d5262f94c9ab5e14f1cc2b"
   },
   "Modules/ContractForge/resources/menu.php": {
-    "mtime": 1794822334.9120471,
-    "seen": 1796705708.9456336,
-    "ast_hash": "30e5f369df15129afe0ca61066b4b242",
+    "mtime": 1796804224.5081632,
+    "seen": 1796812072.188915,
+    "ast_hash": "b827c8a43489e24a5c43df7f60d7eedb",
     "semantic_hash": ""
   },
   "Modules/ContractForge/resources/views/user/contracts/index.blade.php": {
@@ -3870,20 +3870,20 @@
     "semantic_hash": ""
   },
   "Modules/ContractForge/resources/views/user/contracts/pdf.blade.php": {
-    "mtime": 1794822348.888819,
-    "seen": 1796705708.9456384,
+    "mtime": 1796800347.1525812,
+    "seen": 1796812072.1889286,
     "ast_hash": "749d45e6595fb33cb15a4a18dcb70def",
     "semantic_hash": ""
   },
   "Modules/ContractForge/resources/views/user/contracts/print.blade.php": {
-    "mtime": 1794822346.614124,
-    "seen": 1796705708.9456408,
+    "mtime": 1796800347.1542192,
+    "seen": 1796812072.1889307,
     "ast_hash": "8303544bdd677360809155c3fba665ee",
     "semantic_hash": ""
   },
   "Modules/ContractForge/resources/views/user/contracts/show.blade.php": {
-    "mtime": 1794822344.7866807,
-    "seen": 1796705708.9456434,
+    "mtime": 1796803235.0947006,
+    "seen": 1796812072.188933,
     "ast_hash": "3da699a42ea61c5bd2eac60e08fdf84c",
     "semantic_hash": ""
   },
@@ -3912,14 +3912,14 @@
     "semantic_hash": "cabf70cacaa350587d62b480863a78b9"
   },
   "Modules/ContractForge/resources/views/user/templates/create.blade.php": {
-    "mtime": 1796293110.63693,
-    "seen": 1796705708.9456563,
+    "mtime": 1796806389.2223854,
+    "seen": 1796812072.1889462,
     "ast_hash": "6655ec4738ae03cf2d97bba19a4805e1",
     "semantic_hash": ""
   },
   "Modules/ContractForge/resources/views/user/templates/edit.blade.php": {
-    "mtime": 1796293113.5611064,
-    "seen": 1796705708.9456592,
+    "mtime": 1796806389.683807,
+    "seen": 1796812072.1889486,
     "ast_hash": "c78c37af51de18d021b5743fe3262b47",
     "semantic_hash": ""
   },
@@ -14916,8 +14916,8 @@
     "semantic_hash": ""
   },
   "resources/views/layouts/user.blade.php": {
-    "mtime": 1796716519.8895688,
-    "seen": 1796722128.3945293,
+    "mtime": 1796800306.794509,
+    "seen": 1796812072.1956007,
     "ast_hash": "87029b2537de690474bb3798d7b7af51",
     "semantic_hash": ""
   },
@@ -15252,8 +15252,8 @@
     "semantic_hash": "9cc09ff701b8e29ad1af248646bfdae7"
   },
   "test-results/.last-run.json": {
-    "mtime": 1796720924.8291798,
-    "seen": 1796722128.3948848,
+    "mtime": 1796811474.8929985,
+    "seen": 1796812072.1988695,
     "ast_hash": "f196824657d8858bc7fa44eecbba38b1",
     "semantic_hash": ""
   },
@@ -16518,9 +16518,9 @@
     "semantic_hash": ""
   },
   "resources/views/components/ui/action-button.blade.php": {
-    "mtime": 1796021089.3489387,
-    "seen": 1796022030.4218264,
-    "ast_hash": "94a3e04b8b6b587df868810d44bab642",
+    "mtime": 1796811316.9949615,
+    "seen": 1796812072.1953163,
+    "ast_hash": "f6c936df159f01636227884b08c4c0d5",
     "semantic_hash": ""
   },
   "resources/views/components/ui/filter-bar.blade.php": {
@@ -17796,57 +17796,57 @@
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/contractforge/user/contracts/index.blade.php": {
-    "mtime": 1796707295.009571,
-    "seen": 1796711914.12286,
-    "ast_hash": "983a7aba5d08c5a195c330deaa556f7b",
+    "mtime": 1796810894.6399698,
+    "seen": 1796812072.1960218,
+    "ast_hash": "e857474e3c8c58392a3ab8ae14593deb",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/contractforge/user/contracts/show.blade.php": {
-    "mtime": 1796707295.0338762,
-    "seen": 1796711914.1228685,
-    "ast_hash": "8e1e641d71a32d6f38dff94d1b73aac4",
+    "mtime": 1796811317.0157368,
+    "seen": 1796812072.196028,
+    "ast_hash": "24f73491d8f87a0bf0d807e311d9d317",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/contractforge/user/rules/create.blade.php": {
-    "mtime": 1796707622.9512074,
-    "seen": 1796711914.1228743,
-    "ast_hash": "39fbe9f262d96ab57cc66df64832d4a3",
+    "mtime": 1796806390.0810392,
+    "seen": 1796812072.1960335,
+    "ast_hash": "c22c1c7e8a1b8ff7a5b9b0d7307c2f3f",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/contractforge/user/rules/edit.blade.php": {
-    "mtime": 1796707622.972847,
-    "seen": 1796711914.1228793,
-    "ast_hash": "e307b00eba53a4b6444416391ce085b8",
+    "mtime": 1796806390.466666,
+    "seen": 1796812072.1960387,
+    "ast_hash": "7f6707cb4fc613942b1ebb96e32695fd",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/contractforge/user/rules/index.blade.php": {
-    "mtime": 1796707622.8862393,
-    "seen": 1796711914.1228845,
-    "ast_hash": "7c5dd12c22b76094b83e635f755b55f9",
+    "mtime": 1796810894.2827525,
+    "seen": 1796812072.1960423,
+    "ast_hash": "ac350c5ab66ac326811e048b8e0b37a0",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/contractforge/user/settings/edit.blade.php": {
-    "mtime": 1796708572.4866762,
-    "seen": 1796711914.1228886,
-    "ast_hash": "fa37d9d9bd2b5b96f14e7c5e871ce922",
+    "mtime": 1796803191.4648015,
+    "seen": 1796812072.1960466,
+    "ast_hash": "82f12be1bdbb8abbaff9876a144e4cfe",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/contractforge/user/templates/create.blade.php": {
-    "mtime": 1796708572.5164013,
-    "seen": 1796711914.1228933,
-    "ast_hash": "533b9dfa2e1429d3775ce84d2108b0fd",
+    "mtime": 1796804224.3763072,
+    "seen": 1796812072.196051,
+    "ast_hash": "344ee5b1c609086be7d4dca760ece8ac",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/contractforge/user/templates/edit.blade.php": {
-    "mtime": 1796708572.5843105,
-    "seen": 1796711914.1228979,
-    "ast_hash": "777347bd334a2d5b6d24ae2769caedb9",
+    "mtime": 1796804224.4353106,
+    "seen": 1796812072.196054,
+    "ast_hash": "4ff1862f844da3925a4df56dd31a3bec",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/contractforge/user/templates/index.blade.php": {
-    "mtime": 1796707433.1619174,
-    "seen": 1796711914.1229026,
-    "ast_hash": "8571e375e6309e8cb8456e52ba944918",
+    "mtime": 1796803191.115553,
+    "seen": 1796812072.1960573,
+    "ast_hash": "b73879f8c8ee478781eeb7304f217e78",
     "semantic_hash": ""
   },
   "resources/views/themes/yekja-website/about.blade.php": {
@@ -18075,6 +18075,240 @@
     "mtime": 1796719728.2548723,
     "seen": 1796722128.3949475,
     "ast_hash": "c1eae1e83ea29a6863fa137ab24e2615",
+    "semantic_hash": ""
+  },
+  "Modules/ContractForge/App/Http/Controllers/ContractAttachmentController.php": {
+    "mtime": 1796805807.6933045,
+    "seen": 1796812072.1888382,
+    "ast_hash": "16308453c156ca514ae566d5719eed03",
+    "semantic_hash": ""
+  },
+  "Modules/ContractForge/App/Http/Requests/StoreContractAttachmentRequest.php": {
+    "mtime": 1796805807.4244425,
+    "seen": 1796812072.188854,
+    "ast_hash": "b3e83105f08a66021564c0fd819b8cfa",
+    "semantic_hash": ""
+  },
+  "Modules/ContractForge/App/Http/Requests/UpdateContractAttachmentRequest.php": {
+    "mtime": 1796805807.570222,
+    "seen": 1796812072.1888561,
+    "ast_hash": "f3129147fcabb53e94bc3075f3db856d",
+    "semantic_hash": ""
+  },
+  "Modules/ContractForge/App/Models/ContractAttachment.php": {
+    "mtime": 1796809922.8935912,
+    "seen": 1796812072.1888611,
+    "ast_hash": "33d2908705aae52bf27bfbf4406957a7",
+    "semantic_hash": ""
+  },
+  "Modules/ContractForge/Database/Migrations/2026_12_09_111500_create_contract_attachments_table.php": {
+    "mtime": 1796802800.4858434,
+    "seen": 1796812072.1888797,
+    "ast_hash": "c85eec4887fdced1fff655496b602725",
+    "semantic_hash": ""
+  },
+  "Modules/ContractForge/Database/Migrations/2026_12_09_121000_add_composite_fields_to_contract_attachments_table.php": {
+    "mtime": 1796805807.1788776,
+    "seen": 1796812072.188882,
+    "ast_hash": "276d0f99803b85ef3b8e9c90b46deb29",
+    "semantic_hash": ""
+  },
+  "Modules/ContractForge/resources/views/user/attachments/_builder.blade.php": {
+    "mtime": 1796809564.515995,
+    "seen": 1796812072.1889174,
+    "ast_hash": "4a174517ebb33582d0b470fe7a671d56",
+    "semantic_hash": ""
+  },
+  "Modules/ContractForge/resources/views/user/attachments/create.blade.php": {
+    "mtime": 1796806023.3858523,
+    "seen": 1796812072.1889195,
+    "ast_hash": "3140581a2c4c05c9827e01f8dbea9f5b",
+    "semantic_hash": ""
+  },
+  "Modules/ContractForge/resources/views/user/attachments/edit.blade.php": {
+    "mtime": 1796806023.5451458,
+    "seen": 1796812072.188922,
+    "ast_hash": "f85b52e066bb33e9d6bbcc8c83a0920b",
+    "semantic_hash": ""
+  },
+  "Modules/ContractForge/resources/views/user/attachments/index.blade.php": {
+    "mtime": 1796806023.7131612,
+    "seen": 1796812072.1889236,
+    "ast_hash": "37dbaf9aeb425ce4e3cb132e4c03f94f",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/contractforge/user/attachments/_builder.blade.php": {
+    "mtime": 1796809564.515995,
+    "seen": 1796812072.1960025,
+    "ast_hash": "4a174517ebb33582d0b470fe7a671d56",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/contractforge/user/attachments/create.blade.php": {
+    "mtime": 1796806023.3858523,
+    "seen": 1796812072.1960073,
+    "ast_hash": "3140581a2c4c05c9827e01f8dbea9f5b",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/contractforge/user/attachments/edit.blade.php": {
+    "mtime": 1796806023.5451458,
+    "seen": 1796812072.1960108,
+    "ast_hash": "f85b52e066bb33e9d6bbcc8c83a0920b",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/contractforge/user/attachments/index.blade.php": {
+    "mtime": 1796806023.7131612,
+    "seen": 1796812072.196016,
+    "ast_hash": "37dbaf9aeb425ce4e3cb132e4c03f94f",
+    "semantic_hash": ""
+  },
+  "tests/e2e/contractforge-admin-pro.spec.ts": {
+    "mtime": 1796811317.05667,
+    "seen": 1796812072.1990128,
+    "ast_hash": "6d5f8dd423edb3e7be3ab76d1cece08a",
+    "semantic_hash": ""
+  },
+  "resources/views/components/ui/modal.blade.php": {
+    "mtime": 1796812308.56108,
+    "seen": 1796812523.5098073,
+    "ast_hash": "dc7c93eb7a06810cbc6b9528c6a31666",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/partials/custom-domain-modal.blade.php": {
+    "mtime": 1796812308.563501,
+    "seen": 1796812523.5351217,
+    "ast_hash": "0b1c66a107db82512247271543e4d1c4",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/partials/quick-access.blade.php": {
+    "mtime": 1796812308.5647388,
+    "seen": 1796812523.535125,
+    "ast_hash": "e861f8478e0d5d07dd779af2dbd3ac6c",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/partials/renew-modal.blade.php": {
+    "mtime": 1796812308.5657475,
+    "seen": 1796812523.5351264,
+    "ast_hash": "1ac27bf5bfbeb01c27a30e474ce82034",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/partials/subaccount-delete-modal.blade.php": {
+    "mtime": 1796812308.5669801,
+    "seen": 1796812523.535128,
+    "ast_hash": "fb21035b0b0777461670b68081ae0422",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/partials/suspend-modal.blade.php": {
+    "mtime": 1796812308.5682018,
+    "seen": 1796812523.5351298,
+    "ast_hash": "48a8e7d733ab456ef39abe45ea05c9a7",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/partials/tenant-delete-modal.blade.php": {
+    "mtime": 1796812308.5692813,
+    "seen": 1796812523.535131,
+    "ast_hash": "3db00ffa86a16609109f7a7880123d68",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/user/dashboard/index.blade.php": {
+    "mtime": 1796812308.5703063,
+    "seen": 1796812523.5351336,
+    "ast_hash": "d1b1bc0f31c4f35b10eadff0dd799dd7",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/user/dashboard/partials/action-lists.blade.php": {
+    "mtime": 1796812308.5725358,
+    "seen": 1796812523.5351362,
+    "ast_hash": "b4bb120ad76c25b1948d287efa6b6f01",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/user/dashboard/partials/charts.blade.php": {
+    "mtime": 1796812308.5734646,
+    "seen": 1796812523.5351381,
+    "ast_hash": "988a18de503cf6112206f7bd0dd72796",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/user/dashboard/partials/intelligence.blade.php": {
+    "mtime": 1796812308.5747986,
+    "seen": 1796812523.5351396,
+    "ast_hash": "f4754c86743317c8579c225075e2a3a4",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/user/dashboard/partials/kpi-cards.blade.php": {
+    "mtime": 1796812308.5760405,
+    "seen": 1796812523.5351415,
+    "ast_hash": "450ff14a453a9d019cdfe514f156d016",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/user/dashboard/partials/scripts.blade.php": {
+    "mtime": 1796812308.5770395,
+    "seen": 1796812523.5351434,
+    "ast_hash": "532aeb1f94539c56b5cd5e7663cc272d",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/user/dashboard/partials/tenants-table.blade.php": {
+    "mtime": 1796812308.5780387,
+    "seen": 1796812523.535145,
+    "ast_hash": "196a7d3d2363708e5fe8075fa921ce30",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/user/tenants/index.blade.php": {
+    "mtime": 1796812308.57904,
+    "seen": 1796812523.5351467,
+    "ast_hash": "c9a1d27111ba0bee493cfc28e777f41e",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/user/tenants/partials/show/branding-card.blade.php": {
+    "mtime": 1796812308.5815587,
+    "seen": 1796812523.535149,
+    "ast_hash": "92c039a192c5e094d0217bd57b25d3f9",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/user/tenants/partials/show/dns-guide-modal.blade.php": {
+    "mtime": 1796812308.5825684,
+    "seen": 1796812523.5351505,
+    "ast_hash": "c73f91af05ef5c0da39b810f1429d777",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/user/tenants/partials/show/header.blade.php": {
+    "mtime": 1796812455.8844883,
+    "seen": 1796812523.5351524,
+    "ast_hash": "806e7edd589368bf747c73d29349f01c",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/user/tenants/partials/show/invoices-card.blade.php": {
+    "mtime": 1796812455.8867238,
+    "seen": 1796812523.535154,
+    "ast_hash": "eb9cda3673656301e31002ea69b079f6",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/user/tenants/partials/show/manager-card.blade.php": {
+    "mtime": 1796812455.8878374,
+    "seen": 1796812523.5351562,
+    "ast_hash": "ca97ed86bd70ebc62163fb40c2feb1d0",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/user/tenants/partials/show/modules-card.blade.php": {
+    "mtime": 1796812455.8896282,
+    "seen": 1796812523.5351577,
+    "ast_hash": "0549f0a7a2d805363910c55b46613b69",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/user/tenants/partials/show/quotas-card.blade.php": {
+    "mtime": 1796812455.891835,
+    "seen": 1796812523.5351598,
+    "ast_hash": "d60e2c673d80fa1c6332f86d9393611e",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/user/tenants/partials/show/subscription-card.blade.php": {
+    "mtime": 1796812455.893829,
+    "seen": 1796812523.5351613,
+    "ast_hash": "0b882f188b87b72ee8f7279d0acebea7",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/user/tenants/show.blade.php": {
+    "mtime": 1796812455.8952875,
+    "seen": 1796812523.535163,
+    "ast_hash": "5c71568b851d8e203432b6955e3a3e9c",
     "semantic_hash": ""
   },
   "package-lock.json": {

@@ -5,6 +5,24 @@
     $title = __('پروفایل کاربری');
     $user = auth()->user();
     $userRolesDisplay = $user->roles->pluck('display_name')->toArray();
+
+    $showProfileContractsTab = class_exists(\Modules\ContractForge\App\Models\Contract::class)
+        && class_exists(\Modules\ContractForge\App\Livewire\UserContractsPanel::class)
+        && \App\Models\Module::where('slug', 'contractforge')->where('installed', true)->where('active', true)->exists();
+
+    $pendingUserContractsCount = 0;
+    if ($showProfileContractsTab) {
+        $pendingUserContractsCount = \Modules\ContractForge\App\Models\Contract::query()
+            ->where(function ($q) use ($user) {
+                $q->where('user_id', $user->id)
+                    ->orWhere(function ($sub) use ($user) {
+                        $sub->where('contractable_type', get_class($user))
+                            ->where('contractable_id', $user->id);
+                    });
+            })
+            ->whereIn('status', ['active', 'pending_signature'])
+            ->count();
+    }
 @endphp
 
 @section('content')
@@ -12,7 +30,7 @@
     <div class="mx-auto max-w-full space-y-6"
          x-data="{
              activeTab: (function() {
-                 const validTabs = ['profile', 'kyc', 'subscription', 'package_upgrade', 'billing_history', 'domain_branding', 'security', 'sessions', 'doctor'];
+                 const validTabs = ['profile', 'contracts', 'kyc', 'subscription', 'package_upgrade', 'billing_history', 'domain_branding', 'security', 'sessions', 'doctor'];
                  const urlParam = new URLSearchParams(window.location.search).get('active_tab');
                  if (validTabs.includes(urlParam)) return urlParam;
                  const hash = window.location.hash.replace('#', '');
@@ -22,7 +40,7 @@
                  return '{{ session('active_tab', request('active_tab', request()->has('invoices_page') ? 'billing_history' : 'profile')) }}';
              })(),
              init() {
-                 const validTabs = ['profile', 'kyc', 'subscription', 'package_upgrade', 'billing_history', 'domain_branding', 'security', 'sessions', 'doctor'];
+                 const validTabs = ['profile', 'contracts', 'kyc', 'subscription', 'package_upgrade', 'billing_history', 'domain_branding', 'security', 'sessions', 'doctor'];
                  const syncUrl = (val) => {
                      try {
                          if (!validTabs.includes(val)) return;
@@ -131,6 +149,22 @@
                             </svg>
                             اطلاعات کاربری
                         </button>
+
+                        @if($showProfileContractsTab)
+                            <button @click="activeTab = 'contracts'"
+                                    :class="activeTab === 'contracts' ? 'bg-white border-gray-200 text-indigo-600 shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-indigo-300' : 'bg-transparent border-transparent text-gray-600 hover:text-gray-800 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-gray-800/60'"
+                                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-medium transition-all whitespace-nowrap">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                </svg>
+                                <span>قراردادهای من</span>
+                                @if($pendingUserContractsCount > 0)
+                                    <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                                        {{ $pendingUserContractsCount }}
+                                    </span>
+                                @endif
+                            </button>
+                        @endif
 
                         @if(app(TenantManager::class)->hasTenant())
                             <button @click="activeTab = 'kyc'"
@@ -315,6 +349,13 @@
                     @endif
                 </div>
             </div>
+
+            {{-- قراردادهای من --}}
+            @if($showProfileContractsTab)
+                <div x-show="activeTab === 'contracts'" x-cloak>
+                    @livewire('contractforge::user-contracts-panel')
+                </div>
+            @endif
 
             @if(auth()->user()->canAccessDoctorTab())
                 <template x-if="activeTab === 'doctor'">

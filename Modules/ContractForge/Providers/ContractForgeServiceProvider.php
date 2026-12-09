@@ -3,6 +3,8 @@
 namespace Modules\ContractForge\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
+use Modules\ContractForge\App\Livewire\UserContractsPanel;
 
 class ContractForgeServiceProvider extends ServiceProvider
 {
@@ -14,6 +16,11 @@ class ContractForgeServiceProvider extends ServiceProvider
         $this->registerConfig();
         $this->registerViews();
         $this->registerTranslations();
+
+        // Register Livewire components
+        if (class_exists(Livewire::class)) {
+            Livewire::component('contractforge::user-contracts-panel', UserContractsPanel::class);
+        }
 
         // Load migrations
         $this->loadMigrationsFrom(base_path('Modules/ContractForge/Database/Migrations'));
