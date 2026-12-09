@@ -176,7 +176,6 @@
             <x-ui.accordion-card
                 title="اطلاعات پایه نوبت"
                 subtitle="{{ $clientLabel }}، {{ $serviceLabel }}، {{ $providerLabel }} و وضعیت"
-                :open="true"
                 color="indigo">
                 <div class="space-y-4">
                     <div class="relative" @click.outside="closeResults()">
@@ -324,7 +323,6 @@
             <x-ui.accordion-card
                 title="تاریخ و ساعات نوبت"
                 subtitle="تاریخ شمسی، ساعت شروع و پایان{{ $settings->allow_appointment_entry_exit_times ? ' و ساعت ورود و خروج' : '' }}"
-                :open="true"
                 color="indigo">
                 <div class="space-y-4">
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -376,7 +374,6 @@
             <x-ui.accordion-card
                 title="فرم اطلاعات نوبت"
                 subtitle="اطلاعات اختصاصی سرویس و نقشه دندانی"
-                :open="true"
                 color="indigo">
                 <div class="space-y-4">
                     <div id="appointment-form-container" class="space-y-4"></div>

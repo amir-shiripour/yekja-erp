@@ -29,7 +29,7 @@
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
     {{-- Main Column --}}
     <div class="lg:col-span-2 space-y-6">
-        <x-ui.accordion-card title="مشخصات گروه پیوست" subtitle="نام پیوست و کد فراخوانی آن در قالب‌های قرارداد" :open="true">
+        <x-ui.accordion-card title="مشخصات گروه پیوست" subtitle="نام پیوست و کد فراخوانی آن در قالب‌های قرارداد">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
                     <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">نام پیوست</label>
@@ -58,7 +58,7 @@
             </div>
         </x-ui.accordion-card>
 
-        <x-ui.accordion-card title="آیتم‌های داخل پیوست (گروه‌بندی ترکیبی)" subtitle="می‌توانید چند تصویر (مهر/لوگو)، متن و فایل ضمیمه را در یک گروه بچینید و با درگ و دراپ مرتب کنید" :open="true">
+        <x-ui.accordion-card title="آیتم‌های داخل پیوست (گروه‌بندی ترکیبی)" subtitle="می‌توانید چند تصویر (مهر/لوگو)، متن و فایل ضمیمه را در یک گروه بچینید و با درگ و دراپ مرتب کنید">
             <div class="space-y-5">
                 {{-- Toolbar --}}
                 <div class="flex flex-wrap items-center gap-2 p-3.5 rounded-xl bg-gray-50/70 dark:bg-gray-900/40 border border-gray-200/70 dark:border-gray-700/60">
@@ -82,7 +82,7 @@
 
     {{-- Sidebar Settings --}}
     <div class="space-y-6 lg:sticky lg:top-20">
-        <x-ui.accordion-card title="تنظیمات چیدمان و نمایش در PDF" subtitle="نحوه نمایش کل پیوست در نسخه وب، چاپ و PDF" :open="true">
+        <x-ui.accordion-card title="تنظیمات چیدمان و نمایش در PDF" subtitle="نحوه نمایش کل پیوست در نسخه وب، چاپ و PDF">
             <div class="space-y-5">
                 <div>
                     <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">چیدمان آیتم‌های این گروه</label>

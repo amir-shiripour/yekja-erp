@@ -2,7 +2,6 @@
     title="اقلام ثبت‌شده در طرح درمان"
     subtitle="فهرست تمام خدمات، دندان‌ها و برندهای انتخاب‌شده در این طرح"
     variant="indigo"
-    :open="true"
     bodyClass="p-4 sm:p-6 space-y-4"
 >
     <x-slot:icon>

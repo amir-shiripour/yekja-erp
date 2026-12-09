@@ -71,7 +71,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
                 {{-- Main Area: Info & Block Builder --}}
                 <div class="lg:col-span-2 space-y-6">
-                    <x-ui.accordion-card title="اطلاعات کلی قالب" subtitle="نام قالب و موجودیت متصل به آن را مشخص کنید" :open="true">
+                    <x-ui.accordion-card title="اطلاعات کلی قالب" subtitle="نام قالب و موجودیت متصل به آن را مشخص کنید">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div>
                                 <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">نام قالب</label>
@@ -108,7 +108,7 @@
                         </div>
                     </x-ui.accordion-card>
 
-                    <x-ui.accordion-card title="ساختار و بلوک‌های قرارداد" subtitle="بلوک‌ها را اضافه کنید، ترتیب آن‌ها را تغییر دهید و متن هر بخش را بنویسید" :open="true">
+                    <x-ui.accordion-card title="ساختار و بلوک‌های قرارداد" subtitle="بلوک‌ها را اضافه کنید، ترتیب آن‌ها را تغییر دهید و متن هر بخش را بنویسید">
                         <div class="space-y-5">
                             <div class="flex flex-wrap items-center gap-2 p-3.5 rounded-xl bg-gray-50/70 dark:bg-gray-900/40 border border-gray-200/70 dark:border-gray-700/60">
                                 <span class="text-xs font-bold text-gray-500 dark:text-gray-400 ml-1">افزودن بلوک:</span>
@@ -144,7 +144,7 @@
 
                 {{-- Sticky Tokens Sidebar --}}
                 <div class="lg:sticky lg:top-20" x-data="{ tokenQuery: '' }">
-                    <x-ui.accordion-card title="توکن‌های داینامیک" subtitle="برای درج یا کپی کردن، روی هر توکن کلیک کنید" :open="true">
+                    <x-ui.accordion-card title="توکن‌های داینامیک" subtitle="برای درج یا کپی کردن، روی هر توکن کلیک کنید">
                         <div class="space-y-3">
                             <div class="relative">
                                 <div class="absolute inset-y-0 start-0 ps-3 flex items-center pointer-events-none text-gray-400">

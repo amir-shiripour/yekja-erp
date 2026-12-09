@@ -55,7 +55,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
                 {{-- Main Column --}}
                 <div class="lg:col-span-2 space-y-6">
-                    <x-ui.accordion-card title="اطلاعات کلی قانون" subtitle="نام قانون، قالب متصل و رویداد فعال‌ساز را تعیین کنید" :open="true">
+                    <x-ui.accordion-card title="اطلاعات کلی قانون" subtitle="نام قانون، قالب متصل و رویداد فعال‌ساز را تعیین کنید">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div>
                                 <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">نام قانون</label>
@@ -102,7 +102,7 @@
                         </div>
                     </x-ui.accordion-card>
 
-                    <x-ui.accordion-card title="شرط‌های ارزیابی" subtitle="تعیین شرط‌های فیلترینگ داینامیک برای فیلدهای موجودیت" :open="true">
+                    <x-ui.accordion-card title="شرط‌های ارزیابی" subtitle="تعیین شرط‌های فیلترینگ داینامیک برای فیلدهای موجودیت">
                         <div class="space-y-5">
                             <div class="flex flex-wrap items-center justify-between gap-3">
                                 <div class="flex flex-wrap items-center gap-3">
@@ -134,7 +134,7 @@
 
                 {{-- Sidebar --}}
                 <div class="space-y-6 lg:sticky lg:top-20">
-                    <x-ui.accordion-card title="تنظیمات پیشرفته" subtitle="اولویت اجرا و کنترل وضعیت‌ها" :open="true">
+                    <x-ui.accordion-card title="تنظیمات پیشرفته" subtitle="اولویت اجرا و کنترل وضعیت‌ها">
                         <div class="space-y-5">
                             <div>
                                 <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">اولویت اجرا</label>

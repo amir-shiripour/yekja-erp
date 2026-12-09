@@ -9,7 +9,6 @@
     title="خلاصه مالی و تسویه"
     subtitle="تعیین روش پرداخت، تخفیف، طرح اقساطی و چک‌ها"
     variant="indigo"
-    :open="true"
     bodyClass="p-4 sm:p-6 space-y-6"
 >
     <x-slot:icon>
@@ -545,7 +544,6 @@
                     title="لیست چک‌های ثبت‌شده"
                     subtitle="مدیریت سررسید، کد صیادی و تطبیق مبالغ چک‌ها"
                     variant="indigo"
-                    :open="true"
                     bodyClass="p-4 sm:p-5 space-y-3"
                 >
                     <x-slot:icon>

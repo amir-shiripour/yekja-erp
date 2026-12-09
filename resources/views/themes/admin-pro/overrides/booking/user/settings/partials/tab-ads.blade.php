@@ -41,7 +41,6 @@
         title="بنر اختصاصی صفحه {{ $providersLabel }}"
         subtitle="نمایش بنر تبلیغاتی یا اطلاع‌رسانی در بالای هدر صفحه اختصاصی هر {{ $providerLabel }}"
         variant="indigo"
-        :open="true"
         bodyClass="p-4 sm:p-6 space-y-6">
         <x-slot:icon>
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">

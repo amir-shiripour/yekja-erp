@@ -8,7 +8,6 @@
         title="تقویم تعطیلات و استثنائات سراسری"
         subtitle="مدیریت روزهای تعطیل تقویم شمسی و ثبت تعطیلات گروهی"
         variant="rose"
-        :open="true"
         bodyClass="p-4 sm:p-6">
         <x-slot:icon>
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">

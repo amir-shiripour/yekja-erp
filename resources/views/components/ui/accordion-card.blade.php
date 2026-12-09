@@ -1,7 +1,7 @@
 @props([
     'title' => '',
     'subtitle' => null,
-    'open' => true,
+    'open' => false,
     'variant' => 'indigo', // indigo | emerald | amber | rose | sky | teal | purple | neutral
     'bodyClass' => 'p-4 sm:p-6',
     'headerClass' => '',
@@ -21,14 +21,21 @@
     };
 @endphp
 
-<div x-data="{ accordionOpen: @js((bool) $open) }"
+<div x-data="{
+         accordionOpen: @js((bool) $open),
+         accordionSettled: @js((bool) $open),
+         toggleAccordion() {
+             this.accordionOpen = !this.accordionOpen;
+             this.accordionSettled = window.matchMedia('(prefers-reduced-motion: reduce)').matches && this.accordionOpen;
+         }
+     }"
      {{ $attributes->merge([
          'class' => 'bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs transition-all duration-200',
      ]) }}>
     {{-- هدر بخش با قابلیت باز و بسته شدن آکاردئونی --}}
-    <div @click="accordionOpen = !accordionOpen"
-         :class="accordionOpen ? 'border-b border-gray-100 dark:border-gray-700/60 rounded-t-2xl' : 'rounded-2xl'"
-         class="px-4 sm:px-6 py-4 flex items-center justify-between gap-3 cursor-pointer select-none transition-colors hover:bg-gray-50/70 dark:hover:bg-gray-700/20 {{ $headerClass }}">
+    <div @click="toggleAccordion()"
+         :class="accordionOpen ? 'border-gray-100! dark:border-gray-700/60! rounded-t-2xl' : 'rounded-2xl'"
+         class="px-4 sm:px-6 py-4 flex items-center justify-between gap-3 cursor-pointer select-none transition-[background-color,border-color,border-radius] duration-300 border-b border-transparent hover:bg-gray-50/70 dark:hover:bg-gray-700/20 {{ $headerClass }}">
         <div class="flex items-center gap-3 min-w-0 flex-1">
             @isset($icon)
                 <div class="w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 {{ $iconTone }}">
@@ -68,12 +75,12 @@
             @endisset
 
             <button type="button"
-                    @click.stop="accordionOpen = !accordionOpen"
+                    @click.stop="toggleAccordion()"
                     :aria-expanded="accordionOpen"
                     :title="accordionOpen ? 'بستن بخش' : 'باز کردن بخش'"
                     aria-label="تغییر وضعیت نمایش {{ $title }}"
                     class="w-8 h-8 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/50 text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:border-indigo-200 dark:hover:border-indigo-700/60 flex items-center justify-center transition-all duration-200 cursor-pointer shrink-0">
-                <svg class="w-4 h-4 transition-transform duration-200"
+                <svg class="w-4 h-4 transition-transform duration-300 ease-out"
                      :class="accordionOpen ? 'rotate-180 text-indigo-600 dark:text-indigo-400' : ''"
                      fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
@@ -82,16 +89,17 @@
         </div>
     </div>
 
-    {{-- محتوای بخش (بدون overflow-hidden برای جلوگیری از بریده شدن دراپ‌داون‌ها) --}}
-    <div x-show="accordionOpen"
-         x-transition:enter="transition ease-out duration-200"
-         x-transition:enter-start="opacity-0 -translate-y-1"
-         x-transition:enter-end="opacity-100 translate-y-0"
-         x-transition:leave="transition ease-in duration-150"
-         x-transition:leave-start="opacity-100"
-         x-transition:leave-end="opacity-0"
-         @if(!$open) x-cloak @endif
-         class="{{ $bodyClass }}">
-        {{ $slot }}
+    {{-- محتوای بخش: انیمیشن ارتفاع با grid-rows؛ overflow فقط حین انیمیشن/بسته hidden است تا دراپ‌داون‌ها بریده نشوند --}}
+    <div class="grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none"
+         :class="accordionOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
+         @transitionend.self="accordionSettled = accordionOpen">
+        <div class="min-h-0"
+             :class="accordionSettled ? 'overflow-visible' : 'overflow-hidden'"
+             x-bind:inert="!accordionOpen">
+            <div class="{{ $bodyClass }} transition-opacity duration-300 ease-out motion-reduce:transition-none"
+                 :class="accordionOpen ? 'opacity-100' : 'opacity-0'">
+                {{ $slot }}
+            </div>
+        </div>
     </div>
 </div>

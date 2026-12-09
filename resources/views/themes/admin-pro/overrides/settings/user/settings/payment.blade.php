@@ -890,7 +890,6 @@
                                 <input type="hidden" name="pos_status" :value="posActive ? 'active' : 'inactive'">
                                 <x-ui.accordion-card
                                     title="دستگاه‌های کارتخوان (POS)"
-                                    :open="true"
                                     variant="neutral"
                                     class="h-full flex flex-col border-gray-200/80 dark:border-gray-700/60"
                                     body-class="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-5"
@@ -1007,7 +1006,6 @@
                                 <input type="hidden" name="cod_status" :value="codActive ? 'active' : 'inactive'">
                                 <x-ui.accordion-card
                                     title="پرداخت در محل (COD)"
-                                    :open="true"
                                     variant="neutral"
                                     class="h-full flex flex-col border-gray-200/80 dark:border-gray-700/60"
                                     body-class="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-5"
@@ -1049,7 +1047,6 @@
                                :value="bankTransferActive ? 'active' : 'inactive'">
                         <x-ui.accordion-card
                             title="انتقال بانکی (کارت به کارت و شبا)"
-                            :open="true"
                             variant="neutral"
                             class="border-gray-200/80 dark:border-gray-700/60"
                             body-class="p-5 sm:p-6 space-y-6"
@@ -1342,7 +1339,6 @@
 
                         <x-ui.accordion-card
                             title="طرح‌ها و شرایط پرداخت قسطی"
-                            :open="true"
                             variant="neutral"
                             class="border-gray-200/80 dark:border-gray-700/60"
                             body-class="p-5 sm:p-6 space-y-6"

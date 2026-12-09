@@ -100,7 +100,6 @@
         title="مشخصات پایه فرم"
         subtitle="عنوان فرم، نوع عملکرد و وضعیت فعال‌سازی آن در سیستم نوبت‌دهی"
         variant="indigo"
-        :open="true"
         class="relative z-40"
     >
         <x-slot:icon>
@@ -170,7 +169,6 @@
             title="فیلدهای فرم"
             subtitle="تعریف فیلدها، نوع ورودی، گزینه‌ها و تنظیمات دریافت از کاربر آنلاین"
             variant="sky"
-            :open="true"
             class="relative z-30"
         >
             <x-slot:icon>

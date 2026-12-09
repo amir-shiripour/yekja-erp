@@ -441,7 +441,6 @@
                 @endphp
                 <x-ui.accordion-card
                     wire:key="grid-provider-{{ $pData['provider']->id }}"
-                    :open="true"
                     variant="indigo"
                     bodyClass="p-4 sm:p-5"
                 >
@@ -765,7 +764,6 @@
             title="نمای تایم‌لاین روزانه"
             subtitle="کلیک روی بازه خالی برای ثبت نوبت یا درگ کارت برای جابجایی ساعت"
             variant="indigo"
-            :open="true"
             bodyClass="p-0 overflow-hidden"
         >
             <x-slot:icon>
@@ -1074,7 +1072,6 @@
             @forelse ($weekProviderSchedules as $wpData)
                 <x-ui.accordion-card
                     wire:key="week-provider-{{ $wpData['provider']->id }}"
-                    :open="true"
                     variant="indigo"
                     bodyClass="p-4 sm:p-5 space-y-5"
                 >
@@ -1293,7 +1290,6 @@
             title="تقویم ماه {{ $monthData['year_month_title'] ?? '' }}"
             subtitle="نمای کلی وضعیت پذیرش و نوبت‌های ثبت‌شده ماه"
             variant="indigo"
-            :open="true"
             bodyClass="p-4 sm:p-5 space-y-4"
         >
             <x-slot:icon>

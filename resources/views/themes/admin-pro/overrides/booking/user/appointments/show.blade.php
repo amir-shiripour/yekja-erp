@@ -140,7 +140,6 @@
             title="اطلاعات اصلی نوبت"
             subtitle="مشخصات سرویس، ارائه‌دهنده، زمان‌بندی و یادداشت‌های ثبت‌شده"
             variant="indigo"
-            :open="true"
         >
             <x-slot:icon>
                 <svg class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -397,7 +396,6 @@
                     title="اطلاعات و وضعیت پرداخت"
                     subtitle="مدیریت تراکنش‌ها، رسیدها و سیاست پرداخت سرویس"
                     variant="emerald"
-                    :open="true"
                     bodyClass="p-0"
                 >
                     <x-slot:icon>
@@ -828,7 +826,6 @@
             title="فرم اطلاعات تکمیلی نوبت"
             subtitle="پاسخ‌های ثبت‌شده در فرم اختصاصی سرویس و نقشه دندانی"
             variant="sky"
-            :open="true"
         >
             <x-slot:icon>
                 <svg class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
