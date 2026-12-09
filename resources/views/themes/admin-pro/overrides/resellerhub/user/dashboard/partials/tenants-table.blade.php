@@ -661,15 +661,6 @@
                                         </a>
                                         <x-ui.badge variant="purple">کاربر زیرمجموعه</x-ui.badge>
                                     </div>
-                                    <div
-                                        class="text-[11px] text-amber-600 dark:text-amber-400 mt-1 font-medium flex items-center gap-1">
-                                        <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor"
-                                             viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                                        </svg>
-                                        <span>در انتظار تعریف یا تخصیص سامانه</span>
-                                    </div>
                                 </div>
                             </td>
                             <td class="py-4 px-4 sm:px-5">
@@ -827,7 +818,7 @@
                     </div>
 
                     {{-- Body Partition: Package & Expiration --}}
-                    <div class="p-3.5 sm:p-4 flex items-center justify-between text-xs gap-3">
+                    <div class="p-3.5 sm:p-4 flex items-center justify-between text-xs flex-wrap gap-3">
                         <div class="flex items-center gap-1.5">
                             @if($tPackage && $mPkgColor && $mPkgIcon)
                                 <span
@@ -1114,9 +1105,7 @@
                             </a>
                             <x-ui.badge variant="purple">کاربر زیرمجموعه</x-ui.badge>
                         </div>
-                        <div class="p-3.5 sm:p-4 flex items-center justify-between gap-3">
-                            <p class="text-xs text-amber-600 dark:text-amber-400 font-medium">در انتظار تعریف یا تخصیص
-                                سامانه</p>
+                        <div class="p-3.5 sm:p-4 flex items-center justify-end gap-3">
                             <div class="flex items-center gap-2">
                                 <a href="{{ route('reseller.tenants.create', ['sub_account_id' => $unassigned->id]) }}"
                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-xs active:scale-95 whitespace-nowrap">
