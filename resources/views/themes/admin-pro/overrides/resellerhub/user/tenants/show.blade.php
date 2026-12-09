@@ -125,7 +125,7 @@
         <div x-show="activeTab === 'overview'" x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0 trangray-y-1" x-transition:enter-end="opacity-100 trangray-y-0"
              class="space-y-6">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 items-stretch">
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 sm:gap-8 items-stretch">
                 @include('resellerhub::user.tenants.partials.show.subscription-card')
                 @include('resellerhub::user.tenants.partials.show.manager-card')
             </div>

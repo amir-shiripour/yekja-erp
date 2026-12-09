@@ -134,7 +134,13 @@
                                     </div>
                                     <span class="text-xs text-gray-400 block mt-0.5">
                                         @if($mod->expires_at)
-                                            تاریخ انقضای ماژول: {{ reseller_format_jalali($mod->expires_at, 'Y/m/d') }}
+                                            <span class="inline-flex items-center gap-1 tabular-nums" title="تاریخ انقضای ماژول">
+                                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                                </svg>
+                                                <span class="sr-only">تاریخ انقضای ماژول:</span>
+                                                {{ reseller_format_jalali($mod->expires_at, 'Y/m/d') }}
+                                            </span>
                                         @else
                                             اعتبار ماژول: تابع اشتراک اصلی سامانه
                                         @endif
@@ -162,7 +168,7 @@
                                     </span>
                                 </div>
 
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <div class="grid grid-cols-1 xl:grid-cols-2 gap-2">
                                     @foreach($modFeatures as $fKey => $f)
                                         @php
                                             $fEnabled = (bool)($f['is_enabled'] ?? false);

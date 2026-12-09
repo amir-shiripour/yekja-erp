@@ -127,6 +127,14 @@
 
                 $barColor = $inv->bar_color;
                 $iconBoxClass = $inv->icon_box_class;
+                // No coloured edge/border: the row gets a very light tint of its status colour instead
+                $rowTint = match ($barColor) {
+                    'bg-emerald-500' => 'bg-emerald-50/50 hover:bg-emerald-50 dark:bg-emerald-950/15 dark:hover:bg-emerald-950/25',
+                    'bg-amber-500' => 'bg-amber-50/50 hover:bg-amber-50 dark:bg-amber-950/15 dark:hover:bg-amber-950/25',
+                    'bg-rose-500' => 'bg-rose-50/50 hover:bg-rose-50 dark:bg-rose-950/15 dark:hover:bg-rose-950/25',
+                    'bg-indigo-500' => 'bg-indigo-50/50 hover:bg-indigo-50 dark:bg-indigo-950/15 dark:hover:bg-indigo-950/25',
+                    default => 'bg-gray-50/60 hover:bg-gray-50 dark:bg-gray-900/40 dark:hover:bg-gray-900/60',
+                };
 
                 $invDueLabel = $inv->jalali_due_date;
                 $invIssueLabel = $inv->jalali_issue_date;
@@ -145,13 +153,10 @@
             @endphp
 
             <div
-                class="group relative overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-gray-50/60 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-700/50 hover:border-indigo-300 dark:hover:border-indigo-700/70 transition-all duration-200">
-
-                {{-- Colored Indicator Edge --}}
-                <span class="absolute inset-y-0 start-0 w-[3.5px] {{ $barColor }}"></span>
+                class="group relative flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl {{ $rowTint }} transition-colors duration-200">
 
                 {{-- Left Content: Invoice Info & Badges --}}
-                <div class="flex items-start gap-3.5 min-w-0 flex-1">
+                <div class="flex flex-col lg:flex-row items-start gap-3.5 min-w-0 flex-1">
                     <span
                         class="w-11 h-11 rounded-2xl {{ $iconBoxClass }} flex items-center justify-center shrink-0 shadow-2xs">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
@@ -273,7 +278,7 @@
 
                 {{-- Right Content: Payment Status Column & Amount (1:1 with invoices/index.blade.php) --}}
                 <div
-                    class="flex flex-col sm:flex-row items-start sm:items-center justify-between lg:justify-end gap-5 w-full lg:w-auto lg:shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-gray-200/70 dark:border-gray-700/60">
+                    class="flex flex-col sm:flex-row items-start sm:items-center justify-between lg:justify-end gap-5 w-full lg:w-auto lg:shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-gray-100 dark:border-white-300">
 
                     {{-- 1. Payment Status Box (1:1 with invoices/index table column) --}}
                     <div class="text-start sm:text-center min-w-[130px]">

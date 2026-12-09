@@ -5,11 +5,11 @@
     </h2>
 
     <div class="space-y-4 text-sm flex-1 pt-4">
-        <div class="flex justify-between items-center">
-            <span class="text-gray-500 dark:text-gray-400">آدرس اختصاصی (مسیر):</span>
+        <div class="flex justify-between items-center gap-3">
+            <span class="text-gray-500 dark:text-gray-400 shrink-0 whitespace-nowrap">آدرس اختصاصی (مسیر):</span>
             <div class="inline-flex items-center gap-2 min-w-0">
                 <a href="//{{ $displayUrl }}" target="_blank" rel="noopener noreferrer"
-                   class="text-indigo-600 dark:text-indigo-400 font-bold dir-ltr hover:underline"
+                   class="text-indigo-600 dark:text-indigo-400 font-bold dir-ltr hover:underline truncate"
                    title="{{ $displayUrl }}">{{ $displayUrl }}</a>
                 <x-ui.copy-button :text="$displayUrl" class="shrink-0" />
             </div>
@@ -17,40 +17,38 @@
 
         {{-- Custom Domain Section --}}
         <div x-show="!customDomain"
-             class="p-4 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div
-                    class="w-10 h-10 rounded-2xl bg-white dark:bg-gray-800 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 shadow-2xs border border-indigo-100 dark:border-indigo-800/50">
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
-                    </svg>
+             class="p-4 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/20 flex items-start gap-3">
+            <div
+                class="w-10 h-10 rounded-2xl bg-white dark:bg-gray-800 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 shadow-2xs">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
+                </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span class="text-xs font-black text-gray-800 dark:text-gray-200">دامنه اختصاصی مشتری</span>
+                    <x-ui.badge variant="gray">تنظیم نشده</x-ui.badge>
                 </div>
-                <div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs font-black text-gray-800 dark:text-gray-200">دامنه اختصاصی مشتری</span>
-                        <x-ui.badge variant="gray">تنظیم نشده</x-ui.badge>
-                    </div>
-                    <p class="text-xs text-gray-400 dark:text-gray-400 mt-0.5">اتصال دامنه یا سابدامین برند مشتری
-                        (مانند crm.company.com)</p>
-                </div>
+                <p class="text-xs text-gray-400 dark:text-gray-400 mt-1 leading-relaxed">اتصال دامنه یا سابدامین برند مشتری
+                    (مانند crm.company.com)</p>
             </div>
             <button type="button"
                     @click="openDomainModal()"
-                    class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black transition-all shadow-sm shadow-indigo-600/20 flex items-center justify-center gap-1.5 cursor-pointer shrink-0 active:scale-95">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                    title="اتصال دامنه اختصاصی" aria-label="اتصال دامنه اختصاصی"
+                    class="w-8 h-8 shrink-0 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shadow-xs shadow-indigo-600/20 transition-all cursor-pointer active:scale-95">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
                 </svg>
-                <span>اتصال دامنه اختصاصی</span>
             </button>
         </div>
 
         <div x-show="customDomain"
-             class="p-4 rounded-2xl bg-indigo-50/40 dark:bg-indigo-950/20 border border-indigo-100 dark:border-indigo-900/40 space-y-3">
+             class="p-4 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/20 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
                     <div
-                        class="w-10 h-10 rounded-2xl bg-white dark:bg-gray-800 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 shadow-2xs border border-indigo-100 dark:border-indigo-800/50">
+                        class="w-10 h-10 rounded-2xl bg-white dark:bg-gray-800 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 shadow-2xs">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round"
                                   d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
@@ -128,10 +126,10 @@
             </div>
         </div>
 
-        <div class="flex justify-between items-center">
-            <span class="text-gray-500 dark:text-gray-400">برندینگ و تم سامانه:</span>
+        <div class="flex justify-between items-center gap-3">
+            <span class="text-gray-500 dark:text-gray-400 shrink-0 whitespace-nowrap">برندینگ و تم سامانه:</span>
             @if($isCustomBranding)
-                <span class="font-bold text-purple-600 dark:text-purple-400 flex items-center gap-1.5 text-xs">
+                <span class="font-bold text-purple-600 dark:text-purple-400 flex items-center gap-1.5 text-xs text-end min-w-0">
                     <span class="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs"
                           style="background-color: {{ $brandPrimaryColor }};"></span>
                     وایت‌ لیبل اختصاصی ({{ $brandTitle ?: $tenant->name }})
@@ -141,13 +139,13 @@
             @endif
         </div>
 
-        <div class="flex justify-between items-center">
-            <span class="text-gray-500 dark:text-gray-400">تاریخ ساخت:</span>
+        <div class="flex justify-between items-center gap-3">
+            <span class="text-gray-500 dark:text-gray-400 shrink-0 whitespace-nowrap">تاریخ ساخت:</span>
             <span>{{ $tenant->created_at ? reseller_format_jalali($tenant->created_at, 'Y/m/d - H:i') : '—' }}</span>
         </div>
 
-        <div class="flex justify-between items-center">
-            <span class="text-gray-500 dark:text-gray-400">تاریخ انقضای اشتراک:</span>
+        <div class="flex justify-between items-center gap-3">
+            <span class="text-gray-500 dark:text-gray-400 shrink-0 whitespace-nowrap">تاریخ انقضای اشتراک:</span>
             @if($tenant->package && !$tenant->package->getPriceTypeEnum()->hasRenewal())
                 <span class="font-bold text-xs {{ $tenant->package->getPriceTypeEnum()->textClass() }}">
                     {{ $tenant->package->getPriceTypeEnum()->licenseBadgeLabel() }}
@@ -160,7 +158,7 @@
     <div class="pt-4 sm:pt-5 mt-4 border-t border-gray-100 dark:border-gray-700/50 mt-auto">
         @if($tenant->isPendingPayment())
             <div
-                class="w-full h-11 px-5 bg-amber-50 dark:bg-amber-950/60 border border-amber-200/60 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 text-xs font-bold rounded-xl flex items-center justify-center gap-2">
+                class="w-full h-11 px-5 bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 text-xs font-bold rounded-xl flex items-center justify-center gap-2">
                 <span>سامانه در انتظار پرداخت و تسویه فاکتور است</span>
             </div>
         @elseif($tenant->package && !$tenant->package->getPriceTypeEnum()->hasRenewal())
