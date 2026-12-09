@@ -9,12 +9,12 @@
      x-transition:leave="transition ease-in duration-150"
      x-transition:leave-start="opacity-100"
      x-transition:leave-end="opacity-0">
-    <div class="flex items-end sm:items-center justify-center min-h-screen p-0 sm:p-4">
+    <div class="flex items-end sm:items-center justify-center min-h-dvh p-0 sm:p-4">
         <div class="fixed inset-0 bg-gray-900/60 backdrop-blur-xs transition-opacity"
              @click="!renewLoading && closeRenewModal()"></div>
 
         <div
-            class="relative bg-white dark:bg-gray-800 rounded-t-3xl sm:rounded-2xl max-h-[90vh] overflow-y-auto shadow-2xl transform transition-all max-w-xl w-full z-10 border border-gray-100 dark:border-gray-700 p-5 sm:p-6 space-y-4 text-center">
+            class="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:max-w-none sm:relative bg-white dark:bg-gray-800 rounded-t-3xl sm:rounded-2xl max-h-[90vh] overflow-y-auto shadow-2xl transform transition-all max-w-xl w-full z-10 border border-gray-100 dark:border-gray-700 p-5 sm:p-6 space-y-4 text-center">
 
             {{-- Icon Badge --}}
             <div
