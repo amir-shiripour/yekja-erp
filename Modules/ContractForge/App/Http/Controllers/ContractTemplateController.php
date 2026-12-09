@@ -4,15 +4,38 @@ namespace Modules\ContractForge\App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Modules\ContractForge\App\Models\ContractAttachment;
 use Modules\ContractForge\App\Models\ContractTemplate;
 use Modules\ContractForge\Services\ContractModuleHelper;
 
 class ContractTemplateController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $templates = ContractTemplate::orderBy('created_at', 'desc')->get();
-        return view('contractforge::user.templates.index', compact('templates'));
+        $query = ContractTemplate::query();
+
+        if ($request->filled('search')) {
+            $search = trim((string) $request->query('search'));
+            $query->where('name', 'like', "%{$search}%");
+        }
+
+        if ($request->filled('entity_type')) {
+            $query->where('entity_type', (string) $request->query('entity_type'));
+        }
+
+        if ($request->filled('status')) {
+            if ($request->query('status') === 'active') {
+                $query->where('is_active', true);
+            } elseif ($request->query('status') === 'inactive') {
+                $query->where('is_active', false);
+            }
+        }
+
+        $perPage = min(100, max(5, (int) $request->query('per_page', 15)));
+        $templates = $query->orderBy('created_at', 'desc')->paginate($perPage)->withQueryString();
+        $entityTypes = ContractModuleHelper::getAvailableEntityTypes();
+
+        return view('contractforge::user.templates.index', compact('templates', 'entityTypes'));
     }
 
     public function create(Request $request)
@@ -35,6 +58,13 @@ class ContractTemplateController extends Controller
             $sourceTemplate = ContractTemplate::find($request->duplicate_id);
         }
 
+        $attachments = ContractAttachment::where('is_active', true)->orderBy('name')->get();
+        foreach ($attachments as $att) {
+            if (!empty($att->code)) {
+                $tokens['attachment:' . $att->code] = 'پیوست: ' . $att->name;
+            }
+        }
+
         return view('contractforge::user.templates.create', compact(
             'entityTypes',
             'tokens',
@@ -43,7 +73,8 @@ class ContractTemplateController extends Controller
             'fieldServiceActive',
             'bookingActive',
             'technicianPresetBlocks',
-            'technicianTermsPresetBlocks'
+            'technicianTermsPresetBlocks',
+            'attachments'
         ));
     }
 
@@ -91,6 +122,13 @@ class ContractTemplateController extends Controller
         $technicianPresetBlocks = $fieldServiceActive ? $this->getTechnicianPresetBlocks() : [];
         $technicianTermsPresetBlocks = $fieldServiceActive ? $this->getTechnicianTermsPresetBlocks() : [];
 
+        $attachments = ContractAttachment::where('is_active', true)->orderBy('name')->get();
+        foreach ($attachments as $att) {
+            if (!empty($att->code)) {
+                $tokens['attachment:' . $att->code] = 'پیوست: ' . $att->name;
+            }
+        }
+
         return view('contractforge::user.templates.edit', compact(
             'template',
             'entityTypes',
@@ -99,7 +137,8 @@ class ContractTemplateController extends Controller
             'fieldServiceActive',
             'bookingActive',
             'technicianPresetBlocks',
-            'technicianTermsPresetBlocks'
+            'technicianTermsPresetBlocks',
+            'attachments'
         ));
     }
 

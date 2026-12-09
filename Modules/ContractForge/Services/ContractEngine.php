@@ -166,9 +166,33 @@ class ContractEngine
                     $align = in_array($block['align'] ?? '', ['right', 'center', 'left', 'justify']) ? $block['align'] : 'center';
                     $html .= "<div class='contract-footer mt-8 border-t pt-4 text-sm text-gray-600 dark:text-gray-400' style='margin-top: 32px; border-top: 1px solid #e5e7eb; padding-top: 16px; font-size: 14px; text-align: {$align}; white-space: pre-wrap;'>{$content}</div>";
                     break;
+                case 'attachment':
+                    $attachmentId = $block['attachment_id'] ?? null;
+                    $attachmentCode = $block['attachment_code'] ?? null;
+                    $attachment = null;
+                    if (!empty($attachmentId)) {
+                        $attachment = \Modules\ContractForge\App\Models\ContractAttachment::where('is_active', true)->find($attachmentId);
+                    } elseif (!empty($attachmentCode)) {
+                        $attachment = \Modules\ContractForge\App\Models\ContractAttachment::where('is_active', true)->where('code', $attachmentCode)->first();
+                    }
+                    if ($attachment) {
+                        $html .= $attachment->renderHtml($entity, $extraTokens, $block['align'] ?? null);
+                    }
+                    break;
             }
         }
         $html .= '</div>';
+
+        // Resolve inline {attachment:code} tokens anywhere in rendered contract HTML
+        if (str_contains($html, '{attachment:')) {
+            $html = preg_replace_callback('/\{attachment:([a-zA-Z0-9_\-]+)\}/', function ($matches) use ($entity, $extraTokens) {
+                $att = \Modules\ContractForge\App\Models\ContractAttachment::where('is_active', true)
+                    ->where('code', $matches[1])
+                    ->first();
+                return $att ? $att->renderHtml($entity, $extraTokens) : '';
+            }, $html);
+        }
+
         return $html;
     }
 

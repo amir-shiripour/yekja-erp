@@ -1,5 +1,6 @@
 @php
-    use App\Tenancy\TenantManager;$isImpersonating = session()->has('impersonator_id');
+    use App\Tenancy\TenantManager;
+    $isImpersonating = session()->has('impersonated_by') || request()->hasCookie('impersonator_token');
     $currentTenant = $currentTenant ?? app(TenantManager::class)->getTenant() ?? auth()->user()?->tenant;
     $notchTitle = $currentTenant ? ($currentTenant->getBranding('brand_title') ?: $currentTenant->name) : config('app.name', 'CRM');
 @endphp
@@ -42,12 +43,14 @@
             </div>
 
             <div class="flex items-center gap-2 shrink-0">
-                @if($isImpersonating)
-                    <a href="{{ url('/user/reseller/exit-impersonation') }}"
-                       @click.stop
-                       class="px-2.5 py-0.5 rounded-full bg-white text-amber-700 font-black text-[10px] hover:bg-amber-50 transition-colors">
-                        بازگشت به نمایندگی
-                    </a>
+                @if($isImpersonating && Route::has('tenant.exit-impersonation'))
+                    <form method="POST" action="{{ route('tenant.exit-impersonation') }}" onsubmit="window.__crmExitingImpersonation = true;" @click.stop class="inline-flex">
+                        @csrf
+                        <button type="submit"
+                                class="px-2.5 py-0.5 rounded-full bg-white text-amber-700 font-black text-[10px] hover:bg-amber-50 transition-colors cursor-pointer">
+                            بازگشت به نمایندگی
+                        </button>
+                    </form>
                 @else
                     <button
                         type="button"

@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\ContractForge\App\Http\Controllers\ContractAttachmentController;
 use Modules\ContractForge\App\Http\Controllers\ContractController;
 use Modules\ContractForge\App\Http\Controllers\ContractTemplateController;
 use Modules\ContractForge\App\Http\Controllers\ContractRuleController;
@@ -22,6 +23,15 @@ Route::prefix('user')->name('user.')->middleware(['web', 'auth'])->group(functio
 
         // Template Management Routes
         Route::resource('templates', ContractTemplateController::class)->names('templates')->middleware('can:contractforge.manage');
+
+        // Attachment Management Routes (Stamp, Logo, Text, File Exhibits)
+        Route::get('/attachments/{attachment}/download', [ContractAttachmentController::class, 'download'])
+            ->name('attachments.download')
+            ->middleware('can:contractforge.view');
+        Route::resource('attachments', ContractAttachmentController::class)
+            ->except(['show'])
+            ->names('attachments')
+            ->middleware('can:contractforge.manage');
 
         // Rule Management Routes
         Route::get('/rules/search-clients', [ContractRuleController::class, 'searchClients'])->name('rules.search_clients')->middleware('can:contractforge.manage');

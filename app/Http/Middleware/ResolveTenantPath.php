@@ -14,11 +14,23 @@ use Symfony\Component\HttpFoundation\Response;
 class ResolveTenantPath
 {
     /**
+     * Original central session cookie name captured before any tenant override.
+     */
+    protected static ?string $centralSessionCookie = null;
+
+    /**
      * Handle an incoming request before routing.
      * Rewrites baseUrl and pathInfo if the first URL segment matches a registered tenant.
      */
     public function handle(Request $request, Closure $next): Response
     {
+        if (self::$centralSessionCookie === null) {
+            self::$centralSessionCookie = (string) config('session.cookie', 'laravel_session');
+        }
+
+        // Reset to central session cookie by default (prevents bleed across requests in workers/tests)
+        $this->applySessionCookie(self::$centralSessionCookie);
+
         // ۱. اگر برنامه هنوز نصب نشده یا مسیر مربوط به فرآیند نصب است
         if ($request->is('install') || $request->is('install/*') || !File::exists(storage_path('app/installed.flag'))) {
             return $next($request);
@@ -195,6 +207,30 @@ class ResolveTenantPath
     protected function configureTenantSession(Tenant $tenant): void
     {
         $tenantCookie = 'crm_sess_' . substr(md5('tenant_' . $tenant->id), 0, 10);
-        config(['session.cookie' => $tenantCookie]);
+        $this->applySessionCookie($tenantCookie);
+    }
+
+    /**
+     * Update session.cookie config and update the existing Store name in-place
+     * (never swapping the Store instance out from under AuthGuard) so StartSession
+     * is guaranteed to read/write the intended tenant or central cookie name.
+     */
+    protected function applySessionCookie(string $cookieName): void
+    {
+        config(['session.cookie' => $cookieName]);
+
+        if (app()->resolved('session')) {
+            $store = app('session')->driver();
+            if (is_object($store) && method_exists($store, 'setName')) {
+                $store->setName($cookieName);
+            }
+        }
+
+        if (app()->resolved('session.store')) {
+            $store = app('session.store');
+            if (is_object($store) && method_exists($store, 'setName')) {
+                $store->setName($cookieName);
+            }
+        }
     }
 }

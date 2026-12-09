@@ -4,6 +4,7 @@
     'variant' => 'neutral', // neutral | indigo | emerald | amber | rose | sky
     'size' => 'sm', // sm | md
     'label' => null,
+    'responsive' => false,
     'title' => null,
     'target' => null,
     'rel' => null,
@@ -18,8 +19,12 @@
     $isIconOnly = empty($label);
 
     $sizeClasses = match($size) {
-        'md' => $isIconOnly ? 'size-9 rounded-full' : 'h-9 px-3.5 text-xs rounded-full gap-1.5',
-        default => $isIconOnly ? 'size-8 rounded-full' : 'h-8 px-3 text-xs rounded-full gap-1.5',
+        'md' => $isIconOnly
+            ? 'size-9 rounded-full'
+            : ($responsive ? 'w-9 h-9 p-0 sm:w-auto sm:h-9 sm:px-3.5 text-xs rounded-full sm:gap-1.5' : 'h-9 px-3.5 text-xs rounded-full gap-1.5'),
+        default => $isIconOnly
+            ? 'size-8 rounded-full'
+            : ($responsive ? 'w-8 h-8 p-0 sm:w-auto sm:h-8 sm:px-3 text-xs rounded-full sm:gap-1.5' : 'h-8 px-3 text-xs rounded-full gap-1.5'),
     };
 
     $variantClasses = match($variant) {
@@ -47,7 +52,7 @@
             {{ $slot }}
         </span>
         @if(!$isIconOnly)
-            <span>{{ $label }}</span>
+            <span @if($responsive) class="hidden sm:inline" @endif>{{ $label }}</span>
         @endif
     </a>
 @else
@@ -78,7 +83,7 @@
             {{ $slot }}
         </span>
         @if(!$isIconOnly)
-            <span>{{ $label }}</span>
+            <span @if($responsive) class="hidden sm:inline" @endif>{{ $label }}</span>
         @endif
     </button>
 @endif
