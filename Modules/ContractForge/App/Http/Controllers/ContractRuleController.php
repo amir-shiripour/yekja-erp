@@ -10,9 +10,26 @@ use Modules\ContractForge\Services\ContractModuleHelper;
 
 class ContractRuleController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $rules = ContractRule::with('template')->orderBy('priority', 'desc')->get();
+        $query = ContractRule::with('template');
+
+        if ($request->filled('search')) {
+            $search = trim((string) $request->query('search'));
+            $query->where('name', 'like', "%{$search}%");
+        }
+
+        if ($request->filled('trigger_event')) {
+            $query->where('trigger_event', (string) $request->query('trigger_event'));
+        }
+
+        if ($request->filled('prevent_duplicate')) {
+            $query->where('prevent_duplicate', $request->query('prevent_duplicate') === '1');
+        }
+
+        $perPage = min(100, max(5, (int) $request->query('per_page', 15)));
+        $rules = $query->orderBy('priority', 'desc')->paginate($perPage)->withQueryString();
+
         return view('contractforge::user.rules.index', compact('rules'));
     }
 

@@ -8202,9 +8202,9 @@
     "semantic_hash": ""
   },
   "Modules/ResellerHub/App/Http/Controllers/TenantSsoController.php": {
-    "mtime": 1794988326.4175105,
-    "seen": 1794988686.0178328,
-    "ast_hash": "9ed3db93bd7ae453548195752a780da6",
+    "mtime": 1796720820.204924,
+    "seen": 1796722128.3901846,
+    "ast_hash": "8027c81a683e14fe4cd560a6fa934269",
     "semantic_hash": ""
   },
   "Modules/ResellerHub/App/Http/Controllers/TenantSubscriptionController.php": {
@@ -10332,9 +10332,9 @@
     "semantic_hash": "5eff7023ad4df5fce67c27d8fc28b91c"
   },
   "Modules/ResellerHub/routes/web.php": {
-    "mtime": 1796710482.9404504,
-    "seen": 1796711914.116708,
-    "ast_hash": "1f1b6c8626e134f49eb93567cbe5078c",
+    "mtime": 1796715508.3609505,
+    "seen": 1796722128.3914087,
+    "ast_hash": "aec3b3e3d3ee9c3b12e4d950f7898921",
     "semantic_hash": ""
   },
   "Modules/ResellerHub/vite.config.js": {
@@ -13500,9 +13500,9 @@
     "semantic_hash": "5ddf643cbd90018a9a0c830814cc54c4"
   },
   "app/Http/Middleware/ResolveTenantPath.php": {
-    "mtime": 1796639796.3749006,
-    "seen": 1796646496.75213,
-    "ast_hash": "0e964ccd51f903d936d38ea8d660a4ae",
+    "mtime": 1796716221.542221,
+    "seen": 1796722128.3937511,
+    "ast_hash": "dbdb92eeb19e5e2c2e4a72910d649dbb",
     "semantic_hash": ""
   },
   "app/Http/Middleware/TrimStrings.php": {
@@ -13530,9 +13530,9 @@
     "semantic_hash": "77676d93770a50e14db60bb5e06a8c86"
   },
   "app/Http/Middleware/VerifyCsrfToken.php": {
-    "mtime": 1794988232.9504042,
-    "seen": 1794988686.0221884,
-    "ast_hash": "2bfcd9ef5e54776f0f10fa624de5ef0d",
+    "mtime": 1796715508.3472123,
+    "seen": 1796722128.3937674,
+    "ast_hash": "203193fecec5191ba44f24e64b2ebe4a",
     "semantic_hash": ""
   },
   "app/Http/Requests/Admin/StoreRoleRequest.php": {
@@ -14916,9 +14916,9 @@
     "semantic_hash": ""
   },
   "resources/views/layouts/user.blade.php": {
-    "mtime": 1796386673.178341,
-    "seen": 1796464510.9145243,
-    "ast_hash": "bad4f45a460f042ec5f5e394791b9b27",
+    "mtime": 1796716519.8895688,
+    "seen": 1796722128.3945293,
+    "ast_hash": "87029b2537de690474bb3798d7b7af51",
     "semantic_hash": ""
   },
   "resources/views/layouts/web.blade.php": {
@@ -15174,9 +15174,9 @@
     "semantic_hash": ""
   },
   "resources/views/user/partials/topbar.blade.php": {
-    "mtime": 1794989477.7869751,
-    "seen": 1794989565.8708937,
-    "ast_hash": "156276a245570cba0a7ce89a4f5fc6a9",
+    "mtime": 1796720209.0072877,
+    "seen": 1796722128.394864,
+    "ast_hash": "8e76d9856918b547fc95698a9815a10b",
     "semantic_hash": ""
   },
   "resources/views/vendor/pagination/tailwind.blade.php": {
@@ -15252,8 +15252,8 @@
     "semantic_hash": "9cc09ff701b8e29ad1af248646bfdae7"
   },
   "test-results/.last-run.json": {
-    "mtime": 1794908803.032509,
-    "seen": 1794908943.9392383,
+    "mtime": 1796720924.8291798,
+    "seen": 1796722128.3948848,
     "ast_hash": "f196824657d8858bc7fa44eecbba38b1",
     "semantic_hash": ""
   },
@@ -15912,9 +15912,9 @@
     "semantic_hash": ""
   },
   "tests/Feature/TenantExitImpersonationTest.php": {
-    "mtime": 1794988578.9063022,
-    "seen": 1794988686.0236187,
-    "ast_hash": "566e3ab97301550fa2ca61c021e7dcd1",
+    "mtime": 1796720820.247159,
+    "seen": 1796722128.3949246,
+    "ast_hash": "d760ed70c13d39a95f7f4fa5ba328881",
     "semantic_hash": ""
   },
   "Modules/ContentForge/App/Console/Commands/ThemeOverrideCommand.php": {
@@ -16008,9 +16008,9 @@
     "semantic_hash": ""
   },
   "resources/views/components/ui/menu-notch.blade.php": {
-    "mtime": 1795261447.0620787,
-    "seen": 1795262151.9796066,
-    "ast_hash": "5ed6094cf0e69f15cb9153616b23fd59",
+    "mtime": 1796716519.9634056,
+    "seen": 1796722128.394453,
+    "ast_hash": "6448936b16a99f88db61369cf794efa2",
     "semantic_hash": ""
   },
   "resources/views/components/ui/national-id-input.blade.php": {
@@ -16176,9 +16176,9 @@
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/layouts/user.blade.php": {
-    "mtime": 1796466776.3552933,
-    "seen": 1796550488.0682938,
-    "ast_hash": "f25d3f3b7e27df251101cef1a4628d53",
+    "mtime": 1796716519.9134238,
+    "seen": 1796722128.3947105,
+    "ast_hash": "ec2fd17f011b9e45ab12e8af29e4fc68",
     "semantic_hash": ""
   },
   "Modules/ContentForge/App/Console/Commands/ThemeBuildCommand.php": {
@@ -18069,6 +18069,12 @@
     "mtime": 1796481220.0,
     "seen": 1796711914.124414,
     "ast_hash": "fb1df784ec3b0761d26121d295076f48",
+    "semantic_hash": ""
+  },
+  "tests/e2e/login-as-impersonation-csrf.spec.ts": {
+    "mtime": 1796719728.2548723,
+    "seen": 1796722128.3949475,
+    "ast_hash": "c1eae1e83ea29a6863fa137ab24e2615",
     "semantic_hash": ""
   },
   "package-lock.json": {

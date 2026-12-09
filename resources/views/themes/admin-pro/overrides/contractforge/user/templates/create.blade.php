@@ -7,37 +7,66 @@
     ])->values()->all();
 
     $selectedEntityType = old('entity_type', isset($sourceTemplate) ? $sourceTemplate->entity_type : ($entityOptions[0]['value'] ?? ''));
+
+    $skinOptions = collect($skins ?? [])->map(fn ($s) => [
+        'value' => (string) $s->id,
+        'label' => $s->name . ($s->is_default ? ' (پیش‌فرض)' : '') . ($s->is_active ? '' : ' — غیرفعال'),
+    ])->values()->all();
+
+    $selectedSkinId = (string) old('skin_id', isset($sourceTemplate) ? ($sourceTemplate->skin_id ?? '') : '');
 @endphp
 
+@section('title', 'ایجاد قالب قرارداد جدید')
+
 @section('content')
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 space-y-6">
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-32 md:pb-12 space-y-6 sm:space-y-8">
         {{-- Header --}}
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200/80 dark:border-gray-700/60 p-6">
-            <div>
-                <h1 class="text-xl font-bold text-gray-900 dark:text-white tracking-tight">ایجاد قالب قرارداد جدید</h1>
-                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">ساختار قرارداد را با بلوک‌های متنی، جدول‌ها و توکن‌های داینامیک طراحی کنید</p>
+        <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all">
+            <div class="flex items-center justify-between gap-2.5 sm:gap-6">
+                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <span class="flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800/50 shadow-2xs shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                        </svg>
+                    </span>
+                    <div class="min-w-0">
+                        <h1 class="text-sm sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight truncate sm:whitespace-normal">
+                            ایجاد قالب قرارداد جدید
+                        </h1>
+                        <p class="hidden sm:block text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            ساختار قرارداد را با بلوک‌های متنی، جدول‌ها و توکن‌های داینامیک طراحی کنید
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <x-ui.action-button :href="route('user.contracts.templates.index')" variant="neutral" size="md" label="بازگشت به لیست">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                        </svg>
+                    </x-ui.action-button>
+                </div>
             </div>
-            <div class="flex items-center gap-2">
-                <x-ui.action-button :href="route('user.contracts.templates.index')" variant="secondary" size="md">
-                    بازگشت به لیست
-                </x-ui.action-button>
-            </div>
-        </div>
+        </header>
 
         @if(!empty($fieldServiceActive))
             <x-ui.accordion-card title="الگوهای آماده قرارداد تکنسین" subtitle="تکمیل سریع ساختار قالب با کلیک روی یکی از گزینه‌های زیر" :open="false">
-                <div class="flex flex-wrap items-center gap-3">
-                    <x-ui.action-button type="button" variant="secondary" size="sm" onclick="applyTechnicianPreset('contract')">
-                        الگوی آماده قرارداد تکنسین
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <x-ui.action-button type="button" variant="indigo" size="md" label="الگوی آماده قرارداد تکنسین" onclick="applyTechnicianPreset('contract')">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
                     </x-ui.action-button>
-                    <x-ui.action-button type="button" variant="secondary" size="sm" onclick="applyTechnicianPreset('terms')">
-                        الگوی آماده قوانین و مقررات
+                    <x-ui.action-button type="button" variant="sky" size="md" label="الگوی آماده قوانین و مقررات" onclick="applyTechnicianPreset('terms')">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                        </svg>
                     </x-ui.action-button>
                 </div>
             </x-ui.accordion-card>
         @endif
 
-        <form action="{{ route('user.contracts.templates.store') }}" method="POST" id="templateForm">
+        <form action="{{ route('user.contracts.templates.store') }}" method="POST" id="templateForm" class="space-y-6">
             @csrf
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
                 {{-- Main Area: Info & Block Builder --}}
@@ -82,13 +111,28 @@
                     <x-ui.accordion-card title="ساختار و بلوک‌های قرارداد" subtitle="بلوک‌ها را اضافه کنید، ترتیب آن‌ها را تغییر دهید و متن هر بخش را بنویسید" :open="true">
                         <div class="space-y-5">
                             <div class="flex flex-wrap items-center gap-2 p-3.5 rounded-xl bg-gray-50/70 dark:bg-gray-900/40 border border-gray-200/70 dark:border-gray-700/60">
-                                <span class="text-xs font-semibold text-gray-500 dark:text-gray-400 ml-1">افزودن بلوک:</span>
-                                <x-ui.action-button type="button" variant="secondary" size="sm" onclick="addBlock('header')">+ سربرگ</x-ui.action-button>
-                                <x-ui.action-button type="button" variant="secondary" size="sm" onclick="addBlock('heading')">+ زیرعنوان</x-ui.action-button>
-                                <x-ui.action-button type="button" variant="secondary" size="sm" onclick="addBlock('text')">+ متن</x-ui.action-button>
-                                <x-ui.action-button type="button" variant="secondary" size="sm" onclick="addBlock('table')">+ جدول</x-ui.action-button>
-                                <x-ui.action-button type="button" variant="secondary" size="sm" onclick="addBlock('page_break')">+ شکست صفحه</x-ui.action-button>
-                                <x-ui.action-button type="button" variant="secondary" size="sm" onclick="addBlock('footer')">+ پاورقی</x-ui.action-button>
+                                <span class="text-xs font-bold text-gray-500 dark:text-gray-400 ml-1">افزودن بلوک:</span>
+                                <x-ui.action-button type="button" variant="indigo" size="sm" label="سربرگ" onclick="addBlock('header')">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                                </x-ui.action-button>
+                                <x-ui.action-button type="button" variant="sky" size="sm" label="زیرعنوان" onclick="addBlock('heading')">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                                </x-ui.action-button>
+                                <x-ui.action-button type="button" variant="neutral" size="sm" label="متن" onclick="addBlock('text')">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                                </x-ui.action-button>
+                                <x-ui.action-button type="button" variant="emerald" size="sm" label="جدول" onclick="addBlock('table')">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                                </x-ui.action-button>
+                                <x-ui.action-button type="button" variant="amber" size="sm" label="شکست صفحه" onclick="addBlock('page_break')">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                                </x-ui.action-button>
+                                <x-ui.action-button type="button" variant="indigo" size="sm" label="پیوست" onclick="addBlock('attachment')">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
+                                </x-ui.action-button>
+                                <x-ui.action-button type="button" variant="neutral" size="sm" label="پاورقی" onclick="addBlock('footer')">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                                </x-ui.action-button>
                             </div>
 
                             <div id="blocksContainer" class="space-y-4">
@@ -102,12 +146,19 @@
                 <div class="lg:sticky lg:top-20" x-data="{ tokenQuery: '' }">
                     <x-ui.accordion-card title="توکن‌های داینامیک" subtitle="برای درج یا کپی کردن، روی هر توکن کلیک کنید" :open="true">
                         <div class="space-y-3">
-                            <input
-                                type="text"
-                                x-model="tokenQuery"
-                                placeholder="جستجو در توکن‌ها..."
-                                class="w-full h-10 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 text-xs focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
-                            >
+                            <div class="relative">
+                                <div class="absolute inset-y-0 start-0 ps-3 flex items-center pointer-events-none text-gray-400">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                                    </svg>
+                                </div>
+                                <input
+                                    type="text"
+                                    x-model="tokenQuery"
+                                    placeholder="جستجو در توکن‌ها..."
+                                    class="w-full h-10 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 ps-9 pe-3 text-xs focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+                                >
+                            </div>
                             <div id="tokensListContainer" class="space-y-1.5 max-h-[62vh] overflow-y-auto pl-1">
                                 @foreach($tokens as $token => $label)
                                     <button
@@ -128,10 +179,13 @@
 
             <x-ui.submit-bar
                 submit-label="ذخیره قالب قرارداد"
-                :cancel-url="route('user.contracts.templates.index')"
+                :cancel-href="route('user.contracts.templates.index')"
                 cancel-label="انصراف و بازگشت"
             />
         </form>
+        <template id="cf-delete-btn-tpl">
+            <x-ui.delete-button size="sm" @confirmed="removeBlock($el.closest('.block-wrapper')?.id)" />
+        </template>
     </div>
 
     <script>
@@ -192,6 +246,74 @@
             }
         }
 
+        window.__cfSelectRegistry = window.__cfSelectRegistry || {};
+        let cfSelectSeq = 0;
+
+        window.cfSearchableSelect = function (key) {
+            const cfg = (window.__cfSelectRegistry && window.__cfSelectRegistry[key]) || { options: [], selected: '', placeholder: 'انتخاب کنید...' };
+            return {
+                open: false,
+                search: '',
+                selected: String(cfg.selected ?? ''),
+                options: Array.isArray(cfg.options) ? cfg.options : [],
+                placeholder: cfg.placeholder || 'انتخاب کنید...',
+                get selectedLabel() {
+                    const found = this.options.find(o => String(o.value) === String(this.selected));
+                    return found ? found.label : this.placeholder;
+                },
+                get filtered() {
+                    const q = this.search.trim().toLowerCase();
+                    return q ? this.options.filter(o => String(o.label).toLowerCase().includes(q)) : this.options;
+                },
+                pick(val) {
+                    this.selected = String(val);
+                    this.open = false;
+                    this.search = '';
+                }
+            };
+        };
+
+        function buildSearchableSelectHtml(name, options, selectedValue, placeholder = 'انتخاب کنید...', compact = false) {
+            const key = 'cf_sel_' + (++cfSelectSeq);
+            const valStr = String(selectedValue ?? (options[0]?.value ?? ''));
+            window.__cfSelectRegistry[key] = { options, selected: valStr, placeholder };
+            const btnHeight = compact ? 'h-9 text-xs' : 'h-11 text-sm';
+            return `
+                <div class="relative ${compact ? 'min-w-[140px]' : 'w-full'}"
+                     x-data="cfSearchableSelect('${key}')"
+                     @click.outside="open = false"
+                     @keydown.escape.window="open = false">
+                    <input type="hidden" name="${name}" :value="selected">
+                    <button type="button" @click="open = !open"
+                            class="w-full ${btnHeight} inline-flex items-center justify-between gap-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 text-gray-800 dark:text-gray-100 font-medium focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none cursor-pointer transition-all">
+                        <span class="truncate" x-text="selectedLabel"></span>
+                        <svg class="w-4 h-4 text-gray-400 shrink-0 transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+                    <div x-show="open" x-cloak x-transition
+                         class="absolute z-40 mt-1.5 w-full min-w-[180px] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg overflow-hidden">
+                        <div class="p-2 border-b border-gray-100 dark:border-gray-700/60" x-show="options.length > 3">
+                            <input type="text" x-model="search" placeholder="جستجو..."
+                                   class="w-full h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-2.5 text-xs text-gray-800 dark:text-gray-100 focus:border-indigo-500 focus:outline-none">
+                        </div>
+                        <div class="max-h-48 overflow-y-auto p-1 space-y-0.5">
+                            <template x-for="opt in filtered" :key="opt.value">
+                                <button type="button" @click="pick(opt.value)"
+                                        class="w-full text-right px-2.5 py-2 rounded-lg text-xs font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                                        :class="String(selected) === String(opt.value) ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold' : 'text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50'">
+                                    <span class="truncate" x-text="opt.label"></span>
+                                    <svg x-show="String(selected) === String(opt.value)" class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                                    </svg>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
         function getAlignSelectHtml(counter, currentAlign = 'right', options = ['right', 'center', 'left', 'justify']) {
             const labels = {
                 'right': 'راست‌چین',
@@ -199,12 +321,8 @@
                 'left': 'چپ‌چین',
                 'justify': 'هم‌تراز (Justify)'
             };
-            let html = `<select name="blocks[${counter}][align]" class="h-9 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 text-xs text-gray-700 dark:text-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none">`;
-            options.forEach(opt => {
-                html += `<option value="${opt}" ${currentAlign === opt ? 'selected' : ''}>${labels[opt]}</option>`;
-            });
-            html += `</select>`;
-            return html;
+            const opts = options.map(opt => ({ value: opt, label: labels[opt] || opt }));
+            return buildSearchableSelectHtml(`blocks[${counter}][align]`, opts, currentAlign, 'چیدمان...', true);
         }
 
         function addBlock(type, data = {}) {
@@ -227,10 +345,10 @@
                             </div>
                             <div class="md:col-span-4">
                                 <label class="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1.5">خط زیر سربرگ</label>
-                                <select name="blocks[${blockCounter}][show_border]" class="w-full h-11 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none">
-                                    <option value="1" ${showBorder ? 'selected' : ''}>با خط جداکننده زیر سربرگ</option>
-                                    <option value="0" ${!showBorder ? 'selected' : ''}>بدون خط جداکننده</option>
-                                </select>
+                                ${buildSearchableSelectHtml(`blocks[${blockCounter}][show_border]`, [
+                                    { value: '1', label: 'با خط جداکننده زیر سربرگ' },
+                                    { value: '0', label: 'بدون خط جداکننده' }
+                                ], showBorder ? '1' : '0')}
                             </div>
                         </div>
                         <div>
@@ -248,17 +366,17 @@
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
                         <div class="md:col-span-3">
                             <label class="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1.5">سطح تیتر</label>
-                            <select name="blocks[${blockCounter}][level]" class="w-full h-11 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none">
-                                <option value="h2" ${currentLevel === 'h2' ? 'selected' : ''}>H2 - تیتر بخش اصلی</option>
-                                <option value="h3" ${currentLevel === 'h3' ? 'selected' : ''}>H3 - تیتر فرعی</option>
-                            </select>
+                            ${buildSearchableSelectHtml(`blocks[${blockCounter}][level]`, [
+                                { value: 'h2', label: 'H2 - تیتر بخش اصلی' },
+                                { value: 'h3', label: 'H3 - تیتر فرعی' }
+                            ], currentLevel)}
                         </div>
                         <div class="md:col-span-3">
                             <label class="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1.5">خط شاخص کنار تیتر</label>
-                            <select name="blocks[${blockCounter}][show_border]" class="w-full h-11 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none">
-                                <option value="1" ${showBorder ? 'selected' : ''}>با خط کنار تیتر</option>
-                                <option value="0" ${!showBorder ? 'selected' : ''}>بدون خط کنار تیتر</option>
-                            </select>
+                            ${buildSearchableSelectHtml(`blocks[${blockCounter}][show_border]`, [
+                                { value: '1', label: 'با خط کنار تیتر' },
+                                { value: '0', label: 'بدون خط کنار تیتر' }
+                            ], showBorder ? '1' : '0')}
                         </div>
                         <div class="md:col-span-6">
                             <label class="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1.5">متن زیرعنوان</label>
@@ -277,21 +395,22 @@
                 `;
             } else if (type === 'table') {
                 typeLabel = 'جدول اطلاعاتی';
-                const selected = data.content || '';
+                const tableOpts = [
+                    @if(!empty($bookingActive))
+                        { value: 'plan_items_table', label: 'جدول خدمات طرح درمان' },
+                        { value: 'installment_breakdown_table', label: 'جدول اقساط و زمان پرداخت' },
+                        { value: 'cheques_table', label: 'جدول چک‌های دریافتی' },
+                    @endif
+                    @if(!empty($fieldServiceActive))
+                        { value: 'technician_skills_table', label: 'جدول تخصص‌ها و خدمات تکنسین' },
+                        { value: 'technician_signatures_table', label: 'باکس امضاهای قرارداد تکنسین (مطابق PDF)' },
+                    @endif
+                ];
+                const selected = data.content || (tableOpts[0]?.value ?? '');
                 contentHtml = `
                     <div class="space-y-1.5">
                         <label class="block text-xs font-semibold text-gray-600 dark:text-gray-400">انتخاب جدول داده‌های داینامیک</label>
-                        <select name="blocks[${blockCounter}][content]" class="w-full h-11 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none">
-                            @if(!empty($bookingActive))
-                                <option value="plan_items_table" ${selected === 'plan_items_table' ? 'selected' : ''}>جدول خدمات طرح درمان</option>
-                                <option value="installment_breakdown_table" ${selected === 'installment_breakdown_table' ? 'selected' : ''}>جدول اقساط و زمان پرداخت</option>
-                                <option value="cheques_table" ${selected === 'cheques_table' ? 'selected' : ''}>جدول چک‌های دریافتی</option>
-                            @endif
-                            @if(!empty($fieldServiceActive))
-                                <option value="technician_skills_table" ${selected === 'technician_skills_table' ? 'selected' : ''}>جدول تخصص‌ها و خدمات تکنسین</option>
-                                <option value="technician_signatures_table" ${selected === 'technician_signatures_table' ? 'selected' : ''}>باکس امضاهای قرارداد تکنسین (مطابق PDF)</option>
-                            @endif
-                        </select>
+                        ${buildSearchableSelectHtml(`blocks[${blockCounter}][content]`, tableOpts, selected, 'انتخاب جدول...')}
                     </div>
                 `;
             } else if (type === 'page_break') {
@@ -311,36 +430,77 @@
                         <textarea name="blocks[${blockCounter}][content]" rows="2" class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 p-3.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none" placeholder="مثال: مهر و امضای کلینیک | امضای بیمار">${data.content || ''}</textarea>
                     </div>
                 `;
+            } else if (type === 'attachment') {
+                typeLabel = 'پیوست قرارداد (مهر / لوگو / فایل / متن)';
+                alignHtml = getAlignSelectHtml(blockCounter, data.align || 'center', ['center', 'right', 'left']);
+                const attachmentOpts = @json(collect($attachments ?? [])->map(fn ($a) => ['value' => (string) $a->id, 'label' => $a->name . ' (' . $a->type . ')'])->values()->all());
+                const selectedAtt = data.attachment_id ? String(data.attachment_id) : (attachmentOpts[0]?.value ?? '');
+                contentHtml = attachmentOpts.length > 0
+                    ? `<div class="space-y-1.5">
+                           <label class="block text-xs font-semibold text-gray-600 dark:text-gray-400">انتخاب پیوست</label>
+                           ${buildSearchableSelectHtml(`blocks[${blockCounter}][attachment_id]`, attachmentOpts, selectedAtt, 'انتخاب پیوست...')}
+                       </div>`
+                    : `<div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-xs font-semibold">
+                           هنوز پیوست فعالی تعریف نشده است. از بخش «پیوست‌های قرارداد» پیوست بسازید.
+                       </div>`;
             }
 
             const wrapper = document.createElement('div');
             wrapper.className = 'block-wrapper p-5 bg-gray-50/40 dark:bg-gray-900/25 rounded-2xl border border-gray-200/80 dark:border-gray-700/60 transition-all';
             wrapper.id = `block_wrap_${blockCounter}`;
+            wrapper.setAttribute('data-sortable-item', '1');
             wrapper.innerHTML = `
                 <input type="hidden" name="blocks[${blockCounter}][type]" value="${type}">
                 <div class="flex flex-wrap items-center justify-between border-b border-gray-200/70 dark:border-gray-700/60 pb-3 mb-4 gap-3">
                     <div class="flex items-center gap-2.5">
-                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700 text-gray-700 dark:text-gray-200">
+                        <span class="block-drag-handle inline-flex items-center justify-center w-8 h-8 rounded-lg border border-gray-200/80 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-grab active:cursor-grabbing transition-colors" title="بکشید و جابه‌جا کنید">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 6h.01M8 12h.01M8 18h.01M16 6h.01M16 12h.01M16 18h.01"/>
+                            </svg>
+                        </span>
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700 text-gray-700 dark:text-gray-200">
                             ${typeLabel}
                         </span>
                         ${alignHtml}
                     </div>
                     <div class="flex items-center gap-1.5">
-                        <button type="button" onclick="moveUp('${wrapper.id}')" title="انتقال به بالا" class="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-gray-200/80 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 transition-colors">
+                        <button type="button" onclick="moveUp('${wrapper.id}')" title="انتقال به بالا" class="h-8 w-8 inline-flex items-center justify-center rounded-full border border-gray-200/80 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/></svg>
                         </button>
-                        <button type="button" onclick="moveDown('${wrapper.id}')" title="انتقال به پایین" class="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-gray-200/80 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 transition-colors">
+                        <button type="button" onclick="moveDown('${wrapper.id}')" title="انتقال به پایین" class="h-8 w-8 inline-flex items-center justify-center rounded-full border border-gray-200/80 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                         </button>
-                        <button type="button" onclick="removeBlock('${wrapper.id}')" title="حذف بلوک" class="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-rose-200/70 dark:border-rose-900/50 bg-white dark:bg-gray-800 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                        </button>
+                        <span class="cf-delete-slot inline-flex"></span>
                     </div>
                 </div>
                 ${contentHtml}
             `;
 
+            const deleteTpl = document.getElementById('cf-delete-btn-tpl');
+            const deleteSlot = wrapper.querySelector('.cf-delete-slot');
+            if (deleteTpl && deleteSlot) {
+                deleteSlot.appendChild(deleteTpl.content.cloneNode(true));
+            }
+
             container.appendChild(wrapper);
+            if (window.Alpine && typeof window.Alpine.initTree === 'function') {
+                window.Alpine.initTree(wrapper);
+            }
+        }
+
+        function initBlocksSortable() {
+            const container = document.getElementById('blocksContainer');
+            if (!container || typeof window.Sortable === 'undefined' || container.dataset.sortableBound) {
+                return;
+            }
+            container.dataset.sortableBound = '1';
+            window.Sortable.create(container, {
+                handle: '.block-drag-handle',
+                draggable: '[data-sortable-item]',
+                animation: 180,
+                ghostClass: 'opacity-40',
+                chosenClass: 'ring-2',
+            });
         }
 
         function removeBlock(id) {
@@ -391,6 +551,7 @@
         }
 
         window.addEventListener('DOMContentLoaded', () => {
+            initBlocksSortable();
             @if(isset($sourceTemplate) && !empty($sourceTemplate->blocks))
                 const existingBlocks = @json(array_values($sourceTemplate->blocks ?: []));
                 const blocksArray = Array.isArray(existingBlocks)
