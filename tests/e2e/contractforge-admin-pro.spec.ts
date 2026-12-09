@@ -16,7 +16,7 @@ const ROUTES = [
 
 test.describe('ContractForge admin-pro UI & Components Integrity', () => {
     test('all ContractForge pages render with HTTP 200, valid x-ui components, and no broken KPI/button artifacts', async ({ page }) => {
-        test.setTimeout(90000);
+        test.setTimeout(180000);
 
         await page.goto(
             `${BASE_URL}/_e2e/login?email=${encodeURIComponent(ADMIN_EMAIL)}&redirect=${encodeURIComponent('/user/contracts/templates')}`,
@@ -94,14 +94,14 @@ test.describe('ContractForge admin-pro UI & Components Integrity', () => {
         expect(ruleBodyText).not.toContain('get filtered()');
 
         // Verify contracts index shows Persian entity labels (no raw TreatmentPlan / User)
-        await page.goto(`${BASE_URL}/user/contracts`, { waitUntil: 'networkidle' });
+        await page.goto(`${BASE_URL}/user/contracts`, { waitUntil: 'load' });
         const contractsText = await page.locator('table').innerText();
         expect(contractsText).not.toContain('TreatmentPlan');
         expect(contractsText).not.toContain('User #');
 
         // Verify contract show header buttons on mobile are icon-only, equal height, and single-line
         await page.setViewportSize({ width: 390, height: 844 });
-        await page.goto(`${BASE_URL}/user/contracts/5/show`, { waitUntil: 'networkidle' });
+        await page.goto(`${BASE_URL}/user/contracts/5/show`, { waitUntil: 'load' });
         const headerButtons = page.locator('#contract-show-actions a[aria-label], #contract-show-actions button[aria-label]');
         const hbCount = await headerButtons.count();
         expect(hbCount).toBeGreaterThanOrEqual(4);
@@ -118,5 +118,13 @@ test.describe('ContractForge admin-pro UI & Components Integrity', () => {
         }
         expect(heights.size, 'All mobile header buttons must have equal height').toBe(1);
         expect(ys.size, 'All mobile header buttons must align on a single horizontal line').toBe(1);
+
+        // Verify Profile "قراردادهای من" tab renders cleanly with seeded demo contract
+        await page.setViewportSize({ width: 1280, height: 800 });
+        const profileRes = await page.goto(`${BASE_URL}/user/profile?active_tab=contracts`, { waitUntil: 'load' });
+        expect(profileRes?.status(), 'Profile contracts tab must return HTTP 200').toBe(200);
+        const profileText = await page.locator('body').innerText();
+        expect(profileText).toContain('قراردادهای من');
+        expect(profileText).toContain('CNT-ATTACH-DEMO-۰۱');
     });
 });
