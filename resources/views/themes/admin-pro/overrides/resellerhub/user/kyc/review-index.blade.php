@@ -38,7 +38,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-x-6">
             <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-wrap">
                 <a href="{{ route('reseller.dashboard') }}" title="بازگشت به داشبورد" aria-label="بازگشت به داشبورد"
-                   class="inline-flex items-center justify-center w-9 h-9 shrink-0 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                   class="inline-flex items-center justify-center shrink-0 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors">
                     <svg class="w-4 h-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
                     </svg>
@@ -66,14 +66,6 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/>
                     </svg>
                     <span class="hidden sm:inline">تنظیمات مراحل KYC</span>
-                </a>
-                <a href="{{ route('reseller.tenants.index') }}"
-                   title="مدیریت سامانه‌ها" aria-label="مدیریت سامانه‌ها"
-                   class="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-auto p-0 sm:px-3.5 sm:py-2.5 rounded-xl bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 text-xs font-bold shadow-xs transition-colors shrink-0 whitespace-nowrap">
-                    <svg class="w-4 h-4 shrink-0 sm:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1"/>
-                    </svg>
-                    <span class="hidden sm:inline">مدیریت سامانه‌ها</span>
                 </a>
             </div>
         </div>
@@ -104,7 +96,7 @@
     </div>
 
     {{-- Filter Bar --}}
-    <form method="GET" action="{{ route('reseller.kyc.index') }}" class="m-0">
+    <form method="GET" action="{{ route('reseller.kyc.index') }}" class="mb-8">
         <x-ui.filter-bar id="kyc-filter" title="فیلتر و جستجوی درخواست‌ها" grid-class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
             <div class="sm:col-span-2 lg:col-span-5">
                 <div class="relative">
@@ -209,7 +201,7 @@
                                             :href="route('reseller.kyc.show', $sub->id)"
                                             variant="indigo"
                                             size="sm"
-                                            label="جزئیات">
+                                            label="" aria-label="جزئیات">
                                             <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                         </x-ui.action-button>
 
@@ -218,7 +210,7 @@
                                                 type="button"
                                                 variant="emerald"
                                                 size="sm"
-                                                label="تایید"
+                                                label="" aria-label="تایید"
                                                 @click="openApproveModal('{{ route('reseller.kyc.approve', $sub->id) }}', {{ \Illuminate\Support\Js::from($sub->tenant?->name ?? '') }})">
                                                 <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                                             </x-ui.action-button>
@@ -226,7 +218,7 @@
                                                 type="button"
                                                 variant="rose"
                                                 size="sm"
-                                                label="رد"
+                                                label="" aria-label="رد"
                                                 @click="openReasonModal('reject', '{{ route('reseller.kyc.reject', $sub->id) }}', {{ \Illuminate\Support\Js::from($sub->tenant?->name ?? '') }})">
                                                 <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                                             </x-ui.action-button>
@@ -235,7 +227,7 @@
                                                 type="button"
                                                 variant="amber"
                                                 size="sm"
-                                                label="ابطال"
+                                                label="" aria-label="ابطال"
                                                 @click="openReasonModal('revoke', '{{ route('reseller.kyc.revoke', $sub->id) }}', {{ \Illuminate\Support\Js::from($sub->tenant?->name ?? '') }})">
                                                 <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
                                             </x-ui.action-button>
@@ -250,49 +242,78 @@
         @endif
 
         @if($submissions->hasPages())
-            <div class="px-5 py-4 border-t border-gray-100 dark:border-gray-700/50">
+            <div class="border-t border-gray-100 dark:border-gray-700/50">
                 <x-ui.pagination :paginator="$submissions" />
             </div>
         @endif
     </div>
 
     {{-- Approve confirmation modal --}}
-    <x-ui.modal show="approveModalOpen" close="approveModalOpen = false" max-width="max-w-md" panel-class="text-right" role="dialog" aria-modal="true">
-        <form method="POST" :action="approveUrl" class="space-y-4 m-0">
+    <x-ui.modal show="approveModalOpen" close="approveModalOpen = false" role="dialog" aria-modal="true" aria-labelledby="kyc-approve-title">
+    <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+            <span class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+            </span>
+            <div class="min-w-0">
+                <h3 id="kyc-approve-title" class="text-sm sm:text-base font-black text-gray-900 dark:text-white">آیا از تایید این درخواست مطمئن هستید؟</h3>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 truncate">سامانه: <strong class="text-gray-700 dark:text-gray-200" x-text="approveName"></strong></p>
+            </div>
+        </div>
+        <button type="button" @click="approveModalOpen = false" aria-label="بستن"
+                class="w-8 h-8 rounded-xl flex items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+    </div>
+        <form method="POST" :action="approveUrl" class="m-0 mt-4">
             @csrf
-            <h3 class="text-sm font-black text-gray-900 dark:text-white">آیا از تایید این درخواست مطمئن هستید؟</h3>
-            <p class="text-xs text-gray-600 dark:text-gray-300">
-                سامانه: <strong class="text-gray-900 dark:text-white" x-text="approveName"></strong>
-            </p>
-            <div class="flex items-center justify-end gap-2 pt-2 flex-wrap">
-                <x-ui.action-button type="button" size="md" label="انصراف" @click="approveModalOpen = false" />
-                <x-ui.action-button type="submit" variant="emerald" size="md" label="تایید">
-                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                </x-ui.action-button>
+            <div class="pt-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 border-t border-gray-100 dark:border-gray-700/60">
+                <button type="button" @click="approveModalOpen = false"
+                        class="w-full sm:w-auto h-11 px-5 rounded-xl bg-gray-100 dark:bg-gray-700/60 hover:bg-gray-200 dark:hover:bg-gray-700 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-300 transition-colors cursor-pointer">
+                    انصراف
+                </button>
+                <button type="submit" class="w-full sm:w-auto h-11 px-6 rounded-xl text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                    <span>تایید</span>
+                </button>
             </div>
         </form>
     </x-ui.modal>
 
     {{-- Reject / Revoke reason modal --}}
-    <x-ui.modal show="reasonModalOpen" close="reasonModalOpen = false" max-width="max-w-md" panel-class="text-right" role="dialog" aria-modal="true">
-        <div class="flex items-center justify-between flex-wrap">
-            <h3 class="text-sm font-black text-gray-900 dark:text-white" x-text="reasonMode === 'reject' ? 'رد درخواست احراز هویت' : 'ابطال سطح احراز هویت'"></h3>
-            <button type="button" @click="reasonModalOpen = false" class="text-gray-400 hover:text-gray-600 cursor-pointer" aria-label="بستن">✕</button>
-        </div>
-        <form method="POST" :action="reasonAction" class="space-y-4 m-0">
-            @csrf
-            <p class="text-xs text-gray-600 dark:text-gray-300">
-                سامانه: <strong class="text-gray-900 dark:text-white" x-text="reasonTenant"></strong>
-            </p>
-            <div>
-                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">دلیل (برای مستاجر نمایش داده می‌شود) *</label>
-                <textarea name="rejection_reason" rows="3" required minlength="5"
-                          placeholder="مثلاً: تصویر کارت ملی ناخوانا است یا نام صاحب حساب مطابقت ندارد..."
-                          class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3 text-xs sm:text-sm text-gray-900 dark:text-white placeholder:text-gray-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-hidden transition-all"></textarea>
+    <x-ui.modal show="reasonModalOpen" close="reasonModalOpen = false" role="dialog" aria-modal="true" aria-labelledby="kyc-reason-title">
+    <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+            <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                  :class="reasonMode === 'reject' ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400' : 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400'">
+                <svg x-show="reasonMode === 'reject'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+                <svg x-show="reasonMode !== 'reject'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
+            </span>
+            <div class="min-w-0">
+                <h3 id="kyc-reason-title" class="text-sm sm:text-base font-black text-gray-900 dark:text-white" x-text="reasonMode === 'reject' ? 'رد درخواست احراز هویت' : 'ابطال سطح احراز هویت'"></h3>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 truncate">سامانه: <strong class="text-gray-700 dark:text-gray-200" x-text="reasonTenant"></strong></p>
             </div>
-            <div class="flex items-center justify-end gap-2 pt-2 flex-wrap">
-                <button type="button" @click="reasonModalOpen = false" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-bold cursor-pointer">انصراف</button>
-                <button type="submit" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black cursor-pointer"
+        </div>
+        <button type="button" @click="reasonModalOpen = false" aria-label="بستن"
+                class="w-8 h-8 rounded-xl flex items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+    </div>
+        <form method="POST" :action="reasonAction" class="space-y-4 m-0 mt-4 pt-4 border-t border-gray-100 dark:border-gray-700/60">
+            @csrf
+            <div>
+                <label for="kyc-rejection-reason" class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">دلیل (برای مستاجر نمایش داده می‌شود) <span class="text-red-500 font-bold">*</span></label>
+                <textarea id="kyc-rejection-reason" name="rejection_reason" rows="3" required minlength="5"
+                          placeholder="مثلاً: تصویر کارت ملی ناخوانا است یا نام صاحب حساب مطابقت ندارد..."
+                          class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3 text-xs sm:text-sm text-gray-900 dark:text-white placeholder:text-gray-400 focus:outline-none focus:border-rose-400 focus:ring-4 focus:ring-rose-500/10 transition"></textarea>
+            </div>
+            <div class="pt-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 border-t border-gray-100 dark:border-gray-700/60">
+                <button type="button" @click="reasonModalOpen = false"
+                        class="w-full sm:w-auto h-11 px-5 rounded-xl bg-gray-100 dark:bg-gray-700/60 hover:bg-gray-200 dark:hover:bg-gray-700 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-300 transition-colors cursor-pointer">
+                    انصراف
+                </button>
+                <button type="submit" class="w-full sm:w-auto h-11 px-6 rounded-xl text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
+                        :class="reasonMode === 'reject' ? 'bg-rose-600 hover:bg-rose-700' : 'bg-amber-600 hover:bg-amber-700'"
                         x-text="reasonMode === 'reject' ? 'تایید و رد درخواست' : 'تایید و ابطال سطح'"></button>
             </div>
         </form>
