@@ -16,7 +16,12 @@
     $periodRows     = $comparisonData['periodRows'] ?? [];
     $packagePeriods = $packagePeriods ?? [];
 
-    $currencyLabel = ResellerHelper::currencyLabel();
+    // Same rounding settings as the package cards (Finance tab).
+    $resellerId = $resellerId ?? null;
+    $roundPrice = $roundPrice ?? static fn(float|int $amount): int => ResellerHelper::roundPrice($amount, $resellerId);
+    $roundDaily = $roundDaily ?? static fn(float|int $amount): int => ResellerHelper::roundDailyPrice($amount, $resellerId);
+
+    $currencyLabel = $currencyLabel ?? ResellerHelper::currencyLabel($settings['currency'] ?? null);
 
     // Total features count across all groups
     $totalFeaturesCount = collect($groups)->sum(static fn($g) => count($g['rows'] ?? []));
@@ -943,10 +948,10 @@
                                                 $months       = max(1, (int)($pRow['months'] ?? 1));
                                                 $periodInfo   = $pkgStructuredPeriods[$pKey] ?? null;
                                                 $isActive     = $periodInfo !== null || $pkg->isPeriodActive($pKey);
-                                                $rawPrice     = $periodInfo['raw_price'] ?? ($isActive ? $pkg->getPriceForMonths($months) : 0);
-                                                $finPrice     = $periodInfo['final_price'] ?? ($isActive ? $pkg->getFinalPriceForMonths($months) : 0);
+                                                $rawPrice     = $roundPrice($periodInfo['raw_price'] ?? ($isActive ? $pkg->getPriceForMonths($months) : 0));
+                                                $finPrice     = $roundPrice($periodInfo['final_price'] ?? ($isActive ? $pkg->getFinalPriceForMonths($months) : 0));
                                                 $days         = ($months == 12) ? 365 : ($months * 30);
-                                                $dailyRate    = ($days > 0 && $finPrice > 0) ? (int)round($finPrice / $days) : 0;
+                                                $dailyRate    = ($days > 0 && $finPrice > 0) ? $roundDaily($finPrice / $days) : 0;
                                                 $hasDiscount  = $periodInfo['has_discount'] ?? ($isActive && $pkg->hasActiveDiscountForMonths($months));
                                                 $discountPct  = $periodInfo['discount_percent'] ?? 0;
                                             @endphp
@@ -987,7 +992,7 @@
                                                     @if($pkg->setup_fee > 0)
                                                         <span
                                                             class="text-[10px] text-gray-500 dark:text-gray-400 font-medium mt-0.5">
-                                                        + {{ ResellerHelper::toPersianDigits(number_format($pkg->setup_fee)) }} {{ $currencyLabel }} راه‌اندازی
+                                                        + {{ ResellerHelper::toPersianDigits(number_format($roundPrice($pkg->setup_fee))) }} {{ $currencyLabel }} راه‌اندازی
                                                     </span>
                                                     @endif
                                                 @else
