@@ -76,9 +76,6 @@
                         <h1 class="text-sm sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight truncate sm:whitespace-normal">
                             قالب‌های قرارداد
                         </h1>
-                        <p class="hidden sm:block text-xs text-gray-500 dark:text-gray-400 mt-1">
-                            مدیریت و طراحی قالب‌های استاندارد جهت تولید خودکار و دستی اسناد
-                        </p>
                     </div>
                 </div>
 

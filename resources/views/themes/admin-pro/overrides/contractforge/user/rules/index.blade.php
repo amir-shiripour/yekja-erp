@@ -76,9 +76,6 @@
                         <h1 class="text-sm sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight truncate sm:whitespace-normal">
                             قوانین تولید خودکار قرارداد
                         </h1>
-                        <p class="hidden sm:block text-xs text-gray-500 dark:text-gray-400 mt-1">
-                            تعیین شرط‌های لازم جهت صدور اتوماتیک اسناد قرارداد به محض رخداد رویدادهای مشخص
-                        </p>
                     </div>
                 </div>
 

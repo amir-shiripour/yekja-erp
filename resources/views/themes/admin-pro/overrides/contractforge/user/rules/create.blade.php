@@ -25,28 +25,30 @@
 @section('content')
     <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-32 md:pb-12 space-y-6 sm:space-y-8">
         {{-- Header --}}
-        <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all">
+        <header
+            class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all">
             <div class="flex items-center justify-between gap-2.5 sm:gap-6">
                 <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                    <span class="flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 border border-sky-100 dark:border-sky-800/50 shadow-2xs shrink-0">
+                    <span
+                        class="flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 border border-sky-100 dark:border-sky-800/50 shadow-2xs shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M13 10V3L4 14h7v7l9-11h-7z"/>
                         </svg>
                     </span>
                     <div class="min-w-0">
                         <h1 class="text-sm sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight truncate sm:whitespace-normal">
                             ایجاد قانون جدید
                         </h1>
-                        <p class="hidden sm:block text-xs text-gray-500 dark:text-gray-400 mt-1">
-                            تنظیم قوانین خودکار برای ایجاد قراردادها بر اساس موجودیت و شرط‌ها
-                        </p>
                     </div>
                 </div>
 
                 <div class="flex items-center gap-2 shrink-0">
-                    <x-ui.action-button :href="route('user.contracts.rules.index')" variant="neutral" size="md" label="بازگشت به لیست">
+                    <x-ui.action-button :href="route('user.contracts.rules.index')" variant="neutral" size="md"
+                                        label="بازگشت به لیست">
                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
                         </svg>
                     </x-ui.action-button>
                 </div>
@@ -58,10 +60,11 @@
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
                 {{-- Main Column --}}
                 <div class="lg:col-span-2 space-y-6">
-                    <x-ui.accordion-card title="اطلاعات کلی قانون" subtitle="نام قانون، قالب متصل و رویداد فعال‌ساز را تعیین کنید">
+                    <x-ui.accordion-card title="اطلاعات کلی قانون">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div>
-                                <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">نام قانون</label>
+                                <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">نام
+                                    قانون</label>
                                 <input
                                     type="text"
                                     name="name"
@@ -72,7 +75,8 @@
                             </div>
 
                             <div>
-                                <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">قالب متصل</label>
+                                <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">قالب
+                                    متصل</label>
                                 <x-ui.searchable-select
                                     name="template_id"
                                     :options="$templateOptions"
@@ -83,7 +87,8 @@
                             </div>
 
                             <div>
-                                <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">موجودیت مرتبط</label>
+                                <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">موجودیت
+                                    مرتبط</label>
                                 <x-ui.searchable-select
                                     name="entity_type"
                                     :options="$entityOptions"
@@ -95,7 +100,8 @@
                             </div>
 
                             <div>
-                                <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">رویداد فعال‌ساز</label>
+                                <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">رویداد
+                                    فعال‌ساز</label>
                                 <x-ui.searchable-select
                                     name="trigger_event"
                                     :options="$eventOptions"
@@ -108,7 +114,7 @@
                         </div>
                     </x-ui.accordion-card>
 
-                    <x-ui.accordion-card title="شرط‌های ارزیابی" subtitle="تعیین شرط‌های فیلترینگ داینامیک برای فیلدهای موجودیت">
+                    <x-ui.accordion-card title="شرط‌های ارزیابی">
                         <div class="space-y-5">
                             <div class="flex flex-wrap items-center justify-between gap-3">
                                 <div class="flex flex-wrap items-center gap-3">
@@ -124,9 +130,11 @@
                                     />
                                 </div>
 
-                                <x-ui.action-button type="button" variant="indigo" size="sm" label="افزودن شرط" onclick="addConditionRow()">
+                                <x-ui.action-button type="button" variant="indigo" size="sm" label="افزودن شرط"
+                                                    onclick="addConditionRow()">
                                     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                              d="M12 4v16m8-8H4"/>
                                     </svg>
                                 </x-ui.action-button>
                             </div>
@@ -140,10 +148,11 @@
 
                 {{-- Sidebar --}}
                 <div class="space-y-6 lg:sticky lg:top-20">
-                    <x-ui.accordion-card title="تنظیمات پیشرفته" subtitle="اولویت اجرا و کنترل وضعیت‌ها">
+                    <x-ui.accordion-card title="تنظیمات پیشرفته">
                         <div class="space-y-5">
                             <div>
-                                <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">اولویت اجرا</label>
+                                <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">اولویت
+                                    اجرا</label>
                                 <input
                                     type="number"
                                     name="priority"
@@ -154,19 +163,22 @@
                                 >
                             </div>
 
-                            <div class="pt-3 border-t border-gray-100 dark:border-gray-700/60 flex items-center justify-between gap-3">
+                            <div
+                                class="pt-3 border-t border-gray-100 dark:border-gray-700/60 flex items-center justify-between gap-3">
                                 <div class="min-w-0">
-                                    <p class="text-xs font-bold text-gray-800 dark:text-gray-100">جلوگیری از ایجاد تکراری</p>
-                                    <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">فقط یک قرارداد برای هر موجودیت صادر شود</p>
+                                    <p class="text-xs font-bold text-gray-800 dark:text-gray-100">جلوگیری از ایجاد
+                                        تکراری</p>
                                 </div>
-                                <x-ui.toggle name="prevent_duplicate" :checked="true" color="indigo" />
+                                <x-ui.toggle name="prevent_duplicate" :checked="true" color="indigo"/>
                             </div>
 
                             <div id="statusesBlock" class="pt-2 border-t border-gray-100 dark:border-gray-700/60">
-                                <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-3">وضعیت‌های تحریک (اختیاری)</label>
+                                <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-3">وضعیت‌های
+                                    تحریک (اختیاری)</label>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                     @foreach($statuses as $k => $v)
-                                        <div class="p-2.5 rounded-xl border border-gray-200/70 dark:border-gray-700/60 bg-gray-50/50 dark:bg-gray-900/30">
+                                        <div
+                                            class="p-2.5 rounded-xl border border-gray-200/70 dark:border-gray-700/60 bg-gray-50/50 dark:bg-gray-900/30">
                                             <x-ui.checkbox
                                                 name="trigger_statuses[]"
                                                 :value="$k"
@@ -190,7 +202,7 @@
     </div>
 
     <template id="cf-rule-delete-btn-tpl">
-        <x-ui.delete-button size="sm" @confirmed="removeConditionRow($el.closest('.cf-rule-row')?.id)" />
+        <x-ui.delete-button size="sm" @confirmed="removeConditionRow($el.closest('.cf-rule-row')?.id)"/>
     </template>
 
     <script>
@@ -223,11 +235,11 @@
             window.Alpine.store('cfRule', {
                 entity: cfInitialEntity,
                 templates: cfAllTemplates.filter(t => !t.entity || t.entity === cfInitialEntity),
-                events: Object.entries(cfAllEvents[cfInitialEntity] || {}).map(([value, label]) => ({ value, label })),
+                events: Object.entries(cfAllEvents[cfInitialEntity] || {}).map(([value, label]) => ({value, label})),
                 setEntity(value) {
                     this.entity = value;
                     this.templates = cfAllTemplates.filter(t => !t.entity || t.entity === value);
-                    this.events = Object.entries(cfAllEvents[value] || {}).map(([v, l]) => ({ value: v, label: l }));
+                    this.events = Object.entries(cfAllEvents[value] || {}).map(([v, l]) => ({value: v, label: l}));
                 },
             });
         }
@@ -260,17 +272,17 @@
         }
 
         const CF_RULE_OPERATORS = [
-            { value: 'equals', label: 'برابر باشد با' },
-            { value: 'not_equals', label: 'مخالف باشد با' },
-            { value: 'contains', label: 'شامل شود' },
-            { value: 'in', label: 'یکی از موارد باشد' },
-            { value: 'not_in', label: 'هیچ‌کدام از موارد نباشد' },
-            { value: 'gt', label: 'بزرگتر از' },
-            { value: 'gte', label: 'بزرگتر یا مساوی' },
-            { value: 'lt', label: 'کوچکتر از' },
-            { value: 'lte', label: 'کوچکتر یا مساوی' },
-            { value: 'is_null', label: 'خالی باشد' },
-            { value: 'is_not_null', label: 'پر باشد' },
+            {value: 'equals', label: 'برابر باشد با'},
+            {value: 'not_equals', label: 'مخالف باشد با'},
+            {value: 'contains', label: 'شامل شود'},
+            {value: 'in', label: 'یکی از موارد باشد'},
+            {value: 'not_in', label: 'هیچ‌کدام از موارد نباشد'},
+            {value: 'gt', label: 'بزرگتر از'},
+            {value: 'gte', label: 'بزرگتر یا مساوی'},
+            {value: 'lt', label: 'کوچکتر از'},
+            {value: 'lte', label: 'کوچکتر یا مساوی'},
+            {value: 'is_null', label: 'خالی باشد'},
+            {value: 'is_not_null', label: 'پر باشد'},
         ];
 
         function cfRuleEscapeHtml(str) {
@@ -282,8 +294,13 @@
                 .replace(/'/g, '&#39;');
         }
 
-        window.cfRuleSearchableSelect = function(key) {
-            const cfg = window.__cfRuleSelectRegistry[key] || { options: [], selected: '', placeholder: 'انتخاب کنید...', onChange: null };
+        window.cfRuleSearchableSelect = function (key) {
+            const cfg = window.__cfRuleSelectRegistry[key] || {
+                options: [],
+                selected: '',
+                placeholder: 'انتخاب کنید...',
+                onChange: null
+            };
             return {
                 open: false,
                 openUp: false,
@@ -320,7 +337,7 @@
         function cfRuleBuildSelect(name, options, selectedValue, placeholder = 'انتخاب کنید...', wrapperClass = 'min-w-[175px]', onChange = null) {
             const key = 'cf_rule_sel_' + (++cfRuleSelectSeq);
             window.__cfRuleSelectRegistry[key] = {
-                options: options.map(o => ({ value: String(o.value), label: String(o.label) })),
+                options: options.map(o => ({value: String(o.value), label: String(o.label)})),
                 selected: String(selectedValue ?? ''),
                 placeholder,
                 onChange,
@@ -374,7 +391,7 @@
         refreshAvailableFields();
 
         let debounceTimer;
-        window.searchPatients = function(input, rowNum) {
+        window.searchPatients = function (input, rowNum) {
             const query = input.value;
             const dropdown = document.getElementById(`patient_dropdown_${rowNum}`);
             if (!dropdown) return;
@@ -418,7 +435,7 @@
             }, 300);
         };
 
-        window.formatPriceInput = function(input) {
+        window.formatPriceInput = function (input) {
             let value = input.value.replace(/,/g, '').replace(/\D/g, '');
             const rowNum = input.dataset.row;
             const hiddenInput = document.getElementById(`hidden_value_${rowNum}`);
@@ -448,10 +465,10 @@
                     </div>
                 `;
             } else if (selectedField === 'plan_status') {
-                const statusOpts = Object.values(statuses).map(v => ({ value: v, label: v }));
+                const statusOpts = Object.values(statuses).map(v => ({value: v, label: v}));
                 html = cfRuleBuildSelect(`conditions[rules][${rowNum}][value]`, statusOpts, currentValue || '', 'انتخاب وضعیت...', 'flex-1 min-w-[160px]');
             } else if (selectedField === 'installment_option_title') {
-                const payOpts = (paymentOptions || []).map(opt => ({ value: opt, label: opt }));
+                const payOpts = (paymentOptions || []).map(opt => ({value: opt, label: opt}));
                 html = cfRuleBuildSelect(`conditions[rules][${rowNum}][value]`, payOpts, currentValue || '', 'انتخاب روش پرداخت...', 'flex-1 min-w-[160px]');
             } else if (selectedField === 'plan_total' || selectedField === 'plan_final_payable') {
                 const cleanValue = currentValue ? String(currentValue).replace(/,/g, '') : '';
@@ -504,7 +521,7 @@
             row.className = 'cf-rule-row flex flex-wrap items-center gap-3 p-3.5 bg-gray-50/70 dark:bg-gray-900/40 rounded-xl border border-gray-200/70 dark:border-gray-700/60';
             row.id = `condition_row_${rowNum}`;
 
-            const fieldOptions = Object.entries(availableFields).map(([k, v]) => ({ value: k, label: v }));
+            const fieldOptions = Object.entries(availableFields).map(([k, v]) => ({value: k, label: v}));
             const fieldVal = data.field || (fieldOptions[0] ? fieldOptions[0].value : '');
             const opVal = data.op || 'equals';
 

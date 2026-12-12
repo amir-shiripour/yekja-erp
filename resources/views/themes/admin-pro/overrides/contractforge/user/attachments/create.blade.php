@@ -16,9 +16,6 @@
                         <h1 class="text-sm sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight truncate sm:whitespace-normal">
                             ایجاد پیوست جدید
                         </h1>
-                        <p class="hidden sm:block text-xs text-gray-500 dark:text-gray-400 mt-1">
-                            چند تصویر (مهر/لوگو)، متن و فایل ضمیمه را در یک پیوست گروه‌بندی کنید و نحوه نمایش در PDF را تنظیم کنید
-                        </p>
                     </div>
                 </div>
 
