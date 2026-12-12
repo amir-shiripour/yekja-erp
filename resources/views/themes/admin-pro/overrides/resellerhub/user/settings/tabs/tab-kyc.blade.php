@@ -1,0 +1,712 @@
+@php
+    use Modules\ResellerHub\App\Enums\KycCapability;
+    use Modules\ResellerHub\App\Enums\KycSubmissionStatus;
+    use Modules\ResellerHub\App\Models\ResellerKycSubmission;
+    use Modules\ResellerHub\App\Models\ResellerKycTier;$kycTiers = ResellerKycTier::forResellerOrSeed($reseller->id ?? null);
+    $kycCapabilities = KycCapability::cases();
+    $kycEnforcement = isset($settings['kyc_enforcement_enabled']) ? (bool) $settings['kyc_enforcement_enabled'] : true;
+    $kycMaxAttempts = isset($settings['kyc_max_attempts_per_tier']) && (int) $settings['kyc_max_attempts_per_tier'] > 0
+        ? (int) $settings['kyc_max_attempts_per_tier']
+        : null;
+    $kycPendingCount = \Illuminate\Support\Facades\Schema::hasTable('reseller_kyc_submissions')
+        ? ResellerKycSubmission::query()
+            ->when($reseller->id ?? null, fn($q, $rid) => $q->forReseller($rid))
+            ->where('status', KycSubmissionStatus::Pending->value)
+            ->count()
+        : 0;
+    $nextLevel = max(2, ($kycTiers->max('level') ?? 1) + 1);
+    $tierNameMap = $kycTiers->pluck('name', 'level')->all();
+    $fieldIdsByTier = $subAccountCustomFields
+        ->filter(fn($f) => $f->kyc_tier !== null)
+        ->groupBy(fn($f) => (int) $f->kyc_tier)
+        ->map(fn($g) => $g->pluck('id')->map(fn($id) => (int) $id)->values()->all())
+        ->all();
+    $fieldTypePersian = [
+        'text' => 'متن کوتاه',
+        'number' => 'عددی',
+        'image' => 'تصویر',
+        'video' => 'ویدیو سلفی',
+        'file' => 'فایل / مدرک',
+        'textarea' => 'متن چندخطی',
+        'date' => 'تاریخ',
+        'email' => 'ایمیل',
+        'tel' => 'تلفن',
+        'url' => 'وب‌سایت',
+        'select' => 'لیست کشویی',
+        'checkbox' => 'چک‌باکس',
+        'radio' => 'رادیویی',
+    ];
+    $capabilityMap = [];
+    foreach ($kycCapabilities as $c) {
+        $capabilityMap[$c->value] = $c->label();
+    }
+
+    $kycPresets = [
+        [
+            'name' => 'احراز هویت پایه (کدملی)',
+            'description' => 'ثبت کدملی و مشخصات هویتی مالک سامانه.',
+            'color' => 'sky',
+            'requires_manual_review' => false,
+            'unlocked_capabilities' => [],
+        ],
+        [
+            'name' => 'احراز بانکی (کارت‌به‌کارت)',
+            'description' => 'تایید حساب بانکی و کارت به نام مالک جهت فعال‌سازی کارت‌به‌کارت.',
+            'color' => 'indigo',
+            'requires_manual_review' => true,
+            'unlocked_capabilities' => ['payment.card_to_card'],
+        ],
+        [
+            'name' => 'احراز کسب‌وکار (درگاه آنلاین)',
+            'description' => 'بارگذاری مدارک هویتی و شغلی جهت فعال‌سازی درگاه اینترنتی و اقساط.',
+            'color' => 'emerald',
+            'requires_manual_review' => true,
+            'unlocked_capabilities' => ['payment.online_gateway', 'payment.installment'],
+        ],
+        [
+            'name' => 'احراز حقوقی / پیشرفته',
+            'description' => 'مدارک رسمی و حقوقی جهت دامنه اختصاصی، پیامک انبوه و کیف پول.',
+            'color' => 'purple',
+            'requires_manual_review' => true,
+            'unlocked_capabilities' => ['tenant.custom_domain', 'sms.bulk', 'client.wallet'],
+        ],
+    ];
+
+    $colorSwatches = [
+        'indigo' => ['label' => 'بنفش', 'dot' => 'bg-indigo-600', 'ring' => 'ring-indigo-500'],
+        'sky' => ['label' => 'آبی', 'dot' => 'bg-sky-500', 'ring' => 'ring-sky-500'],
+        'emerald' => ['label' => 'سبز', 'dot' => 'bg-emerald-500', 'ring' => 'ring-emerald-500'],
+        'amber' => ['label' => 'نارنجی', 'dot' => 'bg-amber-500', 'ring' => 'ring-amber-500'],
+        'purple' => ['label' => 'ارغوانی', 'dot' => 'bg-purple-600', 'ring' => 'ring-purple-500'],
+        'rose' => ['label' => 'قرمز', 'dot' => 'bg-rose-500', 'ring' => 'ring-rose-500'],
+    ];
+@endphp
+
+<div role="tabpanel" id="tabpanel-kyc" aria-labelledby="tab-kyc" x-show="activeTab === 'kyc'" x-cloak
+     x-data="{
+        modalOpen: false,
+        deleteModalOpen: false,
+        deleteAction: '',
+        deleteName: '',
+        isEdit: false,
+        formAction: '{{ route('reseller.kyc.tiers.store') }}',
+        form: {
+            level: {{ $nextLevel }},
+            name: '',
+            description: '',
+            color: 'indigo',
+            requires_manual_review: true,
+            is_active: true,
+            unlocked_capabilities: [],
+            custom_cap: '',
+            selected_field_ids: []
+        },
+        fieldIdsByTier: {{ \Illuminate\Support\Js::from($fieldIdsByTier) }},
+        openCreate(preset = null) {
+            this.isEdit = false;
+            this.formAction = '{{ route('reseller.kyc.tiers.store') }}';
+            this.form = {
+                level: {{ $nextLevel }},
+                name: preset ? preset.name : '',
+                description: preset ? preset.description : '',
+                color: preset ? preset.color : 'indigo',
+                requires_manual_review: preset ? !!preset.requires_manual_review : true,
+                is_active: true,
+                unlocked_capabilities: preset ? [...preset.unlocked_capabilities] : [],
+                custom_cap: '',
+                selected_field_ids: []
+            };
+            this.modalOpen = true;
+        },
+        openEdit(tier, updateUrl) {
+            this.isEdit = true;
+            this.formAction = updateUrl;
+            const existingIds = this.fieldIdsByTier[tier.level] ? [...this.fieldIdsByTier[tier.level]] : [];
+            this.form = {
+                level: tier.level,
+                name: tier.name,
+                description: tier.description || '',
+                color: tier.color || 'indigo',
+                requires_manual_review: !!tier.requires_manual_review,
+                is_active: tier.is_active !== false,
+                unlocked_capabilities: Array.isArray(tier.unlocked_capabilities) ? [...tier.unlocked_capabilities] : [],
+                custom_cap: '',
+                selected_field_ids: existingIds
+            };
+            this.modalOpen = true;
+        },
+        toggleFieldId(id) {
+            const num = parseInt(id, 10);
+            const idx = this.form.selected_field_ids.indexOf(num);
+            if (idx > -1) this.form.selected_field_ids.splice(idx, 1);
+            else this.form.selected_field_ids.push(num);
+        },
+        addCustomCap() {
+            const k = (this.form.custom_cap || '').trim();
+            if (k && !this.form.unlocked_capabilities.includes(k)) {
+                this.form.unlocked_capabilities.push(k);
+            }
+            this.form.custom_cap = '';
+        },
+        openDelete(name, deleteUrl) {
+            this.deleteName = name;
+            this.deleteAction = deleteUrl;
+            this.deleteModalOpen = true;
+        },
+        toggleCap(key) {
+            const idx = this.form.unlocked_capabilities.indexOf(key);
+            if (idx > -1) this.form.unlocked_capabilities.splice(idx, 1);
+            else this.form.unlocked_capabilities.push(key);
+        },
+        initSortable() {
+            const el = this.$refs.kycTiersList;
+            if (!el || typeof Sortable === 'undefined') return;
+            if (el._sortableInit) return;
+            el._sortableInit = true;
+            new Sortable(el, {
+                handle: '.kyc-drag-handle',
+                animation: 180,
+                ghostClass: 'tour-sortable-ghost',
+                chosenClass: 'tour-sortable-chosen',
+                dragClass: 'tour-sortable-drag',
+                onEnd: () => {
+                    const ids = Array.from(el.querySelectorAll('[data-tier-id]')).map(n => parseInt(n.dataset.tierId, 10));
+                    fetch('{{ route('reseller.kyc.tiers.reorder') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({ ids })
+                    }).then(() => window.location.reload());
+                }
+            });
+        }
+     }"
+     class="space-y-6">
+
+    {{-- 1. Master Toggle Card (Exact Match with Tour Tab) --}}
+    <x-resellerhub::card
+        class="p-4 sm:p-6 bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-800 transition-all">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex items-start sm:items-center gap-3.5 min-w-0">
+                <div
+                    class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-all {{ $kycEnforcement ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/80 shadow-xs' : 'bg-gray-100 dark:bg-gray-800 text-gray-400 border border-gray-200 dark:border-gray-700' }}">
+                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">کنترل دسترسی بر اساس احراز
+                        هویت چندمرحله‌ای</h3>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <a href="{{ route('reseller.kyc.index') }}"
+                   class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 text-xs font-black transition-all">
+                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                         stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                    </svg>
+                    <span>صف بررسی مدارک</span>
+                    @if($kycPendingCount > 0)
+                        <span
+                            class="px-2 py-0.5 rounded-full bg-amber-600 text-white text-[10px] font-black">{{ reseller_fa_num($kycPendingCount) }}</span>
+                    @endif
+                </a>
+
+                <form method="POST" action="{{ route('reseller.kyc.policy.update') }}" class="m-0">
+                    @csrf
+                    <input type="hidden" name="kyc_enforcement_enabled" value="{{ $kycEnforcement ? '0' : '1' }}">
+                    <div class="inline-flex items-center gap-3 px-4 py-2 rounded-xl text-xs font-black transition-all {{ $kycEnforcement ? 'bg-indigo-50/80 dark:bg-indigo-950/40 text-indigo-900 dark:text-indigo-200' : 'bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400' }}">
+                        <span>{{ $kycEnforcement ? 'فعال' : 'غیرفعال' }}</span>
+                        <x-ui.toggle role="switch" :checked="$kycEnforcement"
+                                     aria-label="کنترل دسترسی بر اساس احراز هویت چندمرحله‌ای"
+                                     @change="$el.form.submit()" />
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {{-- Max Resubmission Attempts Limit --}}
+        <div
+            class="mt-4 pt-4 border-t border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <p class="text-xs font-black text-gray-800 dark:text-gray-200">سقف مجاز ارسال درخواست برای هر مرحله</p>
+                <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">حداکثر دفعاتی که زیرمجموعه می‌تواند برای
+                    یک مرحله درخواست (یا ارسال مجدد) ثبت کند. خالی یا ۰ یعنی نامحدود.</p>
+            </div>
+            <form method="POST" action="{{ route('reseller.kyc.policy.update') }}"
+                  class="flex items-center gap-2 m-0 shrink-0">
+                @csrf
+                <input type="number" name="kyc_max_attempts_per_tier" min="0" max="50"
+                       value="{{ $kycMaxAttempts ?? '' }}"
+                       placeholder="نامحدود"
+                       class="w-28 h-9 px-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/50 text-xs font-bold text-center text-gray-900 dark:text-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition">
+                <button type="submit"
+                        class="h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-all active:scale-95 cursor-pointer">
+                    ذخیره سقف
+                </button>
+            </form>
+        </div>
+    </x-resellerhub::card>
+
+    {{-- 2. Presets + Interactive Drag & Drop Stage Manager --}}
+    <x-resellerhub::card
+        class="p-5 sm:p-8 space-y-6 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800">
+        <div
+            class="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-gray-800 flex-wrap gap-4">
+            <div class="flex items-center gap-3">
+                <span
+                    class="p-2.5 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 rounded-2xl shadow-xs border border-indigo-100/60 dark:border-indigo-900/40">
+                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h7"/>
+                    </svg>
+                </span>
+                <div>
+                    <h2 class="text-base font-black text-gray-900 dark:text-white">مراحل احراز هویت، ترتیب و مجوزهای هر
+                        مرحله</h2>
+                </div>
+            </div>
+
+            <button type="button" @click="openCreate()"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black rounded-xl shadow-xs transition-all active:scale-95 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                </svg>
+                <span>افزودن مرحله سفارشی جدید</span>
+            </button>
+        </div>
+
+        {{-- Suggested Presets Strip (Like Tour Presets) --}}
+        <div class="space-y-2.5">
+            <span class="text-[11px] font-black text-gray-500 dark:text-gray-400 block">قالب‌های پیشنهادی آماده (کلیک برای افزودن سریع):</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                @foreach($kycPresets as $preset)
+                    @php $sw = $colorSwatches[$preset['color']] ?? $colorSwatches['indigo']; @endphp
+                    <button type="button"
+                            @click="openCreate({{ \Illuminate\Support\Js::from($preset) }})"
+                            class="group text-right p-3.5 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 hover:border-indigo-400 dark:hover:border-indigo-500 bg-gray-50/50 dark:bg-gray-800/40 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30 transition-all cursor-pointer flex items-start gap-3">
+                        <span class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0 {{ $sw['dot'] }}"></span>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs font-black text-gray-800 dark:text-gray-100 group-hover:text-indigo-700 dark:group-hover:text-indigo-300 truncate">{{ $preset['name'] }}</p>
+                            <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 line-clamp-2">{{ $preset['description'] }}</p>
+                        </div>
+                        <span class="text-indigo-500 opacity-60 group-hover:opacity-100 shrink-0 mt-0.5">+</span>
+                    </button>
+                @endforeach
+            </div>
+        </div>
+
+        {{-- Draggable Stages List --}}
+        <div class="space-y-3" x-ref="kycTiersList" x-init="initSortable()">
+            @forelse($kycTiers as $tier)
+                @php
+                    $sw = $colorSwatches[$tier->color] ?? $colorSwatches['indigo'];
+                    $tierJson = [
+                        'id' => $tier->id,
+                        'level' => $tier->level,
+                        'name' => $tier->name,
+                        'description' => $tier->description,
+                        'color' => $tier->color,
+                        'requires_manual_review' => $tier->requires_manual_review,
+                        'is_active' => $tier->is_active,
+                        'unlocked_capabilities' => $tier->unlocked_capabilities ?? [],
+                    ];
+                @endphp
+                <div data-tier-id="{{ $tier->id }}"
+                     class="group relative bg-white dark:bg-gray-800 rounded-2xl border-2 transition-all duration-200 p-4 sm:p-5 shadow-xs {{ $tier->is_active ? 'border-gray-200/90 dark:border-gray-700 hover:border-indigo-400 dark:hover:border-indigo-500' : 'border-dashed border-gray-300 dark:border-gray-700 opacity-60' }}">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div class="flex items-start gap-3.5 min-w-0 flex-1">
+                            {{-- Drag Handle (locked for mandatory Stage 1) --}}
+                            @if((int) $tier->level === 1)
+                                <div
+                                    class="p-2 rounded-xl text-indigo-400 bg-indigo-50/60 dark:bg-indigo-950/40 shrink-0 mt-0.5"
+                                    title="مرحله ۱ پایه است و همیشه اول می‌ماند">
+                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                         stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                              d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                                    </svg>
+                                </div>
+                            @else
+                                <div
+                                    class="kyc-drag-handle p-2 rounded-xl text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 cursor-grab active:cursor-grabbing shrink-0 mt-0.5"
+                                    title="جابجایی ترتیب مرحله">
+                                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                        <path
+                                            d="M7 4a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm-1.5 7.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM16 4a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm-1.5 7.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm1.5 4.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/>
+                                    </svg>
+                                </div>
+                            @endif
+
+                            <div class="min-w-0 flex-1 space-y-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span
+                                        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg border text-[11px] font-black {{ $tier->badgeClasses() }}">
+                                        <span class="w-2 h-2 rounded-full {{ $sw['dot'] }}"></span>
+                                        مرحله {{ reseller_fa_num($tier->level) }}
+                                    </span>
+                                    <h3 class="text-sm font-black text-gray-900 dark:text-white">{{ $tier->name }}</h3>
+                                    <x-ui.badge :variant="$tier->requires_manual_review ? 'amber' : 'emerald'">
+                                        {{ $tier->requires_manual_review ? 'تایید دستی مدیر' : 'تایید خودکار' }}
+                                    </x-ui.badge>
+                                    @if(!$tier->is_active)
+                                        <x-ui.badge variant="gray">غیرفعال</x-ui.badge>
+                                    @endif
+                                </div>
+
+                                @if($tier->description)
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ $tier->description }}</p>
+                                @endif
+
+                                <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                                    @forelse(($tier->unlocked_capabilities ?? []) as $capKey)
+                                        <span
+                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50/80 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/50 text-[11px] font-bold">
+                                            <svg class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24"
+                                                 stroke="currentColor" stroke-width="2.5">
+                                                <path stroke-linecap="round" stroke-linejoin="round"
+                                                      d="M5 13l4 4L19 7"/>
+                                            </svg>
+                                            <span>{{ $capabilityMap[$capKey] ?? $capKey }}</span>
+                                        </span>
+                                    @empty
+                                        <span
+                                            class="text-[11px] text-gray-400">فقط ثبت هویت (بدون باز کردن قابلیت مالی)</span>
+                                    @endforelse
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Sleek Icon Actions (Edit + Delete) --}}
+                        <div class="flex items-center gap-2 shrink-0 justify-end">
+                            <button type="button"
+                                    @click="openEdit({{ \Illuminate\Support\Js::from($tierJson) }}, '{{ route('reseller.kyc.tiers.update', $tier->id) }}')"
+                                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-50 hover:bg-indigo-50 dark:bg-gray-700/60 dark:hover:bg-indigo-950/60 text-gray-700 hover:text-indigo-700 dark:text-gray-200 dark:hover:text-indigo-300 border border-gray-200/80 dark:border-gray-600 text-xs font-bold transition-all cursor-pointer">
+                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                     stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                          d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                                </svg>
+                                <span>ویرایش</span>
+                            </button>
+
+                            @if((int) $tier->level > 1)
+                                <button type="button"
+                                        @click="openDelete({{ \Illuminate\Support\Js::from($tier->name) }}, '{{ route('reseller.kyc.tiers.destroy', $tier->id) }}')"
+                                        class="p-2 rounded-xl text-gray-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-transparent hover:border-rose-200/80 dark:hover:border-rose-800/50 transition-all cursor-pointer"
+                                        title="حذف مرحله">
+                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                         stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                    </svg>
+                                </button>
+                            @else
+                                <span
+                                    class="px-2.5 py-1.5 rounded-xl bg-gray-100 dark:bg-gray-700/60 text-gray-500 dark:text-gray-400 text-[11px] font-bold">مرحله پایه</span>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            @empty
+                <x-ui.empty-state title="هنوز مرحله‌ای تعریف نشده است."
+                                   description="از قالب‌های پیشنهادی بالا یا دکمه «افزودن مرحله سفارشی جدید» شروع کنید." />
+            @endforelse
+        </div>
+    </x-resellerhub::card>
+
+    {{-- 3. Custom Fields Mapped to Stages --}}
+    <x-resellerhub::card
+        class="p-5 sm:p-6 space-y-5 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800">
+        <div
+            class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100 dark:border-gray-800">
+            <div>
+                <h2 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">فیلدها و مدارک اختصاصی هر
+                    مرحله</h2>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <a href="{{ route('admin.custom-fields.index', ['tab' => 'sub_account']) }}" target="_blank"
+                   class="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-gray-800 text-slate-700 dark:text-gray-200 border border-slate-200/80 dark:border-gray-700 text-xs font-bold">
+                    مدیریت پیشرفته فیلدها
+                </a>
+                <a href="{{ route('admin.custom-fields.create', ['entity_type' => 'sub_account']) }}" target="_blank"
+                   class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black">
+                    + افزودن فیلد جدید
+                </a>
+            </div>
+        </div>
+
+        @if($subAccountCustomFields->isEmpty())
+            <x-ui.empty-state title="هنوز فیلد احراز هویتی تعریف نشده است." :description="null" />
+        @else
+            <div class="overflow-x-auto rounded-xl border border-gray-200/80 dark:border-gray-700/60">
+                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-right text-xs">
+                    <thead class="bg-gray-50 dark:bg-gray-800/60 text-gray-600 dark:text-gray-300 font-bold">
+                    <tr>
+                        <th class="px-4 py-3">عنوان فیلد</th>
+                        <th class="px-4 py-3">شناسه سیستمی</th>
+                        <th class="px-4 py-3 text-center">مرحله</th>
+                        <th class="px-4 py-3 text-center">نوع ورودی</th>
+                        <th class="px-4 py-3 text-center">الزام</th>
+                        <th class="px-4 py-3 text-left">عملیات</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 dark:divide-gray-800 bg-white dark:bg-gray-900/40">
+                    @foreach($subAccountCustomFields as $field)
+                        @php $fieldTier = (int) ($field->kyc_tier ?? 1); @endphp
+                        <tr class="hover:bg-gray-50/80 dark:hover:bg-gray-800/40">
+                            <td class="px-4 py-3 font-bold text-gray-900 dark:text-white">{{ $field->label }}</td>
+                            <td class="px-4 py-3 text-gray-500 dir-ltr text-right">{{ $field->field_name }}</td>
+                            <td class="px-4 py-3 text-center">
+                                    <x-ui.badge>{{ $tierNameMap[$fieldTier] ?? ('مرحله ' . reseller_fa_num($fieldTier)) }}</x-ui.badge>
+                            </td>
+                            <td class="px-4 py-3 text-center font-bold text-gray-600 dark:text-gray-300">{{ $fieldTypePersian[$field->field_type] ?? $field->field_type }}</td>
+                            <td class="px-4 py-3 text-center">
+                                    <x-ui.badge :variant="$field->is_required ? 'rose' : 'gray'">
+                                        {{ $field->is_required ? 'اجباری' : 'اختیاری' }}
+                                    </x-ui.badge>
+                            </td>
+                            <td class="px-4 py-3 text-left">
+                                <a href="{{ route('admin.custom-fields.edit', $field) }}" target="_blank"
+                                   class="text-indigo-600 hover:underline font-bold">ویرایش</a>
+                            </td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </x-resellerhub::card>
+
+    {{-- Add / Edit Stage Modal (Matching Tour Modal Style) --}}
+    <x-ui.modal show="modalOpen" close="modalOpen = false" max-width="max-w-2xl" panel-class="text-right"
+                role="dialog" aria-modal="true">
+                <div class="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-gray-700">
+                    <h3 class="text-sm sm:text-base font-black text-gray-900 dark:text-white"
+                        x-text="isEdit ? 'ویرایش مرحله احراز هویت' : 'افزودن مرحله احراز هویت جدید'"></h3>
+                    <button type="button" @click="modalOpen = false"
+                            class="p-1.5 rounded-lg text-gray-400 hover:bg-gray-200/60 dark:hover:bg-gray-700 cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <form method="POST" :action="formAction" class="space-y-5">
+                    @csrf
+                    <template x-if="isEdit"><input type="hidden" name="_method" value="PUT"></template>
+
+                    {{-- Live Interactive Stage Preview --}}
+                    <div
+                        class="p-3.5 rounded-2xl bg-gradient-to-l from-indigo-50/70 to-gray-50/80 dark:from-indigo-950/40 dark:to-gray-900/50 border border-indigo-100 dark:border-indigo-900/50 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span
+                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs font-black text-gray-800 dark:text-gray-100 shrink-0">
+                                <span class="w-2.5 h-2.5 rounded-full"
+                                      :class="{
+                                          'bg-indigo-600': form.color === 'indigo',
+                                          'bg-sky-500': form.color === 'sky',
+                                          'bg-emerald-500': form.color === 'emerald',
+                                          'bg-amber-500': form.color === 'amber',
+                                          'bg-purple-600': form.color === 'purple',
+                                          'bg-rose-500': form.color === 'rose'
+                                      }"></span>
+                                <span>مرحله <span x-text="form.level || 1"></span></span>
+                            </span>
+                            <span class="text-xs sm:text-sm font-black text-gray-900 dark:text-white truncate"
+                                  x-text="form.name || 'عنوان مرحله را وارد کنید...'"></span>
+                        </div>
+                        <div
+                            class="flex items-center gap-2 text-[11px] font-bold text-gray-500 dark:text-gray-400 shrink-0">
+                            <span
+                                class="px-2 py-0.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+                                <span x-text="form.unlocked_capabilities.length"></span> مجوز
+                            </span>
+                            <span
+                                class="px-2 py-0.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+                                <span x-text="form.selected_field_ids.length"></span> فیلد
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-4">
+                        <div class="w-full sm:w-32 shrink-0">
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">شماره مرحله
+                                *</label>
+                            <input type="number" name="level" :min="(isEdit && Number(form.level) === 1) ? 1 : 2"
+                                   max="20" x-model="form.level" :readonly="isEdit && Number(form.level) === 1" required
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs font-black text-center read-only:opacity-60">
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">عنوان مرحله
+                                *</label>
+                            <input type="text" name="name" x-model="form.name" required
+                                   placeholder="مثلاً: مرحله ۱ — آپلود کارت ملی"
+                                   class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs font-bold">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">توضیحات راهنما
+                            برای زیرمجموعه</label>
+                        <textarea name="description" rows="2" x-model="form.description"
+                                  class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs"></textarea>
+                    </div>
+
+                    {{-- Color Swatches --}}
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">رنگ نشان
+                            مرحله</label>
+                        <input type="hidden" name="color" :value="form.color">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            @foreach($colorSwatches as $cKey => $sw)
+                                <button type="button" @click="form.color = '{{ $cKey }}'"
+                                        :class="form.color === '{{ $cKey }}' ? 'ring-2 ring-offset-2 {{ $sw['ring'] }} dark:ring-offset-gray-800 scale-105' : 'opacity-70 hover:opacity-100'"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-xs font-bold transition-all cursor-pointer">
+                                    <span class="w-3 h-3 rounded-full {{ $sw['dot'] }}"></span>
+                                    <span>{{ $sw['label'] }}</span>
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    {{-- Permissions / Capabilities Grid + Custom Permission Input --}}
+                    <div class="space-y-2.5">
+                        <label class="block text-xs font-black text-gray-800 dark:text-gray-200">مجوزها و قابلیت‌هایی که
+                            با این مرحله باز می‌شوند:</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            @foreach($kycCapabilities as $cap)
+                                <x-ui.checkbox card label="{{ $cap->label() }}"
+                                               checked-expr="form.unlocked_capabilities.includes('{{ $cap->value }}')"
+                                               @change="toggleCap('{{ $cap->value }}')" />
+                            @endforeach
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="text" x-model="form.custom_cap" @keydown.enter.prevent="addCustomCap()"
+                                   placeholder="افزودن کلید مجوز/پرمیشن سفارشی (مثلاً: sms.send یا booking.online)..."
+                                   class="flex-1 px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs">
+                            <button type="button" @click="addCustomCap()"
+                                    class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold cursor-pointer">
+                                + افزودن
+                            </button>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5"
+                             x-show="form.unlocked_capabilities.filter(c => !{{ \Illuminate\Support\Js::from(array_keys($capabilityMap)) }}.includes(c)).length > 0">
+                            <template
+                                x-for="cap in form.unlocked_capabilities.filter(c => !{{ \Illuminate\Support\Js::from(array_keys($capabilityMap)) }}.includes(c))"
+                                :key="cap">
+                                <span
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 text-[11px] font-bold">
+                                    <span x-text="cap"></span>
+                                    <button type="button" @click="toggleCap(cap)"
+                                            class="hover:text-rose-600 cursor-pointer">✕</button>
+                                </span>
+                            </template>
+                        </div>
+                        <template x-for="cap in form.unlocked_capabilities" :key="cap">
+                            <input type="hidden" name="unlocked_capabilities[]" :value="cap">
+                        </template>
+                    </div>
+
+                    {{-- Pick Existing Sub-Account Custom Fields for This Stage --}}
+                    <div class="space-y-3 pt-3 border-t border-gray-100 dark:border-gray-700">
+                        <input type="hidden" name="sync_stage_fields" value="1">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <label class="text-xs font-black text-gray-800 dark:text-gray-200">انتخاب فیلدها و مدارک
+                                    این مرحله:</label>
+                                <span
+                                    class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black"
+                                    x-show="form.selected_field_ids.length > 0">
+                                    <span x-text="form.selected_field_ids.length"></span> انتخاب شده
+                                </span>
+                            </div>
+                            <a href="{{ route('admin.custom-fields.create', ['entity_type' => 'sub_account']) }}"
+                               target="_blank"
+                               class="text-xs font-black text-indigo-600 hover:underline">+ تعریف فیلد جدید</a>
+                        </div>
+
+                        @if($subAccountCustomFields->isEmpty())
+                            <x-ui.empty-state class="!py-6" title="هنوز فیلد احراز هویتی تعریف نشده است."
+                                               description="ابتدا از دکمه «+ تعریف فیلد جدید» فیلدهای خود (مثل کدملی، عکس کارت ملی، ویدیو سلفی) را بسازید." />
+                        @else
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-52 overflow-y-auto">
+                                @foreach($subAccountCustomFields as $cf)
+                                    <x-ui.checkbox card color="emerald" label="{{ $cf->label }}"
+                                               :description="($fieldTypePersian[$cf->field_type] ?? $cf->field_type) . ($cf->is_required ? ' · اجباری' : '')"
+                                               checked-expr="form.selected_field_ids.includes({{ (int) $cf->id }})"
+                                               @change="toggleFieldId({{ (int) $cf->id }})" />
+                                @endforeach
+                            </div>
+                        @endif
+
+                        <template x-for="fid in form.selected_field_ids" :key="fid">
+                            <input type="hidden" name="selected_field_ids[]" :value="fid">
+                        </template>
+                    </div>
+
+                    {{-- Checkboxes --}}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div>
+                            <input type="hidden" name="requires_manual_review" value="0">
+                            <x-ui.checkbox card name="requires_manual_review" value="1"
+                                           x-model="form.requires_manual_review" label="نیاز به تایید دستی مدیر" />
+                        </div>
+                        <div x-show="!(isEdit && Number(form.level) === 1)">
+                            <input type="hidden" name="is_active" value="0">
+                            <x-ui.checkbox card color="emerald" name="is_active" value="1"
+                                           x-model="form.is_active" label="مرحله فعال باشد" />
+                        </div>
+                    </div>
+
+                    <div
+                        class="flex items-center justify-end gap-2.5 pt-4 border-t border-gray-100 dark:border-gray-700">
+                        <button type="button" @click="modalOpen = false"
+                                class="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-bold cursor-pointer">
+                            انصراف
+                        </button>
+                        <button type="submit"
+                                class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-xs cursor-pointer">
+                            ذخیره مرحله
+                        </button>
+                    </div>
+                </form>
+    </x-ui.modal>
+
+    {{-- Clean Delete Confirmation Modal --}}
+    <x-ui.modal show="deleteModalOpen" close="deleteModalOpen = false" panel-class="text-center"
+                role="dialog" aria-modal="true">
+                <div
+                    class="w-12 h-12 mx-auto rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="text-sm font-black text-gray-900 dark:text-white">حذف مرحله احراز هویت</h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">آیا از حذف «<span
+                            class="font-bold text-gray-800 dark:text-gray-200" x-text="deleteName"></span>» مطمئن هستید؟
+                    </p>
+                </div>
+                <form method="POST" :action="deleteAction" class="flex items-center justify-center gap-2.5 pt-2">
+                    @csrf
+                    @method('DELETE')
+                    <button type="button" @click="deleteModalOpen = false"
+                            class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-bold cursor-pointer">
+                        انصراف
+                    </button>
+                    <button type="submit"
+                            class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black cursor-pointer">
+                        بله، حذف شود
+                    </button>
+                </form>
+    </x-ui.modal>
+</div>
