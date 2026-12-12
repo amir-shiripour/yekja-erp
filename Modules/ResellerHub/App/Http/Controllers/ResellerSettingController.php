@@ -46,6 +46,17 @@ class ResellerSettingController extends Controller
         $currency = $settings['currency'] ?? 'toman';
         $currencyLabel = ResellerHelper::currencyLabel($currency);
         $resellerPackages = ResellerPackage::where('reseller_id', $reseller->id)->orderBy('sort_order')->get();
+
+        // Ignore references to packages that were deleted (or belong to another
+        // reseller) so a stale ID cannot block every settings save.
+        $resellerPackageIds = $resellerPackages->pluck('id')->map(fn ($id) => (int) $id)->all();
+        foreach (['default_package_id', 'portal_featured_package_id'] as $packageSettingKey) {
+            $currentPackageId = $settings[$packageSettingKey] ?? null;
+            if ($currentPackageId !== null && $currentPackageId !== '' && !in_array((int) $currentPackageId, $resellerPackageIds, true)) {
+                $settings[$packageSettingKey] = null;
+            }
+        }
+
         $availablePeriods = ResellerHelper::getAllAvailablePeriods();
         $subAccountCustomFields = (Schema::hasTable('custom_user_fields') && Schema::hasColumn('custom_user_fields', 'entity_type'))
             ? CustomUserField::where('entity_type', CustomUserField::ENTITY_SUB_ACCOUNT)->get()

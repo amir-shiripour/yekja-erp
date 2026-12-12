@@ -50,6 +50,19 @@ class Installer extends BaseModuleInstaller
     {
         parent::install();
         $this->createPermissionsAndRoles();
+        $this->seedDefaultWorkflows();
+    }
+
+    /**
+     * Default workflows that drive contract issuance (Workflows module owns scheduling).
+     */
+    protected function seedDefaultWorkflows(): void
+    {
+        try {
+            (new \Modules\ContractForge\Database\Seeders\ContractForgeWorkflowSeeder())->run();
+        } catch (\Throwable $e) {
+            Log::warning('ContractForge Installer: workflow seeding failed: ' . $e->getMessage());
+        }
     }
 
     /**

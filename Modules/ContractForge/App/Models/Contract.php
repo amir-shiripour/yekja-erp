@@ -12,6 +12,14 @@ class Contract extends Model
 {
     protected $table = 'contracts';
 
+    protected static function booted(): void
+    {
+        // Contracts contain personal data, so every query must stay inside the
+        // current tenant. Legacy/system rows keep tenant_id = null and are only
+        // visible in a central (no tenant) context.
+        static::addGlobalScope(new \App\Tenancy\Scopes\TenantScope());
+    }
+
     protected $fillable = [
         'contract_number',
         'template_id',
@@ -20,6 +28,7 @@ class Contract extends Model
         'contractable_id',
         'client_id',
         'user_id',
+        'tenant_id',
         'title',
         'blocks_data',
         'rendered_body',
@@ -60,6 +69,11 @@ class Contract extends Model
         return $this->morphTo();
     }
 
+    public function signatureLogs(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ContractSignatureLog::class, 'contract_id')->latest('id');
+    }
+
     /**
      * Safely resolve the contract party display name across supported modules.
      */
@@ -74,10 +88,11 @@ class Contract extends Model
         }
 
         try {
-            $entity = $this->contractable;
+            $entity = \Modules\ContractForge\Services\ContractSubjectResolver::forContractSafe($this);
             if ($entity) {
                 return $entity->full_name
                     ?? $entity->patient_name
+                    ?? $entity->name
                     ?? (method_exists($entity, 'getContractTitle') ? $entity->getContractTitle() : 'بدون نام');
             }
         } catch (\Throwable $e) {

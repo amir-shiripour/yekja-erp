@@ -3,8 +3,11 @@
 namespace Modules\ResellerHub\App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 use Modules\ResellerHub\App\Helpers\ResellerHelper;
+use Modules\ResellerHub\App\Models\Reseller;
+use Modules\ResellerHub\App\Models\ResellerPackage;
 
 class UpdateResellerSettingsRequest extends FormRequest
 {
@@ -14,6 +17,72 @@ class UpdateResellerSettingsRequest extends FormRequest
     public function authorize(): bool
     {
         return auth()->check();
+    }
+
+    /**
+     * Resolve the reseller whose settings are being updated.
+     *
+     * Mirrors the logic in the HasReseller trait so package references can be
+     * scoped to the reseller that actually owns them.
+     */
+    private function resolvedResellerId(): ?int
+    {
+        $user = auth()->user();
+
+        if (!$user) {
+            return null;
+        }
+
+        $isSuperAdmin = method_exists($user, 'hasRole') && $user->hasRole('super-admin');
+
+        if ($isSuperAdmin) {
+            $requestedId = $this->input('reseller_id') ?: $this->input('reseller') ?: session('active_reseller_id');
+
+            if ($requestedId && $requestedId !== 'all') {
+                $chosen = Reseller::find($requestedId);
+                if ($chosen) {
+                    return (int) $chosen->id;
+                }
+            }
+        }
+
+        $reseller = Reseller::where('user_id', $user->id)->orderBy('id')->first();
+
+        return $reseller ? (int) $reseller->id : null;
+    }
+
+    /**
+     * Normalize a package reference, clearing values that no longer exist.
+     *
+     * A package may have been deleted while it was still referenced by the
+     * settings row. Keeping that stale ID would make every settings save fail
+     * the "exists" rule, even when the user is editing an unrelated tab.
+     */
+    private function normalizePackageReference(string $field, ?int $resellerId): void
+    {
+        $value = $this->input($field);
+
+        if ($value === null || $value === '' || $value === '0') {
+            $this->merge([$field => null]);
+
+            return;
+        }
+
+        if (!is_numeric($value)) {
+            $this->merge([$field => null]);
+
+            return;
+        }
+
+        $query = ResellerPackage::query()->whereKey((int) $value);
+
+        if ($resellerId) {
+            $query->where('reseller_id', $resellerId);
+        }
+
+        if (!$query->exists()) {
+            $this->merge([$field => null]);
+        }
     }
 
     /**
@@ -54,8 +123,8 @@ class UpdateResellerSettingsRequest extends FormRequest
         if ($this->has('reseller_rounding_factor')) {
             $this->merge(['reseller_rounding_factor' => $normalizeDigits($this->input('reseller_rounding_factor'))]);
         }
-        if ($this->has('default_package_id') && ($this->input('default_package_id') === '' || $this->input('default_package_id') === '0')) {
-            $this->merge(['default_package_id' => null]);
+        if ($this->has('default_package_id')) {
+            $this->normalizePackageReference('default_package_id', $this->resolvedResellerId());
         }
 
         if ($this->has('onboarding_tour_steps') && is_string($this->input('onboarding_tour_steps'))) {
@@ -65,8 +134,8 @@ class UpdateResellerSettingsRequest extends FormRequest
             }
         }
 
-        if ($this->has('portal_featured_package_id') && ($this->input('portal_featured_package_id') === '' || $this->input('portal_featured_package_id') === '0')) {
-            $this->merge(['portal_featured_package_id' => null]);
+        if ($this->has('portal_featured_package_id')) {
+            $this->normalizePackageReference('portal_featured_package_id', $this->resolvedResellerId());
         }
 
         if ($this->has('portal_hero_trust_badges') && is_string($this->input('portal_hero_trust_badges'))) {
@@ -116,10 +185,26 @@ class UpdateResellerSettingsRequest extends FormRequest
     }
 
     /**
+     * Build an "exists" rule scoped to packages owned by the reseller.
+     */
+    private function packageExistsRule(?int $resellerId)
+    {
+        $rule = Rule::exists('reseller_packages', 'id');
+
+        if ($resellerId) {
+            $rule->where('reseller_id', $resellerId);
+        }
+
+        return $rule;
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      */
     public function rules(): array
     {
+        $resellerId = $this->resolvedResellerId();
+
         return [
             'default_plan_duration_months' => ['required', 'in:6,12,24,36'],
             'max_advance_renewal_cycles' => ['nullable', 'integer', 'min:0', 'max:120'],
@@ -131,7 +216,7 @@ class UpdateResellerSettingsRequest extends FormRequest
             'allow_custom_domains' => ['nullable', 'boolean'],
             'subdomain_pattern' => ['nullable', 'string', 'max:100'],
             'enable_default_package_registration' => ['nullable', 'boolean'],
-            'default_package_id' => ['nullable', 'integer', 'exists:reseller_packages,id'],
+            'default_package_id' => ['nullable', 'integer', $this->packageExistsRule($resellerId)],
             'custom_domain_yearly_price' => ['nullable', 'integer', 'min:0'],
             'custom_domain_monthly_price' => ['nullable', 'integer', 'min:0'],
             'custom_domain_setup_fee' => ['nullable', 'integer', 'min:0'],
@@ -193,7 +278,7 @@ class UpdateResellerSettingsRequest extends FormRequest
             'portal_allowed_periods' => ['nullable', 'array'],
             'portal_grid_columns' => ['nullable', 'string', 'in:2,3,4'],
             'portal_package_sort' => ['nullable', 'string', 'in:features_desc,price_asc,price_desc,sort_order'],
-            'portal_featured_package_id' => ['nullable', 'integer', 'exists:reseller_packages,id'],
+            'portal_featured_package_id' => ['nullable', 'integer', $this->packageExistsRule($resellerId)],
             'portal_show_daily_price' => ['nullable', 'boolean'],
             'portal_show_setup_fee' => ['nullable', 'boolean'],
             'portal_cta_text' => ['nullable', 'string', 'max:100'],

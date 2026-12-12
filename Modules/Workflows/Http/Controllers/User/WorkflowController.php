@@ -232,7 +232,48 @@ class WorkflowController extends Controller
             $roles = $rolesQuery->get();
         }
 
-        return view('workflows::user.workflows.create', compact('triggerOptions', 'services', 'users', 'providers', 'tokens', 'cureStatuses', 'cureAssignableRoles', 'cureRoles', 'clientStatuses', 'serviceModuleStatuses', 'roles'));
+        return view('workflows::user.workflows.create', compact('triggerOptions', 'services', 'users', 'providers', 'tokens', 'cureStatuses', 'cureAssignableRoles', 'cureRoles', 'clientStatuses', 'serviceModuleStatuses', 'roles'))
+            ->with($this->contractFilterOptions());
+    }
+
+    /**
+     * Options for the ContractForge advanced trigger filters.
+     *
+     * Returns an empty set when the module is missing/disabled, so the workflow
+     * form simply renders without the contract filter card.
+     *
+     * @return array{contractEntityTypes: array<string, string>, contractTemplates: array<int, string>}
+     */
+    protected function contractFilterOptions(): array
+    {
+        $entityTypes = [];
+        $templates = [];
+
+        if (class_exists(\Modules\ContractForge\Services\ContractModuleHelper::class)) {
+            try {
+                $entityTypes = \Modules\ContractForge\Services\ContractModuleHelper::getAvailableEntityTypes();
+            } catch (Throwable $e) {
+                $entityTypes = [];
+            }
+        }
+
+        if (class_exists(\Modules\ContractForge\App\Models\ContractTemplate::class)
+            && \Illuminate\Support\Facades\Schema::hasTable('contract_templates')) {
+            try {
+                $templates = \Modules\ContractForge\App\Models\ContractTemplate::query()
+                    ->orderBy('name')
+                    ->limit(500)
+                    ->pluck('name', 'id')
+                    ->all();
+            } catch (Throwable $e) {
+                $templates = [];
+            }
+        }
+
+        return [
+            'contractEntityTypes' => $entityTypes,
+            'contractTemplates'   => $templates,
+        ];
     }
 
     public function store(Request $request)
@@ -361,7 +402,8 @@ class WorkflowController extends Controller
             $roles = $rolesQuery->get();
         }
 
-        return view('workflows::user.workflows.edit', compact('workflow', 'triggerOptions', 'users', 'services', 'providers', 'tokens', 'cureStatuses', 'cureAssignableRoles', 'cureRoles', 'clientStatuses', 'serviceModuleStatuses', 'roles'));
+        return view('workflows::user.workflows.edit', compact('workflow', 'triggerOptions', 'users', 'services', 'providers', 'tokens', 'cureStatuses', 'cureAssignableRoles', 'cureRoles', 'clientStatuses', 'serviceModuleStatuses', 'roles'))
+            ->with($this->contractFilterOptions());
     }
 
     public function update(Request $request, Workflow $workflow)
@@ -551,17 +593,21 @@ class WorkflowController extends Controller
 
     protected function validatedActionPayload(Request $request): array
     {
+        $allowedActionTypes = array_values(array_unique(array_merge([
+            WorkflowAction::TYPE_CREATE_TASK,
+            WorkflowAction::TYPE_CREATE_FOLLOWUP,
+            WorkflowAction::TYPE_SEND_NOTIFICATION,
+            WorkflowAction::TYPE_SEND_SMS,
+            WorkflowAction::TYPE_CHANGE_SERVICE_STATUS,
+            WorkflowAction::TYPE_CREATE_INVOICE,
+            WorkflowAction::TYPE_CHANGE_RESELLER_STATUS,
+            WorkflowAction::TYPE_CREATE_RESELLER_INVOICE,
+        ], \Modules\Workflows\Services\WorkflowActionRegistry::types())));
+
         $data = $request->validate([
-            'action_type' => ['required', 'string', 'in:' . implode(',', [
-                    WorkflowAction::TYPE_CREATE_TASK,
-                    WorkflowAction::TYPE_CREATE_FOLLOWUP,
-                    WorkflowAction::TYPE_SEND_NOTIFICATION,
-                    WorkflowAction::TYPE_SEND_SMS,
-                    WorkflowAction::TYPE_CHANGE_SERVICE_STATUS,
-                    WorkflowAction::TYPE_CREATE_INVOICE,
-                    WorkflowAction::TYPE_CHANGE_RESELLER_STATUS,
-                    WorkflowAction::TYPE_CREATE_RESELLER_INVOICE,
-                ])],
+            // Rule::in() instead of a comma-joined string: a registered action
+            // type containing a comma can never widen the allowed set.
+            'action_type' => ['required', 'string', \Illuminate\Validation\Rule::in($allowedActionTypes)],
             'sort_order' => ['nullable', 'integer', 'min:0'],
             'config' => ['nullable', 'array'],
         ]);

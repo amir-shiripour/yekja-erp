@@ -590,8 +590,15 @@ class ResellerPackageController extends Controller
             return redirect()->back()->with('error', $msg);
         }
 
+        // Keep portal settings consistent when the featured package is deleted.
+        $isFeatured = (int)ResellerSetting::get($reseller->id, 'portal_featured_package_id') === (int)$package->id;
+
         $name = $package->name;
         $package->delete();
+
+        if ($isFeatured) {
+            ResellerSetting::set($reseller->id, 'portal_featured_package_id', null);
+        }
 
         $msg = __('resellerhub::messages.packages.deleted_success', ['name' => $name]);
 

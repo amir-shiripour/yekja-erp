@@ -126,5 +126,11 @@ test.describe('ContractForge admin-pro UI & Components Integrity', () => {
         const profileText = await page.locator('body').innerText();
         expect(profileText).toContain('قراردادهای من');
         expect(profileText).toContain('CNT-ATTACH-DEMO-۰۱');
+
+        // Verify ContractForge settings has 3 draggable signing steps (checkbox, hand_signature, otp)
+        const settingsRes = await page.goto(`${BASE_URL}/user/contracts/settings`, { waitUntil: 'load' });
+        expect(settingsRes?.status(), 'Contract settings page must return HTTP 200').toBe(200);
+        await expect(page.locator('#signingStepsSortable .signing-step-card')).toHaveCount(3);
+        await expect(page.locator('#signingStepsSortable .signing-drag-handle')).toHaveCount(3);
     });
 });

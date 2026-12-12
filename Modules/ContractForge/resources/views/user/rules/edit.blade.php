@@ -22,18 +22,18 @@
                 <div class="lg:col-span-2 space-y-6">
                     <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm p-6 space-y-4">
                         <h2 class="text-base font-bold text-gray-900 dark:text-gray-100">اطلاعات کلی قانون</h2>
-                        
+
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">نام قانون</label>
                                 <input type="text" name="name" value="{{ $rule->name }}" required class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-4 py-2.5 text-sm focus:border-indigo-500 focus:ring-indigo-500">
                             </div>
-                            
+
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">قالب متصل</label>
                                 <select name="template_id" required class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-4 py-2.5 text-sm focus:border-indigo-500 focus:ring-indigo-500">
                                     @foreach($templates as $tpl)
-                                        <option value="{{ $tpl->id }}" {{ $rule->template_id == $tpl->id ? 'selected' : '' }}>{{ $tpl->name }} ({{ $tpl->entity_type }})</option>
+                                        <option value="{{ $tpl->id }}" data-entity="{{ $tpl->entity_type }}" {{ $rule->template_id == $tpl->id ? 'selected' : '' }}>{{ $tpl->name }} ({{ $tpl->entity_type }})</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -42,16 +42,21 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">موجودیت مرتبط</label>
-                                <select name="entity_type" class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-4 py-2.5 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                <select name="entity_type" id="entityTypeSelect" class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-4 py-2.5 text-sm focus:border-indigo-500 focus:ring-indigo-500">
                                     @foreach($entityTypes as $val => $lbl)
                                         <option value="{{ $val }}" {{ $rule->entity_type === $val ? 'selected' : '' }}>{{ $lbl }}</option>
                                     @endforeach
+                                    @if($rule->entity_type && ! array_key_exists($rule->entity_type, $entityTypes))
+                                        <option value="{{ $rule->entity_type }}" selected>
+                                            {{ \Modules\ContractForge\Services\ContractModuleHelper::getEntityTypeLabel($rule->entity_type) }} (غیرفعال - ماژول مرتبط نصب نیست)
+                                        </option>
+                                    @endif
                                 </select>
                             </div>
-                            
+
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">رویداد فعال‌ساز</label>
-                                <select name="trigger_event" class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-4 py-2.5 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                <select name="trigger_event" id="triggerEventSelect" class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-4 py-2.5 text-sm focus:border-indigo-500 focus:ring-indigo-500">
                                     @foreach($events as $val => $lbl)
                                         <option value="{{ $val }}" {{ $rule->trigger_event === $val ? 'selected' : '' }}>{{ $lbl }}</option>
                                     @endforeach
@@ -98,7 +103,7 @@
                 <div class="space-y-6">
                     <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm p-6 space-y-5">
                         <h2 class="text-base font-bold text-gray-900 dark:text-gray-100">تنظیمات پیشرفته</h2>
-                        
+
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">اولویت اجرا</label>
                             <input type="number" name="priority" value="{{ $rule->priority }}" required class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-4 py-2.5 text-sm" placeholder="اعداد بزرگتر اولویت بالاتری دارند">
@@ -113,7 +118,7 @@
                                 <input type="checkbox" name="prevent_duplicate" value="1" {{ $rule->prevent_duplicate ? 'checked' : '' }} class="h-4.5 w-4.5 rounded border-gray-350 text-indigo-650 focus:ring-indigo-500">
                             </div>
 
-                            <div>
+                            <div id="statusesBlock">
                                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">وضعیت‌های تحریک نوبت‌دهی (اختیاری)</label>
                                 <div class="grid grid-cols-2 gap-2">
                                     @foreach($statuses as $k => $v)
@@ -152,18 +157,57 @@
 
         refreshAvailableFields();
 
-        document.addEventListener('DOMContentLoaded', () => {
-            const entitySelect = document.querySelector('select[name="entity_type"]');
-            if (entitySelect) {
-                entitySelect.addEventListener('change', () => {
-                    refreshAvailableFields();
-                    const container = document.getElementById('conditionsContainer');
-                    if (container) {
-                        container.innerHTML = '';
+        const eventsByEntityType = @json($eventsByEntityType ?? []);
+        const roleLabels = @json(collect($roles)->mapWithKeys(fn ($r) => [$r->name => ($r->display_name ?: $r->name)])->all());
+
+        const ENTITY_ALIASES = {
+            field_service_technician: ['field_service_technician', 'technician_onboarding'],
+            technician_onboarding: ['technician_onboarding', 'field_service_technician'],
+        };
+
+        function refreshEntityUi() {
+            const entitySelect = document.getElementById('entityTypeSelect');
+            const entityType = entitySelect ? entitySelect.value : '';
+
+            const eventSelect = document.getElementById('triggerEventSelect');
+            const events = eventsByEntityType[entityType] || {};
+            if (eventSelect) {
+                const current = eventSelect.value;
+                eventSelect.innerHTML = Object.entries(events)
+                    .map(([key, label]) => `<option value="${key}">${label}</option>`)
+                    .join('');
+                if (events[current]) {
+                    eventSelect.value = current;
+                }
+            }
+
+            const templateSelect = document.querySelector('select[name="template_id"]');
+            if (templateSelect) {
+                const allowed = ENTITY_ALIASES[entityType] || [entityType];
+                let firstVisible = null;
+                let currentVisible = false;
+
+                templateSelect.querySelectorAll('option').forEach((opt) => {
+                    const type = opt.dataset.entity || '';
+                    const ok = opt.value === '' || allowed.includes(type);
+                    opt.hidden = !ok;
+                    opt.disabled = !ok;
+
+                    if (ok && opt.value !== '') {
+                        if (!firstVisible) firstVisible = opt;
+                        if (opt.value === templateSelect.value) currentVisible = true;
                     }
                 });
+
+                if (!currentVisible && firstVisible) {
+                    templateSelect.value = firstVisible.value;
+                }
             }
-        });
+
+            const isUser = entityType === 'user';
+            const statusesBlock = document.getElementById('statusesBlock');
+            if (statusesBlock) statusesBlock.classList.toggle('hidden', isUser);
+        }
 
         let debounceTimer;
         window.searchPatients = function(input, rowNum) {
@@ -187,15 +231,15 @@
                         data.forEach(client => {
                             const option = document.createElement('div');
                             option.className = 'p-2.5 hover:bg-indigo-50 dark:hover:bg-indigo-900/40 cursor-pointer text-xs border-b border-gray-100 dark:border-gray-800 last:border-0';
-                            
+
                             let subDetails = [];
                             if (client.phone) subDetails.push(`تلفن: ${client.phone}`);
                             if (client.case_number) subDetails.push(`پرونده: ${client.case_number}`);
                             if (client.national_code) subDetails.push(`کدملی: ${client.national_code}`);
                             if (client.username) subDetails.push(`کاربری: ${client.username}`);
-                            
+
                             const detailsStr = subDetails.length > 0 ? ` <span class="text-gray-400 text-[10px] font-sans">(${subDetails.join(' - ')})</span>` : '';
-                            
+
                             option.innerHTML = `<div class="font-semibold text-gray-900 dark:text-gray-100">${client.full_name}</div>${detailsStr}`;
                             option.onclick = () => {
                                 input.value = client.full_name;
@@ -214,13 +258,13 @@
         window.formatPriceInput = function(input) {
             let value = input.value.replace(/,/g, '');
             value = value.replace(/\D/g, '');
-            
+
             const rowNum = input.dataset.row;
             const hiddenInput = document.getElementById(`hidden_value_${rowNum}`);
             if (hiddenInput) {
                 hiddenInput.value = value;
             }
-            
+
             if (value) {
                 input.value = Number(value).toLocaleString();
             } else {
@@ -273,6 +317,26 @@
                         <span class="text-xs text-gray-500 font-bold whitespace-nowrap">${sysCurrency}</span>
                     </div>
                 `;
+            } else if (selectedField === 'role_names') {
+                const selectedRoles = Array.isArray(currentValue)
+                    ? currentValue.map(String)
+                    : (currentValue ? String(currentValue).split(',').map(v => v.trim()) : []);
+
+                html = `<select multiple name="conditions[rules][${rowNum}][value][]" class="flex-1 min-w-[180px] min-h-[38px] rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-1.5 text-xs text-gray-900 dark:text-gray-100">`;
+                for (const [key, label] of Object.entries(roleLabels)) {
+                    html += `<option value="${key}" ${selectedRoles.includes(key) ? 'selected' : ''}>${label}</option>`;
+                }
+                html += `</select>`;
+            } else if (selectedField === 'email_verified' || selectedField === 'two_factor_enabled') {
+                const truthy = currentValue === true || currentValue === 1 || currentValue === '1' || currentValue === 'true';
+                html = `<select name="conditions[rules][${rowNum}][value]" class="flex-1 min-w-[120px] rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-1.5 text-xs text-gray-900 dark:text-gray-100">
+                    <option value="1" ${truthy ? 'selected' : ''}>بله</option>
+                    <option value="0" ${!truthy ? 'selected' : ''}>خیر</option>
+                </select>`;
+            } else if (selectedField === 'account_age_days' || selectedField === 'account_age_years') {
+                html = `<input type="number" min="0" step="1" name="conditions[rules][${rowNum}][value]" value="${currentValue ?? ''}" class="flex-1 min-w-[120px] rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-1.5 text-xs text-gray-900 dark:text-gray-100 font-sans text-left" placeholder="مثال: 3">`;
+            } else if (selectedField === 'created_at') {
+                html = `<input type="date" name="conditions[rules][${rowNum}][value]" value="${currentValue || ''}" class="flex-1 min-w-[150px] rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-1.5 text-xs text-gray-900 dark:text-gray-100 font-sans">`;
             } else {
                 html = `<input type="text" name="conditions[rules][${rowNum}][value]" value="${currentValue || ''}" class="flex-1 min-w-[150px] rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-1.5 text-xs text-gray-900 dark:text-gray-100" placeholder="مقدار مقایسه">`;
             }
@@ -283,7 +347,7 @@
         function addConditionRow(data = {}) {
             conditionCounter++;
             const container = document.getElementById('conditionsContainer');
-            
+
             const row = document.createElement('div');
             row.className = 'flex flex-wrap items-center gap-3 p-3 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-gray-100 dark:border-gray-800';
             row.id = `condition_row_${conditionCounter}`;
@@ -296,13 +360,17 @@
 
             row.innerHTML = `
                 ${fieldsHtml}
-                
+
                 <select name="conditions[rules][${conditionCounter}][op]" class="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-1.5 text-xs text-gray-900 dark:text-gray-100">
                     <option value="equals" ${data.op === 'equals' ? 'selected' : ''}>برابر باشد با</option>
                     <option value="not_equals" ${data.op === 'not_equals' ? 'selected' : ''}>مخالف باشد با</option>
                     <option value="contains" ${data.op === 'contains' ? 'selected' : ''}>شامل شود</option>
+                    <option value="in" ${data.op === 'in' ? 'selected' : ''}>یکی از موارد باشد</option>
+                    <option value="not_in" ${data.op === 'not_in' ? 'selected' : ''}>هیچ‌کدام از موارد نباشد</option>
                     <option value="gt" ${data.op === 'gt' ? 'selected' : ''}>بزرگتر از</option>
+                    <option value="gte" ${data.op === 'gte' ? 'selected' : ''}>بزرگتر یا مساوی</option>
                     <option value="lt" ${data.op === 'lt' ? 'selected' : ''}>کوچکتر از</option>
+                    <option value="lte" ${data.op === 'lte' ? 'selected' : ''}>کوچکتر یا مساوی</option>
                     <option value="is_null" ${data.op === 'is_null' ? 'selected' : ''}>خالی باشد</option>
                     <option value="is_not_null" ${data.op === 'is_not_null' ? 'selected' : ''}>پر باشد</option>
                 </select>
@@ -317,7 +385,7 @@
             `;
 
             container.appendChild(row);
-            
+
             const fieldVal = data.field || Object.keys(availableFields)[0];
             updateValueField(conditionCounter, fieldVal, data.value);
         }
@@ -326,6 +394,22 @@
             const row = document.getElementById(id);
             if (row) row.remove();
         }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            refreshEntityUi();
+
+            const entitySelect = document.getElementById('entityTypeSelect') || document.querySelector('select[name="entity_type"]');
+            if (entitySelect) {
+                entitySelect.addEventListener('change', () => {
+                    refreshAvailableFields();
+                    refreshEntityUi();
+                    const container = document.getElementById('conditionsContainer');
+                    if (container) {
+                        container.innerHTML = '';
+                    }
+                });
+            }
+        });
 
         // Load existing conditions from the rule database record
         window.addEventListener('DOMContentLoaded', () => {

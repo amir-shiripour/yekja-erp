@@ -174,6 +174,9 @@
                                     <option value="RESELLER_INVOICE_REMINDER" @selected($triggerType === 'RESELLER_INVOICE_REMINDER')>یادآوری سررسید و معوقه فاکتور نمایندگی (Reseller Invoice)</option>
                                 </optgroup>
                                 @endif
+                                <optgroup label="بر اساس زمان (طراحی قرارداد)">
+                                    <option value="CONTRACT_SCHEDULE" @selected($triggerType === 'CONTRACT_SCHEDULE')>ارزیابی زمان‌بندی‌شده قوانین قرارداد (Cron Job)</option>
+                                </optgroup>
                                 <optgroup label="بر اساس زمان‌بندی (دوره‌ای)">
                                     <option value="SCHEDULE" @selected($triggerType === 'SCHEDULE')>زمان‌بندی دوره‌ای خاص (Cron Job)</option>
                                 </optgroup>
@@ -199,6 +202,29 @@
                                     @endphp
 
                                     <div class="space-y-3">
+                                        {{-- دسته‌بندی طراحی قرارداد (ContractForge) --}}
+                                        @if(class_exists(\Modules\ContractForge\App\Models\Contract::class))
+                                            <div class="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden bg-white dark:bg-gray-900">
+                                                <button type="button" class="event-group-toggle w-full flex justify-between items-center px-4 py-3 bg-gray-50 dark:bg-gray-800/50 text-xs font-bold text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-700">
+                                                    <span>رویدادهای طراحی قرارداد (ContractForge)</span>
+                                                    <svg class="h-4 w-4 transform transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                                                </button>
+                                                <div class="event-group-content p-4 grid grid-cols-1 md:grid-cols-2 gap-3 hidden">
+                                                    @foreach([
+                                                        'contract_issued'    => 'صدور قرارداد',
+                                                        'contract_cancelled' => 'لغو قرارداد',
+                                                        'contract_signed'    => 'امضای قرارداد',
+                                                    ] as $contractEventKey => $contractEventLabel)
+                                                        <label class="flex items-center gap-3 p-2 bg-gray-50/50 dark:bg-gray-800/30 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 transition-all select-none">
+                                                            <input type="checkbox" name="triggers[{{ $index }}][config][event_key][]" value="{{ $contractEventKey }}" @checked(in_array($contractEventKey, $selectedEvents))
+                                                                   class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900 event-checkbox h-4.5 w-4.5">
+                                                            <span class="text-sm text-gray-700 dark:text-gray-300">{{ $contractEventLabel }}</span>
+                                                        </label>
+                                                    @endforeach
+                                                </div>
+                                            </div>
+                                        @endif
+
                                         <!-- دسته‌بندی نوبت‌دهی -->
                                         <div class="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden bg-white dark:bg-gray-900">
                                             <button type="button" class="event-group-toggle w-full flex justify-between items-center px-4 py-3 bg-gray-50 dark:bg-gray-800/50 text-xs font-bold text-gray-700 dark:text-gray-300 border-b border-gray-200 dark:border-gray-700">
@@ -918,6 +944,103 @@
                                         </div>
                                         @endif
 
+                                        <!-- ۹. فیلترهای اختصاصی طراحی قرارداد (ContractForge) -->
+                                        @if(class_exists(\Modules\ContractForge\App\Models\Contract::class))
+                                        <div class="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden bg-white dark:bg-gray-900/40">
+                                            <button type="button" class="event-group-toggle w-full flex justify-between items-center px-4 py-3 bg-gray-50/70 dark:bg-gray-800/20 text-xs font-bold text-gray-700 dark:text-gray-300 border-b border-gray-100 dark:border-gray-800">
+                                                <div class="flex items-center gap-2">
+                                                    <span>فیلترهای اختصاصی طراحی قرارداد (ContractForge)</span>
+                                                    <span class="badge-contract-module hidden bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 px-2 py-0.5 rounded-full text-[10px] font-extrabold border border-indigo-100 dark:border-indigo-900/50"></span>
+                                                </div>
+                                                <svg class="h-4 w-4 transform transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                                            </button>
+                                            <div class="event-group-content p-4 space-y-4 hidden">
+                                                <!-- فیلتر نوع موجودیت قرارداد -->
+                                                <div class="space-y-3 bg-gray-50/30 dark:bg-gray-800/10 p-4 rounded-2xl border border-gray-100 dark:border-gray-800">
+                                                    <div class="flex items-center justify-between">
+                                                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">نوع موجودیت قرارداد:</label>
+                                                        <select name="triggers[{{ $index }}][config][contract_entity_operator]" class="operator-select text-[11px] font-bold rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 focus:ring-indigo-500 focus:border-indigo-500 py-1 px-2">
+                                                            <option value="IN" @selected(($tConfig['contract_entity_operator'] ?? 'IN') === 'IN')>شامل موارد زیر باشد</option>
+                                                            <option value="NOT_IN" @selected(($tConfig['contract_entity_operator'] ?? 'IN') === 'NOT_IN')>شامل موارد زیر نباشد (به جز...)</option>
+                                                        </select>
+                                                    </div>
+                                                    @php
+                                                        $selectedContractEntityTypes = (array)($tConfig['contract_entity_types'] ?? []);
+                                                        $contractEntityTypeOptions = $contractEntityTypes ?? [];
+                                                    @endphp
+                                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-2 bg-white dark:bg-gray-900/50 p-3 rounded-xl border border-gray-200 dark:border-gray-800">
+                                                        @foreach($contractEntityTypeOptions as $ctKey => $ctLabel)
+                                                            <label class="flex items-center gap-2 p-1.5 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 select-none">
+                                                                <input type="checkbox" name="triggers[{{ $index }}][config][contract_entity_types][]" value="{{ $ctKey }}" @checked(in_array($ctKey, $selectedContractEntityTypes))
+                                                                       class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900 contract-entity-checkbox h-4 w-4">
+                                                                <span class="text-xs text-gray-700 dark:text-gray-300 font-medium">{{ $ctLabel }}</span>
+                                                            </label>
+                                                        @endforeach
+                                                    </div>
+                                                    <p class="text-[10px] text-gray-400">در صورت عدم انتخاب هیچ گزینه‌ای، این فیلتر اعمال نشده و همه انواع قرارداد مجاز خواهند بود.</p>
+                                                </div>
+
+                                                <!-- فیلتر وضعیت قرارداد -->
+                                                <div class="space-y-3 bg-gray-50/30 dark:bg-gray-800/10 p-4 rounded-2xl border border-gray-100 dark:border-gray-800">
+                                                    <div class="flex items-center justify-between">
+                                                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">وضعیت(های) قرارداد:</label>
+                                                        <select name="triggers[{{ $index }}][config][contract_status_operator]" class="operator-select text-[11px] font-bold rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 focus:ring-indigo-500 focus:border-indigo-500 py-1 px-2">
+                                                            <option value="IN" @selected(($tConfig['contract_status_operator'] ?? 'IN') === 'IN')>شامل موارد زیر باشد</option>
+                                                            <option value="NOT_IN" @selected(($tConfig['contract_status_operator'] ?? 'IN') === 'NOT_IN')>شامل موارد زیر نباشد (به جز...)</option>
+                                                        </select>
+                                                    </div>
+                                                    @php
+                                                        $selectedContractStatuses = (array)($tConfig['contract_statuses'] ?? []);
+                                                        $contractStatusesList = [
+                                                            'draft'             => 'پیش‌نویس (Draft)',
+                                                            'active'            => 'فعال / در انتظار امضا (Active)',
+                                                            'pending_signature' => 'در انتظار امضا (Pending Signature)',
+                                                            'signed'            => 'امضا شده (Signed)',
+                                                            'cancelled'         => 'لغو شده (Cancelled)',
+                                                        ];
+                                                    @endphp
+                                                    <div class="grid grid-cols-2 md:grid-cols-5 gap-2 bg-white dark:bg-gray-900/50 p-3 rounded-xl border border-gray-200 dark:border-gray-800">
+                                                        @foreach($contractStatusesList as $stKey => $stLabel)
+                                                            <label class="flex items-center gap-2 p-1.5 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 select-none">
+                                                                <input type="checkbox" name="triggers[{{ $index }}][config][contract_statuses][]" value="{{ $stKey }}" @checked(in_array($stKey, $selectedContractStatuses))
+                                                                       class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900 contract-status-checkbox h-4 w-4">
+                                                                <span class="text-xs text-gray-700 dark:text-gray-300 font-medium">{{ $stLabel }}</span>
+                                                            </label>
+                                                        @endforeach
+                                                    </div>
+                                                </div>
+
+                                                <!-- فیلتر الگوی قرارداد -->
+                                                <div class="space-y-3 bg-gray-50/30 dark:bg-gray-800/10 p-4 rounded-2xl border border-gray-100 dark:border-gray-800">
+                                                    <div class="flex items-center justify-between">
+                                                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">الگو(های) قرارداد:</label>
+                                                        <select name="triggers[{{ $index }}][config][contract_template_operator]" class="operator-select text-[11px] font-bold rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 focus:ring-indigo-500 focus:border-indigo-500 py-1 px-2">
+                                                            <option value="IN" @selected(($tConfig['contract_template_operator'] ?? 'IN') === 'IN')>شامل موارد زیر باشد</option>
+                                                            <option value="NOT_IN" @selected(($tConfig['contract_template_operator'] ?? 'IN') === 'NOT_IN')>شامل موارد زیر نباشد (به جز...)</option>
+                                                        </select>
+                                                    </div>
+                                                    @php
+                                                        $selectedContractTemplates = array_map('intval', (array)($tConfig['contract_template_ids'] ?? []));
+                                                        $contractTemplateOptions = $contractTemplates ?? [];
+                                                    @endphp
+                                                    @if(count($contractTemplateOptions))
+                                                        <div class="grid grid-cols-1 md:grid-cols-3 gap-2 max-h-40 overflow-y-auto p-3 bg-white dark:bg-gray-900/50 rounded-xl border border-gray-200 dark:border-gray-800">
+                                                            @foreach($contractTemplateOptions as $ctplId => $ctplTitle)
+                                                                <label class="flex items-center gap-2 p-1.5 rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 select-none">
+                                                                    <input type="checkbox" name="triggers[{{ $index }}][config][contract_template_ids][]" value="{{ $ctplId }}" @checked(in_array((int)$ctplId, $selectedContractTemplates, true))
+                                                                           class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-900 contract-template-checkbox h-4 w-4">
+                                                                    <span class="text-xs text-gray-700 dark:text-gray-300 font-medium">{{ $ctplTitle }}</span>
+                                                                </label>
+                                                            @endforeach
+                                                        </div>
+                                                    @else
+                                                        <p class="text-[11px] text-gray-400">هنوز هیچ الگوی قراردادی ثبت نشده است.</p>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                        </div>
+                                        @endif
+
                                     </div>
                                 </div>
                             </div>
@@ -1409,6 +1532,33 @@
                                 <p class="text-xs text-gray-400">فرمت کرون‌جاب لینوکسی استاندارد شامل ۵ فیلد: (دقیقه ساعت روز ماه هفته)</p>
                             </div>
 
+                            <!-- CONTRACT_SCHEDULE CONFIG -->
+                            <div class="trigger-config config-CONTRACT_SCHEDULE hidden space-y-4">
+                                <div class="p-3 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100/70 dark:border-indigo-900/40 text-xs text-indigo-900 dark:text-indigo-200 leading-relaxed">
+                                    در زمان مقرر، قوانین «کاربر سیستم» که رویدادشان «ارزیابی زمان‌بندی‌شده» است روی همه کاربران بررسی می‌شود و برای واجدین شرایط قرارداد صادر می‌گردد.
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div class="space-y-2">
+                                        <label class="block text-sm font-bold text-gray-800 dark:text-gray-200">الگوهای آماده زمان‌بندی</label>
+                                        <select class="cron-preset-select block w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white py-2.5 px-3 focus:ring-indigo-500 focus:border-indigo-500 text-sm">
+                                            <option value="">-- انتخاب الگوی پیش‌فرض --</option>
+                                            <option value="0 3 * * *">هر روز ساعت ۳:۰۰ بامداد</option>
+                                            <option value="0 8 * * *">هر روز ساعت ۸:۰۰ صبح</option>
+                                            <option value="0 0 * * *">هر شب ساعت ۱۲:۰۰ بامداد</option>
+                                            <option value="0 8 * * 6">شنبه‌ها ساعت ۸:۰۰ صبح</option>
+                                            <option value="custom">تنظیم دستی فرمت کرون</option>
+                                        </select>
+                                    </div>
+                                    <div class="space-y-2">
+                                        <label class="block text-sm font-bold text-gray-800 dark:text-gray-200">کد زمان‌بندی (Cron Expression)</label>
+                                        <input type="text" name="triggers[{{ $index }}][config][cron]" value="{{ $tConfig['cron'] ?? '0 3 * * *' }}"
+                                               class="cron-input block w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white font-mono text-left py-2.5 px-4 focus:ring-indigo-500 focus:border-indigo-500 text-sm" dir="ltr"
+                                               placeholder="0 3 * * *">
+                                    </div>
+                                </div>
+                                <p class="text-xs text-gray-400">این زمان‌بندی فقط روی قوانین قرارداد اعمال می‌شود؛ برای رویدادهای دیگر از «زمان‌بندی دوره‌ای خاص» استفاده کنید.</p>
+                            </div>
+
                             <!-- توضیح زبانی روان (Dynamic NLP Preview Card) -->
                             <div class="nlp-preview-card mt-5 p-4 bg-indigo-50/50 dark:bg-indigo-900/10 border border-indigo-100/50 dark:border-indigo-900/20 rounded-xl flex items-start gap-2.5">
                                 <div class="text-indigo-600 dark:text-indigo-400 mt-0.5">
@@ -1525,7 +1675,10 @@
             'statement_completed': 'تکمیل صورت وضعیت مالی',
             'treatment_plan_draft': 'طرح درمان در وضعیت پیش‌نویس',
             'treatment_plan_active': 'طرح درمان در وضعیت فعال',
-            'treatment_plan_completed': 'طرح درمان در وضعیت تکمیل شده'
+            'treatment_plan_completed': 'طرح درمان در وضعیت تکمیل شده',
+            'contract_issued': 'صدور قرارداد',
+            'contract_cancelled': 'لغو قرارداد',
+            'contract_signed': 'امضای قرارداد'
         };
 
         const statusLabels = {
@@ -1774,6 +1927,18 @@
                 }
                 text += ' فاکتورهای نمایندگی مشمول این شرط بررسی می‌شوند.';
                 nlpTextEl.textContent = text;
+            } else if (type === 'CONTRACT_SCHEDULE') {
+                const cfg = item.querySelector('.config-CONTRACT_SCHEDULE');
+                const cronInput = cfg ? cfg.querySelector('.cron-input') : null;
+                const presetSelect = cfg ? cfg.querySelector('.cron-preset-select') : null;
+                const cronVal = cronInput ? cronInput.value : '';
+                const presetText = (presetSelect && presetSelect.selectedIndex > 0 && presetSelect.value !== 'custom')
+                    ? presetSelect.options[presetSelect.selectedIndex].text
+                    : '';
+
+                nlpTextEl.textContent = presetText
+                    ? `در ${presetText} (کد کرون: ${cronVal}) قوانین قرارداد روی همه کاربران بررسی می‌شود و برای واجدین شرایط قرارداد صادر می‌گردد.`
+                    : `طبق زمان‌بندی سفارشی (کد کرون: ${cronVal}) قوانین قرارداد روی همه کاربران بررسی و برای واجدین شرایط قرارداد صادر می‌شود.`;
             } else if (type === 'SCHEDULE') {
                 const cronVal = item.querySelector('.cron-input').value;
                 const presetSelect = item.querySelector('.cron-preset-select');
@@ -1832,6 +1997,12 @@
             const resOrderCount = item.querySelectorAll('[name*="[reseller_order_statuses][]"]:checked').length;
             const resInvoiceCount = item.querySelectorAll('[name*="[reseller_invoice_statuses][]"]:checked').length;
             updateBadge(item, '.badge-reseller-module', resOrderCount + resInvoiceCount);
+
+            // 9. Contract Module (ContractForge)
+            const contractEntityCount = item.querySelectorAll('.contract-entity-checkbox:checked').length;
+            const contractStatusCount = item.querySelectorAll('.contract-status-checkbox:checked').length;
+            const contractTemplateCount = item.querySelectorAll('.contract-template-checkbox:checked').length;
+            updateBadge(item, '.badge-contract-module', contractEntityCount + contractStatusCount + contractTemplateCount);
         }
 
         function updateBadge(item, selector, count) {
@@ -1902,6 +2073,12 @@
             const resInvoiceCount = item.querySelectorAll('[name*="[reseller_invoice_statuses][]"]:checked').length;
             if (resOrderCount + resInvoiceCount > 0) {
                 expandAccordion(item, '.badge-reseller-module');
+            }
+
+            // 9. Contract Module (ContractForge)
+            const contractFilterCount = item.querySelectorAll('.contract-entity-checkbox:checked, .contract-status-checkbox:checked, .contract-template-checkbox:checked').length;
+            if (contractFilterCount > 0) {
+                expandAccordion(item, '.badge-contract-module');
             }
 
             // 9. Auto-expand event group accordions that have checked event-checkboxes
@@ -2033,9 +2210,11 @@
             const typeSelect = item.querySelector('.trigger-type-select');
             handleTypeChange(typeSelect);
 
-            const cronInput = item.querySelector('.cron-input');
-            if (cronInput) {
-                const presetSelect = item.querySelector('.cron-preset-select');
+            item.querySelectorAll('.trigger-config').forEach(cfg => {
+                const cronInput = cfg.querySelector('.cron-input');
+                const presetSelect = cfg.querySelector('.cron-preset-select');
+                if (!cronInput || !presetSelect) return;
+
                 let matched = false;
                 Array.from(presetSelect.options).forEach(opt => {
                     if (opt.value === cronInput.value) {
@@ -2046,7 +2225,7 @@
                 if (!matched && cronInput.value !== '') {
                     presetSelect.value = 'custom';
                 }
-            }
+            });
 
             // Recount and expand active filters
             updateFilterBadges(item);
@@ -2088,7 +2267,8 @@
 
             if (e.target.classList.contains('cron-preset-select')) {
                 const val = e.target.value;
-                const cronInput = item.querySelector('.cron-input');
+                const scope = e.target.closest('.trigger-config') || item;
+                const cronInput = scope.querySelector('.cron-input');
                 if (val && val !== 'custom') {
                     cronInput.value = val;
                     cronInput.readOnly = true;

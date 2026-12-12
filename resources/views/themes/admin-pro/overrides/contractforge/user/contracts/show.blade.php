@@ -76,44 +76,9 @@
                         </svg>
                     </x-ui.action-button>
 
-                    <form action="{{ route('user.contracts.regenerate', $contract->id) }}" method="POST" class="inline-flex shrink-0">
-                        @csrf
-                        <x-ui.action-button type="submit" variant="sky" size="md" label="بازتولید متن" :responsive="true" toast-message="در حال بازتولید متن قرارداد..." toast-type="info">
-                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                            </svg>
-                        </x-ui.action-button>
-                    </form>
 
-                    @if($contract->status === 'draft')
-                        <form action="{{ route('user.contracts.send_to_sign', $contract->id) }}" method="POST" class="inline-flex shrink-0">
-                            @csrf
-                            <x-ui.action-button type="submit" variant="indigo" size="md" label="ارسال برای امضا" :responsive="true">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
-                                </svg>
-                            </x-ui.action-button>
-                        </form>
-                    @endif
-
-                    @if(in_array($contract->status, ['draft', 'pending_signature'], true))
-                        <form action="{{ route('user.contracts.sign', $contract->id) }}" method="POST" class="inline-flex shrink-0">
-                            @csrf
-                            <x-ui.action-button type="submit" variant="emerald" size="md" label="ثبت امضای نهایی" :responsive="true">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"/>
-                                </svg>
-                            </x-ui.action-button>
-                        </form>
-
-                        <form action="{{ route('user.contracts.cancel', $contract->id) }}" method="POST" class="inline-flex shrink-0">
-                            @csrf
-                            <x-ui.action-button type="submit" variant="rose" size="md" label="لغو قرارداد" :responsive="true" confirm-title="لغو قرارداد" confirm-message="آیا از لغو این قرارداد اطمینان دارید؟" confirm-variant="danger">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                                </svg>
-                            </x-ui.action-button>
-                        </form>
+                    @if(in_array($contract->status, ['draft', 'active', 'pending_signature'], true))
+                        @include('contractforge::user.contracts.partials.cancel-modal', ['contract' => $contract])
                     @endif
                 </div>
             </div>
@@ -169,6 +134,76 @@
                         </div>
                     </div>
                 </x-ui.accordion-card>
+
+                @php
+                    $sigMeta = is_array($contract->meta) ? $contract->meta : [];
+                    $hasSigInfo = $contract->status === 'signed' || (!empty($signatureLogs) && $signatureLogs->isNotEmpty());
+                @endphp
+                @if($hasSigInfo)
+                    <x-ui.accordion-card title="گواهی و لاگ امضای الکترونیکی" subtitle="اطلاعات امنیتی و خط زمانی رویدادهای امضا" :open="true">
+                        <div class="space-y-4 text-xs">
+                            @if(!empty($sigMeta['signature_path']))
+                                <div class="p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white text-center">
+                                    <img src="{{ route('user.contracts.signature_image', $contract->id) }}" alt="امضای دیجیتال" class="max-h-24 mx-auto object-contain">
+                                </div>
+                            @endif
+
+                            @if($contract->status === 'signed')
+                                <div class="space-y-2 pb-3 border-b border-gray-100 dark:border-gray-700/60">
+                                    @if(!empty($sigMeta['document_hash']))
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="text-gray-500 dark:text-gray-400">اثرانگشت سند</span>
+                                            <span dir="ltr" class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">{{ strtoupper(substr($sigMeta['document_hash'], 0, 12)) }}</span>
+                                        </div>
+                                    @endif
+                                    @if(!empty($sigMeta['otp_phone_masked']))
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="text-gray-500 dark:text-gray-400">تأیید پیامکی OTP</span>
+                                            <span dir="ltr" class="font-bold text-emerald-600 dark:text-emerald-400">{{ $sigMeta['otp_phone_masked'] }}</span>
+                                        </div>
+                                    @endif
+                                    @if(!empty($sigMeta['signed_ip']))
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="text-gray-500 dark:text-gray-400">آی‌پی امضاکننده</span>
+                                            <span dir="ltr" class="text-gray-700 dark:text-gray-300">{{ $sigMeta['signed_ip'] }}</span>
+                                        </div>
+                                    @endif
+                                </div>
+                            @endif
+
+                            @if(!empty($signatureLogs) && $signatureLogs->isNotEmpty())
+                                <div class="space-y-2 max-h-72 overflow-y-auto pe-1 pb-2">
+                                    <div class="font-bold text-gray-700 dark:text-gray-200">خط زمانی لاگ ممیزی ({{ $toFa($signatureLogs->count()) }})</div>
+                                    @foreach($signatureLogs as $log)
+                                        @php
+                                            $logVariant = $log->status === 'success' ? 'emerald' : ($log->status === 'blocked' ? 'amber' : 'rose');
+                                            $logStatusLabel = match ($log->status) {
+                                                'success' => 'موفق',
+                                                'blocked' => 'مسدود',
+                                                'failed', 'error' => 'ناموفق',
+                                                'warning' => 'هشدار',
+                                                'pending' => 'در انتظار',
+                                                'expired' => 'منقضی',
+                                                default => 'نامشخص',
+                                            };
+                                            $logTime = $log->created_at ? $toFa(\Morilog\Jalali\Jalalian::fromDateTime($log->created_at)->format('Y/m/d H:i:s')) : '—';
+                                        @endphp
+                                        <div class="p-2.5 rounded-xl bg-gray-50/80 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-700/60 space-y-1">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <span class="font-bold text-gray-800 dark:text-gray-100">{{ $log->eventLabel() }}</span>
+                                                <x-ui.badge :variant="$logVariant" size="sm">{{ $logStatusLabel }}</x-ui.badge>
+                                            </div>
+                                            <div class="flex items-center justify-between text-[10.5px] text-gray-400 tabular-nums">
+                                                <span>{{ $logTime }}</span>
+                                                <span dir="ltr">{{ $log->ip_address ?: '—' }}</span>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+                    </x-ui.accordion-card>
+                @endif
             </div>
         </div>
     </div>

@@ -31,12 +31,14 @@ class ProcessWorkflowsCommand extends Command
 
     protected function processScheduledWorkflows(WorkflowEngine $engine): void
     {
+        $scheduleTypes = [WorkflowTrigger::TYPE_SCHEDULE, WorkflowTrigger::TYPE_CONTRACT_SCHEDULE];
+
         $workflows = Workflow::where('is_active', true)
-            ->whereHas('triggers', function ($query) {
-                $query->where('type', WorkflowTrigger::TYPE_SCHEDULE);
+            ->whereHas('triggers', function ($query) use ($scheduleTypes) {
+                $query->whereIn('type', $scheduleTypes);
             })
-            ->with(['triggers' => function ($query) {
-                $query->where('type', WorkflowTrigger::TYPE_SCHEDULE);
+            ->with(['triggers' => function ($query) use ($scheduleTypes) {
+                $query->whereIn('type', $scheduleTypes);
             }])
             ->get();
 

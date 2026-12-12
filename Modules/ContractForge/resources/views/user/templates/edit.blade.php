@@ -39,13 +39,13 @@
                     <!-- General details -->
                     <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm p-6 space-y-4">
                         <h2 class="text-base font-bold text-gray-900 dark:text-gray-100">اطلاعات کلی</h2>
-                        
+
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">نام قالب</label>
                                 <input type="text" name="name" value="{{ $template->name }}" required class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-4 py-2.5 text-sm focus:border-indigo-500 focus:ring-indigo-500">
                             </div>
-                            
+
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">موجودیت مرتبط</label>
                                 <select name="entity_type" class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-4 py-2.5 text-sm focus:border-indigo-500 focus:ring-indigo-500">
@@ -106,7 +106,7 @@
                     <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm p-6 space-y-4">
                         <h2 class="text-base font-bold text-gray-900 dark:text-gray-100">توکن‌های داینامیک مجاز</h2>
                         <p class="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">روی هر توکن کلیک کنید تا در کلیپ‌بورد کپی شود و سپس آن را در بلوک‌های متنی قرارداد بچسبانید (Paste).</p>
-                        
+
                         <div id="tokensListContainer" class="space-y-2.5 max-h-[600px] overflow-y-auto pr-1">
                             @foreach($tokens as $key => $lbl)
                                 <div onclick="copyToken('{{ $key }}')" class="group flex items-center justify-between p-2.5 rounded-xl border border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 hover:bg-indigo-50/50 dark:hover:bg-indigo-900/20 hover:border-indigo-200 dark:hover:border-indigo-800 cursor-pointer transition-all duration-200">
@@ -174,6 +174,7 @@
             const container = document.getElementById('tokensListContainer');
             if (entitySelect && container) {
                 entitySelect.addEventListener('change', () => {
+                    syncTableBlockOptions();
                     const tokens = tokensByEntityType[entitySelect.value] || {};
                     container.innerHTML = Object.entries(tokens).map(([key, lbl]) => `
                         <div onclick="copyToken('${key}')" class="group flex items-center justify-between p-2.5 rounded-xl border border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/50 hover:bg-indigo-50/50 dark:hover:bg-indigo-900/20 hover:border-indigo-200 dark:hover:border-indigo-800 cursor-pointer transition-all duration-200">
@@ -296,13 +297,13 @@
                         <label class="block text-xs font-semibold text-gray-600 dark:text-gray-400">انتخاب جدول داده‌های داینامیک</label>
                         <select name="blocks[${blockCounter}][content]" class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-4 py-2.5 text-sm focus:border-indigo-500 focus:ring-indigo-500 focus:ring-1 focus:outline-none transition-colors">
                             @if(!empty($bookingActive))
-                                <option value="plan_items_table" ${selected === 'plan_items_table' ? 'selected' : ''}>جدول خدمات طرح درمان</option>
-                                <option value="installment_breakdown_table" ${selected === 'installment_breakdown_table' ? 'selected' : ''}>جدول اقساط و زمان پرداخت</option>
-                                <option value="cheques_table" ${selected === 'cheques_table' ? 'selected' : ''}>جدول چک‌های دریافتی</option>
+                                <option data-entity="treatment_plan" value="plan_items_table" ${selected === 'plan_items_table' ? 'selected' : ''}>جدول خدمات طرح درمان</option>
+                                <option data-entity="treatment_plan" value="installment_breakdown_table" ${selected === 'installment_breakdown_table' ? 'selected' : ''}>جدول اقساط و زمان پرداخت</option>
+                                <option data-entity="treatment_plan" value="cheques_table" ${selected === 'cheques_table' ? 'selected' : ''}>جدول چک‌های دریافتی</option>
                             @endif
                             @if(!empty($fieldServiceActive))
-                                <option value="technician_skills_table" ${selected === 'technician_skills_table' ? 'selected' : ''}>جدول تخصص‌ها و خدمات تکنسین</option>
-                                <option value="technician_signatures_table" ${selected === 'technician_signatures_table' ? 'selected' : ''}>باکس امضاهای قرارداد تکنسین (مطابق PDF)</option>
+                                <option data-entity="field_service_technician" value="technician_skills_table" ${selected === 'technician_skills_table' ? 'selected' : ''}>جدول تخصص‌ها و خدمات تکنسین</option>
+                                <option data-entity="field_service_technician" value="technician_signatures_table" ${selected === 'technician_signatures_table' ? 'selected' : ''}>باکس امضاهای قرارداد تکنسین (مطابق PDF)</option>
                             @endif
                         </select>
                     </div>
@@ -361,6 +362,34 @@
             `;
 
             container.appendChild(wrapper);
+            syncTableBlockOptions();
+        }
+
+        function syncTableBlockOptions() {
+            const entitySelect = document.querySelector('select[name="entity_type"]');
+            const entityType = entitySelect ? entitySelect.value : '';
+
+            document.querySelectorAll('select[name^="blocks["]').forEach((select) => {
+                const scoped = select.querySelectorAll('option[data-entity]');
+                if (!scoped.length) return;
+
+                let firstAllowed = null;
+                let currentAllowed = false;
+
+                scoped.forEach((opt) => {
+                    const ok = opt.dataset.entity === entityType;
+                    opt.hidden = !ok;
+                    opt.disabled = !ok;
+                    if (ok) {
+                        if (!firstAllowed) firstAllowed = opt;
+                        if (opt.value === select.value) currentAllowed = true;
+                    }
+                });
+
+                if (!currentAllowed && firstAllowed) {
+                    select.value = firstAllowed.value;
+                }
+            });
         }
 
         function removeBlock(id) {
@@ -393,7 +422,7 @@
 
         function copyToken(token) {
             const tokenText = '{' + token + '}';
-            
+
             if (lastFocusedElement && (lastFocusedElement.tagName === 'TEXTAREA' || lastFocusedElement.tagName === 'INPUT')) {
                 const start = lastFocusedElement.selectionStart;
                 const end = lastFocusedElement.selectionEnd;
@@ -401,7 +430,7 @@
                 lastFocusedElement.value = text.substring(0, start) + tokenText + text.substring(end);
                 lastFocusedElement.focus();
                 lastFocusedElement.selectionStart = lastFocusedElement.selectionEnd = start + tokenText.length;
-                
+
                 if (typeof showToast === 'function') {
                     showToast('توکن ' + tokenText + ' در محل قرار گرفت و کپی شد.');
                 }
@@ -410,7 +439,7 @@
                     showToast('توکن ' + tokenText + ' کپی شد. در متن مورد نظر Paste کنید.');
                 }
             }
-            
+
             navigator.clipboard.writeText(tokenText);
         }
 

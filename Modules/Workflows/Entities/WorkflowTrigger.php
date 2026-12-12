@@ -21,6 +21,7 @@ class WorkflowTrigger extends Model
 
     public const TYPE_EVENT = 'EVENT';
     public const TYPE_SCHEDULE = 'SCHEDULE';
+    public const TYPE_CONTRACT_SCHEDULE = 'CONTRACT_SCHEDULE';
     public const TYPE_APPOINTMENT_STATUS = 'APPOINTMENT_STATUS';
     public const TYPE_APPOINTMENT_REMINDER = 'APPOINTMENT_REMINDER';
     public const TYPE_CLIENT_STATUS = 'CLIENT_STATUS';

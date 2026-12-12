@@ -11,13 +11,21 @@ class TokenResolver
      */
     public static function resolve(string $text, object $entity, array $extraTokens = []): string
     {
-        $tokens = method_exists($entity, 'getContractTokens') ? $entity->getContractTokens() : [];
+        $subject = ContractSubjectResolver::resolve($entity);
+
+        $tokens = $subject
+            ? $subject->getContractTokens()
+            : (method_exists($entity, 'getContractTokens') ? $entity->getContractTokens() : []);
+
         if (!empty($extraTokens)) {
             $tokens = array_merge($tokens, $extraTokens);
         }
 
-        $isTechnician = method_exists($entity, 'getContractEntityType')
-            && $entity->getContractEntityType() === 'field_service_technician';
+        $entityType = $subject
+            ? $subject->getContractEntityType()
+            : (method_exists($entity, 'getContractEntityType') ? $entity->getContractEntityType() : null);
+
+        $isTechnician = $entityType === 'field_service_technician';
         $blankPlaceholder = '......................';
 
         foreach ($tokens as $key => $value) {
@@ -25,6 +33,14 @@ class TokenResolver
             if ($isTechnician && $replacement === '' && $key !== 'technician_skills_table') {
                 $replacement = $blankPlaceholder;
             }
+
+            // Token values are user-controlled data (names, e-mails, phones).
+            // They are injected into HTML that is later printed unescaped, so
+            // escape everything except known HTML fragments (tables).
+            if (! self::isHtmlToken((string) $key)) {
+                $replacement = e($replacement);
+            }
+
             $text = str_replace('{' . $key . '}', $replacement, $text);
         }
 
@@ -33,6 +49,15 @@ class TokenResolver
         }
 
         return $text;
+    }
+
+    /**
+     * Tokens whose value is a trusted HTML fragment (rendered tables) and must
+     * therefore NOT be escaped.
+     */
+    protected static function isHtmlToken(string $key): bool
+    {
+        return $key === 'technician_skills_table' || str_ends_with($key, '_table');
     }
 
     /**

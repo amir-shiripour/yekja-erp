@@ -29,7 +29,7 @@
                 @endif
             </h2>
             <p class="text-xs text-gray-500 dark:text-gray-400">
-                مشاهده، چاپ، دریافت PDF و تأیید الکترونیکی قراردادهای صادرشده برای حساب کاربری شما
+                مشاهده، چاپ، دریافت PDF و تأیید الکترونیکی چندمرحله‌ای قراردادهای صادرشده برای حساب کاربری شما
             </p>
         </div>
         <div class="text-xs font-bold text-gray-500 dark:text-gray-400 tabular-nums">
@@ -125,19 +125,32 @@
         </div>
     @endif
 
-    {{-- Contract Preview & Sign Modal --}}
+    {{-- Multi-Step Contract Preview & Signing Modal --}}
     @if($showContractModal && $viewingContract)
         @php
             $canSignModal = in_array($viewingContract->status, ['active', 'pending_signature'], true);
+            $isLastStep = ($currentStepIndex + 1) >= count($activeSteps);
+            $stepperItems = collect($activeSteps)->map(fn ($s) => [
+                'key' => $s['key'],
+                'label' => $s['label'],
+                'short' => $s['short_label'],
+            ])->values()->all();
         @endphp
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-xs">
-            <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-gray-900/65 backdrop-blur-xs">
+            <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
                 {{-- Modal Header --}}
                 <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-100 dark:border-gray-700/70">
                     <div class="min-w-0">
-                        <h3 class="text-sm sm:text-base font-black text-gray-900 dark:text-white truncate">
-                            قرارداد شماره {{ $toFa($viewingContract->contract_number) }}
-                        </h3>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 class="text-sm sm:text-base font-black text-gray-900 dark:text-white truncate">
+                                قرارداد شماره {{ $toFa($viewingContract->contract_number) }}
+                            </h3>
+                            @if($canSignModal && $currentStep)
+                                <x-ui.badge :variant="$currentStep['required'] ? 'indigo' : 'slate'" size="sm">
+                                    {{ $currentStep['required'] ? 'مرحله اجباری' : 'مرحله اختیاری' }}
+                                </x-ui.badge>
+                            @endif
+                        </div>
                         <p class="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
                             {{ $viewingContract->title ?: ($viewingContract->template->name ?? '') }}
                         </p>
@@ -149,14 +162,40 @@
                     </x-ui.action-button>
                 </div>
 
-                {{-- Modal Body --}}
-                <div class="p-4 sm:p-6 overflow-y-auto flex-1 bg-gray-50/60 dark:bg-gray-900/40">
+                {{-- Stepper Bar --}}
+                @if($canSignModal && count($activeSteps) > 1)
+                    <div
+                        wire:key="cf-stepper-{{ $viewingContract->id }}-{{ $currentStepIndex }}"
+                        class="px-5 py-2.5 bg-gray-50/80 dark:bg-gray-900/40 border-b border-gray-100 dark:border-gray-700/70"
+                        x-data="{ step: {{ $currentStepIndex + 1 }} }"
+                    >
+                        <x-ui.stepper
+                            :steps="$stepperItems"
+                            model="step"
+                            max-unlocked-expr="{{ $currentStepIndex + 1 }}"
+                            on-step-click="if (n - 1 < {{ $currentStepIndex }}) $wire.goToStep(n - 1)"
+                        />
+                    </div>
+                @endif
+
+                {{-- Scrollable Contract Document --}}
+                <div
+                    class="p-4 sm:p-6 overflow-y-auto flex-1 bg-gray-50/60 dark:bg-gray-900/40 space-y-4"
+                    @if($canSignModal && ($signingConfig['require_scroll'] ?? false) && ! $scrolledToBottom)
+                        x-data
+                        @scroll.debounce.150ms="if ($el.scrollTop + $el.clientHeight >= $el.scrollHeight - 24) { $wire.markScrolledToBottom(); }"
+                    @endif
+                >
                     @if($errorMessage)
-                        <div class="mb-4">
-                            <x-ui.alert variant="error" title="خطا" :dismissible="false">
-                                {{ $errorMessage }}
-                            </x-ui.alert>
-                        </div>
+                        <x-ui.alert variant="error" title="خطا" :dismissible="false">
+                            {{ $errorMessage }}
+                        </x-ui.alert>
+                    @endif
+
+                    @if($stepInfoMessage)
+                        <x-ui.alert variant="success" title="وضعیت" :dismissible="false">
+                            {{ $stepInfoMessage }}
+                        </x-ui.alert>
                     @endif
 
                     <div class="bg-white text-gray-900 rounded-xl border border-gray-200 p-4 sm:p-8 shadow-2xs overflow-x-auto">
@@ -164,37 +203,236 @@
                     </div>
                 </div>
 
-                {{-- Modal Footer --}}
-                <div class="px-5 py-4 border-t border-gray-100 dark:border-gray-700/70 bg-white dark:bg-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    @if($canSignModal)
-                        <x-ui.checkbox
-                            wire:model.live="agreeTerms"
-                            label="کلیه مفاد و پیوست‌های این قرارداد را مطالعه کرده و می‌پذیرم."
-                            color="emerald"
-                        />
-                        <div class="flex items-center gap-2 shrink-0">
-                            <x-ui.action-button type="button" wire:click="closeContractModal" variant="neutral" size="md" label="انصراف">
+                {{-- Active Signing Step Panel --}}
+                <div class="px-5 py-4 border-t border-gray-100 dark:border-gray-700/70 bg-white dark:bg-gray-800 space-y-4">
+                    @if($canSignModal && $currentStep)
+                        {{-- STEP 1: CHECKBOX --}}
+                        @if($currentStep['key'] === 'checkbox')
+                            <div class="space-y-3">
+                                @if(($signingConfig['require_scroll'] ?? false) && ! $scrolledToBottom)
+                                    <div class="text-xs font-semibold text-amber-600 dark:text-amber-400">
+                                        برای فعال‌شدن تأیید، لطفاً متن قرارداد بالا را تا انتها اسکرول و مطالعه کنید.
+                                    </div>
+                                @endif
+
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                    <x-ui.checkbox
+                                        wire:model.live="agreeTerms"
+                                        :label="$signingConfig['checkbox_text'] ?? 'کلیه مفاد و پیوست‌های این قرارداد را مطالعه کرده و می‌پذیرم.'"
+                                        color="emerald"
+                                    />
+
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        @if(! $currentStep['required'])
+                                            <x-ui.action-button type="button" wire:click="skipOptionalStep" variant="neutral" size="md" label="رد کردن (اختیاری)">
+                                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>
+                                            </x-ui.action-button>
+                                        @endif
+                                        <button
+                                            type="button"
+                                            wire:click="completeCheckboxStep"
+                                            wire:loading.attr="disabled"
+                                            class="h-9 inline-flex items-center justify-center gap-1.5 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
+                                        >
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"/>
+                                            </svg>
+                                            <span>{{ $isLastStep ? 'تأیید و امضای نهایی' : 'تأیید و مرحله بعد' }}</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                        {{-- STEP 2: HAND SIGNATURE CANVAS --}}
+                        @elseif($currentStep['key'] === 'hand_signature')
+                            <div
+                                wire:key="cf-sig-pad-{{ $viewingContract->id }}-{{ $currentStepIndex }}"
+                                x-data="{
+                                    drawing: false,
+                                    hasInk: false,
+                                    ctx: null,
+                                    init() {
+                                        this.$nextTick(() => this.setupCanvas());
+                                    },
+                                    setupCanvas() {
+                                        const c = this.$refs.sigCanvas;
+                                        if (!c) return;
+                                        const ratio = Math.max(window.devicePixelRatio || 1, 1);
+                                        const rect = c.getBoundingClientRect();
+                                        const w = Math.max(rect.width || 520, 280);
+                                        const h = 150;
+                                        c.width = w * ratio;
+                                        c.height = h * ratio;
+                                        const ctx = c.getContext('2d');
+                                        ctx.scale(ratio, ratio);
+                                        ctx.lineWidth = 2.4;
+                                        ctx.lineCap = 'round';
+                                        ctx.lineJoin = 'round';
+                                        ctx.strokeStyle = '#1e1b4b';
+                                        this.ctx = ctx;
+                                    },
+                                    getPos(e) {
+                                        const rect = this.$refs.sigCanvas.getBoundingClientRect();
+                                        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+                                    },
+                                    startDraw(e) {
+                                        if (!this.ctx) this.setupCanvas();
+                                        this.drawing = true;
+                                        this.hasInk = true;
+                                        const p = this.getPos(e);
+                                        this.ctx.beginPath();
+                                        this.ctx.moveTo(p.x, p.y);
+                                    },
+                                    moveDraw(e) {
+                                        if (!this.drawing || !this.ctx) return;
+                                        const p = this.getPos(e);
+                                        this.ctx.lineTo(p.x, p.y);
+                                        this.ctx.stroke();
+                                    },
+                                    endDraw() {
+                                        this.drawing = false;
+                                    },
+                                    clearPad() {
+                                        const c = this.$refs.sigCanvas;
+                                        if (!c || !this.ctx) return;
+                                        this.ctx.clearRect(0, 0, c.width, c.height);
+                                        this.hasInk = false;
+                                    },
+                                    submitPad() {
+                                        if (!this.hasInk) {
+                                            $wire.submitHandSignature('');
+                                            return;
+                                        }
+                                        const dataUrl = this.$refs.sigCanvas.toDataURL('image/png');
+                                        $wire.submitHandSignature(dataUrl);
+                                    }
+                                }"
+                                class="space-y-3"
+                            >
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-bold text-gray-700 dark:text-gray-200">
+                                        لطفاً امضای خود را داخل کادر زیر رسم کنید (موس، قلم یا لمس):
+                                    </span>
+                                    <button type="button" @click="clearPad()" class="text-xs font-bold text-rose-600 hover:text-rose-700 cursor-pointer whitespace-nowrap shrink-0">
+                                        پاک کردن بوم
+                                    </button>
+                                </div>
+
+                                <div class="rounded-2xl border-2 border-dashed border-indigo-200 dark:border-indigo-800/60 bg-white overflow-hidden touch-none">
+                                    <canvas
+                                        x-ref="sigCanvas"
+                                        style="width: 100%; height: 150px; display: block; touch-action: none;"
+                                        class="cursor-crosshair"
+                                        @pointerdown.prevent="startDraw($event)"
+                                        @pointermove.prevent="moveDraw($event)"
+                                        @pointerup="endDraw()"
+                                        @pointerleave="endDraw()"
+                                    ></canvas>
+                                </div>
+
+                                <div class="flex flex-wrap items-center justify-end gap-2">
+                                    @if(! $currentStep['required'])
+                                        <x-ui.action-button type="button" wire:click="skipOptionalStep" variant="neutral" size="md" label="رد کردن (اختیاری)">
+                                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>
+                                        </x-ui.action-button>
+                                    @endif
+                                    <button
+                                        type="button"
+                                        @click="submitPad()"
+                                        wire:loading.attr="disabled"
+                                        class="h-9 inline-flex items-center justify-center gap-1.5 px-4 rounded-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"/>
+                                        </svg>
+                                        <span>{{ $isLastStep ? 'ثبت امضا و نهایی‌سازی قرارداد' : 'ثبت امضای دستی و مرحله بعد' }}</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                        {{-- STEP 3: SMS OTP --}}
+                        @elseif($currentStep['key'] === 'otp')
+                            <div
+                                wire:key="cf-otp-step-{{ $viewingContract->id }}-{{ $currentStepIndex }}"
+                                x-data="{
+                                    cooldown: @js((int) $otpCooldown),
+                                    timer: null,
+                                    startTimer(sec) {
+                                        this.cooldown = Number(sec || 0);
+                                        if (this.timer) clearInterval(this.timer);
+                                        if (this.cooldown <= 0) return;
+                                        this.timer = setInterval(() => {
+                                            if (this.cooldown > 0) this.cooldown--;
+                                            else { clearInterval(this.timer); this.timer = null; }
+                                        }, 1000);
+                                    },
+                                    init() {
+                                        if (this.cooldown > 0) this.startTimer(this.cooldown);
+                                    }
+                                }"
+                                @contract-otp-sent.window="startTimer($event.detail.cooldown)"
+                                class="space-y-4"
+                            >
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50">
+                                    <div class="text-xs text-gray-700 dark:text-gray-200">
+                                        کد تأیید پیامکی به شماره موبایل ثبت‌شده در پروفایل شما
+                                        @if($otpMaskedPhone)
+                                            <strong dir="ltr" class="font-mono text-indigo-700 dark:text-indigo-300 mx-1">{{ $otpMaskedPhone }}</strong>
+                                        @endif
+                                        ارسال می‌شود.
+                                    </div>
+                                    <button
+                                        type="button"
+                                        wire:click="sendOtpStep"
+                                        :disabled="cooldown > 0"
+                                        class="h-9 inline-flex items-center justify-center gap-1.5 px-4 rounded-full bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-xs font-bold shadow-xs transition-all shrink-0 cursor-pointer"
+                                    >
+                                        <span x-show="cooldown <= 0">{{ $otpSent ? 'ارسال مجدد کد' : 'ارسال کد پیامکی' }}</span>
+                                        <span x-cloak x-show="cooldown > 0" x-text="'ارسال مجدد (' + cooldown + ' ثانیه)'"></span>
+                                    </button>
+                                </div>
+
+                                @if($otpSent)
+                                    <div class="space-y-3">
+                                        <x-ui.otp-input
+                                            wire:model="otpCode"
+                                            :length="(int) ($signingConfig['otp_length'] ?? 5)"
+                                            label="کد تأیید پیامک‌شده را وارد کنید"
+                                        />
+                                    </div>
+                                @endif
+
+                                <div class="flex flex-wrap items-center justify-end gap-2">
+                                    @if(! $currentStep['required'])
+                                        <x-ui.action-button type="button" wire:click="skipOptionalStep" variant="neutral" size="md" label="رد کردن (اختیاری)">
+                                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>
+                                        </x-ui.action-button>
+                                    @endif
+                                    @if($otpSent)
+                                        <button
+                                            type="button"
+                                            wire:click="verifyOtpStep"
+                                            wire:loading.attr="disabled"
+                                            class="h-9 inline-flex items-center justify-center gap-1.5 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
+                                        >
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"/>
+                                            </svg>
+                                            <span>{{ $isLastStep ? 'تأیید کد و امضای نهایی' : 'تأیید کد و مرحله بعد' }}</span>
+                                        </button>
+                                    @endif
+                                </div>
+                            </div>
+                        @endif
+                    @else
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                                این قرارداد قبلاً تأیید و امضا شده است.
+                            </div>
+                            <x-ui.action-button type="button" wire:click="closeContractModal" variant="neutral" size="md" label="بستن">
                                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                             </x-ui.action-button>
-                            <button
-                                type="button"
-                                wire:click="signContract"
-                                wire:loading.attr="disabled"
-                                class="h-9 inline-flex items-center justify-center gap-1.5 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
-                            >
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"/>
-                                </svg>
-                                <span>تأیید و امضای الکترونیکی</span>
-                            </button>
                         </div>
-                    @else
-                        <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                            این قرارداد قبلاً تأیید و امضا شده است.
-                        </div>
-                        <x-ui.action-button type="button" wire:click="closeContractModal" variant="neutral" size="md" label="بستن">
-                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                        </x-ui.action-button>
                     @endif
                 </div>
             </div>

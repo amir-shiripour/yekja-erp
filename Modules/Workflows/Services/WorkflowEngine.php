@@ -314,13 +314,74 @@ class WorkflowEngine
                     }
                 }
 
+                // 7. Contract Filter (ContractForge)
+                if ($relatedType === 'CONTRACT') {
+                    $contractEntityTypes = array_values(array_filter(array_map('strval', (array) ($config['contract_entity_types'] ?? []))));
+                    $contractStatuses    = array_values(array_filter(array_map('strval', (array) ($config['contract_statuses'] ?? []))));
+                    $contractTemplateIds = array_values(array_filter(array_map('intval', (array) ($config['contract_template_ids'] ?? []))));
+
+                    if ($contractEntityTypes || $contractStatuses || $contractTemplateIds) {
+                        // Prefer the payload (no query). Fall back to the stored
+                        // contract only when a configured filter has no value.
+                        $contractData = [
+                            'entity_type' => isset($payload['contract_entity_type']) ? (string) $payload['contract_entity_type'] : null,
+                            'status'      => isset($payload['contract_status']) ? (string) $payload['contract_status'] : null,
+                            'template_id' => isset($payload['contract_template_id']) ? (int) $payload['contract_template_id'] : null,
+                        ];
+
+                        if (in_array(null, $contractData, true) && class_exists(\Modules\ContractForge\App\Models\Contract::class)) {
+                            try {
+                                $contractModel = \Modules\ContractForge\App\Models\Contract::query()->find($relatedId);
+                            } catch (\Throwable $e) {
+                                $contractModel = null;
+                            }
+
+                            if ($contractModel) {
+                                $contractData['entity_type'] ??= \Modules\ContractForge\Services\ContractModuleHelper::entityTypeKeyForModel($contractModel->contractable_type);
+                                $contractData['status']      ??= (string) ($contractModel->status ?? '');
+                                $contractData['template_id'] ??= (int) ($contractModel->template_id ?? 0);
+                            }
+                        }
+
+                        $contractFilters = [
+                            ['values' => $contractEntityTypes, 'actual' => (string) ($contractData['entity_type'] ?? ''), 'operator' => $config['contract_entity_operator'] ?? 'IN', 'label' => 'entity type'],
+                            ['values' => $contractStatuses,    'actual' => (string) ($contractData['status'] ?? ''),      'operator' => $config['contract_status_operator'] ?? 'IN', 'label' => 'status'],
+                        ];
+
+                        foreach ($contractFilters as $filter) {
+                            if (empty($filter['values'])) {
+                                continue;
+                            }
+
+                            $inArray = in_array($filter['actual'], $filter['values'], true);
+                            $operator = $filter['operator'] === 'NOT_IN' ? 'NOT_IN' : 'IN';
+
+                            if (($operator === 'IN' && !$inArray) || ($operator === 'NOT_IN' && $inArray)) {
+                                Log::debug("[Workflows] Skipping workflow {$wf->name} due to contract {$filter['label']} filter mismatch.");
+                                continue 2;
+                            }
+                        }
+
+                        if (!empty($contractTemplateIds)) {
+                            $templateId = (int) ($contractData['template_id'] ?? 0);
+                            $inArray = in_array($templateId, $contractTemplateIds, true);
+                            $operator = ($config['contract_template_operator'] ?? 'IN') === 'NOT_IN' ? 'NOT_IN' : 'IN';
+
+                            if (($operator === 'IN' && !$inArray) || ($operator === 'NOT_IN' && $inArray)) {
+                                Log::debug("[Workflows] Skipping workflow {$wf->name} due to contract template filter mismatch.");
+                                continue;
+                            }
+                        }
+                    }
+                }
+
                 $isReseller = str_starts_with($workflowKey, 'reseller_')
                     || isset($payload['reseller_id'])
                     || isset($payload['tenant_id'])
                     || str_contains($wf->key ?? '', 'reseller');
 
                 if ($isReseller) {
-                    // 7. ResellerHub Invoice Filters
+                    // 8. ResellerHub Invoice Filters
                     if ($relatedType === 'INVOICE' && class_exists(ResellerInvoice::class)) {
                         $resellerInvoice = ResellerInvoice::find($relatedId);
                         if ($resellerInvoice) {
@@ -732,6 +793,27 @@ class WorkflowEngine
         $deps = config('workflows.dependencies', []);
 
         Log::info("[Workflows] Running action ID: {$action->id} Type: {$action->action_type}", ['config' => $config]);
+
+        // Module-provided actions (registered through WorkflowActionRegistry).
+        // Wrapped so a broken module action can never abort the whole run.
+        if (WorkflowActionRegistry::has($action->action_type)) {
+            try {
+                return WorkflowActionRegistry::handle($action->action_type, [
+                    'instance' => $instance,
+                    'stage'    => $stage,
+                    'action'   => $action,
+                    'config'   => $config,
+                    'context'  => $context,
+                ]) ?? ['status' => 'skipped'];
+            } catch (\Throwable $e) {
+                Log::error("[Workflows] Module action {$action->action_type} failed", [
+                    'action_id' => $action->id,
+                    'message'   => $e->getMessage(),
+                ]);
+
+                return ['status' => 'failed', 'error' => $e->getMessage()];
+            }
+        }
 
         // Base date for offsets: appointment start time if available, otherwise workflow start time
         $baseDate = $context['appointment']->start_at_utc ?? $instance->started_at ?? now();
@@ -2140,6 +2222,16 @@ class WorkflowEngine
             return $context['tokens']['client_phone'] ?? null;
         }
 
+        // Contracts: the phone is provided by the module that fired the event,
+        // so the engine stays independent of ContractForge models.
+        if ($target === 'CONTRACT_PARTY') {
+            return $context['tokens']['contract_phone'] ?? null;
+        }
+
+        if ($target === 'CONTRACT_OWNER') {
+            return $context['tokens']['contract_owner_phone'] ?? ($context['tokens']['contract_phone'] ?? null);
+        }
+
         if ($target === 'INVOICE_CREATOR') {
             $invoice = $context['invoice'] ?? null;
             if ($invoice && $invoice->created_by) {
@@ -2265,6 +2357,12 @@ class WorkflowEngine
             $taskObj = $context['task'] ?? $context['followup'];
             $user = User::find($taskObj->assignee_id);
             return $user?->phone ?? $user?->mobile ?? null;
+        }
+
+        // Last resort: an explicit token chosen in the action config. Kept at the
+        // end so it can never shadow one of the well-known targets above.
+        if (! empty($config['phone_token']) && is_string($config['phone_token'])) {
+            return $context['tokens'][$config['phone_token']] ?? null;
         }
 
         return null;

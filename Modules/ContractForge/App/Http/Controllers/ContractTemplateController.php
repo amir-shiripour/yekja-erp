@@ -171,6 +171,23 @@ class ContractTemplateController extends Controller
 
     protected function getAvailableTokens(string $entityType): array
     {
+        if ($entityType === 'user') {
+            return [
+                'contract_number'         => 'شماره یکتای قرارداد',
+                'today_jalali'            => 'تاریخ امروز (جلالی)',
+                'user_id'                 => 'شناسه کاربر',
+                'user_name'               => 'نام کاربر',
+                'user_email'              => 'ایمیل کاربر',
+                'user_mobile'             => 'موبایل کاربر',
+                'user_role_names'         => 'نقش‌های کاربر (فارسی)',
+                'user_role_keys'          => 'نقش‌های کاربر (کلید سیستمی)',
+                'user_account_age_days'   => 'عمر حساب (روز)',
+                'user_account_age_years'  => 'عمر حساب (سال)',
+                'user_created_at_jalali'  => 'تاریخ عضویت (جلالی)',
+                'user_created_at'         => 'تاریخ عضویت (میلادی)',
+            ];
+        }
+
         if ($entityType === 'treatment_plan') {
             return [
                 'contract_number' => 'شماره یکتای قرارداد',
@@ -187,20 +204,20 @@ class ContractTemplateController extends Controller
                 'clinic_name' => 'نام کلینیک / مجموعه',
                 'clinic_phone' => 'شماره تماس کلینیک',
                 'clinic_address' => 'آدرس کلینیک',
-                
+
                 // Monetary amounts in numbers
                 'plan_total' => 'مبلغ کل طرح درمان (عدد)',
                 'plan_final_payable' => 'مبلغ نهایی قابل پرداخت (عدد)',
                 'plan_discount' => 'مبلغ تخفیف (عدد)',
                 'plan_tax' => 'مبلغ مالیات (عدد)',
-                
+
                 // Monetary amounts in words
                 'plan_total_in_words' => 'مبلغ کل به حروف (مثال: سیصد میلیون تومان)',
                 'plan_final_payable_in_words' => 'مبلغ نهایی قابل پرداخت به حروف',
                 'plan_discount_in_words' => 'مبلغ تخفیف به حروف',
                 'plan_tax_in_words' => 'مبلغ مالیات به حروف',
                 'plan_notes' => 'یادداشت‌های طرح درمان',
-                
+
                 // Installment tokens
                 'installment_option_title' => 'عنوان روش پرداخت اقساطی',
                 'installment_down_payment' => 'مبلغ پیش‌پرداخت (عدد)',
@@ -224,7 +241,7 @@ class ContractTemplateController extends Controller
                 'installment_start_date' => 'تاریخ شروع اقساط',
                 'total_cheques' => 'تعداد چک‌های دریافتی',
                 'total_installment_stages' => 'تعداد مراحل پرداخت',
-                
+
                 // Tables
                 'plan_items_table' => 'جدول خدمات و ایمپلنت‌ها (HTML)',
                 'cheques_table' => 'جدول چک‌های دریافتی (HTML)',
