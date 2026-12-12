@@ -3,7 +3,6 @@
         title="مشخصات {{ $clientLabel }}، وضعیت و کادر درمان"
         subtitle="انتخاب بیمار یا ثبت پرونده جدید، تعیین وضعیت اولیه و انتساب تیم درمان"
         variant="indigo"
-        :open="true"
         bodyClass="p-4 sm:p-6 space-y-6"
     >
         <x-slot:icon>

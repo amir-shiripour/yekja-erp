@@ -55,7 +55,6 @@
                 title="تنظیمات پایه، مالی و جریان نوبت"
                 subtitle="پیکربندی واحد پول، رزرو آنلاین، استراحت‌های بین نوبت و ترتیب انتخاب در ثبت نوبت"
                 variant="indigo"
-                :open="true"
                 bodyClass="p-4 sm:p-6 space-y-6">
                 <x-slot:icon>
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -415,7 +414,6 @@
                 title="پیش‌فرض‌های زمان و ظرفیت"
                 subtitle="مقادیر پیش‌فرض برای اسلات‌های نوبت‌دهی"
                 variant="amber"
-                :open="true"
                 bodyClass="p-4 sm:p-6 space-y-4">
                 <x-slot:icon>
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">

@@ -107,7 +107,6 @@
         title="گردش‌کارهای متصل"
         subtitle="اتصال فرآیندهای خودکار به طرح درمان، آیتم یا دندان‌های مشخص"
         variant="indigo"
-        :open="true"
         bodyClass="p-4 sm:p-6 space-y-4"
     >
         <x-slot:icon>
@@ -227,7 +226,6 @@
             title="یادداشت بالینی و تاریخچه تغییرات"
             subtitle="ثبت توضیحات نهایی و مشاهده سوابق تغییر وضعیت طرح درمان"
             variant="amber"
-            :open="true"
             bodyClass="p-4 sm:p-6"
         >
             <x-slot:icon>

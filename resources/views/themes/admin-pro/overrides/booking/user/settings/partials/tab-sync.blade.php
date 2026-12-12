@@ -89,7 +89,6 @@
             title="وضعیت {{ $servicesLabel }}"
             subtitle="نمای زنده عضویت در گروه‌ها"
             variant="indigo"
-            :open="true"
             bodyClass="p-4 sm:p-5 space-y-4"
             class="lg:col-span-4">
             <x-slot:icon>
@@ -167,7 +166,6 @@
             title="ردیف‌های هماهنگ‌سازی {{ $servicesLabel }}"
             subtitle="ایجاد ردیف، تعیین محدوده {{ $providerLabel }} و انتخاب {{ $servicesLabel }}ی هم‌ظرفیت"
             variant="emerald"
-            :open="true"
             bodyClass="p-4 sm:p-6 space-y-5"
             class="lg:col-span-8">
             <x-slot:icon>

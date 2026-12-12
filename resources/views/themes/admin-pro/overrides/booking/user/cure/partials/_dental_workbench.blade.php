@@ -8,7 +8,6 @@
         title="نقشه دندانی"
         subtitle="برای انتخاب یا حذف هر دندان روی تصویر کلیک کنید"
         variant="rose"
-        :open="true"
         bodyClass="p-0"
     >
         <x-slot:icon>
@@ -113,7 +112,7 @@
      x-transition:enter="transition ease-out duration-200"
      x-transition:enter-start="opacity-0 translate-y-2"
      x-transition:enter-end="opacity-100 translate-y-0">
-    <x-ui.accordion-card variant="indigo" :open="true" bodyClass="p-0">
+    <x-ui.accordion-card variant="indigo" bodyClass="p-0">
         <x-slot:icon>
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>

@@ -64,7 +64,6 @@
                 title="مدیریت وضعیت‌های طرح درمان"
                 subtitle="پیکربندی مراحل گردش کار طرح درمان، نقش‌های مجاز و پیش‌نیازهای تغییر وضعیت"
                 variant="indigo"
-                :open="true"
                 bodyClass="p-4 sm:p-6 space-y-4">
                 <x-slot:icon>
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -277,7 +276,6 @@
             title="تنظیمات پایه طرح درمان"
             subtitle="رفتار و وضعیت پیش‌فرض طرح‌ها"
             variant="purple"
-            :open="true"
             bodyClass="p-4 sm:p-6 space-y-4">
             <x-slot:icon>
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">

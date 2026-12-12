@@ -47,12 +47,13 @@
 @endphp
 
 <div {{ $attributes->merge([
-    'class' => 'bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-xs hover:shadow-md transition-all duration-200 hover:-translate-y-0.5'
+    'class' => 'bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-5 flex items-center justify-between gap-3 max-sm:flex-col-reverse max-sm:justify-center max-sm:text-center shadow-xs hover:shadow-md transition-all duration-200 hover:-translate-y-0.5'
 ]) }}>
-    <div class="min-w-0 flex-1">
-        <span class="text-xs font-bold text-gray-400 dark:text-gray-400 block truncate">{{ $label }}</span>
+    {{-- mobile: icon on top, then value, then label, centred --}}
+    <div class="min-w-0 flex-1 max-sm:flex-none max-sm:w-full max-sm:flex max-sm:flex-col">
+        <span class="text-xs font-bold text-gray-400 dark:text-gray-400 block leading-snug max-sm:order-2 max-sm:mt-1">{{ $label }}</span>
 
-        <div class="mt-1.5 flex flex-wrap items-baseline gap-1.5">
+        <div class="mt-1.5 flex flex-wrap items-baseline gap-1.5 max-sm:order-1 max-sm:mt-0 max-sm:justify-center">
             <p class="text-xl sm:text-2xl font-black {{ $valClass }} tabular-nums leading-tight">{{ $value }}</p>
             @if($unit)
                 <span class="text-[11px] font-bold text-gray-400 dark:text-gray-500">{{ $unit }}</span>
@@ -60,11 +61,11 @@
         </div>
 
         @if($subtitle)
-            <span class="mt-1 block text-[11px] text-gray-400 dark:text-gray-500 truncate">{{ $subtitle }}</span>
+            <span class="mt-1 block text-[11px] text-gray-400 dark:text-gray-500 truncate max-sm:order-3">{{ $subtitle }}</span>
         @endif
 
         @isset($extra)
-            <div class="mt-2">
+            <div class="mt-2 max-sm:order-4">
                 {{ $extra }}
             </div>
         @endisset

@@ -141,7 +141,7 @@
 
             {{-- Metadata Sidebar --}}
             <div class="space-y-4 lg:sticky lg:top-20">
-                <x-ui.accordion-card title="مشخصات سند" subtitle="اطلاعات ثبتی قرارداد" :open="true">
+                <x-ui.accordion-card title="مشخصات سند" subtitle="اطلاعات ثبتی قرارداد">
                     <div class="space-y-3.5 text-sm">
                         <div class="flex items-center justify-between gap-2 pb-3 border-b border-gray-100 dark:border-gray-700/60">
                             <span class="text-xs text-gray-500 dark:text-gray-400">شماره سند</span>

@@ -99,7 +99,7 @@
     </div>
 
     <div class="space-y-5" x-show="labEnabled && labSubTab === 'workflows'">
-        <x-ui.accordion-card title="انتخاب و مدیریت انواع لابراتوار" variant="indigo" :open="true"
+        <x-ui.accordion-card title="انتخاب و مدیریت انواع لابراتوار" variant="indigo"
                              bodyClass="p-4 sm:p-5 space-y-4">
             <x-slot:actions>
                 <button type="button"
@@ -172,7 +172,7 @@
 
         <template x-if="types[activeTypeIndex]">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                <x-ui.accordion-card title="دسته‌بندی‌ها" subtitle="با کشیدن جابجا کنید" variant="indigo" :open="true"
+                <x-ui.accordion-card title="دسته‌بندی‌ها" subtitle="با کشیدن جابجا کنید" variant="indigo"
                                      bodyClass="p-3 sm:p-4 space-y-1.5" class="lg:col-span-3">
                     <x-slot:actions>
                         <div class="relative" x-data="{ openTplMenu: false }" @click.outside="openTplMenu = false">
@@ -274,8 +274,7 @@
                         <div
                             x-data="{ get category() { return types[activeTypeIndex].categories[activeCategoryIndex]; }, get cIndex() { return activeCategoryIndex; } }">
                             <x-ui.accordion-card title="ویرایش مشخصات و مراحل دسته"
-                                                 subtitle="پیکربندی عنوان، ساختار متدها و زنجیره مراحل" variant="indigo"
-                                                 :open="true" bodyClass="p-4 sm:p-6 space-y-5">
+                                                 subtitle="پیکربندی عنوان، ساختار متدها و زنجیره مراحل" variant="indigo" bodyClass="p-4 sm:p-6 space-y-5">
                                 <x-slot:actions>
                                     <button type="button"
                                             @click="showCatTechnical = !showCatTechnical"
@@ -429,7 +428,6 @@
         title="مراکز همکار و میلینگ سنترها"
         subtitle="لیست مراکزی که در مراحل انتخاب‌گر «ارسال جهت میلینگ» نمایش داده می‌شوند (قابل مرتب‌سازی با کشیدن)."
         variant="indigo"
-        :open="true"
         bodyClass="p-4 sm:p-6">
         <x-slot:badge>
             <x-ui.badge variant="indigo" size="sm" x-text="(partners ? partners.length : 0) + ' مرکز'"></x-ui.badge>
@@ -497,7 +495,6 @@
         title="انتساب خودکار و هماهنگی ماژول‌ها"
         subtitle="تعیین نقش‌ها یا کاربران مسئول برای ثبت خودکار یادآورها، پیگیری‌ها و وظایف"
         variant="amber"
-        :open="true"
         bodyClass="p-4 sm:p-6 space-y-6 divide-y divide-gray-200/70 dark:divide-gray-700/60">
         <x-slot:icon>
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -683,7 +680,6 @@
         title="تنظیمات پایه و همگام‌سازی سفارشات"
         subtitle="نام همکار پیش‌فرض و بروزرسانی سفارشات فعال با تغییرات جدید"
         variant="teal"
-        :open="true"
         bodyClass="p-4 sm:p-6 space-y-5">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
             <div>

@@ -39,7 +39,7 @@
     };
 
     $containerWidth = $fullWidth ? 'w-full flex' : 'inline-flex w-full sm:w-auto';
-    $buttonWidth = $fullWidth ? 'flex-1' : 'flex-1 sm:flex-initial';
+    $buttonWidth = $fullWidth ? 'flex-1' : 'flex-auto sm:flex-initial';
 @endphp
 
 <div
@@ -53,7 +53,7 @@
             }
         }"
     @endif
-    {{ $attributes->merge(['class' => "items-center p-1 rounded-xl bg-gray-100/90 dark:bg-gray-800/90 border border-gray-200/60 dark:border-gray-700/60 gap-1 select-none {$containerWidth}"]) }}
+    {{ $attributes->merge(['class' => "items-center flex-wrap p-1 rounded-xl bg-gray-100/90 dark:bg-gray-800/90 border border-gray-200/60 dark:border-gray-700/60 gap-1 select-none {$containerWidth}"]) }}
     role="radiogroup"
 >
     @if($nameExpr)
@@ -112,17 +112,18 @@
                     ? 'bg-white dark:bg-gray-700 text-indigo-600 dark:text-indigo-400 shadow-xs font-black'
                     : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-200/50 dark:hover:bg-gray-700/40 font-bold'"
             @endif
-            class="relative {{ $buttonWidth }} {{ $sizeClasses }} rounded-lg transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer leading-none"
+            class="relative min-w-0 {{ $buttonWidth }} {{ $sizeClasses }} rounded-lg transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer leading-none max-sm:leading-tight"
         >
             @if($optIcon)
                 <span class="shrink-0 opacity-80">{!! $optIcon !!}</span>
             @endif
 
-            <span class="truncate">{{ $optLabel }}</span>
+            {{-- موبایل: برچسب بلند دو خطی می‌شود تا از کادر بیرون نزند --}}
+            <span class="min-w-0 max-sm:text-center max-sm:whitespace-normal sm:truncate">{{ $optLabel }}</span>
 
             @if($optBadge)
                 <span
-                    class="px-1.5 py-0.2 rounded-full text-[9px] font-black bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/40">
+                    class="shrink-0 px-1.5 py-0.2 rounded-full text-[9px] font-black bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/40">
                     {{ $optBadge }}
                 </span>
             @endif

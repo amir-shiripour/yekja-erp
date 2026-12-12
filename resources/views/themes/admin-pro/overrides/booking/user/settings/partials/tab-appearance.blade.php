@@ -9,7 +9,6 @@
         title="تنظیمات نمایش در داشبورد مشتریان"
         subtitle="کنترل بخش‌ها و اطلاعات قابل مشاهده در صفحه جزئیات نوبت بیماران و مراجعین"
         variant="indigo"
-        :open="true"
         bodyClass="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-3 gap-4">
         <x-slot:icon>
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">

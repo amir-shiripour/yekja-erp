@@ -93,7 +93,7 @@
 
         <form action="{{ route('user.contracts.settings.update') }}" method="POST" class="space-y-6">
             @csrf
-            <x-ui.accordion-card title="شماره‌گذاری اسناد قرارداد" subtitle="الگوی ساخت شماره قرارداد و تنظیمات شمارشگر خودکار" :open="true">
+            <x-ui.accordion-card title="شماره‌گذاری اسناد قرارداد" subtitle="الگوی ساخت شماره قرارداد و تنظیمات شمارشگر خودکار">
                 <div class="space-y-6">
                     <div>
                         <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">فرمت شماره‌گذاری قرارداد</label>
