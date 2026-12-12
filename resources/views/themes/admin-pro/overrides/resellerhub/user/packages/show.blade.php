@@ -993,13 +993,13 @@
     </script>
 
     <div x-data="packageShowManager()"
-         class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-6 relative">
+         class="max-sm:[&_input::placeholder]:text-xs max-sm:[&_textarea::placeholder]:text-xs max-w-screen-2xl mx-auto space-y-6 relative">
 
         {{-- Header (admin-pro detail header) --}}
         <header
             class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs">
             <div class="flex flex-wrap items-center justify-between gap-3 sm:gap-x-6">
-                <div class="flex items-center gap-2 sm:gap-3 min-w-0 grow basis-64">
+                <div class="flex items-center gap-2 sm:gap-3 min-w-0">
                     <a href="{{ route('reseller.packages.index') }}"
                        title="بازگشت به لیست" aria-label="بازگشت به لیست"
                        class="inline-flex items-center justify-center shrink-0 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors">
@@ -1013,16 +1013,8 @@
 
                 {{-- Action row: unified h-10 --}}
                 <div class="flex items-center gap-2 flex-wrap">
-                    <x-ui.action-button size="md" variant="indigo" class="!h-10" @click="openQuickProvision()"
-                                        label="ساخت فوری سامانه با این پکیج">
-                        <svg fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd"
-                                  d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z"
-                                  clip-rule="evenodd"/>
-                        </svg>
-                    </x-ui.action-button>
 
-                    @include('resellerhub::user.packages.partials.actions-menu', ['pkg' => $package, 'statusClick' => 'openStatusModal(packageData)', 'deleteClick' => 'openDeleteModal()', 'showView' => false])
+                    @include('resellerhub::user.packages.partials.actions-menu', ['pkg' => $package, 'statusClick' => 'openStatusModal(packageData)', 'deleteClick' => 'openDeleteModal()', 'showView' => false, 'provisionClick' => 'openQuickProvision()'])
                 </div>
             </div>
         </header>
@@ -1091,8 +1083,13 @@
                  'icon' => $tabIcon('M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4')],
             ];
         @endphp
-        <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs [&>div]:border-b-0 [&>div]:rounded-2xl">
+        <div class="hidden md:block bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs [&>div]:border-b-0 [&>div]:rounded-2xl">
             <x-ui.responsive-tabs :tabs="$packageTabs" active-var="activeTab" select-fn="setTab" :primary-count="2" />
+        </div>
+        {{-- Mobile: tabs as a dropdown; the watcher keeps the URL hash in sync via setTab --}}
+        <div class="md:hidden" x-init="$watch('activeTab', t => setTab(t))">
+            <x-ui.select x-model="activeTab" :searchable="false" :clearable="false" value="pricing"
+                         :options="array_map(fn ($t) => ['value' => $t['key'], 'label' => $t['label']], $packageTabs)" />
         </div>
 
         {{-- Tab 1 Content: Pricing & Subscription Matrix --}}
@@ -1106,17 +1103,16 @@
             <div
                 class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs p-4 sm:p-6 space-y-4 sm:space-y-6">
                 <div
-                    class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100 dark:border-gray-700/60">
-                    <div class="flex items-center gap-3 flex-wrap">
-                        <span
-                            class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                            </svg>
-                        </span>
+                    class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-gray-100 dark:border-gray-700/60">
+                    <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
                         <h2 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">تعرفه‌ها و چرخه‌های مالی
                             پکیج</h2>
+                        <x-ui.action-button href="{{ route('reseller.packages.edit', $package->id) }}" size="sm"
+                                            title="ویرایش قیمت‌ها" aria-label="ویرایش قیمت‌ها">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                            </svg>
+                        </x-ui.action-button>
                         <x-ui.badge variant="secondary">نوع فروش: {{ $priceTypeLabels[$priceType] ?? 'اشتراکی' }}</x-ui.badge>
                     </div>
 
@@ -1126,20 +1122,12 @@
                         @else
                             <x-ui.badge variant="secondary" size="md">بدون تخفیف</x-ui.badge>
                         @endif
-                        <a href="{{ route('reseller.packages.edit', $package->id) }}"
-                           class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1">
-                            <span>ویرایش قیمت‌ها</span>
-                            <svg class="w-3.5 h-3.5 rtl:rotate-180" fill="none" stroke="currentColor"
-                                 viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                            </svg>
-                        </a>
                     </div>
                 </div>
 
                 @if($priceType === PackagePriceType::FREE->value)
                     <div
-                        class="p-5 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/15 flex items-center gap-3">
+                        class="p-5 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/15 flex flex-col md:flex-row items-center gap-3">
                         <span
                             class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1147,7 +1135,7 @@
                                       d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                             </svg>
                         </span>
-                        <div>
+                        <div class="text-center">
                             <span class="block text-sm font-black text-emerald-700 dark:text-emerald-400">این پکیج به
                                 صورت رایگان در اختیار مشتریان قرار می‌گیرد</span>
                             <span class="block text-xs text-emerald-600/80 dark:text-emerald-500/70 mt-0.5">هیچ
@@ -1310,13 +1298,6 @@
                     <div
                         class="p-4 rounded-2xl {{ $hasDiscount ? 'bg-rose-50/50 dark:bg-rose-950/15' : 'bg-gray-50/60 dark:bg-gray-900/30' }} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="flex items-center gap-3.5">
-                            <div
-                                class="w-10 h-10 rounded-xl {{ $hasDiscount ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400' : 'bg-gray-100 dark:bg-gray-800 text-gray-500' }} flex items-center justify-center shrink-0">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                          d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
-                                </svg>
-                            </div>
                             <div>
                                 <div
                                     class="text-xs sm:text-sm font-black {{ $hasDiscount ? 'text-rose-900 dark:text-rose-200' : 'text-gray-800 dark:text-gray-200' }}">
@@ -1363,17 +1344,10 @@
 
             {{-- ACTIVE MODULES & CAPABILITIES --}}
             <div
-                class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs p-4 sm:p-6 space-y-4 sm:space-y-6">
+                class="space-y-4 sm:space-y-6">
                 <div
                     class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100 dark:border-gray-700/60">
                     <div class="flex items-center gap-3">
-                        <span
-                            class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
-                            </svg>
-                        </span>
                         <h2 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">ماژول‌ها و دسترسی‌های فعال این پکیج</h2>
                     </div>
 
@@ -1532,7 +1506,7 @@
                     x-data="{ expanded: false }">
                     <div class="flex items-center justify-between flex-wrap gap-3">
                         <h3 class="text-sm font-black text-gray-700 dark:text-gray-300 flex items-center gap-2">
-                            <span>سایر ماژول‌های سیستم که در این پکیج غیرفعال هستند ({{ reseller_fa_num($excludedModules->count()) }})</span>
+                            <span>سایر ماژول‌های سیستم ({{ reseller_fa_num($excludedModules->count()) }})</span>
                         </h3>
 
                         <button type="button" @click="expanded = !expanded"
@@ -1620,10 +1594,6 @@
                                 <div
                                     class="flex items-center justify-between flex-wrap gap-3 pb-3 border-b border-gray-100 dark:border-gray-700/60">
                                     <div class="flex items-center gap-3 min-w-0">
-                                        <div
-                                            class="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center font-black text-sm shrink-0">
-                                            <span>{{ mb_substr($t->name, 0, 1, 'UTF-8') }}</span>
-                                        </div>
                                         <div class="min-w-0">
                                             <h3 class="text-sm font-black text-gray-900 dark:text-white">
                                                 <a href="{{ route('reseller.tenants.show', $t->id) }}"
@@ -1676,7 +1646,7 @@
                                     <form method="POST" action="{{ $tenantUrl }}" target="_blank" class="flex-1">
                                         @csrf
                                         <x-ui.action-button type="submit" size="md" label="ورود مستقیم"
-                                                            class="w-full">
+                                                            class="w-full flex-row-reverse">
                                             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                       d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
@@ -1685,7 +1655,7 @@
                                     </form>
 
                                     <x-ui.action-button size="md" variant="indigo" label="مدیریت"
-                                                        :href="route('reseller.tenants.show', $t->id)">
+                                                        :href="route('reseller.tenants.show', $t->id)" class="flex-row-reverse">
                                         <svg class="rtl:rotate-180" fill="none" stroke="currentColor"
                                              viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

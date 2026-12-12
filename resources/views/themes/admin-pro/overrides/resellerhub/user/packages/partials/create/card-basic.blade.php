@@ -1,6 +1,5 @@
 <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs p-6 sm:p-8 space-y-6">
     <div class="flex items-center gap-3 pb-4 border-b border-gray-100 dark:border-gray-700/60">
-        <span class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-black text-sm flex items-center justify-center shrink-0">۱</span>
         <h2 class="text-base font-black text-gray-900 dark:text-white">{{ __('resellerhub::messages.packages.form.card_basic_title') }}</h2>
     </div>
 
@@ -20,21 +19,6 @@
              :class="isActive ? 'bg-emerald-50/50 dark:bg-emerald-950/15' : 'bg-amber-50/50 dark:bg-amber-950/15'">
             <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1">
-                                <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                                      :class="isActive ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'">
-                                    <template x-if="isActive">
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                        </svg>
-                                    </template>
-                                    <template x-if="!isActive">
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                  d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                        </svg>
-                                    </template>
-                                </span>
                     <div class="min-w-0">
                         <div
                             class="text-sm font-black text-gray-900 dark:text-white flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -55,35 +39,10 @@
         <div class="md:col-span-2">
             <label
                 class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">{{ __('resellerhub::messages.packages.form.color_label') }}</label>
-            <div class="flex items-center gap-2 flex-wrap">
-                <template x-for="c in availableColors" :key="c.key">
-                    <button type="button" @click="setColor(c.hex)"
-                            :title="c.label"
-                            :class="getColorHex(selectedColor) === c.hex ? 'ring-2 ring-offset-2 ring-indigo-500 scale-110' : 'opacity-70 hover:opacity-100'"
-                            class="w-7 h-7 sm:w-8 sm:h-8 rounded-full transition-all cursor-pointer shadow-xs flex items-center justify-center text-white text-xs"
-                            :style="`background-color: ${c.hex}`">
-                        <template x-if="getColorHex(selectedColor) === c.hex">
-                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                 stroke-width="3">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                            </svg>
-                        </template>
-                    </button>
-                </template>
-
-                {{-- Custom Hex / Native Color Picker --}}
-                <div
-                    class="flex items-center gap-1.5 ms-1 p-1 rounded-xl bg-gray-100 dark:bg-gray-700/60 border border-gray-200 dark:border-gray-600">
-                    <input type="color"
-                           :value="getColorHex(selectedColor)"
-                           @input="selectedColor = $event.target.value"
-                           class="w-6 h-6 rounded-lg cursor-pointer border-0 p-0 bg-transparent">
-                    <input type="text"
-                           x-model="selectedColor"
-                           dir="ltr"
-                           placeholder="{{ $defaultColor }}"
-                           class="w-20 text-xs font-bold text-center bg-transparent border-0 focus:ring-0 p-0 text-gray-800 dark:text-gray-200">
-                </div>
+            {{-- Normalise a stored preset key to hex before the picker reads it --}}
+            <div x-init="selectedColor = getColorHex(selectedColor)" class="sm:max-w-xs">
+                <x-ui.color-picker x-model="selectedColor"
+                                   :swatches="array_column(\Modules\ResellerHub\App\Helpers\ResellerHelper::packageColorPresets(), 'hex')" />
             </div>
             <input type="hidden" name="color" :value="getColorHex(selectedColor)">
         </div>

@@ -1019,7 +1019,7 @@
     @php
         $packagesActiveFilters = count(array_filter(request()->only(['search', 'status', 'price_type', 'sort_by']), fn($v, $k) => $v !== null && $v !== '' && !($k === 'sort_by' && $v === 'latest'), ARRAY_FILTER_USE_BOTH));
     @endphp
-    <div x-data="packagesIndexManager()" class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 relative">
+    <div x-data="packagesIndexManager()" class="max-w-screen-2xl mx-auto space-y-6 sm:space-y-8 relative max-sm:[&_input::placeholder]:text-xs max-sm:[&_textarea::placeholder]:text-xs">
 
         {{-- Success/Error Alerts --}}
         @if(session('success'))

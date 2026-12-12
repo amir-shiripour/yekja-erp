@@ -2,77 +2,28 @@
     use Modules\ResellerHub\App\Enums\PackagePriceType;
 @endphp
 
-<div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs p-6 sm:p-8 space-y-6">
-    <div class="flex items-center gap-3 pb-4 border-b border-gray-100 dark:border-gray-700/60">
-                <span
-                    class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-black text-sm flex items-center justify-center">۳</span>
-        <div>
+<div class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-gray-100 dark:border-gray-700/60">
+        <div class="flex items-center gap-3 min-w-0">
             <h2 class="text-base font-black text-gray-900 dark:text-white">{{ __('resellerhub::messages.packages.form.card_pricing_title') }}</h2>
         </div>
-    </div>
-
-    {{-- Price Type Selector (Subscription vs One-time) --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <button type="button" @click="pricing.price_type = '{{ PackagePriceType::SUBSCRIPTION->value }}'"
-                class="p-4 rounded-2xl border border-gray-100 dark:border-gray-700/60 transition-all text-right cursor-pointer"
-                :class="pricing.price_type === '{{ PackagePriceType::SUBSCRIPTION->value }}' ? 'bg-indigo-50 dark:bg-indigo-950/30' : 'bg-gray-50 dark:bg-gray-900/40 hover:bg-gray-100 dark:hover:bg-gray-900/70'">
-            <div class="flex items-center justify-between mb-2">
-                        <span class="w-10 h-10 rounded-xl flex items-center justify-center"
-                              :class="pricing.price_type === '{{ PackagePriceType::SUBSCRIPTION->value }}' ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400' : 'bg-gray-100 dark:bg-gray-700 text-gray-500'">
-                            <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                            </svg>
-                        </span>
-                <template x-if="pricing.price_type === '{{ PackagePriceType::SUBSCRIPTION->value }}'">
-                    <svg class="w-5 h-5 text-indigo-600" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd"
-                              d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                              clip-rule="evenodd"/>
-                    </svg>
-                </template>
-            </div>
-            <span
-                class="block text-sm font-black text-gray-800 dark:text-gray-100">{{ __('resellerhub::messages.packages.form.price_type_subscription') }}</span>
-            <span class="block text-xs text-gray-400 mt-1">پرداخت ماهانه، فصلی، شش‌ماهه یا سالانه</span>
-        </button>
-
-        <button type="button" @click="pricing.price_type = '{{ PackagePriceType::ONE_TIME->value }}'"
-                class="p-4 rounded-2xl border border-gray-100 dark:border-gray-700/60 transition-all text-right cursor-pointer"
-                :class="pricing.price_type === '{{ PackagePriceType::ONE_TIME->value }}' ? 'bg-indigo-50 dark:bg-indigo-950/30' : 'bg-gray-50 dark:bg-gray-900/40 hover:bg-gray-100 dark:hover:bg-gray-900/70'">
-            <div class="flex items-center justify-between mb-2">
-                        <span class="w-10 h-10 rounded-xl flex items-center justify-center"
-                              :class="pricing.price_type === '{{ PackagePriceType::ONE_TIME->value }}' ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400' : 'bg-gray-100 dark:bg-gray-700 text-gray-500'">
-                            <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M17 9V7a4 4 0 00-8 0v2M5 9h14l1 12H4L5 9z"/>
-                            </svg>
-                        </span>
-                <template x-if="pricing.price_type === '{{ PackagePriceType::ONE_TIME->value }}'">
-                    <svg class="w-5 h-5 text-indigo-600" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd"
-                              d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                              clip-rule="evenodd"/>
-                    </svg>
-                </template>
-            </div>
-            <span
-                class="block text-sm font-black text-gray-800 dark:text-gray-100">{{ __('resellerhub::messages.packages.form.price_type_onetime') }}</span>
-            <span
-                class="block text-xs text-gray-400 mt-1">{{ __('resellerhub::messages.packages.form.price_type_onetime_desc') }}</span>
-        </button>
+        <x-ui.segmented-button model="pricing.price_type" size="sm"
+                               :options="[
+                                   ['value' => PackagePriceType::SUBSCRIPTION->value, 'label' => __('resellerhub::messages.packages.form.price_type_subscription')],
+                                   ['value' => PackagePriceType::ONE_TIME->value, 'label' => __('resellerhub::messages.packages.form.price_type_onetime')],
+                               ]" />
     </div>
 
     {{-- Auto-detected Free Package Banner --}}
     <div x-show="isFreePackage" x-cloak
-         class="p-4 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-gray-200 dark:border-gray-700 flex items-center gap-3 text-emerald-800 dark:text-emerald-200 transition-all">
+         class="p-4 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-gray-200 dark:border-gray-700 flex flex-col md:flex-row items-center gap-3 text-emerald-800 dark:text-emerald-200 transition-all">
         <div
             class="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0">
             <svg class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
             </svg>
         </div>
-        <div>
+        <div class="text-center md:text-right">
                         <span
                             class="text-xs font-black block">{{ __('resellerhub::messages.packages.form.free_banner_title') }}</span>
             <span
@@ -163,14 +114,7 @@
                                 <span class="text-xs font-black text-gray-800 dark:text-gray-200 truncate"
                                       x-text="getPeriodTitle(row.months)"></span>
                             </div>
-                            <button type="button" @click="removePeriodRow(row.id)"
-                                    title="{{ __('resellerhub::messages.packages.form.remove_period_tooltip') }}"
-                                    class="p-1 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 border border-transparent hover:border-red-200 dark:hover:border-red-900 transition cursor-pointer shrink-0">
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                </svg>
-                            </button>
+                            <x-ui.delete-button size="sm" @confirmed="removePeriodRow(row.id)" title="{{ __('resellerhub::messages.packages.form.remove_period_tooltip') }}" aria-label="{{ __('resellerhub::messages.packages.form.remove_period_tooltip') }}" class="shrink-0" />
                         </div>
 
                         {{-- Card Body: Vertical Stack (Period Selection + Price Input) --}}
@@ -305,19 +249,8 @@
                                         {{ __('resellerhub::messages.packages.form.period_pricing_label') }}
                                     </label>
                                 </div>
-                                <div
-                                    class="relative flex items-center rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 transition shadow-2xs">
-                                    <input type="text"
-                                           :value="formatPriceNumber(getPeriodPrice(row.months))"
-                                           @input="setPeriodPrice(row.months, $event.target.value)"
-                                           placeholder="۰"
-                                           dir="ltr"
-                                           class="w-full text-xs sm:text-sm font-black py-2 px-2.5 border-0 bg-transparent pl-4 text-left tabular-nums focus:ring-0 text-gray-900 dark:text-white">
-                                    <span
-                                        class="px-2 py-2 text-xs font-bold text-gray-400 bg-gray-50 dark:bg-gray-900/60 border-r border-gray-200 dark:border-gray-700 select-none shrink-0">
-                                                    {{ $currencyLabel }}
-                                                </span>
-                                </div>
+                                <x-ui.price-input :show-words="false" currency="{{ $currencyLabel }}" placeholder="۰"
+                                   x-init="raw = Number(getPeriodPrice(row.months) || 0) ? String(getPeriodPrice(row.months)) : ''; $watch('raw', v => { if (Number(v || 0) !== Number(getPeriodPrice(row.months) || 0)) setPeriodPrice(row.months, v); }); $watch(() => Number(getPeriodPrice(row.months) || 0), v => { if (Number(raw || 0) !== v) raw = v ? String(v) : ''; })" />
                                 {{-- Monthly equivalent helper --}}
                                 <template x-if="row.months > 1 && getPeriodPrice(row.months) > 0">
                                     <div
@@ -333,16 +266,8 @@
                             <div class="pt-3 border-t border-gray-100 dark:border-gray-700/60 space-y-2.5">
                                 {{-- Toggle Checkbox for Custom Period Discount --}}
                                 <div class="flex items-center justify-between gap-2">
-                                    <label
-                                        class="inline-flex items-center gap-2 cursor-pointer select-none group">
-                                        <input type="checkbox"
-                                               x-model="getPeriodDiscount(row.months).has_custom"
-                                               class="w-4 h-4 rounded-md border-gray-300 dark:border-gray-600 text-indigo-600 focus:ring-indigo-500/30 dark:bg-gray-700 cursor-pointer transition">
-                                        <span
-                                            class="text-xs font-bold text-gray-700 dark:text-gray-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">
-                                                        {{ __('resellerhub::messages.packages.form.custom_period_discount_toggle') }}
-                                                    </span>
-                                    </label>
+                                    <x-ui.checkbox size="sm" x-model="getPeriodDiscount(row.months).has_custom"
+                                                   label="{{ __('resellerhub::messages.packages.form.custom_period_discount_toggle') }}" />
 
                                     {{-- Status indicator --}}
                                     <div>
@@ -373,25 +298,8 @@
                                             class="block text-xs font-bold text-gray-600 dark:text-gray-300">
                                             {{ __('resellerhub::messages.packages.form.custom_discount_amount_label') }}
                                         </label>
-                                        <div
-                                            class="relative flex items-center rounded-xl border overflow-hidden transition shadow-2xs"
-                                            :class="getPeriodDiscountError(row.months)
-                                                ? 'border-red-500 dark:border-red-500 bg-red-50/20 dark:bg-red-950/20 ring-2 ring-red-500/20'
-                                                : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20'">
-                                            <input type="text"
-                                                   :value="formatPriceNumber(getPeriodDiscount(row.months).discount_value)"
-                                                   @input="setPeriodDiscountValue(row.months, $event.target.value)"
-                                                   placeholder="مبلغ تخفیف این دوره ({{ $currencyLabel }})"
-                                                   dir="ltr"
-                                                   class="w-full text-xs font-bold py-1.5 px-2.5 border-0 bg-transparent pl-4 text-left tabular-nums focus:ring-0 text-gray-900 dark:text-white">
-                                            <span
-                                                class="px-2 py-1.5 text-xs font-bold select-none shrink-0 border-r"
-                                                :class="getPeriodDiscountError(row.months)
-                                                    ? 'text-red-600 dark:text-red-400 bg-red-100/50 dark:bg-red-950/50 border-red-200 dark:border-red-800'
-                                                    : 'text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-900/60 border-gray-200 dark:border-gray-700'">
-                                                {{ $currencyLabel }}
-                                            </span>
-                                        </div>
+                                        <x-ui.price-input :show-words="false" currency="{{ $currencyLabel }}" placeholder="مبلغ تخفیف این دوره ({{ $currencyLabel }})"
+                                   x-init="raw = Number(getPeriodDiscount(row.months).discount_value || 0) ? String(getPeriodDiscount(row.months).discount_value) : ''; $watch('raw', v => { if (Number(v || 0) !== Number(getPeriodDiscount(row.months).discount_value || 0)) setPeriodDiscountValue(row.months, v); }); $watch(() => Number(getPeriodDiscount(row.months).discount_value || 0), v => { if (Number(raw || 0) !== v) raw = v ? String(v) : ''; })" />
 
                                         {{-- Inline Validation Error Feedback (Forms & Feedback / Accessibility) --}}
                                         <template x-if="getPeriodDiscountError(row.months)">
@@ -502,7 +410,7 @@
                 class="p-4 sm:p-5 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/40 border border-gray-200 dark:border-gray-700 flex flex-col md:flex-row md:items-center gap-4 md:gap-6">
 
                 {{-- Title & description --}}
-                <div class="flex items-start gap-3 md:w-1/2">
+                <div class="flex items-center gap-3 md:w-1/2">
                     <div
                         class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">
                         <svg class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
@@ -524,20 +432,8 @@
 
                 {{-- Price input --}}
                 <div class="flex-1 space-y-1.5">
-                    <div
-                        class="relative flex items-center rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 transition shadow-2xs">
-                        <input type="text"
-                               inputmode="numeric"
-                               :value="formatPriceNumber(pricing.one_time_price)"
-                               @input="setPricingField('one_time_price', $event.target.value)"
-                               placeholder="۰"
-                               dir="ltr"
-                               class="w-full text-base font-black py-2.5 px-3 border-0 bg-transparent pl-4 text-left tabular-nums focus:ring-0 text-indigo-700 dark:text-indigo-300">
-                        <span
-                            class="px-3 py-2 text-xs font-bold text-indigo-500/80 bg-indigo-50/50 dark:bg-indigo-950/60 border-r border-gray-200 dark:border-gray-700 select-none">
-                                        {{ $currencyLabel }}
-                                    </span>
-                    </div>
+                    <x-ui.price-input :show-words="false" currency="{{ $currencyLabel }}" placeholder="۰"
+                                   x-init="raw = Number(pricing.one_time_price || 0) ? String(pricing.one_time_price) : ''; $watch('raw', v => { if (Number(v || 0) !== Number(pricing.one_time_price || 0)) setPricingField('one_time_price', v); }); $watch(() => Number(pricing.one_time_price || 0), v => { if (Number(raw || 0) !== v) raw = v ? String(v) : ''; })" />
 
                     {{-- Live discounted preview --}}
                     <template
@@ -595,19 +491,8 @@
                     </div>
                 </div>
 
-                <div
-                    class="relative flex items-center rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-500/20 transition shadow-2xs">
-                    <input type="text"
-                           :value="formatPriceNumber(pricing.setup_fee)"
-                           @input="setPricingField('setup_fee', $event.target.value)"
-                           placeholder="۰"
-                           dir="ltr"
-                           class="w-full text-base font-black py-2.5 px-3 border-0 bg-transparent pl-4 text-left tabular-nums focus:ring-0 text-amber-900 dark:text-amber-200">
-                    <span
-                        class="px-3 py-2 text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-100/50 dark:bg-amber-950/60 border-r border-gray-200 dark:border-gray-700 select-none">
-                                    {{ $currencyLabel }}
-                                </span>
-                </div>
+                <x-ui.price-input :show-words="false" currency="{{ $currencyLabel }}" placeholder="۰"
+                                   x-init="raw = Number(pricing.setup_fee || 0) ? String(pricing.setup_fee) : ''; $watch('raw', v => { if (Number(v || 0) !== Number(pricing.setup_fee || 0)) setPricingField('setup_fee', v); }); $watch(() => Number(pricing.setup_fee || 0), v => { if (Number(raw || 0) !== v) raw = v ? String(v) : ''; })" />
             </div>
 
             {{-- CARD 2: Package Discount (Purely Amount-based + Jalali Expiration Date) --}}
@@ -654,25 +539,8 @@
                                 </span>
                             </template>
                         </div>
-                        <div
-                            class="relative flex items-center rounded-xl border overflow-hidden transition shadow-2xs"
-                            :class="getGlobalDiscountError()
-                                ? 'border-red-500 dark:border-red-500 bg-red-50/20 dark:bg-red-950/20 ring-2 ring-red-500/20'
-                                : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20'">
-                            <input type="text"
-                                   :value="formatPriceNumber(pricing.discount_value)"
-                                   @input="setPricingField('discount_value', $event.target.value)"
-                                   placeholder="۰"
-                                   dir="ltr"
-                                   class="w-full text-base font-black py-2.5 px-3 border-0 bg-transparent pl-4 text-left tabular-nums focus:ring-0 text-gray-900 dark:text-white">
-                            <span
-                                class="px-3 py-2 text-xs font-bold border-r select-none shrink-0"
-                                :class="getGlobalDiscountError()
-                                    ? 'text-red-600 dark:text-red-400 bg-red-100/50 dark:bg-red-950/50 border-red-200 dark:border-red-800'
-                                    : 'text-emerald-700 dark:text-emerald-300 bg-emerald-100/50 dark:bg-emerald-950/60 border-gray-200 dark:border-gray-700'">
-                                {{ $currencyLabel }}
-                            </span>
-                        </div>
+                        <x-ui.price-input :show-words="false" currency="{{ $currencyLabel }}" placeholder="۰"
+                                   x-init="raw = Number(pricing.discount_value || 0) ? String(pricing.discount_value) : ''; $watch('raw', v => { if (Number(v || 0) !== Number(pricing.discount_value || 0)) setPricingField('discount_value', v); }); $watch(() => Number(pricing.discount_value || 0), v => { if (Number(raw || 0) !== v) raw = v ? String(v) : ''; })" />
                         <template x-if="getGlobalDiscountError()">
                             <p class="mt-1.5 text-[11px] font-bold text-red-600 dark:text-red-400 flex items-center gap-1 leading-snug">
                                 <svg class="w-3.5 h-3.5 shrink-0 text-red-500" fill="currentColor" viewBox="0 0 20 20">
