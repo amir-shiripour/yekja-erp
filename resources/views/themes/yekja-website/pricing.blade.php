@@ -41,8 +41,15 @@
     $valueItems = $sectionDefaults['portal_value_items'];
   }
 
-  $currencyLabel = ResellerHelper::currencyLabel();
+  $currencyLabel = ResellerHelper::currencyLabel($settings['currency'] ?? null);
   $fa = static fn($n) => ResellerHelper::toPersianDigits(number_format((int)$n));
+
+  // Mirror the Finance tab rounding settings (reseller_rounding_mode / reseller_rounding_factor)
+  // on every amount displayed to the buyer.
+  $resellerId = $resellerId ?? null;
+  $roundPrice = static fn(float|int $amount): int => ResellerHelper::roundPrice($amount, $resellerId);
+  $roundDisplay = static fn(float|int $amount): int => ResellerHelper::roundDisplayPrice($amount, $resellerId);
+  $roundDaily = $roundDisplay;
 
   $checkSvg = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   $crossSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
@@ -134,17 +141,17 @@
   }
 
   // ---- structured data from the real prices ----
-  $offerPrices = $packages->map(function ($p) use ($defaultPeriod, $availablePeriods) {
+  $offerPrices = $packages->map(function ($p) use ($defaultPeriod, $availablePeriods, $roundPrice) {
     if ($p->isFree()) {
       return 0;
     }
     if ($p->isOneTime()) {
-      return (int)$p->final_one_time_price;
+      return $roundPrice((int)$p->final_one_time_price);
     }
     $months = $availablePeriods[$defaultPeriod]['months'] ?? 1;
-    return $p->isPeriodActive($defaultPeriod) ? (int)$p->getFinalPriceForMonths($months) : null;
+    return $p->isPeriodActive($defaultPeriod) ? $roundPrice((int)$p->getFinalPriceForMonths($months)) : null;
   })->filter(fn($v) => $v !== null);
-  $toRial = ResellerHelper::isRial() ? 1 : 10;
+  $toRial = ResellerHelper::isRial($settings['currency'] ?? null) ? 1 : 10;
 @endphp
 
 @extends('themes.yekja-website.layout')
@@ -300,7 +307,7 @@
               $pkgModules = is_array($pkg->modules) ? $pkg->modules : [];
               $isFree = $pkg->isFree();
               $isFeatured = $featuredPackageId && $featuredPackageId === (int)$pkg->id;
-              $setupFee = ($showSetupFee && $pkg->setup_fee > 0) ? $fa($pkg->setup_fee) : null;
+              $setupFee = ($showSetupFee && $pkg->setup_fee > 0) ? $fa($roundPrice($pkg->setup_fee)) : null;
 
               // 4 highlights (the reseller page shows 6): up to 2 quotas, then modules, then features
               $highlights = [];
@@ -351,8 +358,8 @@
 
               @elseif($pkg->isOneTime())
                 @php
-                  $rawOneTime = (int)$pkg->one_time_price;
-                  $finalOneTime = (int)$pkg->final_one_time_price;
+                  $rawOneTime = $roundPrice((int)$pkg->one_time_price);
+                  $finalOneTime = $roundPrice((int)$pkg->final_one_time_price);
                   $hasOneTimeDiscount = $pkg->hasActiveDiscount() && $finalOneTime < $rawOneTime;
                 @endphp
                 <div class="pkg-price">
@@ -369,16 +376,16 @@
                     @if($pkg->isPeriodActive($pKey))
                       @php
                         $months = max(1, (int)($pData['months'] ?? 1));
-                        $rawPrice = $pkg->getPriceForMonths($months);
-                        $finalPrice = $pkg->getFinalPriceForMonths($months);
+                        $rawPrice = $roundPrice($pkg->getPriceForMonths($months));
+                        $finalPrice = $roundPrice($pkg->getFinalPriceForMonths($months));
                         $hasDiscount = $pkg->hasActiveDiscountForMonths($months) && $finalPrice < $rawPrice;
                         $discountExpJalali = $hasDiscount ? $pkg->getDiscountExpiresAtJalaliForMonths($months) : null;
                         $days = ($months == 12) ? 365 : ($months * 30);
-                        $dailyEquivalent = ($finalPrice > 0) ? (int)round($finalPrice / $days) : 0;
+                        $dailyEquivalent = ($finalPrice > 0) ? $roundDaily($finalPrice / $days) : 0;
                       @endphp
                       <div class="pkg-price">
-                        @if($hasDiscount)<div class="pkg-old num">{{ $fa(round($rawPrice / $months)) }}</div>@endif
-                        <div class="price-num num">{{ $fa(round($finalPrice / $months)) }} <span class="cur">{{ $currencyLabel }} / ماه</span></div>
+                        @if($hasDiscount)<div class="pkg-old num">{{ $fa($roundDisplay($rawPrice / $months)) }}</div>@endif
+                        <div class="price-num num">{{ $fa($roundDisplay($finalPrice / $months)) }} <span class="cur">{{ $currencyLabel }} / ماه</span></div>
                       </div>
                       @if($showDailyPrice && $dailyEquivalent > 0)
                         <div class="pkg-daily">

@@ -119,6 +119,10 @@ class PublicPricingController extends Controller
 
         $comparisonData = $this->buildComparisonData($allPackages, $availablePeriods);
 
+        // Reseller whose rounding settings (Finance tab) must be applied to all
+        // amounts shown on the public pricing page.
+        $resellerId = $reseller?->id;
+
         return compact(
             'packages',
             'availablePeriods',
@@ -127,6 +131,7 @@ class PublicPricingController extends Controller
             'comparisonData',
             'packagePeriods',
             'settings',
+            'resellerId',
         );
     }
 

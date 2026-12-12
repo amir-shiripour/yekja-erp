@@ -52,6 +52,12 @@
     }
 
     $allModulesInPackages = $packages->flatMap(fn($p) => is_array($p->modules) ? $p->modules : [])->unique()->values();
+
+    // Amounts shown on this page must match the Finance tab rounding settings
+    // (reseller_rounding_mode / reseller_rounding_factor).
+    $resellerId = $resellerId ?? null;
+    $roundPrice = static fn(float|int $amount): int => ResellerHelper::roundPrice($amount, $resellerId);
+    $roundDaily = static fn(float|int $amount): int => ResellerHelper::roundDailyPrice($amount, $resellerId);
 @endphp
 
 @extends('layouts.web')
@@ -317,7 +323,7 @@
                             $limitsAll = is_array($pkg->limits ?? null) ? $pkg->limits : [];
                             $rawFeats = is_array($pkg->features) ? $pkg->features : [];
                             $pkgFeats = ResellerHelper::filterCommercialFeatures($rawFeats);
-                            $currencyLabel = ResellerHelper::currencyLabel();
+                            $currencyLabel = ResellerHelper::currencyLabel($settings['currency'] ?? null);
                             $isFree = $pkg->isFree();
                             $keyHighlights = [];
                             foreach ($limitsAll as $lSlug => $lVal) {
@@ -409,8 +415,8 @@
                                         </div>
                                     @elseif($pkg->isOneTime())
                                         @php
-                                            $rawOneTime = (int)$pkg->one_time_price;
-                                            $finalOneTime = (int)$pkg->final_one_time_price;
+                                            $rawOneTime = $roundPrice((int)$pkg->one_time_price);
+                                            $finalOneTime = $roundPrice((int)$pkg->final_one_time_price);
                                             $hasOneTimeDiscount = $pkg->hasActiveDiscount() && $finalOneTime < $rawOneTime;
                                         @endphp
                                         <div class="flex flex-col gap-3.5">
@@ -465,7 +471,7 @@
                                                             class="text-gray-600 dark:text-gray-300 flex items-center justify-between px-1">
                                                             <span class="font-medium">هزینه اولیه راه‌اندازی:</span>
                                                             <strong
-                                                                class="font-black text-gray-900 dark:text-white tabular-nums">{{ ResellerHelper::toPersianDigits(number_format($pkg->setup_fee)) }} {{ $currencyLabel }}</strong>
+                                                                class="font-black text-gray-900 dark:text-white tabular-nums">{{ ResellerHelper::toPersianDigits(number_format($roundPrice($pkg->setup_fee))) }} {{ $currencyLabel }}</strong>
                                                         </div>
                                                     @endif
                                                 </div>
@@ -487,13 +493,13 @@
                                                  class="flex flex-col gap-3.5">
                                                 @if($pkg->isPeriodActive($pKey))
                                                     @php
-                                                        $rawPriceForPeriod = $pkg->getPriceForMonths($pData['months']);
-                                                        $finalPriceForPeriod = $pkg->getFinalPriceForMonths($pData['months']);
+                                                        $rawPriceForPeriod = $roundPrice($pkg->getPriceForMonths($pData['months']));
+                                                        $finalPriceForPeriod = $roundPrice($pkg->getFinalPriceForMonths($pData['months']));
                                                         $hasDiscount = $pkg->hasActiveDiscountForMonths($pData['months']) && $finalPriceForPeriod < $rawPriceForPeriod;
                                                         $discountExpJalali = $pkg->getDiscountExpiresAtJalaliForMonths($pData['months']);
                                                         $months = $pData['months'] ?? 1;
                                                         $days = ($months == 12) ? 365 : ($months * 30);
-                                                        $dailyEquivalent = ($days > 0 && $finalPriceForPeriod > 0) ? (int)round($finalPriceForPeriod / $days) : 0;
+                                                        $dailyEquivalent = ($days > 0 && $finalPriceForPeriod > 0) ? $roundDaily($finalPriceForPeriod / $days) : 0;
                                                     @endphp
 
                                                     <div class="flex items-center justify-between gap-2">
@@ -574,7 +580,7 @@
                                                                     <span
                                                                         class="font-medium">هزینه اولیه راه‌اندازی:</span>
                                                                     <strong
-                                                                        class="font-black text-gray-900 dark:text-white tabular-nums">{{ ResellerHelper::toPersianDigits(number_format($pkg->setup_fee)) }} {{ $currencyLabel }}</strong>
+                                                                        class="font-black text-gray-900 dark:text-white tabular-nums">{{ ResellerHelper::toPersianDigits(number_format($roundPrice($pkg->setup_fee))) }} {{ $currencyLabel }}</strong>
                                                                 </div>
                                                             @endif
                                                         </div>
@@ -711,6 +717,9 @@
                             'comparisonData'   => $comparisonData,
                             'availablePeriods' => $availablePeriods,
                             'packagePeriods'   => $packagePeriods ?? [],
+                            'resellerId'       => $resellerId,
+                            'roundPrice'       => $roundPrice,
+                            'roundDaily'       => $roundDaily,
                         ])
                     </div>
                 </div>

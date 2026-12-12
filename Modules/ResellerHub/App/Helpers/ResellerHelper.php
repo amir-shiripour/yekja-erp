@@ -170,6 +170,42 @@ class ResellerHelper
         return app(PriceRoundingService::class)->apply($amount, $resellerId);
     }
 
+    /**
+     * Round a derived display amount (monthly / daily equivalent).
+     *
+     * The configured factor targets invoice totals and can be too coarse for a
+     * derived figure (e.g. 1,000 on a 333/day price rounds to 0). The factor is
+     * scaled down so the value stays visible while keeping the same mode.
+     */
+    public static function roundDisplayPrice(float|int $amount, ?int $resellerId = null): int
+    {
+        $amount = (float) $amount;
+
+        if ($amount <= 0) {
+            return 0;
+        }
+
+        $service = app(PriceRoundingService::class);
+        $settings = $service->getRoundingSettings($resellerId);
+
+        $factor = max(1, (int) ($settings['factor'] ?? 1));
+        while ($factor > 1 && $factor > $amount) {
+            $factor = max(1, intdiv($factor, 10));
+        }
+
+        [$rounded] = $service->apply($amount, $resellerId, $settings['mode'] ?? 'none', $factor);
+
+        return max((int) $rounded, 1);
+    }
+
+    /**
+     * Round a derived daily-equivalent amount.
+     */
+    public static function roundDailyPrice(float|int $amount, ?int $resellerId = null): int
+    {
+        return self::roundDisplayPrice($amount, $resellerId);
+    }
+
     public static function toJalali(mixed $date): ?Jalalian
     {
         return JalaliDateHelper::toJalali($date);
