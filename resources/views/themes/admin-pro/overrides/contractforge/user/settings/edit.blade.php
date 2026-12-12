@@ -46,14 +46,6 @@
             'variant' => 'sky',
             'icon' => '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>',
         ],
-        [
-            'label' => 'تنظیمات شماره‌گذاری',
-            'description' => 'الگو و شمارشگر قراردادها',
-            'href' => route('user.contracts.settings.edit'),
-            'variant' => 'amber',
-            'active' => true,
-            'icon' => '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>',
-        ],
     ];
 @endphp
 
@@ -73,9 +65,6 @@
                         <h1 class="text-sm sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight truncate sm:whitespace-normal">
                             تنظیمات قراردادساز
                         </h1>
-                        <p class="hidden sm:block text-xs text-gray-500 dark:text-gray-400 mt-1">
-                            پیکربندی فرمت شماره‌گذاری قراردادها و مقادیر اولیه شمارشگر
-                        </p>
                     </div>
                 </div>
 
@@ -146,7 +135,7 @@
         <form action="{{ route('user.contracts.settings.update') }}" method="POST" class="space-y-6">
             @csrf
             <div x-show="activeTab === 'numbering'">
-            <x-ui.accordion-card title="شماره‌گذاری اسناد قرارداد" subtitle="الگوی ساخت شماره قرارداد و تنظیمات شمارشگر خودکار" :open="true">
+            <x-ui.accordion-card title="شماره‌گذاری اسناد قرارداد" :open="true">
                 <div class="space-y-6">
                     <div>
                         <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">فرمت شماره‌گذاری قرارداد</label>
@@ -200,7 +189,6 @@
                                 max="10"
                                 class="w-full h-11 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
                             >
-                            <p class="text-xs text-gray-400 mt-1.5">تعداد صفرهای پیش از عدد (مثال: ۵ کاراکتر = ۰۰۰۰۱)</p>
                         </div>
                     </div>
                 </div>
@@ -220,7 +208,7 @@
                         'required_val' => (bool) old('signing_checkbox_required', $signingCfg['checkbox_required'] ?? true),
                     ],
                     'hand_signature' => [
-                        'title' => 'امضای دستی دیجیتال (Canvas)',
+                        'title' => 'امضای دستی دیجیتال',
                         'subtitle' => 'رسم امضا با موس یا لمس صفحه، ذخیره امن و درج در گواهی PDF',
                         'badge_color' => 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800/60',
                         'enabled_name' => 'signing_hand_enabled',
@@ -229,8 +217,8 @@
                         'required_val' => (bool) old('signing_hand_required', $signingCfg['hand_required'] ?? false),
                     ],
                     'otp' => [
-                        'title' => 'تأیید پیامکی دو مرحله‌ای (SMS OTP)',
-                        'subtitle' => 'ارسال کد یک‌بارمصرف متصل به ماژول SMS و ثبت در لاگ ممیزی',
+                        'title' => 'تأیید پیامکی دو مرحله‌ای',
+                        'subtitle' => 'ارسال کد یک‌بارمصرف متصل به ماژول SMS و ثبت در لاگ',
                         'badge_color' => 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60',
                         'enabled_name' => 'signing_otp_enabled',
                         'required_name' => 'signing_otp_required',
@@ -243,17 +231,13 @@
             </div>
 
             <div x-show="activeTab === 'signing'" x-cloak>
-            <x-ui.accordion-card title="تنظیمات امضا و تأیید الکترونیکی قرارداد" subtitle="تعیین روش‌های فعال، اجباری بودن و ترتیب مراحل امضا با درگ و دراپ" :open="true">
+            <x-ui.accordion-card title="تنظیمات امضا و تأیید الکترونیکی قرارداد" :open="true">
                 <div class="space-y-5">
                     @if(!($smsReady ?? false))
                         <x-ui.alert variant="warning" title="وضعیت ماژول پیامک (SMS)" :dismissible="false">
                             ماژول پیامک (`Modules/Sms`) در حال حاضر غیرفعال است. در صورت فعال کردن روش OTP، ابتدا از فعال بودن ماژول پیامک و درگاه آن اطمینان حاصل کنید.
                         </x-ui.alert>
                     @endif
-
-                    <p class="text-xs text-gray-500 dark:text-gray-400">
-                        با کشیدن دستگیره سمت راست هر کارت، <strong class="text-gray-700 dark:text-gray-200">ترتیب اجرای مراحل</strong> را مشخص کنید. حداقل یک روش باید هم فعال و هم اجباری باشد.
-                    </p>
 
                     <div id="signingStepsSortable" class="space-y-4">
                         @foreach($stepsOrder as $idx => $stepKey)
@@ -274,7 +258,6 @@
                                         </span>
                                         <div class="min-w-0">
                                             <h3 class="text-sm font-black text-gray-900 dark:text-white truncate">{{ $meta['title'] }}</h3>
-                                            <p class="text-[11px] text-gray-500 dark:text-gray-400 truncate">{{ $meta['subtitle'] }}</p>
                                         </div>
                                     </div>
 
@@ -312,7 +295,6 @@
                                     <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-gray-200/70 dark:border-gray-700/60 bg-white dark:bg-gray-800/70">
                                         <div>
                                             <p class="text-xs font-bold text-gray-800 dark:text-gray-100">درج خودکار امضای دستی و گواهی امضا در چاپ و PDF</p>
-                                            <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">تصویر امضای دیجیتال به‌همراه هش SHA-256 و زمان امضا در پایین سند چاپی/PDF نمایش داده می‌شود.</p>
                                         </div>
                                         <x-ui.toggle name="signing_hand_embed_in_pdf" :checked="(bool) old('signing_hand_embed_in_pdf', $signingCfg['hand_embed_in_pdf'] ?? true)" color="indigo" />
                                     </div>
@@ -320,7 +302,7 @@
                                     <div class="space-y-4">
                                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                             <div>
-                                                <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">کد پترن پیامک اختصاصی (اختیاری)</label>
+                                                <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">کد پترن پیامک اختصاصی</label>
                                                 <input
                                                     type="text"
                                                     name="signing_otp_pattern_id"
@@ -329,7 +311,6 @@
                                                     placeholder="مثال: contract-otp-pattern"
                                                     class="w-full h-10 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3 text-xs text-left font-mono focus:border-indigo-500 focus:outline-none"
                                                 >
-                                                <p class="text-[11px] text-gray-400 mt-1">در صورت خالی بودن از پترن پیش‌فرض SMS یا متن جایگزین استفاده می‌شود.</p>
                                             </div>
                                             <div>
                                                 <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">قالب پیامک متنی جایگزین (متغیرها: <code dir="ltr">{code}</code> و <code dir="ltr">{contract_number}</code>)</label>
@@ -390,7 +371,7 @@
 
         @if($workflowsAvailable ?? false)
             <div x-show="activeTab === 'workflows'" x-cloak class="mt-6">
-                <x-ui.accordion-card title="گردش‌کارهای قرارداد" subtitle="زمان‌بندی و رویدادهای صدور قرارداد در ماژول «گردش کار» مدیریت می‌شود" :open="true">
+                <x-ui.accordion-card title="گردش‌کارهای قرارداد" :open="true">
                     <div class="space-y-2">
                         @forelse($workflows as $wf)
                             <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-gray-200/70 dark:border-gray-700/60 bg-gray-50/50 dark:bg-gray-900/30">

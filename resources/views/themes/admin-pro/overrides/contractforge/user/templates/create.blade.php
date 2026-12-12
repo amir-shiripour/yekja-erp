@@ -21,10 +21,12 @@
 @section('content')
     <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-32 md:pb-12 space-y-6 sm:space-y-8">
         {{-- Header --}}
-        <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all">
+        <header
+            class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all">
             <div class="flex items-center justify-between gap-2.5 sm:gap-6">
                 <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                    <span class="flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800/50 shadow-2xs shrink-0">
+                    <span
+                        class="flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800/50 shadow-2xs shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                         </svg>
@@ -33,16 +35,15 @@
                         <h1 class="text-sm sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight truncate sm:whitespace-normal">
                             ایجاد قالب قرارداد جدید
                         </h1>
-                        <p class="hidden sm:block text-xs text-gray-500 dark:text-gray-400 mt-1">
-                            ساختار قرارداد را با بلوک‌های متنی، جدول‌ها و توکن‌های داینامیک طراحی کنید
-                        </p>
                     </div>
                 </div>
 
                 <div class="flex items-center gap-2 shrink-0">
-                    <x-ui.action-button :href="route('user.contracts.templates.index')" variant="neutral" size="md" label="بازگشت به لیست">
+                    <x-ui.action-button :href="route('user.contracts.templates.index')" variant="neutral" size="md"
+                                        label="بازگشت به لیست">
                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
                         </svg>
                     </x-ui.action-button>
                 </div>
@@ -50,16 +51,21 @@
         </header>
 
         @if(!empty($fieldServiceActive))
-            <x-ui.accordion-card title="الگوهای آماده قرارداد تکنسین" subtitle="تکمیل سریع ساختار قالب با کلیک روی یکی از گزینه‌های زیر" :open="false">
+            <x-ui.accordion-card title="الگوهای آماده قرارداد تکنسین"
+                                 subtitle="تکمیل سریع ساختار قالب با کلیک روی یکی از گزینه‌های زیر" :open="false">
                 <div class="flex flex-wrap items-center gap-2.5">
-                    <x-ui.action-button type="button" variant="indigo" size="md" label="الگوی آماده قرارداد تکنسین" onclick="applyTechnicianPreset('contract')">
+                    <x-ui.action-button type="button" variant="indigo" size="md" label="الگوی آماده قرارداد تکنسین"
+                                        onclick="applyTechnicianPreset('contract')">
                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                         </svg>
                     </x-ui.action-button>
-                    <x-ui.action-button type="button" variant="sky" size="md" label="الگوی آماده قوانین و مقررات" onclick="applyTechnicianPreset('terms')">
+                    <x-ui.action-button type="button" variant="sky" size="md" label="الگوی آماده قوانین و مقررات"
+                                        onclick="applyTechnicianPreset('terms')">
                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
                         </svg>
                     </x-ui.action-button>
                 </div>
@@ -69,12 +75,12 @@
         <form action="{{ route('user.contracts.templates.store') }}" method="POST" id="templateForm" class="space-y-6">
             @csrf
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-                {{-- Main Area: Info & Block Builder --}}
                 <div class="lg:col-span-2 space-y-6">
-                    <x-ui.accordion-card title="اطلاعات کلی قالب" subtitle="نام قالب و موجودیت متصل به آن را مشخص کنید">
+                    <x-ui.accordion-card title="اطلاعات کلی قالب">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div>
-                                <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">نام قالب</label>
+                                <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">نام
+                                    قالب</label>
                                 <input
                                     type="text"
                                     name="name"
@@ -85,7 +91,8 @@
                                 >
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">موجودیت مرتبط</label>
+                                <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">موجودیت
+                                    مرتبط</label>
                                 <x-ui.searchable-select
                                     name="entity_type"
                                     :options="$entityOptions"
@@ -97,7 +104,8 @@
                         </div>
 
                         <div class="mt-5">
-                            <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">استایل CSS سفارشی (اختیاری)</label>
+                            <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">استایل CSS
+                                سفارشی</label>
                             <textarea
                                 name="css_style"
                                 rows="2"
@@ -108,30 +116,60 @@
                         </div>
                     </x-ui.accordion-card>
 
-                    <x-ui.accordion-card title="ساختار و بلوک‌های قرارداد" subtitle="بلوک‌ها را اضافه کنید، ترتیب آن‌ها را تغییر دهید و متن هر بخش را بنویسید">
+                    <x-ui.accordion-card title="ساختار و بلوک‌های قرارداد">
                         <div class="space-y-5">
-                            <div class="flex flex-wrap items-center gap-2 p-3.5 rounded-xl bg-gray-50/70 dark:bg-gray-900/40 border border-gray-200/70 dark:border-gray-700/60">
-                                <span class="text-xs font-bold text-gray-500 dark:text-gray-400 ml-1">افزودن بلوک:</span>
-                                <x-ui.action-button type="button" variant="indigo" size="sm" label="سربرگ" onclick="addBlock('header')">
-                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                            <div
+                                class="flex flex-wrap items-center gap-2 p-3.5 rounded-xl bg-gray-50/70 dark:bg-gray-900/40 border border-gray-200/70 dark:border-gray-700/60">
+                                <span
+                                    class="text-xs font-bold text-gray-500 dark:text-gray-400 ml-1">افزودن بلوک:</span>
+                                <x-ui.action-button type="button" variant="indigo" size="sm" label="سربرگ"
+                                                    onclick="addBlock('header')">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                              d="M12 4v16m8-8H4"/>
+                                    </svg>
                                 </x-ui.action-button>
-                                <x-ui.action-button type="button" variant="sky" size="sm" label="زیرعنوان" onclick="addBlock('heading')">
-                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                                <x-ui.action-button type="button" variant="sky" size="sm" label="زیرعنوان"
+                                                    onclick="addBlock('heading')">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                              d="M12 4v16m8-8H4"/>
+                                    </svg>
                                 </x-ui.action-button>
-                                <x-ui.action-button type="button" variant="neutral" size="sm" label="متن" onclick="addBlock('text')">
-                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                                <x-ui.action-button type="button" variant="neutral" size="sm" label="متن"
+                                                    onclick="addBlock('text')">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                              d="M12 4v16m8-8H4"/>
+                                    </svg>
                                 </x-ui.action-button>
-                                <x-ui.action-button id="addTableBlockBtn" type="button" variant="emerald" size="sm" label="جدول" onclick="addBlock('table')">
-                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                                <x-ui.action-button id="addTableBlockBtn" type="button" variant="emerald" size="sm"
+                                                    label="جدول" onclick="addBlock('table')">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                              d="M12 4v16m8-8H4"/>
+                                    </svg>
                                 </x-ui.action-button>
-                                <x-ui.action-button type="button" variant="amber" size="sm" label="شکست صفحه" onclick="addBlock('page_break')">
-                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                                <x-ui.action-button type="button" variant="amber" size="sm" label="شکست صفحه"
+                                                    onclick="addBlock('page_break')">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                              d="M12 4v16m8-8H4"/>
+                                    </svg>
                                 </x-ui.action-button>
-                                <x-ui.action-button type="button" variant="indigo" size="sm" label="پیوست" onclick="addBlock('attachment')">
-                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
+                                <x-ui.action-button type="button" variant="indigo" size="sm" label="پیوست"
+                                                    onclick="addBlock('attachment')">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"
+                                              d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/>
+                                    </svg>
                                 </x-ui.action-button>
-                                <x-ui.action-button type="button" variant="neutral" size="sm" label="پاورقی" onclick="addBlock('footer')">
-                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                                <x-ui.action-button type="button" variant="neutral" size="sm" label="پاورقی"
+                                                    onclick="addBlock('footer')">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                              d="M12 4v16m8-8H4"/>
+                                    </svg>
                                 </x-ui.action-button>
                             </div>
 
@@ -144,12 +182,14 @@
 
                 {{-- Sticky Tokens Sidebar --}}
                 <div class="lg:sticky lg:top-20" x-data="{ tokenQuery: '' }">
-                    <x-ui.accordion-card title="توکن‌های داینامیک" subtitle="برای درج یا کپی کردن، روی هر توکن کلیک کنید">
+                    <x-ui.accordion-card title="توکن‌های داینامیک">
                         <div class="space-y-3">
                             <div class="relative">
-                                <div class="absolute inset-y-0 start-0 ps-3 flex items-center pointer-events-none text-gray-400">
+                                <div
+                                    class="absolute inset-y-0 start-0 ps-3 flex items-center pointer-events-none text-gray-400">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                                     </svg>
                                 </div>
                                 <input
@@ -172,7 +212,7 @@
             />
         </form>
         <template id="cf-delete-btn-tpl">
-            <x-ui.delete-button size="sm" @confirmed="removeBlock($el.closest('.block-wrapper')?.id)" />
+            <x-ui.delete-button size="sm" @confirmed="removeBlock($el.closest('.block-wrapper')?.id)"/>
         </template>
     </div>
 
@@ -245,11 +285,12 @@
                     if (data && Object.prototype.hasOwnProperty.call(data, 'selected')) {
                         data.selected = String(val);
                     }
-                } catch (e) { /* noop */ }
+                } catch (e) { /* noop */
+                }
             }
 
             input.value = val;
-            input.dispatchEvent(new Event('change', { bubbles: true }));
+            input.dispatchEvent(new Event('change', {bubbles: true}));
             renderTokens(val);
             syncTableBlockAvailability();
         }
@@ -305,7 +346,11 @@
         let cfSelectSeq = 0;
 
         window.cfSearchableSelect = function (key) {
-            const cfg = (window.__cfSelectRegistry && window.__cfSelectRegistry[key]) || { options: [], selected: '', placeholder: 'انتخاب کنید...' };
+            const cfg = (window.__cfSelectRegistry && window.__cfSelectRegistry[key]) || {
+                options: [],
+                selected: '',
+                placeholder: 'انتخاب کنید...'
+            };
             return {
                 open: false,
                 search: '',
@@ -331,7 +376,7 @@
         function buildSearchableSelectHtml(name, options, selectedValue, placeholder = 'انتخاب کنید...', compact = false) {
             const key = 'cf_sel_' + (++cfSelectSeq);
             const valStr = String(selectedValue ?? (options[0]?.value ?? ''));
-            window.__cfSelectRegistry[key] = { options, selected: valStr, placeholder };
+            window.__cfSelectRegistry[key] = {options, selected: valStr, placeholder};
             const btnHeight = compact ? 'h-9 text-xs' : 'h-11 text-sm';
             return `
                 <div class="relative ${compact ? 'min-w-[140px]' : 'w-full'}"
@@ -374,9 +419,9 @@
                 'right': 'راست‌چین',
                 'center': 'وسط‌چین',
                 'left': 'چپ‌چین',
-                'justify': 'هم‌تراز (Justify)'
+                'justify': 'هم‌تراز'
             };
-            const opts = options.map(opt => ({ value: opt, label: labels[opt] || opt }));
+            const opts = options.map(opt => ({value: opt, label: labels[opt] || opt}));
             return buildSearchableSelectHtml(`blocks[${counter}][align]`, opts, currentAlign, 'چیدمان...', true);
         }
 
@@ -401,9 +446,9 @@
                             <div class="md:col-span-4">
                                 <label class="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1.5">خط زیر سربرگ</label>
                                 ${buildSearchableSelectHtml(`blocks[${blockCounter}][show_border]`, [
-                                    { value: '1', label: 'با خط جداکننده زیر سربرگ' },
-                                    { value: '0', label: 'بدون خط جداکننده' }
-                                ], showBorder ? '1' : '0')}
+                    {value: '1', label: 'با خط جداکننده زیر سربرگ'},
+                    {value: '0', label: 'بدون خط جداکننده'}
+                ], showBorder ? '1' : '0')}
                             </div>
                         </div>
                         <div>
@@ -422,16 +467,16 @@
                         <div class="md:col-span-3">
                             <label class="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1.5">سطح تیتر</label>
                             ${buildSearchableSelectHtml(`blocks[${blockCounter}][level]`, [
-                                { value: 'h2', label: 'H2 - تیتر بخش اصلی' },
-                                { value: 'h3', label: 'H3 - تیتر فرعی' }
-                            ], currentLevel)}
+                    {value: 'h2', label: 'H2 - تیتر بخش اصلی'},
+                    {value: 'h3', label: 'H3 - تیتر فرعی'}
+                ], currentLevel)}
                         </div>
                         <div class="md:col-span-3">
                             <label class="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1.5">خط شاخص کنار تیتر</label>
                             ${buildSearchableSelectHtml(`blocks[${blockCounter}][show_border]`, [
-                                { value: '1', label: 'با خط کنار تیتر' },
-                                { value: '0', label: 'بدون خط کنار تیتر' }
-                            ], showBorder ? '1' : '0')}
+                    {value: '1', label: 'با خط کنار تیتر'},
+                    {value: '0', label: 'بدون خط کنار تیتر'}
+                ], showBorder ? '1' : '0')}
                         </div>
                         <div class="md:col-span-6">
                             <label class="block text-xs font-semibold text-gray-600 dark:text-gray-400 mb-1.5">متن زیرعنوان</label>
@@ -451,14 +496,24 @@
             } else if (type === 'table') {
                 typeLabel = 'جدول اطلاعاتی';
                 const tableOptsAll = [
-                    @if(!empty($bookingActive))
-                        { value: 'plan_items_table', label: 'جدول خدمات طرح درمان', entity: 'treatment_plan' },
-                        { value: 'installment_breakdown_table', label: 'جدول اقساط و زمان پرداخت', entity: 'treatment_plan' },
-                        { value: 'cheques_table', label: 'جدول چک‌های دریافتی', entity: 'treatment_plan' },
-                    @endif
-                    @if(!empty($fieldServiceActive))
-                        { value: 'technician_skills_table', label: 'جدول تخصص‌ها و خدمات تکنسین', entity: 'field_service_technician' },
-                        { value: 'technician_signatures_table', label: 'باکس امضاهای قرارداد تکنسین (مطابق PDF)', entity: 'field_service_technician' },
+                        @if(!empty($bookingActive))
+                    {
+                        value: 'plan_items_table', label: 'جدول خدمات طرح درمان', entity: 'treatment_plan'
+                    },
+                    {value: 'installment_breakdown_table', label: 'جدول اقساط و زمان پرداخت', entity: 'treatment_plan'},
+                    {value: 'cheques_table', label: 'جدول چک‌های دریافتی', entity: 'treatment_plan'},
+                        @endif
+                        @if(!empty($fieldServiceActive))
+                    {
+                        value: 'technician_skills_table',
+                        label: 'جدول تخصص‌ها و خدمات تکنسین',
+                        entity: 'field_service_technician'
+                    },
+                    {
+                        value: 'technician_signatures_table',
+                        label: 'باکس امضاهای قرارداد تکنسین (مطابق PDF)',
+                        entity: 'field_service_technician'
+                    },
                     @endif
                 ];
                 const currentEntityForTable = getCurrentEntityType();
@@ -603,7 +658,8 @@
             }
 
             if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(tokenText).catch(() => {});
+                navigator.clipboard.writeText(tokenText).catch(() => {
+                });
             }
         }
 
@@ -625,68 +681,68 @@
             });
 
             @if(isset($sourceTemplate) && !empty($sourceTemplate->blocks))
-                const existingBlocks = @json(array_values($sourceTemplate->blocks ?: []));
-                const blocksArray = Array.isArray(existingBlocks)
-                    ? existingBlocks
-                    : (existingBlocks && typeof existingBlocks === 'object' ? Object.values(existingBlocks) : []);
+            const existingBlocks = @json(array_values($sourceTemplate->blocks ?: []));
+            const blocksArray = Array.isArray(existingBlocks)
+                ? existingBlocks
+                : (existingBlocks && typeof existingBlocks === 'object' ? Object.values(existingBlocks) : []);
 
-                if (blocksArray.length > 0) {
-                    blocksArray.forEach(block => {
-                        if (block && block.type) {
-                            addBlock(block.type, block);
-                        }
-                    });
-                }
+            if (blocksArray.length > 0) {
+                blocksArray.forEach(block => {
+                    if (block && block.type) {
+                        addBlock(block.type, block);
+                    }
+                });
+            }
             @else
-                if (getCurrentEntityType() === 'user') {
-                    addBlock('header', {
-                        title: 'قرارداد کاربری سامانه',
-                        subtitle: 'شماره قرارداد: {contract_number} | تاریخ: {today_jalali}',
-                        align: 'center',
-                        show_border: '1'
-                    });
-                    addBlock('heading', { level: 'h2', title: 'ماده ۱ - طرفین قرارداد', align: 'right' });
-                    addBlock('text', {
-                        content: "این قرارداد فی‌مابین مجموعه از یک طرف و کاربر {user_name} با نقش {user_role_names}، ایمیل {user_email} و شماره تماس {user_mobile} (که از این پس «کاربر» نامیده می‌شود) از طرف دیگر، با شرایط و مفاد ذیل منعقد گردید.",
-                        align: 'justify'
-                    });
-                    addBlock('heading', { level: 'h2', title: 'ماده ۲ - موضوع قرارداد', align: 'right' });
-                    addBlock('text', {
-                        content: "موضوع این قرارداد، تعیین شرایط همکاری، سطح دسترسی و تعهدات کاربر در سامانه است.",
-                        align: 'justify'
-                    });
-                    addBlock('heading', { level: 'h2', title: 'ماده ۳ - مدت قرارداد', align: 'right' });
-                    addBlock('text', {
-                        content: "این قرارداد از تاریخ {today_jalali} لازم‌الاجرا بوده و تا زمان اعلام خاتمه همکاری معتبر است. سابقه عضویت کاربر در زمان صدور قرارداد {user_account_age_years} سال ({user_account_age_days} روز) است.",
-                        align: 'justify'
-                    });
-                    addBlock('footer', {
-                        content: 'امضا و اثر انگشت کاربر                   امضا و مهر مجموعه',
-                        align: 'center'
-                    });
-                } else {
+            if (getCurrentEntityType() === 'user') {
+                addBlock('header', {
+                    title: 'قرارداد کاربری سامانه',
+                    subtitle: 'شماره قرارداد: {contract_number} | تاریخ: {today_jalali}',
+                    align: 'center',
+                    show_border: '1'
+                });
+                addBlock('heading', {level: 'h2', title: 'ماده ۱ - طرفین قرارداد', align: 'right'});
+                addBlock('text', {
+                    content: "این قرارداد فی‌مابین مجموعه از یک طرف و کاربر {user_name} با نقش {user_role_names}، ایمیل {user_email} و شماره تماس {user_mobile} (که از این پس «کاربر» نامیده می‌شود) از طرف دیگر، با شرایط و مفاد ذیل منعقد گردید.",
+                    align: 'justify'
+                });
+                addBlock('heading', {level: 'h2', title: 'ماده ۲ - موضوع قرارداد', align: 'right'});
+                addBlock('text', {
+                    content: "موضوع این قرارداد، تعیین شرایط همکاری، سطح دسترسی و تعهدات کاربر در سامانه است.",
+                    align: 'justify'
+                });
+                addBlock('heading', {level: 'h2', title: 'ماده ۳ - مدت قرارداد', align: 'right'});
+                addBlock('text', {
+                    content: "این قرارداد از تاریخ {today_jalali} لازم‌الاجرا بوده و تا زمان اعلام خاتمه همکاری معتبر است. سابقه عضویت کاربر در زمان صدور قرارداد {user_account_age_years} سال ({user_account_age_days} روز) است.",
+                    align: 'justify'
+                });
+                addBlock('footer', {
+                    content: 'امضا و اثر انگشت کاربر                   امضا و مهر مجموعه',
+                    align: 'center'
+                });
+            } else {
                 addBlock('header', {
                     title: 'قرارداد تسهیلات و خدمات درمانی',
                     subtitle: 'تاریخ تنظیم قرارداد: {today_jalali} | شماره پرونده: {patient_case_number}',
                     align: 'center',
                     show_border: '1'
                 });
-                addBlock('heading', { level: 'h2', title: 'ماده ۱ - طرفین قرارداد', align: 'right' });
+                addBlock('heading', {level: 'h2', title: 'ماده ۱ - طرفین قرارداد', align: 'right'});
                 addBlock('text', {
                     content: "این قرارداد فی‌مابین کلینیک {clinic_name} به آدرس {clinic_address} و شماره تماس {clinic_phone} از یک طرف و جناب آقای/سرکار خانم {patient_name} با کدملی {patient_national_code}، شماره تماس {patient_phone} و شماره پرونده {patient_case_number} که در این قرارداد بیمار/زیباجو نامیده می‌شود، با شرایط و مفاد ذیل منعقد گردید.",
                     align: 'justify'
                 });
-                addBlock('heading', { level: 'h2', title: 'ماده ۲ - موضوع قرارداد', align: 'right' });
+                addBlock('heading', {level: 'h2', title: 'ماده ۲ - موضوع قرارداد', align: 'right'});
                 addBlock('text', {
                     content: "موضوع قرارداد عبارت است از ارائه خدمات درمانی با جزئیات ذیل‌الذکر به شرح جدول زیر:",
                     align: 'justify'
                 });
-                addBlock('table', { content: 'plan_items_table' });
+                addBlock('table', {content: 'plan_items_table'});
                 addBlock('footer', {
                     content: 'امضا و اثر انگشت بیمار/زیباجو                   امضا و مهر مدیر کلینیک',
                     align: 'center'
                 });
-                }
+            }
             @endif
         });
     </script>

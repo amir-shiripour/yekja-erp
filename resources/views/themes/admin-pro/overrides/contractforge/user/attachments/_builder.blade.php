@@ -29,7 +29,7 @@
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
     {{-- Main Column --}}
     <div class="lg:col-span-2 space-y-6">
-        <x-ui.accordion-card title="مشخصات گروه پیوست" subtitle="نام پیوست و کد فراخوانی آن در قالب‌های قرارداد">
+        <x-ui.accordion-card title="مشخصات گروه پیوست">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
                     <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">نام پیوست</label>
@@ -44,7 +44,7 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">کد فراخوانی انگلیسی (اختیاری)</label>
+                    <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">کد فراخوانی انگلیسی</label>
                     <input
                         type="text"
                         name="code"
@@ -53,23 +53,22 @@
                         placeholder="clinic_stamp_block"
                         class="w-full h-11 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3.5 text-sm text-left font-mono focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
                     >
-                    <p class="text-[11px] text-gray-400 mt-1">در صورت خالی بودن خودکار ساخته می‌شود. توکن: <code dir="ltr">{attachment:code}</code></p>
                 </div>
             </div>
         </x-ui.accordion-card>
 
-        <x-ui.accordion-card title="آیتم‌های داخل پیوست (گروه‌بندی ترکیبی)" subtitle="می‌توانید چند تصویر (مهر/لوگو)، متن و فایل ضمیمه را در یک گروه بچینید و با درگ و دراپ مرتب کنید">
+        <x-ui.accordion-card title="آیتم‌های داخل پیوست" >
             <div class="space-y-5">
                 {{-- Toolbar --}}
                 <div class="flex flex-wrap items-center gap-2 p-3.5 rounded-xl bg-gray-50/70 dark:bg-gray-900/40 border border-gray-200/70 dark:border-gray-700/60">
                     <span class="text-xs font-bold text-gray-500 dark:text-gray-400 ml-1">افزودن آیتم به گروه:</span>
-                    <x-ui.action-button type="button" variant="indigo" size="sm" label="تصویر (مهر / لوگو)" onclick="cfAddAttachmentItem('image')">
+                    <x-ui.action-button type="button" variant="indigo" size="sm" label="تصویر" onclick="cfAddAttachmentItem('image')">
                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                     </x-ui.action-button>
-                    <x-ui.action-button type="button" variant="emerald" size="sm" label="متن / زیرنویس" onclick="cfAddAttachmentItem('text')">
+                    <x-ui.action-button type="button" variant="emerald" size="sm" label="متن " onclick="cfAddAttachmentItem('text')">
                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"/></svg>
                     </x-ui.action-button>
-                    <x-ui.action-button type="button" variant="amber" size="sm" label="فایل ضمیمه (PDF/Word)" onclick="cfAddAttachmentItem('file')">
+                    <x-ui.action-button type="button" variant="amber" size="sm" label="فایل ضمیمه " onclick="cfAddAttachmentItem('file')">
                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
                     </x-ui.action-button>
                 </div>
@@ -82,7 +81,7 @@
 
     {{-- Sidebar Settings --}}
     <div class="space-y-6 lg:sticky lg:top-20">
-        <x-ui.accordion-card title="تنظیمات چیدمان و نمایش در PDF" subtitle="نحوه نمایش کل پیوست در نسخه وب، چاپ و PDF">
+        <x-ui.accordion-card title="تنظیمات چیدمان و نمایش در PDF">
             <div class="space-y-5">
                 <div>
                     <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">چیدمان آیتم‌های این گروه</label>
@@ -326,7 +325,6 @@
                         </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1.5">متن (امکان استفاده از توکن‌های قرارداد مثل {patient_name})</label>
                         <textarea name="items[${idx}][content]" rows="3"
                                   placeholder="مثال: مدیر عامل / امضا و تایید نهایی..."
                                   class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 p-3 text-xs focus:border-indigo-500 focus:outline-none">${cfEscapeAttr(data.content || '')}</textarea>
