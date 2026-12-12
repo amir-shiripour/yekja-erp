@@ -319,77 +319,17 @@
                                 </button>
                             </div>
 
-                            {{-- Searchable SubAccount Dropdown --}}
-                            <div class="relative" x-data="{ open: false }" @click.outside="open = false">
-                                <button type="button" @click="open = !open"
-                                        class="w-full h-11 rounded-xl border border-gray-200 bg-gray-50 dark:bg-gray-900/50 dark:border-gray-700 px-3.5 text-sm font-bold text-gray-800 dark:text-gray-200 focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all cursor-pointer flex items-center justify-between text-start"
-                                        :class="formErrors.sub_account_id ? 'border-rose-400 dark:border-rose-600 ring-2 ring-rose-500/20' : ''">
-                                    <div class="flex items-center gap-2 min-w-0">
-                                        <div
-                                            class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-600 dark:bg-indigo-900/50 dark:text-indigo-400 flex items-center justify-center text-xs font-bold shrink-0">
-                                            <span
-                                                x-text="selectedSubAccount ? (selectedSubAccount.name ? selectedSubAccount.name.charAt(0) : 'U') : '؟'"></span>
-                                        </div>
-                                        <template x-if="selectedSubAccount">
-                                            <div
-                                                class="truncate text-xs sm:text-sm font-bold text-gray-900 dark:text-white">
-                                                <span x-text="selectedSubAccount.name"></span>
-                                                <template x-if="selectedSubAccount.company_name">
-                                                    <span class="text-gray-500 dark:text-gray-400 font-medium ms-1"
-                                                          x-text="'(' + selectedSubAccount.company_name + ')'"></span>
-                                                </template>
-                                                <span class="text-gray-400 font-normal ms-2 text-xs"
-                                                      x-text="'— ' + faNum(selectedSubAccount.mobile)"></span>
-                                            </div>
-                                        </template>
-                                        <template x-if="!selectedSubAccount">
-                                            <span class="text-gray-400 text-xs sm:text-sm">انتخاب یا جستجوی حساب کاربری...</span>
-                                        </template>
-                                    </div>
-                                    <svg class="w-4 h-4 text-gray-400 shrink-0 ms-2 transition-transform duration-200"
-                                         :class="open ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24"
-                                         stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                              d="M19 9l-7 7-7-7"/>
-                                    </svg>
-                                </button>
-
-                                {{-- Dropdown options list --}}
-                                <div x-show="open" x-cloak
-                                     class="absolute z-50 left-0 right-0 top-full mt-2 w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-2xl p-2 max-h-60 overflow-y-auto custom-scrollbar">
-                                    <div class="p-1 border-b border-gray-100 dark:border-gray-700 mb-1">
-                                        <x-resellerhub::input type="text" x-model="subAccountSearchQuery"
-                                                              placeholder="جستجوی کاربران بر اساس نام، شماره موبایل یا نام شرکت..."
-                                                              class="!h-9 !py-0 !px-3 !text-xs"/>
-                                    </div>
-
-                                    <template x-for="sub in filteredSubAccounts()" :key="sub.id">
-                                        <div @click="selectSubAccount(sub); open = false;"
-                                             class="px-3 py-2 text-xs rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-900/30 hover:text-indigo-600 dark:hover:text-indigo-300 cursor-pointer text-gray-700 dark:text-gray-200 transition-colors flex items-center justify-between gap-2"
-                                             :class="{ 'bg-indigo-50/80 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-300 font-bold': selectedSubAccount && selectedSubAccount.id === sub.id }">
-                                            <div class="flex items-center gap-2 min-w-0">
-                                                <div
-                                                    class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-600 dark:bg-indigo-900/50 dark:text-indigo-400 flex items-center justify-center text-xs font-bold shrink-0">
-                                                    <span x-text="sub.name ? sub.name.charAt(0) : 'U'"></span>
-                                                </div>
-                                                <div class="truncate">
-                                                    <span x-text="sub.name" class="font-medium"></span>
-                                                    <template x-if="sub.company_name">
-                                                        <span class="text-gray-400 ms-1 text-xs"
-                                                              x-text="'(' + sub.company_name + ')'"></span>
-                                                    </template>
-                                                </div>
-                                            </div>
-                                            <span class="text-xs text-gray-400 shrink-0 tabular-nums"
-                                                  x-text="faNum(sub.mobile)"></span>
-                                        </div>
-                                    </template>
-
-                                    <div x-show="filteredSubAccounts().length === 0"
-                                         class="p-3 text-xs text-gray-400 text-center">
-                                        هیچ کاربر زیرمجموعه‌ای یافت نشد
-                                    </div>
-                                </div>
+                            {{-- انتخاب کاربر: فقط نتایج جستجوی سمت سرور (حداقل ۲ حرف، debounce، سقف ۲۰ ردیف) — مثل ساخت سامانه --}}
+                            <div class="rounded-xl" :class="formErrors.sub_account_id ? 'ring-2 ring-rose-500/30' : ''">
+                                <x-ui.searchable-select
+                                    placeholder="انتخاب یا جستجوی حساب کاربری..."
+                                    search-placeholder="نام یا موبایل کاربر را تایپ کنید (حداقل ۲ حرف)..."
+                                    :search-url="route('reseller.sub-accounts.search')"
+                                    dynamic-options="selectedSubAccount ? [selectedSubAccount] : []"
+                                    dynamic-value="form.sub_account_id ? String(form.sub_account_id) : ''"
+                                    empty-text="کاربری یافت نشد"
+                                    @option-selected="$event.detail && $event.detail.raw ? selectSubAccount($event.detail.raw) : clearSubAccount()"
+                                />
                             </div>
                             <p x-show="formErrors.sub_account_id"
                                x-text="(formErrors.sub_account_id && formErrors.sub_account_id[0]) || ''"
@@ -639,19 +579,9 @@
                         <div
                             class="flex items-center justify-between gap-4 p-4 rounded-2xl bg-amber-50/50 dark:bg-amber-950/15">
                             <div class="flex items-center gap-3">
-                                <span
-                                    class="p-2 bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400 rounded-xl shrink-0">
-                                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                         stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                                    </svg>
-                                </span>
-                                <div>
-                                    <h4 class="text-xs sm:text-sm font-black text-gray-900 dark:text-white">صدور
-                                        فاکتور
-                                        برای این سامانه</h4>
-                                </div>
+                                <h4 class="text-xs sm:text-sm font-black text-gray-900 dark:text-white">صدور
+                                    فاکتور
+                                    برای این سامانه</h4>
                             </div>
                             <label class="flex items-center gap-3 cursor-pointer select-none shrink-0 group">
                                 <span class="text-xs sm:text-sm font-bold transition-colors"
@@ -680,8 +610,9 @@
                                     <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
                                         <x-resellerhub::label class="!mb-0 min-w-0 flex-1">شماره فاکتور <span
                                                 class="text-rose-500">*</span></x-resellerhub::label>
-                                        <button type="button" @click="toggleInvoiceNumberAuto()"
-                                                class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-black border transition-all cursor-pointer"
+                                        {{-- وضعیت شماره‌گذاری فقط از تنظیمات نماینده خوانده می‌شود و اینجا قابل تغییر نیست --}}
+                                        <span title="از تنظیمات فاکتور نماینده"
+                                                class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-black border select-none"
                                                 :class="invoiceNumberAuto
                                                     ? 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-500/10 dark:border-emerald-500/30 dark:text-emerald-400'
                                                     : 'bg-gray-100 border-gray-200 text-gray-500 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-400'">
@@ -692,7 +623,7 @@
                                             </svg>
                                             <span
                                                 x-text="invoiceNumberAuto ? 'تولید خودکار (از تنظیمات)' : 'ورود دستی'"></span>
-                                        </button>
+                                        </span>
                                     </div>
                                     <x-resellerhub::input class="mt-auto text-start font-medium tabular-nums transition-all !h-11 !py-0 !px-3.5 !text-sm"
                                                           type="text" dir="ltr"
@@ -707,18 +638,23 @@
                                         <x-resellerhub::label class="!mb-0 min-w-0 flex-1">نرخ مالیات بر ارزش افزوده (کل فاکتور)
                                         </x-resellerhub::label>
                                         <button type="button" @click="toggleTaxRateLock()"
-                                                class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-black border transition-all cursor-pointer"
+                                                x-bind:title="taxRateLocked ? 'قفل روی پیش‌فرض تنظیمات' : 'ویرایش دستی نرخ'"
+                                                x-bind:aria-label="taxRateLocked ? 'قفل روی پیش‌فرض تنظیمات' : 'ویرایش دستی نرخ'"
+                                                x-bind:aria-pressed="taxRateLocked"
+                                                class="group/lock inline-flex shrink-0 items-center justify-center w-8 h-8 rounded-lg transition-colors cursor-pointer"
                                                 :class="taxRateLocked
-                                                    ? 'bg-indigo-50 border-indigo-200 text-indigo-700 dark:bg-indigo-500/10 dark:border-indigo-500/30 dark:text-indigo-400'
-                                                    : 'bg-gray-100 border-gray-200 text-gray-500 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-400'">
-                                            <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24"
-                                                 stroke="currentColor"
-                                                 stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round"
-                                                      d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                                                    ? 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-400'
+                                                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400'">
+                                            {{-- Animated lock: shackle lifts and swings open when unlocked --}}
+                                            <svg class="w-4 h-4 overflow-visible" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M8 11V7a4 4 0 0 1 8 0v4"
+                                                      class="transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] [transform-box:view-box] origin-[8px_11px]"
+                                                      :class="taxRateLocked ? '' : '-translate-y-[2.5px] -rotate-[28deg]'"/>
+                                                <rect x="5" y="11" width="14" height="10" rx="2.5"/>
+                                                <path d="M12 15.5v2" class="transition-opacity duration-200"
+                                                      :class="taxRateLocked ? 'opacity-100' : 'opacity-40'"/>
                                             </svg>
-                                            <span
-                                                x-text="taxRateLocked ? 'قفل روی پیش‌فرض تنظیمات' : 'ویرایش دستی نرخ'"></span>
                                         </button>
                                     </div>
                                     <div class="relative mt-auto">
@@ -741,17 +677,17 @@
                                     <x-resellerhub::label class="!mb-0 min-w-0 flex-1">اقلام و ردیف‌های صورتحساب مالی
                                     </x-resellerhub::label>
                                     <span class="shrink-0 whitespace-nowrap text-xs font-bold text-gray-400"
-                                          x-text="faNum((this.quickInvoiceItems || this.invoiceItems || []).length) + ' ردیف مالی'"></span>
+                                          x-text="faNum((invoiceItems || []).length) + ' ردیف مالی'"></span>
                                 </div>
 
                                 {{-- Mobile: stacked cards --}}
                                 <div class="sm:hidden space-y-2">
-                                    <template x-for="(item, idx) in (this.quickInvoiceItems || this.invoiceItems || [])" :key="idx">
+                                    <template x-for="(item, idx) in (invoiceItems || [])" :key="idx">
                                         <div class="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800/50 p-3 space-y-2 text-sm">
                                             <div class="flex items-start gap-2 font-bold text-gray-900 dark:text-white">
                                                 <span class="mt-1.5 w-2 h-2 shrink-0 rounded-full"
                                                       :class="item.item_type === 'package' ? 'bg-indigo-600' : (item.item_type === 'setup_fee' ? 'bg-amber-500' : 'bg-emerald-500')"></span>
-                                                <span class="min-w-0 flex-1" x-text="item.title"></span>
+                                                <span class="min-w-0 flex-1" x-text="item.description || item.title"></span>
                                                 <span class="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-md text-xs font-bold"
                                                       :class="item.item_type === 'package' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-400' : (item.item_type === 'setup_fee' ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400')"
                                                       x-text="item.item_type === 'package' ? 'پکیج اصلی' : (item.item_type === 'setup_fee' ? 'راه‌اندازی' : 'ماژول')"></span>
@@ -788,14 +724,14 @@
                                         <tbody
                                             class="divide-y divide-gray-100 dark:divide-gray-800 bg-white dark:bg-gray-800/50">
                                         <template
-                                            x-for="(item, idx) in (this.quickInvoiceItems || this.invoiceItems || [])"
+                                            x-for="(item, idx) in (invoiceItems || [])"
                                             :key="idx">
                                             <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-700/20 transition-colors">
                                                 <td class="px-4 py-3 font-bold text-gray-900 dark:text-white">
                                                     <div class="flex items-center gap-2">
                                                         <span class="w-2 h-2 rounded-full"
                                                               :class="item.item_type === 'package' ? 'bg-indigo-600' : (item.item_type === 'setup_fee' ? 'bg-amber-500' : 'bg-emerald-500')"></span>
-                                                        <span x-text="item.title"></span>
+                                                        <span x-text="item.description || item.title"></span>
                                                     </div>
                                                 </td>
                                                 <td class="px-4 py-3 text-center">
@@ -821,17 +757,12 @@
                             <div class="space-y-1.5">
                                 <div class="flex items-center justify-between">
                                     <x-resellerhub::label class="!mb-0">شرایط و قوانین فاکتور</x-resellerhub::label>
-                                    <button type="button" @click="invoiceTermsLocked = !invoiceTermsLocked"
-                                            class="text-xs font-black px-2 py-0.5 rounded-lg border transition-all cursor-pointer"
-                                            :class="invoiceTermsLocked
-                                                ? 'bg-indigo-50 border-indigo-200 text-indigo-600 dark:bg-indigo-500/10 dark:border-indigo-500/30 dark:text-indigo-400'
-                                                : 'bg-gray-100 border-gray-200 text-gray-500 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-400'"
-                                            x-text="invoiceTermsLocked ? 'از تنظیمات' : 'ویرایش دستی'"></button>
+                                    {{-- شرایط فاکتور فقط از تنظیمات نماینده خوانده می‌شود --}}
+                                    <x-ui.badge variant="indigo" title="از تنظیمات فاکتور نماینده">از تنظیمات</x-ui.badge>
                                 </div>
-                                <x-resellerhub::textarea class="!text-xs leading-5 resize-y transition-all"
+                                <x-resellerhub::textarea class="!text-xs leading-5 resize-y transition-all !bg-gray-100/80 !border-gray-300/50 !text-gray-500 cursor-not-allowed dark:!bg-gray-800/50 dark:!border-gray-700 dark:!text-gray-400"
                                                          x-model="invoiceTerms" rows="2"
-                                                         x-bind:readonly="invoiceTermsLocked"
-                                                         x-bind:class="invoiceTermsLocked ? 'bg-gray-100/80 border-gray-300/50 text-gray-500 cursor-not-allowed dark:bg-gray-800/50 dark:border-gray-700 dark:text-gray-400' : ''"
+                                                         readonly
                                                          placeholder="شرایط، قوانین و یادداشت فاکتور..."></x-resellerhub::textarea>
                             </div>
 

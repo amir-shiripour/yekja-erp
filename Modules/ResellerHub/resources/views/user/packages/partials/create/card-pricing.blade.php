@@ -510,7 +510,7 @@
                 class="p-4 sm:p-5 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 ring-1 ring-indigo-500/20 flex flex-col md:flex-row md:items-center gap-4 md:gap-6">
 
                 {{-- Title & description --}}
-                <div class="flex items-start gap-3 md:w-1/2">
+                <div class="flex items-center gap-3 md:w-1/2">
                     <div
                         class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">
                         <svg class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"

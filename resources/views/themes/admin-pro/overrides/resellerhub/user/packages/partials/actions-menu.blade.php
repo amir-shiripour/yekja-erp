@@ -1,9 +1,9 @@
 {{--
     ⋮ actions dropdown for a package (index cards + show hero).
     Same pattern as the tenants table ⋮ menu: fixed + teleported so card/overflow never clips it.
-    Params: $pkg, $statusClick (Alpine expr), $deleteClick (Alpine expr), $showView (bool, default true)
+    Params: $pkg, $statusClick (Alpine expr), $deleteClick (Alpine expr), $showView (bool, default true), $provisionClick (Alpine expr, optional)
 --}}
-@php $showView = $showView ?? true; @endphp
+@php $showView = $showView ?? true; $provisionClick = $provisionClick ?? null; @endphp
 <div class="relative inline-flex items-center shrink-0"
      x-data="{
          open: false,
@@ -12,7 +12,7 @@
              if (this.open) { this.open = false; return; }
              const rect = el.getBoundingClientRect();
              const menuWidth = 208;
-             const menuHeight = 190;
+             const menuHeight = {{ $provisionClick ? 230 : 190 }};
              const margin = 6;
              const spaceBelow = window.innerHeight - rect.bottom;
              let top = (spaceBelow >= menuHeight + margin || spaceBelow >= rect.top)
@@ -49,6 +49,15 @@
              style="display: none;"
              dir="rtl"
              class="fixed w-52 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200/90 dark:border-gray-700/80 shadow-2xl py-1.5 z-[99999] text-xs font-bold divide-y divide-gray-100 dark:divide-gray-700/60">
+            @if($provisionClick)
+                <div class="py-1">
+                    <button type="button" role="menuitem" @click="open = false; {{ $provisionClick }}"
+                            class="w-full flex items-center gap-2 px-3.5 py-2 text-start text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors cursor-pointer">
+                        <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"/></svg>
+                        <span>ساخت فوری سامانه با این پکیج</span>
+                    </button>
+                </div>
+            @endif
             <div class="py-1">
                 @if($showView)
                     <a href="{{ route('reseller.packages.show', $pkg->id) }}" role="menuitem"

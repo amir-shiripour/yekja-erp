@@ -1,28 +1,22 @@
-<div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs p-6 sm:p-8 space-y-6">
+<div class="space-y-6">
     <div
         class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100 dark:border-gray-700/60">
         <div class="flex items-center gap-3">
-                    <span
-                        class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-black text-sm flex items-center justify-center">۲</span>
-            <div>
                 <h2 class="text-base font-black text-gray-900 dark:text-white">انتخاب ماژول‌ها، قابلیت‌ها و
                     تعرفه‌های تفکیکی</h2>
-            </div>
         </div>
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
-            <div class="flex items-center gap-2 font-bold whitespace-nowrap">
+            <div class="flex grow items-center gap-1.5">
                 <button type="button" @click="selectAllAllowed()"
-                        class="text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">انتخاب
+                        class="grow px-2.5 py-1 rounded-lg font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/50 border border-indigo-200/80 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300">انتخاب
                     همه
-                    مجازها
                 </button>
-                <span class="text-gray-300 dark:text-gray-600">|</span>
                 <button type="button" @click="deselectAll()"
-                        class="text-gray-500 hover:underline cursor-pointer">{{ __('resellerhub::messages.packages.form.deselect_all') }}
+                        class="grow px-2.5 py-1 rounded-lg font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 border border-rose-200/80 dark:border-rose-800/60 text-rose-700 dark:text-rose-300">{{ __('resellerhub::messages.packages.form.deselect_all') }}
                 </button>
             </div>
             <span
-                class="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-gray-200 dark:border-gray-700 font-black whitespace-nowrap text-indigo-600 dark:text-indigo-400"
+                class="grow text-center px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-gray-200 dark:border-gray-700 font-black whitespace-nowrap text-indigo-600 dark:text-indigo-400"
                 x-text="'منتخب: ' + faNum(selectedModules.length) + ' ماژول • ' + faNum(selectedFeatures.length) + ' قابلیت'"></span>
         </div>
     </div>
@@ -44,8 +38,7 @@
                                               : (isModuleSelected(mod.slug) ? 'text-indigo-900 dark:text-indigo-200 font-black' : 'text-gray-800 dark:text-gray-200')"
                                           x-text="mod.title"></span>
                             <template x-if="mod.is_allowed && isModuleSelected(mod.slug)">
-                                        <span
-                                            class="px-1.5 py-0.5 rounded text-xs font-bold bg-indigo-100 dark:bg-indigo-900/80 text-indigo-700 dark:text-indigo-300 shrink-0">فعال</span>
+                                        <x-ui.badge variant="indigo" class="shrink-0">فعال</x-ui.badge>
                             </template>
                         </div>
                         <span class="text-xs text-gray-400 block mt-0.5 dir-ltr text-right truncate"
@@ -62,22 +55,12 @@
                                     </span>
                         </template>
                     </div>
-                    <label
-                        class="relative shrink-0 w-9 h-5 rounded-full transition-colors duration-200 ease-in-out cursor-pointer select-none"
-                        :class="!mod.is_allowed
-                                          ? 'bg-gray-200 dark:bg-gray-700 cursor-not-allowed'
-                                          : (isModuleSelected(mod.slug) ? 'bg-indigo-600' : 'bg-gray-300 dark:bg-gray-600')">
-                        <input type="checkbox"
-                               name="modules[]"
-                               :value="mod.slug"
-                               :checked="isModuleSelected(mod.slug)"
-                               :disabled="!mod.is_allowed"
-                               @change="toggleModule(mod.slug)"
-                               class="sr-only">
-                        <div
-                            class="absolute top-0.5 right-0.5 w-4 h-4 bg-white rounded-full shadow-xs transition-transform duration-200 ease-in-out"
-                            :class="(mod.is_allowed && isModuleSelected(mod.slug)) ? '-translate-x-4' : 'translate-x-0'"></div>
-                    </label>
+                    <x-ui.toggle size="sm" name="modules[]"
+                                 x-bind:value="mod.slug"
+                                 x-bind:checked="isModuleSelected(mod.slug)"
+                                 x-bind:disabled="!mod.is_allowed"
+                                 @change="toggleModule(mod.slug)"
+                                 x-bind:aria-label="mod.title" />
                 </div>
                 <div
                     class="px-3.5 py-2 border-t border-gray-100 dark:border-gray-700/60 bg-white dark:bg-gray-800 flex items-center justify-between gap-2">
@@ -88,9 +71,7 @@
                                   d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
                         </svg>
                         <span>{{ __('resellerhub::messages.packages.form.module_features_quotas_label') }}</span>
-                        <span
-                            class="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-xs font-bold whitespace-nowrap"
-                            x-text="getModuleSummaryLabel(mod.slug)"></span>
+                        <x-ui.badge variant="indigo"><span x-text="getModuleSummaryLabel(mod.slug)"></span></x-ui.badge>
                     </button>
 
                     <button type="button" @click="toggleModuleAccordion(mod.slug)"
@@ -130,23 +111,17 @@
                             <div class="space-y-1.5">
                                 <template x-for="q in getModuleQuotas(mod.slug)" :key="q.key">
                                     <div
-                                        class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700/80 shadow-2xs transition">
-                                        <div class="min-w-0 flex-1">
-                                                        <span
-                                                            class="text-xs font-bold text-gray-800 dark:text-gray-200 block truncate"
-                                                            x-text="q.title" :title="q.description || q.title"></span>
-                                        </div>
-                                        <div class="flex items-center gap-1.5 shrink-0">
+                                        class="flex flex-wrap items-center gap-2 px-2.5 py-2 rounded-xl bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700/80 transition">
+                                        <span class="max-w-full text-xs font-bold text-gray-800 dark:text-gray-200 leading-snug"
+                                              x-text="q.title" :title="q.description || q.title"></span>
+                                        <div class="flex-1 basis-24 min-w-24">
                                             <input type="number" min="0"
                                                    :name="`limits[${q.key}]`"
                                                    x-model="moduleLimits[q.key]"
                                                    :disabled="!isModuleSelected(mod.slug)"
                                                    placeholder="{{ __('resellerhub::messages.packages.form.unlimited_placeholder') }}"
                                                    dir="ltr"
-                                                   class="w-20 text-center rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50/70 dark:bg-gray-900/70 px-2 py-1 text-xs font-bold text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-amber-500 disabled:opacity-40">
-                                            <span
-                                                class="text-xs font-medium text-gray-400 dark:text-gray-500 select-none shrink-0"
-                                                x-text="q.unit || 'عدد'"></span>
+                                                   class="w-full h-9 text-center rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-900/70 px-2 text-xs font-bold text-gray-800 dark:text-gray-100 placeholder:text-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition disabled:opacity-40">
                                         </div>
                                     </div>
                                 </template>
@@ -157,7 +132,7 @@
                         <div class="space-y-1.5"
                              :class="getModuleQuotas(mod.slug).length > 0 ? 'pt-2 border-t border-gray-200/70 dark:border-gray-700/60' : ''">
                             <div
-                                class="flex items-center justify-between text-xs pb-1 border-b border-gray-200/60 dark:border-gray-700/60">
+                                class="flex flex-wrap items-center justify-between gap-2 text-xs pb-1.5 border-b border-gray-200/60 dark:border-gray-700/60">
                                             <span
                                                 class="font-bold text-indigo-700 dark:text-indigo-400 flex items-center gap-1.5">
                                                 <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor"
@@ -168,16 +143,15 @@
                                                 </svg>
                                                 <span>{{ __('resellerhub::messages.packages.form.package_features_label') }}</span>
                                             </span>
-                                <div class="flex items-center gap-2 text-xs">
+                                <div class="flex items-center gap-1.5 text-xs">
                                     <button type="button" @click="selectAllModuleFeatures(mod.slug)"
                                             :disabled="!isModuleSelected(mod.slug)"
-                                            class="text-indigo-600 dark:text-indigo-400 hover:underline font-bold disabled:opacity-40 cursor-pointer">
+                                            class="px-2.5 py-1 rounded-lg font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/50 border border-indigo-200/80 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300">
                                         {{ __('resellerhub::messages.packages.form.select_all') }}
                                     </button>
-                                    <span class="text-gray-300 dark:text-gray-600">|</span>
                                     <button type="button" @click="deselectAllModuleFeatures(mod.slug)"
                                             :disabled="!isModuleSelected(mod.slug)"
-                                            class="text-gray-500 hover:underline disabled:opacity-40 cursor-pointer">
+                                            class="px-2.5 py-1 rounded-lg font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 border border-rose-200/80 dark:border-rose-800/60 text-rose-700 dark:text-rose-300">
                                         {{ __('resellerhub::messages.packages.form.deselect_all_short') }}
                                     </button>
                                 </div>
@@ -186,28 +160,19 @@
                             <div class="space-y-1.5 max-h-56 overflow-y-auto custom-scrollbar pe-0.5">
                                 <template x-for="feat in getModuleBooleanFeatures(mod.slug)"
                                           :key="feat.key">
-                                    <label
-                                        class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/60 transition cursor-pointer select-none shadow-2xs"
+                                    <div
+                                        class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/60 transition"
+                                        :class="!isModuleSelected(mod.slug) ? 'opacity-60' : ''"
                                         :title="feat.description || feat.title">
-                                        <div class="flex items-center gap-2 min-w-0 flex-1">
-                                            <input type="checkbox"
-                                                   :checked="isFeatureSelected(feat.key)"
-                                                   @change="toggleFeature(feat.key, mod.slug)"
-                                                   :disabled="!isModuleSelected(mod.slug)"
-                                                   class="w-4 h-4 text-indigo-600 rounded border-gray-300 dark:border-gray-600 focus:ring-indigo-500/20 cursor-pointer disabled:opacity-40 shrink-0">
-                                            <span
-                                                class="text-xs font-bold text-gray-800 dark:text-gray-200 truncate"
-                                                :class="!isModuleSelected(mod.slug) ? 'opacity-40' : ''"
-                                                x-text="feat.title"></span>
+                                        <div class="min-w-0 flex-1">
+                                            <x-ui.checkbox size="sm" label-expr="feat.title"
+                                                           x-bind:checked="isFeatureSelected(feat.key)"
+                                                           @change="toggleFeature(feat.key, mod.slug)"
+                                                           x-bind:disabled="!isModuleSelected(mod.slug)" />
                                         </div>
-                                        <span
-                                            class="text-xs font-bold px-1.5 py-0.5 rounded shrink-0 transition"
-                                            :class="(isModuleSelected(mod.slug) && isFeatureSelected(feat.key))
-                                                            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-gray-200'
-                                                            : 'bg-gray-100 dark:bg-gray-700 text-gray-400 opacity-60'"
-                                            x-text="(isModuleSelected(mod.slug) && isFeatureSelected(feat.key)) ? '{{ __('resellerhub::messages.packages.form.included_in_pkg') }}' : '{{ __('resellerhub::messages.packages.form.disabled_badge') }}'">
-                                                    </span>
-                                    </label>
+                                        <x-ui.badge variant="success" class="shrink-0" x-show="isModuleSelected(mod.slug) && isFeatureSelected(feat.key)">{{ __('resellerhub::messages.packages.form.included_in_pkg') }}</x-ui.badge>
+                                        <x-ui.badge variant="secondary" class="shrink-0" x-show="!(isModuleSelected(mod.slug) && isFeatureSelected(feat.key))">{{ __('resellerhub::messages.packages.form.disabled_badge') }}</x-ui.badge>
+                                    </div>
                                 </template>
                             </div>
                         </div>

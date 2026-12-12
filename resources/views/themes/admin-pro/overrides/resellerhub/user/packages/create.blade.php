@@ -85,7 +85,7 @@
     @include('resellerhub::user.packages.partials.create.script')
 
     <div x-data="packageCreateManager(window.packageCreateConfig)"
-         class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 pb-32 md:pb-8 relative">
+         class="max-sm:[&_input::placeholder]:text-xs max-sm:[&_textarea::placeholder]:text-xs max-w-screen-2xl mx-auto space-y-6 sm:space-y-8 pb-32 md:pb-8 relative">
         @include('resellerhub::user.packages.partials.create.header')
 
         {{-- Stepper Progress Indicator --}}
