@@ -2,9 +2,12 @@
 
 namespace Modules\ContractForge\Providers;
 
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 use Modules\ContractForge\App\Livewire\UserContractsPanel;
+use Modules\ContractForge\Console\IssueUserContracts;
 
 class ContractForgeServiceProvider extends ServiceProvider
 {
@@ -27,11 +30,69 @@ class ContractForgeServiceProvider extends ServiceProvider
 
         // Load routes
         $this->loadRoutesFrom(base_path('Modules/ContractForge/Routes/web.php'));
+
+        $this->registerUserContractEvents();
+
+        // Expose contract issuance as a workflow action (when Workflows is present).
+        app(\Modules\ContractForge\Services\ContractWorkflowService::class)->registerActions();
     }
 
     public function register(): void
     {
-        //
+        if ($this->app->runningInConsole()) {
+            // Manual / preview runner only. Scheduling is owned by the Workflows module.
+            $this->commands([IssueUserContracts::class]);
+        }
+    }
+
+    /**
+     * Issue contracts on user creation (only when an active "created" rule exists).
+     */
+    protected function registerUserContractEvents(): void
+    {
+        if (! class_exists(\App\Models\User::class)) {
+            return;
+        }
+
+        Event::listen('eloquent.created: ' . \App\Models\User::class, function ($user) {
+            if (! $user instanceof \App\Models\User) {
+                return;
+            }
+
+            // Resolved once per request/process: avoids both a repeated schema
+            // lookup and a warning per user creation when the module is not migrated.
+            static $rulesTableReady = null;
+
+            if ($rulesTableReady === null) {
+                try {
+                    $rulesTableReady = \Illuminate\Support\Facades\Schema::hasTable('contract_rules');
+                } catch (\Throwable $e) {
+                    $rulesTableReady = false;
+                }
+            }
+
+            if (! $rulesTableReady) {
+                return;
+            }
+
+            try {
+                $hasRule = \Modules\ContractForge\App\Models\ContractRule::query()
+                    ->where('entity_type', 'user')
+                    ->where('trigger_event', 'created')
+                    ->where('is_active', true)
+                    ->where('auto_create', true)
+                    ->exists();
+
+                if (! $hasRule) {
+                    return;
+                }
+
+                app(\Modules\ContractForge\Services\UserContractIssuer::class)->issueForUser($user, 'created');
+            } catch (\Throwable $e) {
+                // Never let contract issuance break user creation.
+                Log::warning('[ContractForge] user created listener failed: ' . $e->getMessage());
+            }
+        });
     }
 
     protected function registerConfig(): void

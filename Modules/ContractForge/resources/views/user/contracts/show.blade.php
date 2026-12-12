@@ -40,7 +40,7 @@
                 <h1 class="text-xl font-bold text-gray-900 dark:text-gray-100 mt-2">{{ $contract->title }}</h1>
                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">صادر شده برای: {{ $contract->party_name }}</p>
             </div>
-            
+
             <div class="flex flex-wrap gap-2 justify-end">
                 <a href="{{ route('user.contracts.print', $contract->id) }}" target="_blank" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm font-medium hover:bg-gray-250 transition-all duration-200">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -54,40 +54,9 @@
                     </svg>
                     دانلود PDF
                 </a>
-                
-                @if($contract->status !== 'signed' && $contract->status !== 'cancelled')
-                    <form action="{{ route('user.contracts.regenerate', $contract->id) }}" method="POST" class="inline" onsubmit="return confirm('آیا از بروزرسانی اطلاعات قرارداد بر اساس آخرین اطلاعات موجودیت و تغییرات قالب اطمینان دارید؟');">
-                        @csrf
-                        <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 text-white text-sm font-medium hover:bg-amber-650 hover:shadow-lg hover:shadow-amber-500/30 transition-all duration-200">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H18.5" />
-                            </svg>
-                            بروزرسانی اطلاعات قرارداد
-                        </button>
-                    </form>
 
-                    @if($contract->status === 'draft')
-                        <form action="{{ route('user.contracts.send_to_sign', $contract->id) }}" method="POST" class="inline">
-                            @csrf
-                            <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 text-white text-sm font-medium hover:bg-sky-700 transition-all duration-200">
-                                ارسال برای امضا
-                            </button>
-                        </form>
-                    @endif
-
-                    <form action="{{ route('user.contracts.sign', $contract->id) }}" method="POST" class="inline">
-                        @csrf
-                        <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 hover:shadow-lg hover:shadow-indigo-500/30 transition-all duration-200">
-                            ثبت امضا
-                        </button>
-                    </form>
-                    
-                    <form action="{{ route('user.contracts.cancel', $contract->id) }}" method="POST" class="inline" onsubmit="return confirm('آیا مطمئن هستید؟');">
-                        @csrf
-                        <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-medium hover:bg-rose-700 transition-all duration-200">
-                            لغو قرارداد
-                        </button>
-                    </form>
+                @if(in_array($contract->status, ['draft', 'active', 'pending_signature'], true))
+                    @include('contractforge::user.contracts.partials.cancel-modal', ['contract' => $contract])
                 @endif
             </div>
         </div>
@@ -185,7 +154,7 @@
                             <span class="text-gray-900 dark:text-gray-100 font-semibold">{{ $contract->user->name ?? '-' }}</span>
                         </div>
                     </div>
-                    
+
                     @if($contract->contractable_type === 'Modules\Booking\App\Models\TreatmentPlan')
                         <div class="pt-4 border-t border-gray-100 dark:border-gray-700">
                             <a href="{{ route('user.booking.cure.index') }}?plan_id={{ $contract->contractable_id }}" class="w-full text-center inline-block px-4 py-2 text-xs font-semibold bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-xl transition-colors">

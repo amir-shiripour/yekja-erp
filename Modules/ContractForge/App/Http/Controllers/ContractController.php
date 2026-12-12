@@ -4,15 +4,22 @@ namespace Modules\ContractForge\App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Modules\ContractForge\App\Models\Contract;
 use Modules\ContractForge\App\Models\ContractTemplate;
 use Modules\ContractForge\Services\ContractEngine;
 use Modules\ContractForge\Services\ContractModuleHelper;
+use Modules\ContractForge\Services\ContractSigningService;
 use Modules\ContractForge\Services\TokenResolver;
 use Spatie\Browsershot\Browsershot;
 
 class ContractController extends Controller
 {
+    /**
+     * Statuses where the contract can still be signed or cancelled.
+     */
+    public const SIGNABLE_STATUSES = ['draft', 'active', 'pending_signature'];
+
     public function index(Request $request)
     {
         $query = Contract::with(['template', 'client', 'user']);
@@ -33,9 +40,12 @@ class ContractController extends Controller
         return view('contractforge::user.contracts.index', compact('contracts'));
     }
 
-    public function show(Contract $contract)
+    public function show(Contract $contract, ContractSigningService $signingService)
     {
-        return view('contractforge::user.contracts.show', compact('contract'));
+        $signatureLogs = $contract->signatureLogs()->with('user')->limit(25)->get();
+        $signatureCertificateHtml = $signingService->renderCertificateHtml($contract);
+
+        return view('contractforge::user.contracts.show', compact('contract', 'signatureLogs', 'signatureCertificateHtml'));
     }
 
     protected function authorizeContractRead(Contract $contract): void
@@ -49,25 +59,55 @@ class ContractController extends Controller
             return;
         }
 
-        $entity = $contract->contractable;
-        if ($entity && isset($entity->user_id) && (int) $entity->user_id === (int) $user->id && in_array($contract->status, ['active', 'signed'], true)) {
+        if ((int) $contract->user_id === (int) $user->id && in_array($contract->status, ['active', 'pending_signature', 'signed'], true)) {
+            return;
+        }
+
+        $entity = \Modules\ContractForge\Services\ContractSubjectResolver::forContractSafe($contract);
+        if ($entity && isset($entity->user_id) && (int) $entity->user_id === (int) $user->id && in_array($contract->status, ['active', 'pending_signature', 'signed'], true)) {
             return;
         }
 
         abort(403, 'شما دسترسی مشاهده این قرارداد را ندارید.');
     }
 
-    public function print(Contract $contract)
+    public function signatureImage(Contract $contract)
     {
         $this->authorizeContractRead($contract);
-        return view('contractforge::user.contracts.print', compact('contract'));
+
+        $path = data_get($contract->meta, 'signature_path');
+
+        // Defense in depth: the path comes from stored JSON, so reject anything
+        // that is not a plain relative storage path (no traversal, no absolute paths).
+        if (! is_string($path) || $path === '' || str_contains($path, '..') || str_starts_with($path, '/') || str_contains($path, "\0")) {
+            abort(404);
+        }
+
+        if (! Storage::disk('local')->exists($path)) {
+            abort(404);
+        }
+
+        return response(Storage::disk('local')->get($path), 200, [
+            'Content-Type' => 'image/png',
+            'Content-Disposition' => 'inline; filename="signature.png"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, max-age=3600',
+        ]);
     }
 
-    public function pdf(Contract $contract)
+    public function print(Contract $contract, ContractSigningService $signingService)
     {
         $this->authorizeContractRead($contract);
+        $signatureCertificateHtml = $signingService->renderCertificateHtml($contract);
+        return view('contractforge::user.contracts.print', compact('contract', 'signatureCertificateHtml'));
+    }
+
+    public function pdf(Contract $contract, ContractSigningService $signingService)
+    {
+        $this->authorizeContractRead($contract);
+        $signatureCertificateHtml = $signingService->renderCertificateHtml($contract);
         // Add minimal print container styles to body
-        $html = view('contractforge::user.contracts.pdf', compact('contract'))->render();
+        $html = view('contractforge::user.contracts.pdf', compact('contract', 'signatureCertificateHtml'))->render();
 
         try {
             $browsershot = Browsershot::html($html);
@@ -102,22 +142,31 @@ class ContractController extends Controller
 
     public function sign(Contract $contract)
     {
+        if (! in_array($contract->status, self::SIGNABLE_STATUSES, true)) {
+            return back()->with('error', 'این قرارداد در وضعیت فعلی قابل امضا نیست.');
+        }
+
         $contract->update([
             'status' => 'signed',
             'signed_at' => now(),
         ]);
+
+        // Same flat token payload as every other contract event (never pass the
+        // model itself: it would end up serialized inside the workflow context).
+        app(\Modules\ContractForge\Services\ContractWorkflowService::class)
+            ->fireForContract(\Modules\ContractForge\Services\ContractWorkflowService::EVENT_CONTRACT_SIGNED, $contract);
 
         return back()->with('success', 'قرارداد با موفقیت به عنوان امضا شده ثبت شد.');
     }
 
     public function sendToSign(Contract $contract)
     {
-        if ($contract->status === 'signed' || $contract->status === 'cancelled') {
+        if (! in_array($contract->status, ['draft', 'active'], true)) {
             return back()->with('error', 'وضعیت فعلی قرارداد امکان ارسال برای امضا را ندارد.');
         }
 
         $contract->update([
-            'status' => 'active',
+            'status' => 'pending_signature',
         ]);
 
         return back()->with('success', 'قرارداد با وضعیت «در انتظار امضا» برای طرف قرارداد ارسال شد.');
@@ -125,9 +174,16 @@ class ContractController extends Controller
 
     public function cancel(Contract $contract)
     {
+        if (! in_array($contract->status, self::SIGNABLE_STATUSES, true)) {
+            return back()->with('error', 'این قرارداد در وضعیت فعلی قابل لغو نیست.');
+        }
+
         $contract->update([
             'status' => 'cancelled',
         ]);
+
+        app(\Modules\ContractForge\Services\ContractWorkflowService::class)
+            ->fireForContract(\Modules\ContractForge\Services\ContractWorkflowService::EVENT_CONTRACT_CANCELLED, $contract);
 
         return back()->with('success', 'قرارداد با موفقیت لغو شد.');
     }
@@ -145,25 +201,35 @@ class ContractController extends Controller
 
         $request->validate([
             'template_id'    => 'required|exists:contract_templates,id',
-            'entity_id'      => 'required|integer',
+            'entity_id'      => 'required|integer|min:1',
             'entity_type'    => 'required|string|in:' . implode(',', $availableTypes ?: ['none']),
             'initial_status' => 'nullable|in:draft,active',
         ]);
 
         $template = ContractTemplate::findOrFail($request->template_id);
 
-        if ($request->entity_type === 'treatment_plan' && ContractModuleHelper::isModuleActive('Booking')) {
-            $entity = \Modules\Booking\App\Models\TreatmentPlan::findOrFail($request->entity_id);
-        } elseif ($request->entity_type === 'field_service_technician' && ContractModuleHelper::isModuleActive('FieldService')) {
-            $entity = \Modules\FieldService\App\Models\Technician::findOrFail($request->entity_id);
-        } else {
+        // Every branch resolves through a tenant-aware model, so a manager can
+        // never issue a contract for an entity outside their own tenant.
+        $entity = match ($request->entity_type) {
+            'user' => \App\Models\User::query()->findOrFail($request->entity_id),
+            'treatment_plan' => ContractModuleHelper::isModuleActive('Booking')
+                ? \Modules\Booking\App\Models\TreatmentPlan::query()->findOrFail($request->entity_id)
+                : null,
+            'field_service_technician' => ContractModuleHelper::isModuleActive('FieldService')
+                ? \Modules\FieldService\App\Models\Technician::query()->findOrFail($request->entity_id)
+                : null,
+            default => null,
+        };
+
+        if (! $entity) {
             return back()->with('error', 'موجودیت نامعتبر است یا ماژول مرتبط غیرفعال می‌باشد.');
         }
 
-        $initialStatus = $request->input(
-            'initial_status',
-            $request->entity_type === 'field_service_technician' ? 'active' : 'draft'
-        );
+        if (($template->entity_type ?? null) !== $request->entity_type) {
+            return back()->with('error', 'قالب انتخاب‌شده برای این نوع موجودیت طراحی نشده است.');
+        }
+
+        $initialStatus = $request->input('initial_status', 'active');
 
         try {
             $contract = ContractEngine::generate($template, $entity, null, null, $initialStatus);
@@ -176,12 +242,12 @@ class ContractController extends Controller
 
     public function regenerate(Contract $contract)
     {
-        if ($contract->status === 'signed') {
-            return back()->with('error', 'قرارداد امضا شده قابل بروزرسانی نیست.');
+        if (in_array($contract->status, ['signed', 'cancelled'], true)) {
+            return back()->with('error', 'قرارداد امضا شده یا لغو شده قابل بروزرسانی نیست.');
         }
 
         $template = $contract->template;
-        $entity = $contract->contractable;
+        $entity = \Modules\ContractForge\Services\ContractSubjectResolver::forContractSafe($contract);
 
         if (!$template || !$entity) {
             return back()->with('error', 'قالب قرارداد یا موجودیت مرتبط یافت نشد.');

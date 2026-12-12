@@ -14,6 +14,7 @@ Route::prefix('user')->name('user.')->middleware(['web', 'auth'])->group(functio
         Route::get('/{contract}/show', [ContractController::class, 'show'])->name('show')->middleware('can:contractforge.view');
         Route::get('/{contract}/print', [ContractController::class, 'print'])->name('print');
         Route::get('/{contract}/pdf', [ContractController::class, 'pdf'])->name('pdf');
+        Route::get('/{contract}/signature-image', [ContractController::class, 'signatureImage'])->name('signature_image');
         Route::post('/{contract}/sign', [ContractController::class, 'sign'])->name('sign')->middleware('can:contractforge.manage');
         Route::post('/{contract}/send-to-sign', [ContractController::class, 'sendToSign'])->name('send_to_sign')->middleware('can:contractforge.manage');
         Route::post('/{contract}/cancel', [ContractController::class, 'cancel'])->name('cancel')->middleware('can:contractforge.manage');

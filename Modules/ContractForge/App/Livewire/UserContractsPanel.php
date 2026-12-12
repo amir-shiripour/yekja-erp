@@ -6,18 +6,43 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Modules\ContractForge\App\Models\Contract;
+use Modules\ContractForge\App\Models\ContractSignatureLog;
+use Modules\ContractForge\Services\ContractSigningService;
 
 class UserContractsPanel extends Component
 {
     public ?int $viewingContractId = null;
     public bool $showContractModal = false;
+
+    // Signing state (server-verified on finalize)
+    public string $documentHash = '';
+    public int $currentStepIndex = 0;
     public bool $agreeTerms = false;
+    public bool $checkboxCompleted = false;
+    public bool $scrolledToBottom = false;
+
+    public ?string $signaturePath = null;
+    public ?string $signatureHash = null;
+    public bool $handSignatureCompleted = false;
+
+    public string $otpCode = '';
+    public bool $otpSent = false;
+    public bool $otpVerified = false;
+    public int $otpCooldown = 0;
+    public ?string $otpMaskedPhone = null;
+
     public ?string $successMessage = null;
     public ?string $errorMessage = null;
+    public ?string $stepInfoMessage = null;
 
     protected $listeners = [
         'contract-signed' => '$refresh',
     ];
+
+    protected function signingService(): ContractSigningService
+    {
+        return app(ContractSigningService::class);
+    }
 
     protected function scopedContractsQuery(): ?Builder
     {
@@ -39,40 +64,108 @@ class UserContractsPanel extends Component
             ->latest('id');
     }
 
-    public function openContract(int $contractId): void
+    protected function findOwnedContract(?int $contractId): ?Contract
     {
-        $this->errorMessage = null;
-        $this->successMessage = null;
-        $this->agreeTerms = false;
+        if (! $contractId) {
+            return null;
+        }
 
         $query = $this->scopedContractsQuery();
-        $exists = $query ? (clone $query)->where('id', $contractId)->exists() : false;
+        return $query ? (clone $query)->where('id', $contractId)->first() : null;
+    }
 
-        if (! $exists) {
+    protected function resetWizardState(): void
+    {
+        $this->documentHash = '';
+        $this->currentStepIndex = 0;
+        $this->agreeTerms = false;
+        $this->checkboxCompleted = false;
+        $this->scrolledToBottom = false;
+        $this->signaturePath = null;
+        $this->signatureHash = null;
+        $this->handSignatureCompleted = false;
+        $this->otpCode = '';
+        $this->otpSent = false;
+        $this->otpVerified = false;
+        $this->otpCooldown = 0;
+        $this->otpMaskedPhone = null;
+        $this->errorMessage = null;
+        $this->stepInfoMessage = null;
+    }
+
+    public function openContract(int $contractId): void
+    {
+        $this->resetWizardState();
+        $this->successMessage = null;
+
+        $contract = $this->findOwnedContract($contractId);
+        if (! $contract) {
             $this->errorMessage = 'دسترسی به این قرارداد مجاز نیست یا قرارداد یافت نشد.';
             return;
         }
 
-        $this->viewingContractId = $contractId;
+        $service = $this->signingService();
+        $user = Auth::user();
+
+        $this->viewingContractId = $contract->id;
+        $this->documentHash = $service->computeDocumentHash($contract);
         $this->showContractModal = true;
+
+        if ($user && ! empty($user->mobile)) {
+            $this->otpMaskedPhone = $service->maskPhone((string) $user->mobile);
+        }
+
+        if (in_array($contract->status, ['active', 'pending_signature'], true)) {
+            $service->logEvent(
+                $contract,
+                $user,
+                ContractSignatureLog::EVENT_MODAL_OPENED,
+                null,
+                'success',
+                $this->documentHash
+            );
+        }
     }
 
     public function closeContractModal(): void
     {
         $this->showContractModal = false;
         $this->viewingContractId = null;
-        $this->agreeTerms = false;
-        $this->errorMessage = null;
+        $this->resetWizardState();
     }
 
-    public function signContract(): void
+    public function markScrolledToBottom(): void
+    {
+        $this->scrolledToBottom = true;
+    }
+
+    public function goToStep(int $index): void
+    {
+        $steps = $this->signingService()->getActiveSteps();
+        if ($index >= 0 && $index < count($steps) && $index <= $this->currentStepIndex) {
+            $this->errorMessage = null;
+            $this->stepInfoMessage = null;
+            $this->currentStepIndex = $index;
+        }
+    }
+
+    public function completeCheckboxStep(): void
     {
         $this->errorMessage = null;
-        $this->successMessage = null;
+        $this->stepInfoMessage = null;
 
-        $query = $this->scopedContractsQuery();
-        if (! $query || ! $this->viewingContractId) {
+        $contract = $this->findOwnedContract($this->viewingContractId);
+        $user = Auth::user();
+        if (! $contract || ! $user) {
             $this->errorMessage = 'قرارداد معتبر یافت نشد.';
+            return;
+        }
+
+        $service = $this->signingService();
+        $cfg = $service->getConfig();
+
+        if ($cfg['require_scroll'] && ! $this->scrolledToBottom) {
+            $this->errorMessage = 'لطفاً ابتدا متن قرارداد را تا انتها مطالعه (اسکرول) کنید.';
             return;
         }
 
@@ -81,32 +174,153 @@ class UserContractsPanel extends Component
             return;
         }
 
-        $contract = (clone $query)
-            ->where('id', $this->viewingContractId)
-            ->whereIn('status', ['active', 'pending_signature'])
-            ->first();
+        $this->checkboxCompleted = true;
+        $service->logEvent(
+            $contract,
+            $user,
+            ContractSignatureLog::EVENT_CHECKBOX_ACCEPTED,
+            ContractSigningService::STEP_CHECKBOX,
+            'success',
+            $this->documentHash
+        );
 
-        if (! $contract) {
-            $this->errorMessage = 'این قرارداد در وضعیت قابل امضا نیست.';
+        $this->advanceOrFinalize();
+    }
+
+    public function submitHandSignature(string $dataUrl): void
+    {
+        $this->errorMessage = null;
+        $this->stepInfoMessage = null;
+
+        $contract = $this->findOwnedContract($this->viewingContractId);
+        $user = Auth::user();
+        if (! $contract || ! $user) {
+            $this->errorMessage = 'قرارداد معتبر یافت نشد.';
             return;
         }
 
-        $meta = is_array($contract->meta) ? $contract->meta : [];
-        $meta['signed_by_user_id'] = Auth::id();
-        $meta['signed_ip'] = request()->ip();
-        $meta['signed_user_agent'] = request()->userAgent();
-        $meta['confirmed_via'] = 'user_profile';
+        $service = $this->signingService();
+        $result = $service->saveHandSignature($contract, $user, $dataUrl, $this->documentHash);
 
-        $contract->update([
-            'status' => 'signed',
-            'signed_at' => now(),
-            'meta' => $meta,
+        if (! ($result['ok'] ?? false)) {
+            $this->errorMessage = $result['message'] ?? 'خطا در ثبت امضای دستی.';
+            return;
+        }
+
+        $this->signaturePath = $result['path'];
+        $this->signatureHash = $result['hash'];
+        $this->handSignatureCompleted = true;
+
+        $this->advanceOrFinalize();
+    }
+
+    public function sendOtpStep(): void
+    {
+        $this->errorMessage = null;
+        $this->stepInfoMessage = null;
+
+        $contract = $this->findOwnedContract($this->viewingContractId);
+        $user = Auth::user();
+        if (! $contract || ! $user) {
+            $this->errorMessage = 'قرارداد معتبر یافت نشد.';
+            return;
+        }
+
+        $result = $this->signingService()->sendOtp($contract, $user, $this->documentHash);
+        if (! ($result['ok'] ?? false)) {
+            $this->errorMessage = $result['message'] ?? 'خطا در ارسال کد تأیید پیامکی.';
+            if (! empty($result['cooldown'])) {
+                $this->otpCooldown = (int) $result['cooldown'];
+            }
+            return;
+        }
+
+        $this->otpSent = true;
+        $this->otpCooldown = (int) ($result['cooldown'] ?? 60);
+        $this->otpMaskedPhone = $result['masked_phone'] ?? $this->otpMaskedPhone;
+        $this->stepInfoMessage = $result['message'];
+        $this->dispatch('contract-otp-sent', cooldown: $this->otpCooldown);
+    }
+
+    public function verifyOtpStep(): void
+    {
+        $this->errorMessage = null;
+        $this->stepInfoMessage = null;
+
+        $contract = $this->findOwnedContract($this->viewingContractId);
+        $user = Auth::user();
+        if (! $contract || ! $user) {
+            $this->errorMessage = 'قرارداد معتبر یافت نشد.';
+            return;
+        }
+
+        $result = $this->signingService()->verifyOtp($contract, $user, $this->otpCode, $this->documentHash);
+        if (! ($result['ok'] ?? false)) {
+            $this->errorMessage = $result['message'] ?? 'کد تأیید نامعتبر است.';
+            return;
+        }
+
+        $this->otpVerified = true;
+        $this->stepInfoMessage = $result['message'];
+
+        $this->advanceOrFinalize();
+    }
+
+    public function skipOptionalStep(): void
+    {
+        $this->errorMessage = null;
+        $this->stepInfoMessage = null;
+
+        $steps = $this->signingService()->getActiveSteps();
+        $current = $steps[$this->currentStepIndex] ?? null;
+
+        if (! $current || $current['required']) {
+            $this->errorMessage = 'این مرحله اجباری است و قابل رد کردن نیست.';
+            return;
+        }
+
+        $this->advanceOrFinalize();
+    }
+
+    protected function advanceOrFinalize(): void
+    {
+        $steps = $this->signingService()->getActiveSteps();
+        if ($this->currentStepIndex + 1 < count($steps)) {
+            $this->currentStepIndex++;
+            return;
+        }
+
+        $this->finalizeSigning();
+    }
+
+    public function finalizeSigning(): void
+    {
+        $this->errorMessage = null;
+
+        $contract = $this->findOwnedContract($this->viewingContractId);
+        $user = Auth::user();
+        if (! $contract || ! $user) {
+            $this->errorMessage = 'قرارداد معتبر یافت نشد.';
+            return;
+        }
+
+        $result = $this->signingService()->finalizeSignature($contract, $user, [
+            'document_hash' => $this->documentHash,
+            'checkbox_accepted' => $this->checkboxCompleted && $this->agreeTerms,
+            'scrolled_to_bottom' => $this->scrolledToBottom,
+            'signature_path' => $this->signaturePath,
+            'signature_hash' => $this->signatureHash,
         ]);
+
+        if (! ($result['ok'] ?? false)) {
+            $this->errorMessage = $result['message'] ?? 'خطا در نهایی‌سازی امضا.';
+            return;
+        }
 
         $this->showContractModal = false;
         $this->viewingContractId = null;
-        $this->agreeTerms = false;
-        $this->successMessage = "قرارداد {$contract->contract_number} با موفقیت تأیید و امضا شد.";
+        $this->resetWizardState();
+        $this->successMessage = $result['message'];
 
         $this->dispatch('contract-signed');
     }
@@ -121,10 +335,18 @@ class UserContractsPanel extends Component
             ? (clone $query)->where('id', $this->viewingContractId)->first()
             : null;
 
+        $service = $this->signingService();
+        $signingConfig = $service->getConfig();
+        $activeSteps = $service->getActiveSteps($signingConfig);
+        $currentStep = $activeSteps[$this->currentStepIndex] ?? null;
+
         return view('contractforge::livewire.user-contracts-panel', [
             'contracts' => $contracts,
             'pendingCount' => $pendingCount,
             'viewingContract' => $viewingContract,
+            'signingConfig' => $signingConfig,
+            'activeSteps' => $activeSteps,
+            'currentStep' => $currentStep,
         ]);
     }
 }

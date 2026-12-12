@@ -17,6 +17,7 @@
         WorkflowAction::TYPE_CREATE_INVOICE           => 'ساخت فاکتور تمدید سرویس خدمات',
         WorkflowAction::TYPE_CHANGE_RESELLER_STATUS   => 'تغییر وضعیت فاکتور و سفارش نمایندگی (ResellerHub)',
         WorkflowAction::TYPE_CREATE_RESELLER_INVOICE  => 'ساخت فاکتور تمدید نمایندگی (ResellerHub)',
+        \Modules\ContractForge\Services\ContractWorkflowService::ACTION_ISSUE_CONTRACT => 'صدور قرارداد (طراحی قرارداد)',
     ];
 
     $roles = $roles ?? (class_exists(\Spatie\Permission\Models\Role::class) ? \Spatie\Permission\Models\Role::orderBy('name')->get() : collect());
@@ -168,6 +169,20 @@
         ]
     ];
 
+    // ContractForge tokens (only when the module is actually installed)
+    if (class_exists(\Modules\ContractForge\App\Models\Contract::class)) {
+        $defaultTokens['contract'] = [
+            'contract_id'          => 'شناسه قرارداد',
+            'contract_number'      => 'شماره قرارداد',
+            'contract_title'       => 'عنوان قرارداد',
+            'contract_party'       => 'نام طرف قرارداد (صادرشده برای)',
+            'contract_phone'       => 'تلفن طرف قرارداد',
+            'contract_owner_phone' => 'تلفن صادرکننده قرارداد',
+            'contract_url'         => 'لینک مشاهده قرارداد',
+            'contract_date'        => 'تاریخ صدور قرارداد',
+        ];
+    }
+
     if (class_exists(\Modules\Clients\Entities\ClientForm::class)) {
         $clientForm = \Modules\Clients\Entities\ClientForm::default();
         if ($clientForm) {
@@ -222,6 +237,7 @@
         'reseller_order'      => 'سفارش نمایندگی (ResellerHub)',
         'reseller_subaccount' => 'اطلاعات زیرمجموعه نمایندگی (ResellerHub)',
         'reseller'            => 'مشخصات نمایندگی (ResellerHub)',
+        'contract'            => 'اطلاعات قرارداد (طراحی قرارداد)',
     ];
 @endphp
 
@@ -230,6 +246,7 @@
          assigneeTarget: '{{ $cfg['assignee_target'] ?? 'CURRENT_USER' }}',
          smsTarget: '{{ $cfg['target'] ?? 'APPOINTMENT_CLIENT' }}',
          notificationTarget: '{{ $cfg['notification_target'] ?? 'CURRENT_USER' }}',
+         contractRuleEvent: '{{ $cfg['event'] ?? 'scheduled' }}',
          resellerEntityType: '{{ $cfg['entity_type'] ?? 'order' }}',
          isOpen: false,
 
@@ -422,6 +439,13 @@
                             <option value="{{ WorkflowAction::TYPE_CREATE_INVOICE }}">ساخت فاکتور تمدید سرویس خدمات
                             </option>
                         </optgroup>
+                        @if(class_exists(\Modules\ContractForge\Services\ContractWorkflowService::class))
+                        <optgroup label="طراحی قرارداد (ContractForge)">
+                            <option value="{{ \Modules\ContractForge\Services\ContractWorkflowService::ACTION_ISSUE_CONTRACT }}">
+                                صدور قرارداد برای کاربران واجد شرایط
+                            </option>
+                        </optgroup>
+                        @endif
                         <optgroup label="نمایندگی (ResellerHub)">
                             <option value="{{ WorkflowAction::TYPE_CHANGE_RESELLER_STATUS }}">تغییر وضعیت فاکتور و سفارش
                                 نمایندگی (ResellerHub)
@@ -442,6 +466,31 @@
 
             <hr class="border-gray-200 dark:border-gray-700 border-dashed">
 
+            @if(class_exists(\Modules\ContractForge\Services\ContractWorkflowService::class))
+            {{-- Contract issuance fields --}}
+            <div class="space-y-4" x-show="actionType === '{{ \Modules\ContractForge\Services\ContractWorkflowService::ACTION_ISSUE_CONTRACT }}'">
+                <div class="p-3 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100/70 dark:border-indigo-900/40 text-xs text-indigo-900 dark:text-indigo-200 leading-relaxed">
+                    قوانین فعال «کاربر سیستم» که رویدادشان با گزینهٔ زیر هم‌خوان باشد بررسی می‌شوند و برای هر کاربر واجد شرایط (طبق شرط‌های همان قانون) قرارداد صادر می‌شود. ضدتکرار در سطح قانون رعایت می‌شود.
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-gray-500 dark:text-gray-400">کدام قوانین بررسی شوند؟</label>
+                        <select name="config[event]" x-model="contractRuleEvent"
+                                class="block w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white py-2.5 px-3 focus:ring-indigo-500 focus:border-indigo-500 text-sm shadow-sm">
+                            <option value="scheduled">قوانین «ارزیابی زمان‌بندی‌شده»</option>
+                            <option value="created">قوانین «هنگام ایجاد کاربر»</option>
+                        </select>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-xs font-bold text-gray-500 dark:text-gray-400">حداکثر تعداد کاربر در هر اجرا (اختیاری)</label>
+                        <input type="number" name="config[limit]" min="0" value="{{ $cfg['limit'] ?? 0 }}"
+                               class="block w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white py-2.5 px-3 focus:ring-indigo-500 focus:border-indigo-500 text-sm shadow-sm"
+                               placeholder="۰ = بدون محدودیت">
+                    </div>
+                </div>
+            </div>
+            @endif
+
             {{-- SMS Fields --}}
             <div class="space-y-5" x-show="actionType === '{{ WorkflowAction::TYPE_SEND_SMS }}'">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -457,6 +506,12 @@
                             <option value="STATEMENT_PROVIDER">ارائه‌دهنده صورت وضعیت</option>
                             <option value="SPECIFIC_USER">کاربر خاص سیستم</option>
                             <option value="CUSTOM_PHONE">شماره دلخواه</option>
+                            @if(class_exists(\Modules\ContractForge\App\Models\Contract::class))
+                            <optgroup label="قرارداد (طراحی قرارداد)">
+                                <option value="CONTRACT_PARTY">طرف قرارداد (هر کسی که قرارداد برایش صادر شده)</option>
+                                <option value="CONTRACT_OWNER">مسئول/صاحب قرارداد</option>
+                            </optgroup>
+                            @endif
                             <optgroup label="طرح درمان">
                                 <option value="TREATMENT_PLAN_CLIENT">بیمار طرح درمان</option>
                                 <option value="TREATMENT_PLAN_CREATOR">ایجادکننده طرح درمان</option>

@@ -51,8 +51,9 @@ class ContractEngine
                 }
             }
 
-            // Generate (technician contracts are issued directly as 'active' so technician can sign them)
-            $initialStatus = $entityType === 'field_service_technician' ? 'active' : 'draft';
+            // Contracts are issued as 'active' so the party can sign them from
+            // their profile (the admin UI no longer has send/sign buttons).
+            $initialStatus = 'active';
             self::generate($rule->template, $entity, $rule->id, null, $initialStatus);
             $generatedCount++;
         }
@@ -65,10 +66,18 @@ class ContractEngine
      */
     public static function generate(ContractTemplate $template, object $entity, ?int $ruleId = null, ?int $userId = null, string $initialStatus = 'draft'): Contract
     {
+        $subject = ContractSubjectResolver::resolve($entity);
+
+        if (! $subject) {
+            throw new \InvalidArgumentException(
+                'موجودیت انتخاب‌شده از قرارداد پشتیبانی نمی‌کند: ' . get_class($entity)
+            );
+        }
+
         $blocks = $template->blocks ?: [];
         $number = self::generateNextContractNumber();
         $extraTokens = ['contract_number' => $number];
-        
+
         if (!empty($blocks)) {
             $renderedBody = self::renderBlocks($blocks, $entity, $extraTokens);
         } else {
@@ -80,8 +89,31 @@ class ContractEngine
             $renderedBody = "<style>{$template->css_style}</style>\n" . $renderedBody;
         }
 
-        $clientId = method_exists($entity, 'getContractClientId') ? $entity->getContractClientId() : null;
-        $title = $template->name . ' - ' . (method_exists($entity, 'getContractTitle') ? $entity->getContractTitle() : '');
+        $clientId = $subject->getContractClientId();
+        $title = $template->name . ' - ' . $subject->getContractTitle();
+
+        // Owner of the contract. `user_id` is NOT NULL, so a system/console run
+        // must resolve a real, tenant-scoped user instead of a hard-coded id.
+        $ownerId = $userId ?: auth()->id();
+
+        if (! $ownerId) {
+            $ownerId = (int) ($entity->user_id ?? 0);
+        }
+
+        if (! $ownerId) {
+            $ownerId = (int) (\App\Models\User::query()->orderBy('id')->value('id') ?: 0);
+
+            if ($ownerId) {
+                \Illuminate\Support\Facades\Log::warning(
+                    '[ContractForge] Contract issued without an explicit owner; falling back to the first user of the current tenant.',
+                    ['entity' => get_class($entity), 'entity_id' => $entity->id ?? null]
+                );
+            }
+        }
+
+        if (! $ownerId) {
+            throw new \RuntimeException('صدور قرارداد بدون مشخص بودن مالک امکان‌پذیر نیست.');
+        }
 
         $contract = Contract::create([
             'contract_number' => $number,
@@ -90,12 +122,29 @@ class ContractEngine
             'contractable_type' => get_class($entity),
             'contractable_id' => $entity->id,
             'client_id' => $clientId,
-            'user_id' => $userId ?: auth()->id() ?: 1, // Fallback to 1 (admin)
+            'user_id' => $ownerId,
+            'tenant_id' => $entity->tenant_id
+                ?? auth()->user()?->tenant_id
+                ?? app(\App\Tenancy\TenantManager::class)->getTenantId(),
             'title' => $title,
             'blocks_data' => $blocks,
             'rendered_body' => $renderedBody,
             'status' => in_array($initialStatus, ['draft', 'active'], true) ? $initialStatus : 'draft',
         ]);
+
+        // Notify the Workflows module once the contract is really issued.
+        // Deferred to after commit so an SMS is never sent for a rolled-back row.
+        if ($contract->status === 'active') {
+            $service = ContractWorkflowService::class;
+
+            \Illuminate\Support\Facades\DB::afterCommit(function () use ($contract, $service) {
+                try {
+                    app($service)->fireForContract($service::EVENT_CONTRACT_ISSUED, $contract);
+                } catch (\Throwable $e) {
+                    // notifications must never break contract creation
+                }
+            });
+        }
 
         return $contract;
     }
@@ -150,7 +199,8 @@ class ContractEngine
                     if ($tokenKey === 'technician_signatures_table') {
                         $tableHtml = self::renderTechnicianSignaturesBox($entity, $extraTokens);
                     } else {
-                        $tokens = method_exists($entity, 'getContractTokens') ? $entity->getContractTokens() : [];
+                        $subject = ContractSubjectResolver::resolve($entity);
+                        $tokens = $subject ? $subject->getContractTokens() : [];
                         if (!empty($extraTokens)) {
                             $tokens = array_merge($tokens, $extraTokens);
                         }
@@ -235,30 +285,52 @@ HTML;
 
     /**
      * Generate the next contract number based on settings.
+     *
+     * The counter row is locked inside a transaction: two concurrent issuances
+     * would otherwise read the same counter and the second insert would fail on
+     * the unique `contract_number` index.
      */
     public static function generateNextContractNumber(): string
     {
-        $format = ContractSetting::get('number_format', 'CON-{YEAR}{MONTH}{DAY}-{COUNTER}');
-        $counter = (int) ContractSetting::get('number_counter', 1);
-        $length = (int) ContractSetting::get('number_counter_length', 5);
+        return \Illuminate\Support\Facades\DB::transaction(function () {
+            // Lock the counter row FIRST, then read it through the normal
+            // accessor so JSON-encoded values keep decoding correctly.
+            $setting = ContractSetting::query()->where('key', 'number_counter')->lockForUpdate()->first();
 
-        $now = Jalalian::now();
-        $year = $now->format('Y');
-        $month = $now->format('m');
-        $day = $now->format('d');
+            $format = (string) ContractSetting::get('number_format', 'CON-{YEAR}{MONTH}{DAY}-{COUNTER}');
+            $length = max(1, (int) ContractSetting::get('number_counter_length', 5));
+            $counter = (int) ContractSetting::get('number_counter', 1);
 
-        $formattedCounter = str_pad((string) $counter, $length, '0', STR_PAD_LEFT);
+            if ($counter < 1) {
+                $counter = 1;
+            }
 
-        $number = str_replace(
-            ['{YEAR}', '{MONTH}', '{DAY}', '{COUNTER}'],
-            [$year, $month, $day, $formattedCounter],
-            $format
-        );
+            $now = Jalalian::now();
+            $year = $now->format('Y');
+            $month = $now->format('m');
+            $day = $now->format('d');
 
-        // Update counter
-        ContractSetting::set('number_counter', $counter + 1);
+            $formattedCounter = str_pad((string) $counter, $length, '0', STR_PAD_LEFT);
 
-        return $number;
+            $number = str_replace(
+                ['{YEAR}', '{MONTH}', '{DAY}', '{COUNTER}'],
+                [$year, $month, $day, $formattedCounter],
+                $format
+            );
+
+            // Update counter (inside the same transaction, so a rollback keeps it consistent).
+            if ($setting) {
+                $setting->value = (string) ($counter + 1);
+                $setting->save();
+            } else {
+                ContractSetting::query()->create([
+                    'key' => 'number_counter',
+                    'value' => (string) ($counter + 1),
+                ]);
+            }
+
+            return $number;
+        });
     }
 
     /**

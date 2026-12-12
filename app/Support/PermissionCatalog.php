@@ -178,6 +178,13 @@ class PermissionCatalog
                 'title' => 'اطلاعیه‌ها و نوتیفیکیشن‌ها',
                 'matchers' => ['notifications.'],
             ],
+            // ContractForge (طراحی قرارداد). The settings group MUST come first:
+            // detectGroup() returns the first matching prefix, so 'contractforge.settings.'
+            // has to win over the broader 'contractforge.' matcher.
+            'contractforge_settings' => [
+                'title' => 'طراحی قرارداد: تنظیمات و گردش‌کارها',
+                'matchers' => ['contractforge.settings.'],
+            ],
             'contractforge' => [
                 'title' => 'طراحی قرارداد (ContractForge)',
                 'matchers' => ['contractforge.'],
@@ -580,10 +587,10 @@ class PermissionCatalog
             'notifications.view' => 'مشاهده نوتیفیکیشن‌ها',
             'notifications.manage' => 'مدیریت نوتیفیکیشن‌ها',
 
-            // ContractForge
-            'contractforge.view' => 'مشاهده قراردادها و قالب‌ها',
-            'contractforge.manage' => 'مدیریت قراردادها و قالب‌ها',
-            'contractforge.settings.manage' => 'مدیریت تنظیمات قراردادها',
+            // ContractForge (طراحی قرارداد)
+            'contractforge.view' => 'مشاهده قراردادها، قالب‌ها، قوانین و پیوست‌ها',
+            'contractforge.manage' => 'ایجاد و ویرایش قراردادها، قالب‌ها، قوانین و پیوست‌ها (شامل صدور، لغو و حذف)',
+            'contractforge.settings.manage' => 'مدیریت تنظیمات طراحی قرارداد (شماره‌گذاری، امضای الکترونیک و گردش‌کارها)',
 
             // Booking Cure (Treatment Plans)
             'booking.cure.view' => 'مشاهده طرح‌های درمان',

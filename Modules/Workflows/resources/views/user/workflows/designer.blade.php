@@ -581,8 +581,29 @@
                             <option value="SMS">ارسال پیامک (SMS)</option>
                             <option value="FOLLOWUP">ایجاد پیگیری (FollowUp)</option>
                             <option value="NOTIFICATION">ارسال اعلان سیستم (Notification)</option>
+                            @if(class_exists(\Modules\ContractForge\Services\ContractWorkflowService::class))
+                                <option value="{{ \Modules\ContractForge\Services\ContractWorkflowService::ACTION_ISSUE_CONTRACT }}">صدور قرارداد (طراحی قرارداد)</option>
+                            @endif
                         </select>
                     </div>
+
+                    @if(class_exists(\Modules\ContractForge\Services\ContractWorkflowService::class))
+                    <template x-if="editingNode.config.action_type === '{{ \Modules\ContractForge\Services\ContractWorkflowService::ACTION_ISSUE_CONTRACT }}'">
+                        <div class="space-y-4 pt-2 border-t border-gray-100 dark:border-gray-800">
+                            <div class="p-3 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100/70 dark:border-indigo-900/40 text-xs text-indigo-900 dark:text-indigo-200 leading-relaxed">
+                                قوانین فعال «کاربر سیستم» بررسی می‌شود و برای هر کاربر واجد شرایط قرارداد صادر می‌گردد.
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">کدام قوانین بررسی شوند؟</label>
+                                <select x-model="editingNode.config.event"
+                                        class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-4 py-2 text-sm focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none">
+                                    <option value="scheduled">قوانین «ارزیابی زمان‌بندی‌شده»</option>
+                                    <option value="created">قوانین «هنگام ایجاد کاربر»</option>
+                                </select>
+                            </div>
+                        </div>
+                    </template>
+                    @endif
 
                     <!-- ====== TASK ====== -->
                     <template x-if="!editingNode.config.action_type || editingNode.config.action_type === 'TASK'">
@@ -887,6 +908,12 @@
                                         <option value="STATEMENT_PROVIDER">ارائه‌دهنده صورت وضعیت</option>
                                         <option value="SPECIFIC_USER">کاربر خاص سیستم</option>
                                         <option value="CUSTOM_PHONE">شماره دلخواه</option>
+                                        @if(class_exists(\Modules\ContractForge\App\Models\Contract::class))
+                                        <optgroup label="قرارداد (طراحی قرارداد)">
+                                            <option value="CONTRACT_PARTY">طرف قرارداد (هر کسی که قرارداد برایش صادر شده)</option>
+                                            <option value="CONTRACT_OWNER">مسئول/صاحب قرارداد</option>
+                                        </optgroup>
+                                        @endif
                                         <optgroup label="طرح درمان">
                                             <option value="TREATMENT_PLAN_CLIENT">کاربر طرح درمان</option>
                                             <option value="TREATMENT_PLAN_CREATOR">ایجادکننده طرح درمان</option>
@@ -912,7 +939,7 @@
                                             <option value="TASK_ASSIGNEE">ارجاع‌شونده وظیفه/پیگیری</option>
                                         </optgroup>
                                     </select>
-                                    
+
                                     <div class="mt-2 space-y-2">
                                         <div x-show="editingNode.config.sms_target === 'CUSTOM_PHONE' || editingNode.config.sms_target === 'CUSTOM'">
                                             <input type="text" x-model="editingNode.config.sms_phone" placeholder="شماره موبایل (مثلاً ...0912)"
@@ -981,12 +1008,12 @@
                                     <div class="space-y-3 max-h-36 overflow-y-auto pr-1">
                                         <template x-for="group in Object.keys(tokenGroups)" :key="group">
                                             <div class="space-y-1">
-                                                <div class="text-[9px] font-extrabold text-gray-400 dark:text-gray-500 border-b border-gray-200/50 dark:border-gray-700 pb-0.5 mb-1" 
+                                                <div class="text-[9px] font-extrabold text-gray-400 dark:text-gray-500 border-b border-gray-200/50 dark:border-gray-700 pb-0.5 mb-1"
                                                      x-text="group === 'appointment' ? 'اطلاعات نوبت‌دهی بیمار' : (group === 'statement' ? 'اطلاعات صورت وضعیت مالی' : (group === 'treatment_plan' ? 'اطلاعات طرح درمان' : (group === 'invoice' ? 'اطلاعات فاکتور' : (group === 'order' ? 'اطلاعات سفارش' : (group === 'service' ? 'اطلاعات سرویس' : (group === 'client' ? 'اطلاعات مشتری' : group))))))">
                                                 </div>
                                                 <div class="flex flex-wrap gap-1.5">
                                                     <template x-for="tokenKey in Object.keys(tokenGroups[group])" :key="tokenKey">
-                                                        <button type="button" @click="insertToken(tokenKey, 'sms')" 
+                                                        <button type="button" @click="insertToken(tokenKey, 'sms')"
                                                                 class="text-[9px] font-bold bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-indigo-600 hover:text-white dark:hover:bg-indigo-500 dark:hover:text-white px-2 py-1 rounded-lg border border-gray-200 dark:border-gray-700 transition-all shadow-sm"
                                                                 x-text="tokenGroups[group][tokenKey]">
                                                         </button>
@@ -1172,12 +1199,12 @@
                                     <div class="space-y-3 max-h-36 overflow-y-auto pr-1">
                                         <template x-for="group in Object.keys(tokenGroups)" :key="group">
                                             <div class="space-y-1">
-                                                <div class="text-[9px] font-extrabold text-gray-400 dark:text-gray-500 border-b border-gray-200/50 dark:border-gray-700 pb-0.5 mb-1" 
+                                                <div class="text-[9px] font-extrabold text-gray-400 dark:text-gray-500 border-b border-gray-200/50 dark:border-gray-700 pb-0.5 mb-1"
                                                      x-text="group === 'appointment' ? 'اطلاعات نوبت‌دهی بیمار' : (group === 'statement' ? 'اطلاعات صورت وضعیت مالی' : (group === 'treatment_plan' ? 'اطلاعات طرح درمان' : (group === 'invoice' ? 'اطلاعات فاکتور' : (group === 'order' ? 'اطلاعات سفارش' : (group === 'service' ? 'اطلاعات سرویس' : (group === 'client' ? 'اطلاعات مشتری' : group))))))">
                                                 </div>
                                                 <div class="flex flex-wrap gap-1.5">
                                                     <template x-for="tokenKey in Object.keys(tokenGroups[group])" :key="tokenKey">
-                                                        <button type="button" @click="insertToken(tokenKey, 'notification')" 
+                                                        <button type="button" @click="insertToken(tokenKey, 'notification')"
                                                                 class="text-[9px] font-bold bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-indigo-600 hover:text-white dark:hover:bg-indigo-500 dark:hover:text-white px-2 py-1 rounded-lg border border-gray-200 dark:border-gray-700 transition-all shadow-sm"
                                                                 x-text="tokenGroups[group][tokenKey]">
                                                         </button>
@@ -1461,7 +1488,7 @@ function workflowDesigner() {
                         child_workflow_id: config.child_workflow_id || '',
                         auto_advance: config.hasOwnProperty('auto_advance') ? !!config.auto_advance : true,
                         action_type: config.action_type || (node.type === 'ACTION' ? 'TASK' : ''),
-                        
+
                         // SMS config:
                         sms_target: config.sms_target || 'APPOINTMENT_CLIENT',
                         sms_target_user_id: config.sms_target_user_id || '',
@@ -1470,7 +1497,7 @@ function workflowDesigner() {
                         sms_pattern_key: config.sms_pattern_key || '',
                         sms_params: config.sms_params || [''],
                         sms_message: config.sms_message || '',
-                        
+
                         // Followup config:
                         followup_title: config.followup_title || '',
                         followup_offset_days: parseInt(config.followup_offset_days) || 0,
@@ -1479,14 +1506,14 @@ function workflowDesigner() {
                         followup_assignee_target: config.followup_assignee_target || 'CURRENT_USER',
                         followup_assignee_id: config.followup_assignee_id || '',
                         followup_status: config.followup_status || 'TODO',
-                        
+
                         // Notification config:
                         notification_target: config.notification_target || 'APPOINTMENT_CLIENT',
                         notification_target_user_id: config.notification_target_user_id || '',
                         notification_title: config.notification_title || '',
                         notification_message: config.notification_message || '',
                         notification_offset_minutes: parseInt(config.notification_offset_minutes) || 0,
-                        
+
                         tasks: tasks
                     }
                 };
@@ -1555,7 +1582,7 @@ function workflowDesigner() {
 
             const insertedText = '{' + token + '}';
             const newValue = before + insertedText + after;
-            
+
             if (field === 'sms') {
                 this.editingNode.config.sms_message = newValue;
             } else if (field === 'notification') {

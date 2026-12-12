@@ -121,7 +121,7 @@
                                 <x-ui.action-button type="button" variant="neutral" size="sm" label="متن" onclick="addBlock('text')">
                                     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
                                 </x-ui.action-button>
-                                <x-ui.action-button type="button" variant="emerald" size="sm" label="جدول" onclick="addBlock('table')">
+                                <x-ui.action-button id="addTableBlockBtn" type="button" variant="emerald" size="sm" label="جدول" onclick="addBlock('table')">
                                     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
                                 </x-ui.action-button>
                                 <x-ui.action-button type="button" variant="amber" size="sm" label="شکست صفحه" onclick="addBlock('page_break')">
@@ -154,24 +154,12 @@
                                 </div>
                                 <input
                                     type="text"
-                                    x-model="tokenQuery"
+                                    id="tokenSearch" oninput="filterTokens(this.value)"
                                     placeholder="جستجو در توکن‌ها..."
                                     class="w-full h-10 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 ps-9 pe-3 text-xs focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
                                 >
                             </div>
-                            <div id="tokensListContainer" class="space-y-1.5 max-h-[62vh] overflow-y-auto pl-1">
-                                @foreach($tokens as $token => $label)
-                                    <button
-                                        type="button"
-                                        onclick="copyToken('{{ $token }}')"
-                                        x-show="!tokenQuery || '{{ addslashes($label) }}'.toLowerCase().includes(tokenQuery.toLowerCase()) || '{{ $token }}'.toLowerCase().includes(tokenQuery.toLowerCase())"
-                                        class="group w-full text-right p-2.5 rounded-xl border border-gray-200/70 dark:border-gray-700/60 bg-gray-50/50 dark:bg-gray-900/30 hover:border-indigo-400 dark:hover:border-indigo-500 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30 transition-all"
-                                    >
-                                        <div class="text-xs font-medium text-gray-800 dark:text-gray-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400">{{ $label }}</div>
-                                        <div class="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5" dir="ltr">{{ '{' . $token . '}' }}</div>
-                                    </button>
-                                @endforeach
-                            </div>
+                            <div id="tokensListContainer" class="space-y-1.5 max-h-[62vh] overflow-y-auto pl-1"></div>
                         </div>
                     </x-ui.accordion-card>
                 </div>
@@ -191,12 +179,79 @@
     <script>
         let blockCounter = 0;
 
+        const tokensByEntityType = @json($tokensByEntityType ?? []);
+
+        function getCurrentEntityType() {
+            const el = document.querySelector('select[name="entity_type"], input[name="entity_type"]');
+            return el && el.value ? el.value : '';
+        }
+
+        function renderTokens(entityType) {
+            const container = document.getElementById('tokensListContainer');
+            if (!container) return;
+
+            const tokens = tokensByEntityType[entityType] || {};
+            container.innerHTML = '';
+
+            Object.entries(tokens).forEach(([key, label]) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.search = (String(label) + ' ' + key).toLowerCase();
+                btn.className = 'group w-full text-right p-2.5 rounded-xl border border-gray-200/70 dark:border-gray-700/60 bg-gray-50/50 dark:bg-gray-900/30 hover:border-indigo-400 dark:hover:border-indigo-500 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30 transition-all';
+
+                const title = document.createElement('div');
+                title.className = 'text-xs font-medium text-gray-800 dark:text-gray-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400';
+                title.textContent = label;
+
+                const code = document.createElement('div');
+                code.className = 'text-[11px] text-gray-400 dark:text-gray-500 mt-0.5';
+                code.dir = 'ltr';
+                code.textContent = '{' + key + '}';
+
+                btn.appendChild(title);
+                btn.appendChild(code);
+                btn.addEventListener('click', () => copyToken(key));
+                container.appendChild(btn);
+            });
+
+            filterTokens(document.getElementById('tokenSearch')?.value || '');
+        }
+
+        function filterTokens(query) {
+            const q = String(query || '').trim().toLowerCase();
+            document.querySelectorAll('#tokensListContainer [data-search]').forEach((el) => {
+                el.style.display = (!q || el.dataset.search.includes(q)) ? '' : 'none';
+            });
+        }
+
+        function syncTableBlockAvailability() {
+            const isUser = getCurrentEntityType() === 'user';
+            const btn = document.getElementById('addTableBlockBtn');
+            if (btn) {
+                btn.classList.toggle('opacity-40', isUser);
+                btn.classList.toggle('pointer-events-none', isUser);
+            }
+        }
+
         function setEntityTypeValue(val) {
             const input = document.querySelector('input[name="entity_type"], select[name="entity_type"]');
-            if (input) {
-                input.value = val;
-                input.dispatchEvent(new Event('change', { bubbles: true }));
+            if (!input) return;
+
+            // Keep the Alpine-powered select in sync (its `selected` is the source of truth).
+            const root = input.closest('[x-data]');
+            if (root && window.Alpine && typeof window.Alpine.$data === 'function') {
+                try {
+                    const data = window.Alpine.$data(root);
+                    if (data && Object.prototype.hasOwnProperty.call(data, 'selected')) {
+                        data.selected = String(val);
+                    }
+                } catch (e) { /* noop */ }
             }
+
+            input.value = val;
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            renderTokens(val);
+            syncTableBlockAvailability();
         }
 
         function clearAllBlocks() {
@@ -395,17 +450,19 @@
                 `;
             } else if (type === 'table') {
                 typeLabel = 'جدول اطلاعاتی';
-                const tableOpts = [
+                const tableOptsAll = [
                     @if(!empty($bookingActive))
-                        { value: 'plan_items_table', label: 'جدول خدمات طرح درمان' },
-                        { value: 'installment_breakdown_table', label: 'جدول اقساط و زمان پرداخت' },
-                        { value: 'cheques_table', label: 'جدول چک‌های دریافتی' },
+                        { value: 'plan_items_table', label: 'جدول خدمات طرح درمان', entity: 'treatment_plan' },
+                        { value: 'installment_breakdown_table', label: 'جدول اقساط و زمان پرداخت', entity: 'treatment_plan' },
+                        { value: 'cheques_table', label: 'جدول چک‌های دریافتی', entity: 'treatment_plan' },
                     @endif
                     @if(!empty($fieldServiceActive))
-                        { value: 'technician_skills_table', label: 'جدول تخصص‌ها و خدمات تکنسین' },
-                        { value: 'technician_signatures_table', label: 'باکس امضاهای قرارداد تکنسین (مطابق PDF)' },
+                        { value: 'technician_skills_table', label: 'جدول تخصص‌ها و خدمات تکنسین', entity: 'field_service_technician' },
+                        { value: 'technician_signatures_table', label: 'باکس امضاهای قرارداد تکنسین (مطابق PDF)', entity: 'field_service_technician' },
                     @endif
                 ];
+                const currentEntityForTable = getCurrentEntityType();
+                const tableOpts = tableOptsAll.filter(o => o.entity === currentEntityForTable);
                 const selected = data.content || (tableOpts[0]?.value ?? '');
                 contentHtml = `
                     <div class="space-y-1.5">
@@ -552,6 +609,21 @@
 
         window.addEventListener('DOMContentLoaded', () => {
             initBlocksSortable();
+
+            renderTokens(getCurrentEntityType());
+            syncTableBlockAvailability();
+
+            let lastEntity = getCurrentEntityType();
+            ['click', 'keyup', 'change'].forEach((evt) => {
+                document.addEventListener(evt, () => setTimeout(() => {
+                    const current = getCurrentEntityType();
+                    if (current === lastEntity) return;
+                    lastEntity = current;
+                    renderTokens(current);
+                    syncTableBlockAvailability();
+                }, 0));
+            });
+
             @if(isset($sourceTemplate) && !empty($sourceTemplate->blocks))
                 const existingBlocks = @json(array_values($sourceTemplate->blocks ?: []));
                 const blocksArray = Array.isArray(existingBlocks)
@@ -566,6 +638,33 @@
                     });
                 }
             @else
+                if (getCurrentEntityType() === 'user') {
+                    addBlock('header', {
+                        title: 'قرارداد کاربری سامانه',
+                        subtitle: 'شماره قرارداد: {contract_number} | تاریخ: {today_jalali}',
+                        align: 'center',
+                        show_border: '1'
+                    });
+                    addBlock('heading', { level: 'h2', title: 'ماده ۱ - طرفین قرارداد', align: 'right' });
+                    addBlock('text', {
+                        content: "این قرارداد فی‌مابین مجموعه از یک طرف و کاربر {user_name} با نقش {user_role_names}، ایمیل {user_email} و شماره تماس {user_mobile} (که از این پس «کاربر» نامیده می‌شود) از طرف دیگر، با شرایط و مفاد ذیل منعقد گردید.",
+                        align: 'justify'
+                    });
+                    addBlock('heading', { level: 'h2', title: 'ماده ۲ - موضوع قرارداد', align: 'right' });
+                    addBlock('text', {
+                        content: "موضوع این قرارداد، تعیین شرایط همکاری، سطح دسترسی و تعهدات کاربر در سامانه است.",
+                        align: 'justify'
+                    });
+                    addBlock('heading', { level: 'h2', title: 'ماده ۳ - مدت قرارداد', align: 'right' });
+                    addBlock('text', {
+                        content: "این قرارداد از تاریخ {today_jalali} لازم‌الاجرا بوده و تا زمان اعلام خاتمه همکاری معتبر است. سابقه عضویت کاربر در زمان صدور قرارداد {user_account_age_years} سال ({user_account_age_days} روز) است.",
+                        align: 'justify'
+                    });
+                    addBlock('footer', {
+                        content: 'امضا و اثر انگشت کاربر                   امضا و مهر مجموعه',
+                        align: 'center'
+                    });
+                } else {
                 addBlock('header', {
                     title: 'قرارداد تسهیلات و خدمات درمانی',
                     subtitle: 'تاریخ تنظیم قرارداد: {today_jalali} | شماره پرونده: {patient_case_number}',
@@ -587,6 +686,7 @@
                     content: 'امضا و اثر انگشت بیمار/زیباجو                   امضا و مهر مدیر کلینیک',
                     align: 'center'
                 });
+                }
             @endif
         });
     </script>

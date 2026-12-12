@@ -35,4 +35,18 @@ class ContractRule extends Model
     {
         return $this->belongsTo(ContractTemplate::class, 'template_id');
     }
+
+    /**
+     * Events that are allowed for a given entity type.
+     *
+     * @return array<int, string>
+     */
+    public static function eventsFor(string $entityType): array
+    {
+        if ($entityType === 'user') {
+            return ['created', 'scheduled'];
+        }
+
+        return ['created', 'status_changed'];
+    }
 }

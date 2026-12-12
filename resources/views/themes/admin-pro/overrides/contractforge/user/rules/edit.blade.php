@@ -4,6 +4,7 @@
     $templateOptions = collect($templates ?? [])->map(fn ($tpl) => [
         'value' => (string) $tpl->id,
         'label' => $tpl->name . ' (' . $tpl->entity_type . ')',
+        'entity' => (string) $tpl->entity_type,
     ])->values()->all();
 
     $entityOptions = collect($entityTypes ?? [])->map(fn ($lbl, $val) => [
@@ -15,6 +16,17 @@
         'value' => (string) $val,
         'label' => $lbl,
     ])->values()->all();
+
+    $currentEntityType = (string) old('entity_type', $rule->entity_type);
+
+    if ($currentEntityType !== '' && ! collect($entityOptions)->pluck('value')->contains($currentEntityType)) {
+        $entityOptions[] = [
+            'value' => $currentEntityType,
+            'label' => \Modules\ContractForge\Services\ContractModuleHelper::getEntityTypeLabel($currentEntityType) . ' (غیرفعال - ماژول مرتبط نصب نیست)',
+        ];
+    }
+    $currentTemplateId = (string) old('template_id', $rule->template_id);
+    $currentEvent = (string) old('trigger_event', $rule->trigger_event);
 @endphp
 
 @section('title', 'ویرایش قانون قراردادساز')
@@ -74,7 +86,8 @@
                                 <x-ui.searchable-select
                                     name="template_id"
                                     :options="$templateOptions"
-                                    :value="(string) old('template_id', $rule->template_id)"
+                                    :value="$currentTemplateId"
+                                    dynamicOptions="$store.cfRule.templates"
                                     placeholder="انتخاب قالب قرارداد..."
                                     size="lg"
                                 />
@@ -85,7 +98,8 @@
                                 <x-ui.searchable-select
                                     name="entity_type"
                                     :options="$entityOptions"
-                                    :value="(string) old('entity_type', $rule->entity_type)"
+                                    :value="$currentEntityType"
+                                    data-cf-entity-select
                                     placeholder="انتخاب موجودیت..."
                                     size="lg"
                                 />
@@ -96,7 +110,8 @@
                                 <x-ui.searchable-select
                                     name="trigger_event"
                                     :options="$eventOptions"
-                                    :value="(string) old('trigger_event', $rule->trigger_event)"
+                                    :value="$currentEvent"
+                                    dynamicOptions="$store.cfRule.events"
                                     placeholder="انتخاب رویداد..."
                                     size="lg"
                                 />
@@ -157,7 +172,7 @@
                                 <x-ui.toggle name="prevent_duplicate" :checked="(bool) $rule->prevent_duplicate" color="indigo" />
                             </div>
 
-                            <div class="pt-2 border-t border-gray-100 dark:border-gray-700/60">
+                            <div id="statusesBlock" class="pt-2 border-t border-gray-100 dark:border-gray-700/60">
                                 <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-3">وضعیت‌های تحریک (اختیاری)</label>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                     @foreach($statuses as $k => $v)
@@ -204,12 +219,71 @@
         const conditionFieldsByEntityType = @json($conditionFieldsByEntityType ?? []);
         let availableFields = {};
 
+        const eventsByEntityType = @json($eventsByEntityType ?? []);
+        const roleLabels = @json(collect($roles)->mapWithKeys(fn ($r) => [$r->name => ($r->display_name ?: $r->name)])->all());
+
+        const CF_ENTITY_ALIASES = {
+            field_service_technician: ['field_service_technician', 'technician_onboarding'],
+            technician_onboarding: ['technician_onboarding', 'field_service_technician'],
+        };
+
+        const cfAllTemplates = @json($templateOptions ?? []);
+        const cfAllEvents = @json($eventsByEntityType ?? []);
+        const cfInitialEntity = @json($currentEntityType ?? '');
+
+        function cfRegisterRuleStore() {
+            if (!window.Alpine || typeof window.Alpine.store !== 'function') return;
+            if (window.Alpine.store('cfRule')) return;
+
+            window.Alpine.store('cfRule', {
+                entity: cfInitialEntity,
+                templates: cfAllTemplates.filter(t => !t.entity || t.entity === cfInitialEntity),
+                events: Object.entries(cfAllEvents[cfInitialEntity] || {}).map(([value, label]) => ({ value, label })),
+                setEntity(value) {
+                    this.entity = value;
+                    this.templates = cfAllTemplates.filter(t => !t.entity || t.entity === value);
+                    this.events = Object.entries(cfAllEvents[value] || {}).map(([v, l]) => ({ value: v, label: l }));
+                },
+            });
+        }
+
+        if (window.Alpine) {
+            cfRegisterRuleStore();
+        } else {
+            document.addEventListener('alpine:init', cfRegisterRuleStore);
+        }
+
+        function refreshEntityUi() {
+            const entityType = getEntityTypeValue();
+
+            if (window.Alpine && window.Alpine.store && window.Alpine.store('cfRule')) {
+                window.Alpine.store('cfRule').setEntity(entityType);
+            }
+
+            const isUser = entityType === 'user';
+            const statusesBlock = document.getElementById('statusesBlock');
+            if (statusesBlock) statusesBlock.classList.toggle('hidden', isUser);
+        }
+
+        let cfLastEntityValue = null;
+
+        function cfWatchEntity() {
+            const value = getEntityTypeValue();
+            if (value === cfLastEntityValue) return;
+            cfLastEntityValue = value;
+            refreshEntityUi();
+        }
+
         const CF_RULE_OPERATORS = [
             { value: 'equals', label: 'برابر باشد با' },
             { value: 'not_equals', label: 'مخالف باشد با' },
             { value: 'contains', label: 'شامل شود' },
+            { value: 'in', label: 'یکی از موارد باشد' },
+            { value: 'not_in', label: 'هیچ‌کدام از موارد نباشد' },
             { value: 'gt', label: 'بزرگتر از' },
+            { value: 'gte', label: 'بزرگتر یا مساوی' },
             { value: 'lt', label: 'کوچکتر از' },
+            { value: 'lte', label: 'کوچکتر یا مساوی' },
             { value: 'is_null', label: 'خالی باشد' },
             { value: 'is_not_null', label: 'پر باشد' },
         ];
@@ -227,6 +301,7 @@
             const cfg = window.__cfRuleSelectRegistry[key] || { options: [], selected: '', placeholder: 'انتخاب کنید...', onChange: null };
             return {
                 open: false,
+                openUp: false,
                 search: '',
                 selected: String(cfg.selected ?? ''),
                 options: cfg.options || [],
@@ -238,6 +313,13 @@
                 get filtered() {
                     const q = this.search.trim().toLowerCase();
                     return q ? this.options.filter(o => String(o.label).toLowerCase().includes(q)) : this.options;
+                },
+                toggleOpen(el) {
+                    this.open = !this.open;
+                    if (this.open && el && el.getBoundingClientRect) {
+                        const rect = el.getBoundingClientRect();
+                        this.openUp = (window.innerHeight - rect.bottom) < 320;
+                    }
                 },
                 pick(val) {
                     this.selected = String(val);
@@ -262,7 +344,7 @@
             return `
                 <div class="relative ${wrapperClass}" x-data="cfRuleSearchableSelect('${key}')" @click.outside="open = false" @keydown.escape.window="open = false">
                     <input type="hidden" name="${cfRuleEscapeHtml(name)}" :value="selected">
-                    <button type="button" @click="open = !open"
+                    <button type="button" @click="toggleOpen($el)"
                         class="w-full h-10 px-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-xs font-medium text-gray-800 dark:text-gray-100 flex items-center justify-between gap-2 hover:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all">
                         <span class="truncate" :class="selected === '' ? 'text-gray-400' : ''" x-text="label"></span>
                         <svg class="w-3.5 h-3.5 text-gray-400 shrink-0 transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -270,7 +352,8 @@
                         </svg>
                     </button>
                     <div x-show="open" x-transition.opacity.duration.120ms style="display:none;"
-                        class="absolute z-50 mt-1.5 w-full min-w-[200px] rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-xl overflow-hidden">
+                        :class="openUp ? 'bottom-full mb-1.5' : 'mt-1.5'"
+                        class="absolute z-[80] w-full min-w-[200px] rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-xl overflow-hidden">
                         <div class="p-2 border-b border-gray-100 dark:border-gray-700/70">
                             <input type="text" x-model="search" placeholder="جستجو..."
                                 class="w-full h-8 px-2.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs text-gray-800 dark:text-gray-100 focus:outline-none focus:border-indigo-500">
@@ -395,6 +478,27 @@
                         <span class="text-xs text-gray-500 font-semibold whitespace-nowrap">${cfRuleEscapeHtml(sysCurrency)}</span>
                     </div>
                 `;
+            } else if (selectedField === 'role_names') {
+                const selectedRoles = Array.isArray(currentValue)
+                    ? currentValue.map(String)
+                    : (currentValue ? String(currentValue).split(',').map(v => v.trim()) : []);
+
+                let optionsHtml = '';
+                for (const [key, label] of Object.entries(roleLabels)) {
+                    optionsHtml += `<option value="${cfRuleEscapeHtml(key)}" ${selectedRoles.includes(key) ? 'selected' : ''}>${cfRuleEscapeHtml(label)}</option>`;
+                }
+
+                html = `<select multiple name="conditions[rules][${rowNum}][value][]" class="flex-1 min-w-[180px] min-h-[42px] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-1.5 text-xs text-gray-900 dark:text-gray-100">${optionsHtml}</select>`;
+            } else if (selectedField === 'email_verified' || selectedField === 'two_factor_enabled') {
+                const truthy = currentValue === true || currentValue === 1 || currentValue === '1' || currentValue === 'true';
+                html = `<select name="conditions[rules][${rowNum}][value]" class="flex-1 min-w-[120px] h-10 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 text-xs text-gray-900 dark:text-gray-100">
+                    <option value="1" ${truthy ? 'selected' : ''}>بله</option>
+                    <option value="0" ${!truthy ? 'selected' : ''}>خیر</option>
+                </select>`;
+            } else if (selectedField === 'account_age_days' || selectedField === 'account_age_years') {
+                html = `<input type="number" min="0" step="1" name="conditions[rules][${rowNum}][value]" value="${cfRuleEscapeHtml(currentValue)}" class="flex-1 min-w-[120px] h-10 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 text-xs text-gray-900 dark:text-gray-100 text-left" placeholder="مثال: 3">`;
+            } else if (selectedField === 'created_at') {
+                html = `<input type="date" name="conditions[rules][${rowNum}][value]" value="${cfRuleEscapeHtml(currentValue)}" class="flex-1 min-w-[150px] h-10 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 text-xs text-gray-900 dark:text-gray-100">`;
             } else {
                 html = `<input type="text" name="conditions[rules][${rowNum}][value]" value="${cfRuleEscapeHtml(currentValue)}" class="flex-1 min-w-[150px] h-10 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 text-xs text-gray-900 dark:text-gray-100" placeholder="مقدار مقایسه">`;
             }
@@ -464,6 +568,13 @@
         }
 
         window.addEventListener('DOMContentLoaded', () => {
+            refreshEntityUi();
+            cfLastEntityValue = getEntityTypeValue();
+
+            ['click', 'keyup', 'change'].forEach((evt) => {
+                document.addEventListener(evt, () => setTimeout(cfWatchEntity, 0));
+            });
+
             const ruleData = @json($rule->conditions['rules'] ?? []);
             if (Object.keys(ruleData).length > 0) {
                 Object.values(ruleData).forEach(cond => {
