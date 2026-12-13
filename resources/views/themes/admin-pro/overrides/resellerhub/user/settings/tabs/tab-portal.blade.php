@@ -210,7 +210,7 @@
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 shrink-0">
+            <div class="flex self-end md:self-center items-center gap-2 shrink-0">
                 <a href="{{ route('resellerhub.pricing') }}"
                    target="_blank"
                    rel="noopener"
@@ -229,10 +229,10 @@
     {{-- SECTION 1: Hero Header & Value Props --}}
     <x-resellerhub::card class="p-4 sm:p-6 md:p-8 space-y-6">
         <div
-            class="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-gray-700/60 flex-wrap gap-3">
+            class="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-gray-700/60 flex-wrap gap-2">
             <div class="flex items-center gap-3">
                 <span
-                    class="p-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/50 dark:border-indigo-800/40 rounded-xl shrink-0">
+                    class="text-indigo-600 dark:text-indigo-400 shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
                     </svg>
@@ -243,13 +243,13 @@
                 </div>
             </div>
 
-            <x-ui.checkbox x-model="heroEnabled" label="نمایش بنر هدر" card />
+            <x-ui.toggle x-model="heroEnabled" aria-label="نمایش بنر هدر" />
         </div>
 
         <div x-show="heroEnabled" x-transition.opacity class="space-y-5">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
                 <div>
-                    <x-resellerhub::label>نشان/بج بالای عنوان</x-resellerhub::label>
+                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">نشان/بج بالای عنوان</label>
                     <input type="text"
                            name="portal_hero_badge"
                            x-model="heroBadge"
@@ -258,7 +258,7 @@
                 </div>
 
                 <div class="md:col-span-2">
-                    <x-resellerhub::label>تیتر اصلی صفحه تعرفه‌ها</x-resellerhub::label>
+                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">تیتر اصلی صفحه تعرفه‌ها</label>
                     <input type="text"
                            name="portal_hero_title"
                            x-model="heroTitle"
@@ -268,7 +268,7 @@
             </div>
 
             <div>
-                <x-resellerhub::label>متن توضیحات زیر عنوان</x-resellerhub::label>
+                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">متن توضیحات زیر عنوان</label>
                 <textarea name="portal_hero_subtitle"
                           x-model="heroSubtitle"
                           rows="2"
@@ -278,20 +278,20 @@
 
             {{-- Trust Badges Repeater --}}
             <div class="pt-2">
-                <x-resellerhub::label>مزایای کلیدی تیک‌دار زیر هدر (Trust Badges)</x-resellerhub::label>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">
-                    این موارد با آیکون تیک سبز زیر توضیحات هدر نمایش داده می‌شوند تا اعتماد خریدار جلب شود.
-                </p>
+                <div class="flex items-center gap-1.5 mb-2">
+                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">مزایای کلیدی تیک‌دار زیر هدر (Trust Badges)</label>
+                    <x-ui.info-tip title="مزایای کلیدی (Trust Badges)" text="این موارد با آیکون تیک سبز زیر توضیحات هدر نمایش داده می‌شوند تا اعتماد خریدار جلب شود."/>
+                </div>
 
-                <div class="flex flex-wrap gap-2 items-center mb-3">
+                <div class="flex flex-wrap gap-2 items-center">
                     <template x-for="(badge, bIdx) in trustBadges" :key="bIdx">
                         <span
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-bold shadow-2xs">
+                            class="grow md:grow-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-bold shadow-2xs">
                             <svg class="w-3.5 h-3.5 text-emerald-500 shrink-0" fill="none" viewBox="0 0 24 24"
                                  stroke="currentColor" stroke-width="2.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
                             </svg>
-                            <span x-text="badge"></span>
+                            <span x-text="badge" class="grow"></span>
                             <button type="button"
                                     @click="removeTrustBadge(bIdx)"
                                     class="text-emerald-600 hover:text-rose-600 dark:text-emerald-400 dark:hover:text-rose-400 transition-colors cursor-pointer ms-1">
@@ -302,20 +302,20 @@
                             </button>
                         </span>
                     </template>
+                    <div class="flex items-center gap-2 flex-1 min-w-60 max-w-md">
+                        <input type="text"
+                               x-model="newTrustBadge"
+                               @keydown.enter.prevent="addTrustBadge()"
+                               placeholder="افزودن مزیت جدید (مثال: پشتیبانی ۲۴ ساعته)"
+                               class="flex-1 rounded-xl border border-gray-200 bg-gray-50/70 dark:bg-gray-900/50 dark:border-gray-700 px-3.5 py-2 text-xs font-medium text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition-all dark:text-white dark:placeholder-gray-500">
+                        <button type="button"
+                                @click="addTrustBadge()"
+                                class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-all shadow-xs shrink-0 cursor-pointer">
+                            افزودن
+                        </button>
+                    </div>
                 </div>
 
-                <div class="flex items-center gap-2 max-w-md">
-                    <input type="text"
-                           x-model="newTrustBadge"
-                           @keydown.enter.prevent="addTrustBadge()"
-                           placeholder="افزودن مزیت جدید (مثال: پشتیبانی ۲۴ ساعته)"
-                           class="flex-1 rounded-xl border border-gray-200 bg-gray-50/70 dark:bg-gray-900/50 dark:border-gray-700 px-3.5 py-2 text-xs font-medium text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition-all dark:text-white dark:placeholder-gray-500">
-                    <button type="button"
-                            @click="addTrustBadge()"
-                            class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-all shadow-xs shrink-0 cursor-pointer">
-                        افزودن
-                    </button>
-                </div>
             </div>
         </div>
     </x-resellerhub::card>
@@ -324,7 +324,7 @@
     <x-resellerhub::card class="p-4 sm:p-6 md:p-8 space-y-6">
         <div class="flex items-center gap-3 pb-4 border-b border-gray-100 dark:border-gray-700/60">
             <span
-                class="p-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/50 dark:border-indigo-800/40 rounded-xl shrink-0">
+                class="text-indigo-600 dark:text-indigo-400 shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round"
                           d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
@@ -339,37 +339,43 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             {{-- Columns Count --}}
             <div>
-                <x-resellerhub::label>تعداد ستون‌ها در دسکتاپ</x-resellerhub::label>
-                <x-ui.segmented-button model="gridColumns" full-width class="mt-1"
-                                       :options="[
-                                           ['value' => '2', 'label' => '۲ ستونه'],
-                                           ['value' => '3', 'label' => '۳ ستونه (استاندارد)'],
-                                           ['value' => '4', 'label' => '۴ ستونه (فشرده)'],
-                                       ]" />
+                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">تعداد ستون‌ها در دسکتاپ</label>
+                <div class="[&_.truncate]:text-[11px]!">
+                    <x-ui.select x-model="gridColumns" :value="(string) ($portalGridColumns ?? '3')" :searchable="false" :clearable="false"
+                                 :options="['2' => '۲ ستونه', '3' => '۳ ستونه (استاندارد)', '4' => '۴ ستونه (فشرده)']" />
+                </div>
             </div>
 
             {{-- Sorting Rule --}}
-            <div class="space-y-1.5">
-                <x-resellerhub::label>نحوه مرتب‌سازی پکیج‌ها</x-resellerhub::label>
+            <div>
+                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">نحوه مرتب‌سازی پکیج‌ها</label>
+                <div class="[&_.truncate]:text-[11px]!">
                 <x-ui.select x-model="packageSort" dynamicOptions="sortOptions" :value="$portalPackageSort"
                              :searchable="false" :clearable="false" placeholder="انتخاب نحوه مرتب‌سازی" />
+                </div>
             </div>
 
             {{-- Featured / Highlighted Package --}}
-            <div class="space-y-1.5">
-                <x-resellerhub::label>پکیج برگزیده و پیشنهادی (Featured Badge)</x-resellerhub::label>
-                <x-ui.select x-model="featuredPackageId" dynamicOptions="packageOptions" :value="(string) ($portalFeaturedPackageId ?? '')"
-                             :clearable="false" placeholder="بدون پکیج برگزیده (ساده)" />
-                <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1">
-                    این پکیج با بج «پیشنهاد ما» و کادر برجسته رنگ سازمانی مشخص می‌شود.
-                </p>
+            <div>
+                <div class="flex items-center gap-1.5 mb-2">
+                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">پکیج برگزیده و پیشنهادی (Featured Badge)</label>
+                    <x-ui.info-tip title="پکیج برگزیده" text="این پکیج با بج «پیشنهاد ما» و کادر برجسته رنگ سازمانی مشخص می‌شود."/>
+                </div>
+                {{-- فهرست پکیج‌ها فقط بعد از شروع تایپ نمایش داده می‌شود (search = عبارت جستجوی خود دراپ‌داون) --}}
+                <div class="[&_.truncate]:text-[11px]!">
+                <x-ui.select x-model="featuredPackageId"
+                             dynamicOptions="(search || '').trim() ? packageOptions : packageOptions.filter(o => o.value === '' || String(o.value) === String(featuredPackageId))"
+                             :value="(string) ($portalFeaturedPackageId ?? '')"
+                             :clearable="false" placeholder="بدون پکیج برگزیده (ساده)"
+                             searchPlaceholder="نام پکیج را تایپ کنید..." />
+                </div>
             </div>
         </div>
 
         {{-- Card Elements Toggles & CTA Text --}}
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2 border-t border-gray-100 dark:border-gray-700/60">
             <div>
-                <x-resellerhub::label>متن دکمه اقدام به خرید (CTA)</x-resellerhub::label>
+                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">متن دکمه اقدام به خرید (CTA)</label>
                 <input type="text"
                        name="portal_cta_text"
                        x-model="ctaText"
@@ -377,23 +383,33 @@
                        class="w-full rounded-xl border border-gray-200 bg-gray-50/70 dark:bg-gray-900/50 dark:border-gray-700 px-3.5 py-2.5 text-xs sm:text-sm font-medium text-gray-900 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 transition-all shadow-2xs dark:text-white">
             </div>
 
-            <div class="flex flex-col justify-center">
-                <x-ui.checkbox x-model="showDailyPrice" card label="نمایش معادل هزینه روزانه"
-                               description="باکس معادل روزانه جهت کاهش مقاومت ذهنی خریدار" />
+            <div class="flex flex-col justify-end">
+            <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <label for="portal_toggle_daily" class="text-xs font-bold text-gray-700 dark:text-gray-300 cursor-pointer">نمایش معادل هزینه روزانه</label>
+                    <x-ui.info-tip title="نمایش معادل هزینه روزانه" text="باکس معادل روزانه جهت کاهش مقاومت ذهنی خریدار"/>
+                </div>
+                <x-ui.toggle id="portal_toggle_daily" x-model="showDailyPrice" />
+            </div>
             </div>
 
-            <div class="flex flex-col justify-center">
-                <x-ui.checkbox x-model="showSetupFee" card label="نمایش هزینه اولیه راه‌اندازی"
-                               description="نمایش Setup Fee در صورت وجود برای پکیج‌ها" />
+            <div class="flex flex-col justify-end">
+            <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <label for="portal_toggle_setup" class="text-xs font-bold text-gray-700 dark:text-gray-300 cursor-pointer">نمایش هزینه اولیه راه‌اندازی</label>
+                    <x-ui.info-tip title="نمایش هزینه اولیه راه‌اندازی" text="نمایش Setup Fee در صورت وجود برای پکیج‌ها"/>
+                </div>
+                <x-ui.toggle id="portal_toggle_setup" x-model="showSetupFee" />
+            </div>
             </div>
         </div>
     </x-resellerhub::card>
 
     {{-- SECTION 3: Billing Periods & Filter Controls --}}
     <x-resellerhub::card class="p-4 sm:p-6 md:p-8 space-y-6">
-        <div class="flex items-center gap-3 pb-4 border-b border-gray-100 dark:border-gray-700/60">
+        <div class="flex items-center gap-2 pb-4 border-b border-gray-100 dark:border-gray-700/60">
             <span
-                class="p-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/50 dark:border-indigo-800/40 rounded-xl shrink-0">
+                class="text-indigo-600 dark:text-indigo-400 shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round"
                           d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
@@ -407,67 +423,76 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             {{-- Default Period --}}
-            <div class="space-y-1.5">
-                <x-resellerhub::label>دوره پرداخت پیش‌فرض در بدو ورود مشتری</x-resellerhub::label>
+            <div class="flex flex-col justify-end">
+                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">دوره پرداخت پیش‌فرض در بدو ورود مشتری</label>
+                <div class="[&_.truncate]:text-[11px]!">
                 <x-ui.select x-model="defaultPeriod" dynamicOptions="periodOptions" :value="$portalDefaultPeriod"
                              :searchable="false" :clearable="false" />
+                </div>
             </div>
 
             {{-- Filter Toggles --}}
-            <div class="space-y-3">
-                <x-resellerhub::label>ابزارهای تعاملی فیلتر و جستجو</x-resellerhub::label>
+            <div>
+                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">ابزارهای تعاملی فیلتر و جستجو</label>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <x-ui.checkbox x-model="enableFilters" label="جستجو و مرتب‌سازی زنده" card />
-
-                    <x-ui.checkbox x-model="enableModuleFilter" label="فیلتر بر اساس ماژول‌ها" card />
+                    <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <label for="portal_toggle_filters" class="text-xs font-bold text-gray-700 dark:text-gray-300 cursor-pointer">جستجو و مرتب‌سازی زنده</label>
+                </div>
+                <x-ui.toggle id="portal_toggle_filters" x-model="enableFilters" />
+            </div>
+                    <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <label for="portal_toggle_module_filter" class="text-xs font-bold text-gray-700 dark:text-gray-300 cursor-pointer">فیلتر بر اساس ماژول‌ها</label>
+                </div>
+                <x-ui.toggle id="portal_toggle_module_filter" x-model="enableModuleFilter" />
+            </div>
                 </div>
             </div>
         </div>
 
         {{-- Allowed Periods Checkboxes --}}
         <div>
-            <x-resellerhub::label>دوره‌های اشتراک مجاز برای نمایش در تب‌های صفحه تعرفه‌ها</x-resellerhub::label>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">دوره‌هایی که تیک نخورند در سوییچر بالای تعرفه‌ها به
-                خریدار عمومی نمایش داده نخواهند شد.</p>
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+            <div class="flex items-center gap-1.5 mb-2">
+                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">دوره‌های اشتراک مجاز برای نمایش در تب‌های صفحه تعرفه‌ها</label>
+                <x-ui.info-tip title="دوره‌های اشتراک مجاز" text="دوره‌هایی که فعال نباشند در سوییچر بالای تعرفه‌ها به خریدار عمومی نمایش داده نخواهند شد."/>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 @foreach($availablePeriods ?? [] as $pKey => $pData)
                     {{-- togglePeriod may refuse to untick the last period, so re-sync the box afterwards --}}
-                    <x-ui.checkbox card label="{{ $pData['label'] ?? $pKey }}"
-                                   checked-expr="allowedPeriods.includes('{{ $pKey }}')"
-                                   @change="togglePeriod('{{ $pKey }}'); $el.checked = allowedPeriods.includes('{{ $pKey }}')" />
+                    <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <label for="portal_period_{{ $pKey }}" class="text-xs font-bold text-gray-700 dark:text-gray-300 cursor-pointer">{{ $pData['label'] ?? $pKey }}</label>
+                </div>
+                <x-ui.toggle id="portal_period_{{ $pKey }}" x-bind:checked="allowedPeriods.includes('{{ $pKey }}')"
+                                 @change="togglePeriod('{{ $pKey }}'); $el.checked = allowedPeriods.includes('{{ $pKey }}')" />
+            </div>
                 @endforeach
             </div>
         </div>
     </x-resellerhub::card>
 
     {{-- SECTION 4: Comparison Matrix Settings --}}
-    <x-resellerhub::card class="p-4 sm:p-6 md:p-8 space-y-6">
-        <div class="flex items-center gap-3 pb-4 border-b border-gray-100 dark:border-gray-700/60">
+    <x-resellerhub::card class="p-4 sm:p-6 md:p-8">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
             <span
-                class="p-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/50 dark:border-indigo-800/40 rounded-xl shrink-0">
+                class="text-indigo-600 dark:text-indigo-400 shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round"
                           d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
                 </svg>
             </span>
-            <div>
-                <h3 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">۴. ماتریس مقایسه امکانات
-                    پکیج‌ها</h3>
+                <div class="flex items-center gap-1.5">
+                    <h3 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">۴. ماتریس مقایسه امکانات پکیج‌ها</h3>
+                    <x-ui.info-tip title="ماتریس مقایسه امکانات"
+                                   text-expr="({ collapsible: 'جدول بسته است و خریدار با دکمه می‌تواند آن را باز کند', expanded: 'جدول مقایسه از ابتدا به صورت کامل زیر کارت‌ها لود می‌شود', disabled: 'عدم نمایش بخش مقایسه پکیج‌ها در صفحه عمومی' })[comparisonMode] || ''"/>
+                </div>
             </div>
-        </div>
-
-        <div class="space-y-2">
-            <x-ui.segmented-button name="portal_comparison_mode_radio" model="comparisonMode" full-width
-                                   :options="[
-                                       ['value' => 'collapsible', 'label' => 'آکاردئونی جمع‌شونده (پیش‌فرض)'],
-                                       ['value' => 'expanded', 'label' => 'همیشه باز (Expanded)'],
-                                       ['value' => 'disabled', 'label' => 'غیرفعال (مخفی)'],
-                                   ]" />
-            <p class="text-[11px] text-gray-500 dark:text-gray-400 ps-1">
-                <span x-show="comparisonMode === 'collapsible'">جدول بسته است و خریدار با دکمه می‌تواند آن را باز کند</span>
-                <span x-show="comparisonMode === 'expanded'" x-cloak>جدول مقایسه از ابتدا به صورت کامل زیر کارت‌ها لود می‌شود</span>
-                <span x-show="comparisonMode === 'disabled'" x-cloak>عدم نمایش بخش مقایسه پکیج‌ها در صفحه عمومی</span>
-            </p>
+            <div class="w-full sm:w-56 [&_.truncate]:text-[11px]!">
+                <x-ui.select x-model="comparisonMode" :value="$portalComparisonMode ?? 'collapsible'" :searchable="false" :clearable="false"
+                             :options="['collapsible' => 'آکاردئونی جمع‌شونده (پیش‌فرض)', 'expanded' => 'همیشه باز (Expanded)', 'disabled' => 'غیرفعال (مخفی)']" />
+            </div>
         </div>
     </x-resellerhub::card>
 
@@ -477,7 +502,7 @@
             class="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-gray-700/60 flex-wrap gap-3">
             <div class="flex items-center gap-3">
                 <span
-                    class="p-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/50 dark:border-indigo-800/40 rounded-xl shrink-0">
+                    class="text-indigo-600 dark:text-indigo-400 shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round"
                               d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -489,7 +514,7 @@
                 </div>
             </div>
 
-            <x-ui.checkbox x-model="faqEnabled" label="نمایش بخش سوالات متداول" card />
+            <x-ui.toggle x-model="faqEnabled" aria-label="نمایش بخش سوالات متداول" />
         </div>
 
         <div x-show="faqEnabled" x-transition.opacity class="space-y-4">
@@ -537,9 +562,9 @@
     <x-resellerhub::card class="p-4 sm:p-6 md:p-8 space-y-6">
         <div
             class="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-gray-700/60 flex-wrap gap-3">
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2">
                 <span
-                    class="p-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/50 dark:border-indigo-800/40 rounded-xl shrink-0">
+                    class="text-indigo-600 dark:text-indigo-400 shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
@@ -549,12 +574,12 @@
                 </div>
             </div>
 
-            <x-ui.checkbox x-model="valueEnabled" label="نمایش این بخش" card />
+            <x-ui.toggle x-model="valueEnabled" aria-label="نمایش این بخش" />
         </div>
 
         <div x-show="valueEnabled" x-transition.opacity class="space-y-5">
                 <div>
-                    <x-resellerhub::label>عنوان بخش</x-resellerhub::label>
+                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">عنوان بخش</label>
                     <input type="text"
                            name="portal_value_title"
                            value="{{ $sectionText('portal_value_title') }}"
@@ -563,14 +588,14 @@
                 </div>
 
             <div>
-                <x-resellerhub::label>متن معرفی</x-resellerhub::label>
+                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">متن معرفی</label>
                 <textarea name="portal_value_text"
                           rows="4"
                           class="w-full rounded-xl border border-gray-200 bg-gray-50/70 dark:bg-gray-900/50 dark:border-gray-700 px-3.5 py-2.5 text-xs sm:text-sm font-medium text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 transition-all shadow-2xs dark:text-white dark:placeholder-gray-500">{{ $sectionText('portal_value_text') }}</textarea>
             </div>
 
             <div class="space-y-4">
-                <x-resellerhub::label>کارت‌های توضیحی</x-resellerhub::label>
+                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">کارت‌های توضیحی</label>
                 <template x-for="(item, idx) in valueItems" :key="idx">
                     <div
                         class="p-4 rounded-2xl border border-gray-200/80 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-850 space-y-3 relative">
@@ -609,23 +634,22 @@
     </x-resellerhub::card>
 
     {{-- SECTION 7: Checkout Flow & Onboarding Speed --}}
-    <x-resellerhub::card class="p-4 sm:p-6 md:p-8 space-y-6">
-        <div class="flex items-center gap-3 pb-4 border-b border-gray-100 dark:border-gray-700/60">
-            <span
-                class="p-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/50 dark:border-indigo-800/40 rounded-xl shrink-0">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                </svg>
-            </span>
-            <div>
-                <h3 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">۷. فرآیند چک‌اوت و ثبت‌نام
-                    سریع</h3>
+    <x-resellerhub::card class="p-4 sm:p-6 md:p-8">
+        <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2 min-w-0">
+                <span
+                    class="text-indigo-600 dark:text-indigo-400 shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </span>
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <h3 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">۷. فرآیند چک‌اوت و ثبت‌نام
+                        سریع</h3>
+                    <x-ui.info-tip title="حالت ثبت‌نام و چک‌اوت سریع (Fast-Track)" text="با فعال‌سازی این گزینه، مراحل اختیاری برندینگ از جریان خرید حذف شده و کاربر بلافاصله پس از انتخاب نام سامانه به درگاه هدایت می‌شود و پس از پرداخت مستقیماً وارد پنل آماده خود خواهد شد."/>
+                </div>
             </div>
-        </div>
-
-        <div>
-            <x-ui.checkbox x-model="checkoutFastTrack" card label="حالت ثبت‌نام و چک‌اوت سریع (Fast-Track)"
-                               description="با فعال‌سازی این گزینه، مراحل اختیاری برندینگ از جریان خرید حذف شده و کاربر بلافاصله پس از انتخاب نام سامانه به درگاه هدایت می‌شود و پس از پرداخت مستقیماً وارد پنل آماده خود خواهد شد." />
+            <x-ui.toggle x-model="checkoutFastTrack" aria-label="حالت ثبت‌نام و چک‌اوت سریع (Fast-Track)" />
         </div>
     </x-resellerhub::card>
 
