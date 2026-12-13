@@ -21,7 +21,7 @@
             <div class="space-y-1.5 relative transition-all"
                  :class="{ 'z-40': durationDropdownOpen, 'z-10': !durationDropdownOpen }">
                 <div class="flex items-center gap-1.5 mb-2 ms-1">
-                    <x-resellerhub::label class="mb-0! ms-0!">پیش فرض مدت زمان اعتبار</x-resellerhub::label>
+                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">پیش فرض مدت زمان اعتبار</label>
                     <x-ui.info-tip title="پیش فرض مدت زمان اعتبار"
                                    text="در هنگام باز شدن صفحه ساخت سامانه، این مقدار به عنوان پیش‌فرض خواهد بود."/>
                 </div>
@@ -37,7 +37,7 @@
             <div class="space-y-1.5 relative transition-all"
                  :class="{ 'z-40': renewalCyclesDropdownOpen, 'z-10': !renewalCyclesDropdownOpen }">
                 <div class="flex items-center gap-1.5 mb-2 ms-1">
-                    <x-resellerhub::label class="mb-0! ms-0!">حداکثر دوره‌های مجاز تمدید آتی</x-resellerhub::label>
+                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">حداکثر دوره‌های مجاز تمدید آتی</label>
                     <x-ui.info-tip title="حداکثر دوره‌های مجاز تمدید آتی"
                                    text="حداکثر تعداد دوره‌هایی که مشتری در حین فعال بودن پلن، می‌تواند پیشاپیش تمدید کند (جهت جلوگیری از تمدید متوالی بی‌رویه)."/>
                 </div>
