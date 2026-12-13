@@ -19,6 +19,7 @@ use Modules\ResellerHub\App\Http\Requests\UpdateResellerSettingsRequest;
 use Modules\ResellerHub\App\Models\Reseller;
 use Modules\ResellerHub\App\Models\ResellerPackage;
 use Modules\ResellerHub\App\Models\ResellerSetting;
+use Modules\ResellerHub\App\Services\Kyc\KycContractRequirementService;
 use Modules\ResellerHub\App\Services\ModuleCapabilityCatalogService;
 use Modules\ResellerHub\App\Services\TenantDataExporterService;
 use Modules\ResellerHub\App\Traits\HasReseller;
@@ -61,6 +62,9 @@ class ResellerSettingController extends Controller
         $subAccountCustomFields = (Schema::hasTable('custom_user_fields') && Schema::hasColumn('custom_user_fields', 'entity_type'))
             ? CustomUserField::where('entity_type', CustomUserField::ENTITY_SUB_ACCOUNT)->get()
             : collect();
+
+        $kycContractTemplates = app(KycContractRequirementService::class)
+            ->selectableTemplates();
         $tenancyHealth = TenancyModelRegistry::getHealthReport();
         $discoveredModels = TenancyModelRegistry::discoverAvailableModels();
 
@@ -146,6 +150,7 @@ class ResellerSettingController extends Controller
             'resellerPackages',
             'availablePeriods',
             'subAccountCustomFields',
+            'kycContractTemplates',
             'tenancyHealth',
             'discoveredModels',
             'isSuperAdmin',

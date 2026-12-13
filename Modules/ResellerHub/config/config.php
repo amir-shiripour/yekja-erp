@@ -116,4 +116,21 @@ return [
         'domainmanager' => 260,
         'directadmin' => 270,
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | KYC Comparison & Field Semantics
+    |--------------------------------------------------------------------------
+    | Field names that are identity-like by convention. This is only the
+    | fallback for older rows without metadata: an explicit `normalize_as =
+    | identity` entry in CustomUserField.meta or the `identity` category group
+    | always wins, so reseller-defined fields need no code change.
+    */
+    'kyc_comparison' => [
+        'use_field_metadata' => true,
+        'identity_field_names' => [
+            'national_id', 'national_code', 'kdmly', 'ssn', 'passport',
+            'mobile', 'phone', 'postal_code', 'postal', 'economic_code',
+        ],
+    ],
 ];

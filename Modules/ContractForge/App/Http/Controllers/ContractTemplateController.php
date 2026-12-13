@@ -12,7 +12,7 @@ class ContractTemplateController extends Controller
 {
     public function index(Request $request)
     {
-        $query = ContractTemplate::query();
+        $query = ContractModuleHelper::templateQueryForUser(auth()->user());
 
         if ($request->filled('search')) {
             $search = trim((string) $request->query('search'));
@@ -21,6 +21,10 @@ class ContractTemplateController extends Controller
 
         if ($request->filled('entity_type')) {
             $query->where('entity_type', (string) $request->query('entity_type'));
+        }
+
+        if ($request->filled('purpose')) {
+            $query->where('purpose', (string) $request->query('purpose'));
         }
 
         if ($request->filled('status')) {
@@ -55,7 +59,9 @@ class ContractTemplateController extends Controller
 
         $sourceTemplate = null;
         if ($request->filled('duplicate_id')) {
-            $sourceTemplate = ContractTemplate::find($request->duplicate_id);
+            $sourceTemplate = ContractModuleHelper::templateQueryForUser(auth()->user())
+                ->whereKey($request->duplicate_id)
+                ->first();
         }
 
         $attachments = ContractAttachment::where('is_active', true)->orderBy('name')->get();
@@ -80,9 +86,17 @@ class ContractTemplateController extends Controller
 
     public function store(Request $request)
     {
+        $owner = auth()->user();
+
+        // Entity types are a whitelist scoped to the acting user: `sub_account`
+        // is reseller-only, so a plain tenant user can never create such a
+        // template even by forging the request.
+        $allowedEntityTypes = array_keys(ContractModuleHelper::getAvailableEntityTypes($owner));
+
         $request->validate([
             'name' => 'required|string|max:255',
-            'entity_type' => 'required|string',
+            'entity_type' => 'required|string|in:' . implode(',', $allowedEntityTypes ?: ['none']),
+            'purpose' => 'nullable|in:general,kyc',
             'blocks' => 'nullable|array',
             'css_style' => 'nullable|string',
         ]);
@@ -98,6 +112,9 @@ class ContractTemplateController extends Controller
         ContractTemplate::create([
             'name' => $request->name,
             'entity_type' => $request->entity_type,
+            'purpose' => $request->input('purpose', 'general'),
+            'reseller_id' => ContractModuleHelper::currentResellerId($owner),
+            'tenant_id' => $owner?->tenant_id,
             'blocks' => $blocks,
             'css_style' => $request->css_style,
             'created_by' => auth()->id() ?: 1,
@@ -110,6 +127,7 @@ class ContractTemplateController extends Controller
 
     public function edit(ContractTemplate $template)
     {
+        abort_unless(ContractModuleHelper::canUseTemplate($template), 403);
         $entityTypes = ContractModuleHelper::getAvailableEntityTypes();
         $tokens = $this->getAvailableTokens($template->entity_type);
         $tokensByEntityType = [];
@@ -144,9 +162,22 @@ class ContractTemplateController extends Controller
 
     public function update(Request $request, ContractTemplate $template)
     {
+        abort_unless(ContractModuleHelper::canUseTemplate($template), 403);
+
+        $allowedEntityTypes = array_keys(ContractModuleHelper::getAvailableEntityTypes(auth()->user()));
+
+        // A stored template keeps its own entity type editable even when that
+        // type is no longer offered (e.g. a module was disabled meanwhile).
+        if (is_string($template->entity_type)
+            && $template->entity_type !== ''
+            && ! in_array($template->entity_type, $allowedEntityTypes, true)) {
+            $allowedEntityTypes[] = $template->entity_type;
+        }
+
         $request->validate([
             'name' => 'required|string|max:255',
-            'entity_type' => 'required|string',
+            'entity_type' => 'required|string|in:' . implode(',', $allowedEntityTypes ?: ['none']),
+            'purpose' => 'nullable|in:general,kyc',
             'blocks' => 'nullable|array',
             'css_style' => 'nullable|string',
         ]);
@@ -154,6 +185,7 @@ class ContractTemplateController extends Controller
         $template->update([
             'name' => $request->name,
             'entity_type' => $request->entity_type,
+            'purpose' => $request->input('purpose', $template->purpose ?: 'general'),
             'blocks' => $request->blocks ? array_values($request->blocks) : [],
             'css_style' => $request->css_style,
         ]);
@@ -164,6 +196,7 @@ class ContractTemplateController extends Controller
 
     public function destroy(ContractTemplate $template)
     {
+        abort_unless(ContractModuleHelper::canUseTemplate($template), 403);
         $template->delete();
         return redirect()->route('user.contracts.templates.index')
             ->with('success', 'قالب قرارداد با موفقیت حذف شد.');
@@ -185,6 +218,24 @@ class ContractTemplateController extends Controller
                 'user_account_age_years'  => 'عمر حساب (سال)',
                 'user_created_at_jalali'  => 'تاریخ عضویت (جلالی)',
                 'user_created_at'         => 'تاریخ عضویت (میلادی)',
+            ];
+        }
+
+        if ($entityType === 'sub_account') {
+            return [
+                'contract_number'              => 'شماره یکتای قرارداد',
+                'today_jalali'                 => 'تاریخ امروز (جلالی)',
+                'sub_account_id'               => 'شناسه زیرمجموعه',
+                'sub_account_name'             => 'نام زیرمجموعه',
+                'sub_account_email'            => 'ایمیل زیرمجموعه',
+                'sub_account_mobile'           => 'موبایل زیرمجموعه',
+                'sub_account_company'          => 'نام شرکت / مجموعه زیرمجموعه',
+                'sub_account_status'           => 'وضعیت زیرمجموعه (کلید سیستمی)',
+                'sub_account_status_label'     => 'وضعیت زیرمجموعه (فارسی)',
+                'sub_account_created_at'       => 'تاریخ ثبت زیرمجموعه (میلادی)',
+                'sub_account_created_at_jalali' => 'تاریخ ثبت زیرمجموعه (جلالی)',
+                'reseller_name'                => 'نام نمایندگی صادرکننده',
+                'tenant_name'                  => 'نام مجموعه (تننت) زیرمجموعه',
             ];
         }
 

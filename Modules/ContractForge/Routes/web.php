@@ -21,6 +21,9 @@ Route::prefix('user')->name('user.')->middleware(['web', 'auth'])->group(functio
         Route::post('/{contract}/regenerate', [ContractController::class, 'regenerate'])->name('regenerate')->middleware('can:contractforge.manage');
         Route::delete('/{contract}', [ContractController::class, 'destroy'])->name('destroy')->middleware('can:contractforge.manage');
         Route::post('/generate-manual', [ContractController::class, 'generateManual'])->name('generate_manual')->middleware('can:contractforge.manage');
+        Route::get('/sub-accounts/search', [ContractController::class, 'searchSubAccounts'])
+            ->name('sub_accounts.search')
+            ->middleware('can:contractforge.manage');
 
         // Template Management Routes
         Route::resource('templates', ContractTemplateController::class)->names('templates')->middleware('can:contractforge.manage');

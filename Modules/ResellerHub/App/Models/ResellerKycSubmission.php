@@ -10,6 +10,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\ContractForge\App\Models\Contract;
 use Modules\ResellerHub\App\Enums\KycSubmissionStatus;
 use Modules\ResellerHub\App\Enums\KycTier;
 
@@ -40,6 +41,7 @@ class ResellerKycSubmission extends Model
         'reseller_id',
         'user_id',
         'tier',
+        'contract_id',
         'status',
         'payload',
         'documents',
@@ -51,6 +53,7 @@ class ResellerKycSubmission extends Model
 
     protected $casts = [
         'tier' => 'integer',
+        'contract_id' => 'integer',
         'payload' => 'array',
         'documents' => 'array',
         'reviewed_at' => 'datetime',
@@ -75,6 +78,11 @@ class ResellerKycSubmission extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function contract(): BelongsTo
+    {
+        return $this->belongsTo(Contract::class, 'contract_id');
     }
 
     public function tierEnum(): KycTier

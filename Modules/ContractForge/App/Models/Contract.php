@@ -10,6 +10,18 @@ use Modules\Clients\Entities\Client;
 
 class Contract extends Model
 {
+    /**
+     * Route binding must not rely on the tenant global scope: a reseller has no
+     * tenant context but may legitimately manage its sub-tenants' contracts.
+     * Every controller action calls authorizeContractRead() afterwards.
+     */
+    public function resolveRouteBinding($value, $field = null)
+    {
+        return static::withoutGlobalScopes()
+            ->where($field ?? $this->getRouteKeyName(), $value)
+            ->first();
+    }
+
     protected $table = 'contracts';
 
     protected static function booted(): void

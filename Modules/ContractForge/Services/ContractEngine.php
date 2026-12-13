@@ -14,8 +14,12 @@ class ContractEngine
 {
     /**
      * Trigger auto-creation of contracts based on rules.
+     *
+     * `$ownerUserId` lets the caller pin the contract owner explicitly (used by
+     * entities whose own `user_id` is not the contracting party, e.g. reseller
+     * sub-accounts) so the engine never falls back to an unrelated user.
      */
-    public static function autoTrigger(string $entityType, object $entity, string $event, ?string $previousStatus = null): int
+    public static function autoTrigger(string $entityType, object $entity, string $event, ?string $previousStatus = null, ?int $ownerUserId = null): int
     {
         $rules = ContractRule::where('entity_type', $entityType)
             ->where('trigger_event', $event)
@@ -54,7 +58,7 @@ class ContractEngine
             // Contracts are issued as 'active' so the party can sign them from
             // their profile (the admin UI no longer has send/sign buttons).
             $initialStatus = 'active';
-            self::generate($rule->template, $entity, $rule->id, null, $initialStatus);
+            self::generate($rule->template, $entity, $rule->id, $ownerUserId, $initialStatus);
             $generatedCount++;
         }
 

@@ -5,7 +5,6 @@ namespace Modules\ContractForge\App\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 use Modules\ContractForge\App\Models\ContractRule;
-use Modules\ContractForge\App\Models\ContractTemplate;
 use Modules\ContractForge\Services\ConditionFieldRegistry;
 use Modules\ContractForge\Services\ContractModuleHelper;
 
@@ -26,7 +25,9 @@ class SaveContractRuleRequest extends FormRequest
 
     public function rules(): array
     {
-        $entityTypes = array_keys(ContractModuleHelper::getRuleEntityTypes());
+        // Scoped to the acting user so `sub_account` (a reseller-only entity)
+        // can never be submitted by a plain tenant user.
+        $entityTypes = array_keys(ContractModuleHelper::getRuleEntityTypes($this->user()));
 
         // A stored rule whose entity type is no longer offered (e.g. a module was
         // disabled) must still be savable without silently changing its type.
@@ -157,10 +158,20 @@ class SaveContractRuleRequest extends FormRequest
 
     protected function validateTemplateEntityMatch(Validator $validator): void
     {
-        $template = ContractTemplate::query()->find((int) $this->input('template_id'));
+        // Only templates this user may actually use: a rule can never be attached
+        // to another reseller's or another tenant's template.
+        $template = ContractModuleHelper::templateQueryForUser($this->user())
+            ->whereKey((int) $this->input('template_id'))
+            ->first();
+
         $entityType = (string) $this->input('entity_type');
 
         if (! $template) {
+            $validator->errors()->add(
+                'template_id',
+                'قالب انتخاب‌شده برای شما قابل دسترسی نیست.'
+            );
+
             return;
         }
 

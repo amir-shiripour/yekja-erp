@@ -88,6 +88,11 @@
         </div>
     </header>
 
+    {{-- Field-by-field comparison with the previous application of this tenant --}}
+    @include('resellerhub::user.kyc.partials.comparison-card')
+
+    @include('resellerhub::user.kyc.partials.contract-requirement')
+
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
         {{-- Main Column --}}
         <div class="lg:col-span-8 space-y-4 sm:space-y-6">

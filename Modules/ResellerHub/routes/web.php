@@ -296,16 +296,29 @@ Route::middleware(['web', 'auth', 'role_or_permission:super-admin|resellerhub.vi
     ->prefix('user/reseller/kyc')
     ->name('reseller.kyc.')
     ->group(function () {
+        // Read-only routes: resellerhub.view is enough (policy still scopes the tenant).
         Route::get('/', [ResellerKycReviewController::class, 'index'])->name('index');
-        Route::post('/policy', [ResellerKycReviewController::class, 'updatePolicy'])->name('policy.update');
-        Route::post('/tiers', [ResellerKycReviewController::class, 'storeTier'])->name('tiers.store');
-        Route::post('/tiers/reorder', [ResellerKycReviewController::class, 'reorderTiers'])->name('tiers.reorder');
-        Route::put('/tiers/{tier}', [ResellerKycReviewController::class, 'updateTier'])->name('tiers.update');
-        Route::delete('/tiers/{tier}', [ResellerKycReviewController::class, 'destroyTier'])->name('tiers.destroy');
         Route::get('/{submission}', [ResellerKycReviewController::class, 'show'])->whereNumber('submission')->name('show');
-        Route::post('/{submission}/approve', [ResellerKycReviewController::class, 'approve'])->name('approve');
-        Route::post('/{submission}/reject', [ResellerKycReviewController::class, 'reject'])->name('reject');
-        Route::post('/{submission}/revoke', [ResellerKycReviewController::class, 'revoke'])->name('revoke');
+
+        // Mutations must require manage rights; super-admin keeps access via role.
+        $manageMiddleware = 'role_or_permission:super-admin|resellerhub.manage';
+
+        Route::post('/policy', [ResellerKycReviewController::class, 'updatePolicy'])
+            ->middleware($manageMiddleware)->name('policy.update');
+        Route::post('/tiers', [ResellerKycReviewController::class, 'storeTier'])
+            ->middleware($manageMiddleware)->name('tiers.store');
+        Route::post('/tiers/reorder', [ResellerKycReviewController::class, 'reorderTiers'])
+            ->middleware($manageMiddleware)->name('tiers.reorder');
+        Route::put('/tiers/{tier}', [ResellerKycReviewController::class, 'updateTier'])
+            ->middleware($manageMiddleware)->name('tiers.update');
+        Route::delete('/tiers/{tier}', [ResellerKycReviewController::class, 'destroyTier'])
+            ->middleware($manageMiddleware)->name('tiers.destroy');
+        Route::post('/{submission}/approve', [ResellerKycReviewController::class, 'approve'])
+            ->middleware($manageMiddleware)->name('approve');
+        Route::post('/{submission}/reject', [ResellerKycReviewController::class, 'reject'])
+            ->middleware($manageMiddleware)->name('reject');
+        Route::post('/{submission}/revoke', [ResellerKycReviewController::class, 'revoke'])
+            ->middleware($manageMiddleware)->name('revoke');
         Route::get('/{submission}/document/{index}', [ResellerKycReviewController::class, 'document'])
             ->whereNumber('index')
             ->name('document');

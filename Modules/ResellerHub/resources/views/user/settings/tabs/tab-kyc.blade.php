@@ -40,6 +40,8 @@
     foreach ($kycCapabilities as $c) {
         $capabilityMap[$c->value] = $c->label();
     }
+    // Legacy keys removed from the product; hide them from old saved tiers.
+    $hiddenCapabilities = ['sms.bulk', 'client.wallet'];
 
     $kycPresets = [
         [
@@ -68,7 +70,7 @@
             'description' => 'مدارک رسمی و حقوقی جهت دامنه اختصاصی، پیامک انبوه و کیف پول.',
             'color' => 'purple',
             'requires_manual_review' => true,
-            'unlocked_capabilities' => ['tenant.custom_domain', 'sms.bulk', 'client.wallet'],
+            'unlocked_capabilities' => ['tenant.custom_domain'],
         ],
     ];
 
@@ -96,6 +98,7 @@
             description: '',
             color: 'indigo',
             requires_manual_review: true,
+            required_contract_template_id: '',
             is_active: true,
             unlocked_capabilities: [],
             custom_cap: '',
@@ -111,6 +114,7 @@
                 description: preset ? preset.description : '',
                 color: preset ? preset.color : 'indigo',
                 requires_manual_review: preset ? !!preset.requires_manual_review : true,
+                required_contract_template_id: '',
                 is_active: true,
                 unlocked_capabilities: preset ? [...preset.unlocked_capabilities] : [],
                 custom_cap: '',
@@ -128,8 +132,9 @@
                 description: tier.description || '',
                 color: tier.color || 'indigo',
                 requires_manual_review: !!tier.requires_manual_review,
+                required_contract_template_id: tier.required_contract_template_id ? String(tier.required_contract_template_id) : '',
                 is_active: tier.is_active !== false,
-                unlocked_capabilities: Array.isArray(tier.unlocked_capabilities) ? [...tier.unlocked_capabilities] : [],
+                unlocked_capabilities: Array.isArray(tier.unlocked_capabilities) ? tier.unlocked_capabilities.filter(c => !['sms.bulk','client.wallet'].includes(c)) : [],
                 custom_cap: '',
                 selected_field_ids: existingIds
             };
@@ -321,8 +326,9 @@
                         'description' => $tier->description,
                         'color' => $tier->color,
                         'requires_manual_review' => $tier->requires_manual_review,
+                        'required_contract_template_id' => $tier->required_contract_template_id,
                         'is_active' => $tier->is_active,
-                        'unlocked_capabilities' => $tier->unlocked_capabilities ?? [],
+                        'unlocked_capabilities' => array_values(array_diff($tier->unlocked_capabilities ?? [], $hiddenCapabilities)),
                     ];
                 @endphp
                 <div data-tier-id="{{ $tier->id }}"
@@ -363,6 +369,11 @@
                                         class="px-2 py-0.5 rounded-md text-[10px] font-bold {{ $tier->requires_manual_review ? 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300' : 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300' }}">
                                         {{ $tier->requires_manual_review ? 'تایید دستی مدیر' : 'تایید خودکار' }}
                                     </span>
+                                    @if($tier->required_contract_template_id)
+                                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-950/40 dark:text-sky-300">
+                                            قرارداد: {{ $kycContractTemplates->firstWhere('id', $tier->required_contract_template_id)?->name ?? ('#' . $tier->required_contract_template_id) }}
+                                        </span>
+                                    @endif
                                     @if(!$tier->is_active)
                                         <span
                                             class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-gray-100 text-gray-500">غیرفعال</span>
@@ -374,7 +385,7 @@
                                 @endif
 
                                 <div class="flex flex-wrap items-center gap-1.5 pt-1">
-                                    @forelse(($tier->unlocked_capabilities ?? []) as $capKey)
+                                    @forelse(array_diff($tier->unlocked_capabilities ?? [], $hiddenCapabilities) as $capKey)
                                         <span
                                             class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50/80 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/50 text-[11px] font-bold">
                                             <svg class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24"
@@ -583,6 +594,22 @@
                             برای زیرمجموعه</label>
                         <textarea name="description" rows="2" x-model="form.description"
                                   class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs"></textarea>
+                    </div>
+
+
+                    {{-- Optional ContractForge contract that must be signed before approval --}}
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">قرارداد الزامی این مرحله (اختیاری)</label>
+                        <x-ui.searchable-select
+                            name="required_contract_template_id"
+                            x-model="form.required_contract_template_id"
+                            dynamic-value="form.required_contract_template_id"
+                            :options="$kycContractTemplates->mapWithKeys(fn($t) => [(string) $t->id => $t->name])"
+                            placeholder="بدون قرارداد"
+                            :searchable="false"
+                            size="lg"
+                        />
+                        <p class="text-[11px] text-gray-400 mt-1">با انتخاب قرارداد، کاربر باید پیش از تایید این مرحله آن را امضا کند و تایید خودکار غیرفعال می‌شود.</p>
                     </div>
 
                     {{-- Color Swatches --}}

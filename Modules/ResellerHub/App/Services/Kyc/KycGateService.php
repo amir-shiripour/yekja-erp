@@ -19,6 +19,16 @@ class KycGateService
     /** @var array<string, bool> Request-level schema memoization to avoid repeated information_schema queries */
     private static array $schemaMemo = [];
 
+    /** @var array<int, array<string, int>> Cached reseller capability matrices */
+    private static array $matrixMemo = [];
+
+    /** Useful for long-running workers and tests that swap databases. */
+    public static function flushCache(): void
+    {
+        self::$schemaMemo = [];
+        self::$matrixMemo = [];
+    }
+
     private static function hasTableCached(string $table): bool
     {
         $k = "tbl:{$table}";
@@ -140,27 +150,63 @@ class KycGateService
         return $model ? $model->name : "سطح {$level}";
     }
 
+    /**
+     * Level configured in the reseller's financial policy screen (settings matrix).
+     * Kept separate from stage definitions: the stricter source always wins.
+     */
+    private function policyMatrixLevel(string $capKey, ?int $resellerId): int
+    {
+        if (!$resellerId || !self::hasColumnCached('reseller_settings', 'kyc_capability_matrix')) {
+            return 0;
+        }
+
+        if (!array_key_exists($resellerId, self::$matrixMemo)) {
+            $matrix = ResellerSetting::find($resellerId)?->kyc_capability_matrix;
+            self::$matrixMemo[$resellerId] = is_array($matrix) ? $matrix : [];
+        }
+
+        $matrix = self::$matrixMemo[$resellerId];
+
+        // No matrix at all -> let tier definitions / enum defaults decide.
+        if ($matrix === []) {
+            return 0;
+        }
+
+        // A configured matrix that predates a newly added capability must not
+        // silently leave it unrestricted: fall back to its default tier.
+        if (! array_key_exists($capKey, $matrix)) {
+            return max(0, (int) (KycCapability::tryFrom($capKey)?->defaultTier()->value ?? 0));
+        }
+
+        return max(0, (int) $matrix[$capKey]);
+    }
+
     public function requiredLevel(KycCapability|string $capability, ?int $resellerId = null): int
     {
         $capKey = $capability instanceof KycCapability ? $capability->value : $capability;
+        $policyLevel = $this->policyMatrixLevel($capKey, $resellerId);
 
-        // 1. Dynamic DB tiers (SSOT when table exists and reseller has configured stages)
+        // 1. Dynamic DB tiers (stage definitions) -> stricter of tier and policy.
         if ($resellerId !== null && self::hasTableCached('reseller_kyc_tiers')) {
             $tiers = $this->getActiveTiers($resellerId);
             if ($tiers->isNotEmpty()) {
+                $tierLevel = 0;
                 foreach ($tiers as $tier) {
                     if ($tier->unlocks($capKey)) {
-                        return (int)$tier->level;
+                        $tierLevel = (int) $tier->level;
+                        break;
                     }
                 }
-                // Capability is not restricted by any active tier -> open to all.
-                return 0;
+
+                return max($policyLevel, $tierLevel);
             }
         }
 
-        // 2. Fallback to enum default (used when no reseller_id or in DB-less unit tests)
+        // 2. Fallback to enum default (no reseller context / DB-less unit tests).
         $capEnum = $capability instanceof KycCapability ? $capability : KycCapability::tryFrom($capKey);
-        return $capEnum ? $capEnum->defaultTier()->value : 0;
+        $fallback = $capEnum ? $capEnum->defaultTier()->value : 0;
+
+        return max($policyLevel, $fallback);
     }
 
     public function requiredTier(KycCapability|string $capability, ?int $resellerId = null): KycTier
@@ -232,6 +278,12 @@ class KycGateService
         }
         if (in_array('installment', $methods, true)) {
             $this->assertCan($tenant, KycCapability::PaymentInstallment);
+        }
+        if (in_array('pos', $methods, true)) {
+            $this->assertCan($tenant, KycCapability::PaymentPos);
+        }
+        if (in_array('cod', $methods, true)) {
+            $this->assertCan($tenant, KycCapability::PaymentCashOnDelivery);
         }
     }
 

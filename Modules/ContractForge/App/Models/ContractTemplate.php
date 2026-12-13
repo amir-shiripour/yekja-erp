@@ -12,6 +12,9 @@ class ContractTemplate extends Model
 
     protected $fillable = [
         'name',
+        'purpose',
+        'reseller_id',
+        'tenant_id',
         'entity_type',
         'blocks',
         'body',

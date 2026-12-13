@@ -1,13 +1,42 @@
 @extends('layouts.user')
 
 @section('content')
-    <div class="space-y-6">
+    <div class="space-y-6"
+         x-data="{
+            issueSubOpen: false,
+            issueSubSaving: false,
+            issueSubErrors: {},
+            issueSubForm: { template_id: '', entity_id: '', initial_status: 'active' },
+            openIssueSub() {
+                this.issueSubErrors = {};
+                this.issueSubForm = { template_id: '', entity_id: '', initial_status: 'active' };
+                this.issueSubOpen = true;
+            },
+            submitIssueSub(event) {
+                if (! this.issueSubForm.template_id || ! this.issueSubForm.entity_id) {
+                    this.issueSubErrors = {
+                        template_id: this.issueSubForm.template_id ? null : 'انتخاب قالب الزامی است.',
+                        entity_id: this.issueSubForm.entity_id ? null : 'انتخاب زیرمجموعه الزامی است.',
+                    };
+                    return;
+                }
+                this.issueSubErrors = {};
+                this.issueSubSaving = true;
+                event.target.submit();
+            }
+         }">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm p-5">
             <div>
                 <h1 class="text-xl font-bold text-gray-900 dark:text-gray-100">مدیریت قراردادها</h1>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">مشاهده و مدیریت اسناد تعهدنامه و قراردادهای صادر شده</p>
             </div>
             <div class="flex flex-wrap gap-2 justify-end">
+                @if(($canIssueSubAccountContracts ?? false) && ($subAccountTemplates ?? collect())->isNotEmpty())
+                    <button type="button" @click="openIssueSub()"
+                            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 transition-all duration-200">
+                        قرارداد زیرمجموعه
+                    </button>
+                @endif
                 <a href="{{ route('user.contracts.templates.index') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gray-100 dark:bg-gray-700 text-gray-750 dark:text-gray-300 text-sm font-medium hover:bg-gray-250 transition-all duration-200">
                     قالب‌ها
                 </a>
@@ -151,5 +180,74 @@
                 </div>
             @endif
         </div>
+
+        @if(($canIssueSubAccountContracts ?? false) && ($subAccountTemplates ?? collect())->isNotEmpty())
+            <x-ui.modal show="issueSubOpen" close="issueSubOpen = false" max-width="max-w-lg">
+                <h3 class="text-base font-bold text-gray-900 dark:text-gray-100">صدور قرارداد برای زیرمجموعه</h3>
+                <p class="text-xs text-gray-500 dark:text-gray-400">
+                    فقط زیرمجموعه‌های همین نمایندگی قابل انتخاب هستند.
+                </p>
+
+                <form action="{{ route('user.contracts.generate_manual') }}" method="POST" class="space-y-4"
+                      @submit.prevent="submitIssueSub($event)">
+                    @csrf
+                    <input type="hidden" name="entity_type" value="sub_account">
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 mb-1">قالب قرارداد</label>
+                        <x-ui.searchable-select
+                            name="sub_template"
+                            :options="$subAccountTemplates->map(fn ($t) => ['value' => (string) $t->id, 'label' => (string) $t->name])->values()->all()"
+                            placeholder="انتخاب قالب"
+                            :searchable="false"
+                            x-on:sub_template-changed="issueSubForm.template_id = $event.detail"
+                        />
+                        <input type="hidden" name="template_id" :value="issueSubForm.template_id">
+                        <p class="text-xs text-rose-600 mt-1" x-show="issueSubErrors.template_id"
+                           x-text="issueSubErrors.template_id" x-cloak></p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 mb-1">زیرمجموعه</label>
+                        <x-ui.searchable-select
+                            name="sub_account"
+                            :options="[]"
+                            :search-url="route('user.contracts.sub_accounts.search')"
+                            placeholder="انتخاب زیرمجموعه"
+                            search-placeholder="حداقل ۲ حرف از نام، ایمیل یا موبایل..."
+                            x-on:sub_account-changed="issueSubForm.entity_id = $event.detail"
+                        />
+                        <input type="hidden" name="entity_id" :value="issueSubForm.entity_id">
+                        <p class="text-xs text-rose-600 mt-1" x-show="issueSubErrors.entity_id"
+                           x-text="issueSubErrors.entity_id" x-cloak></p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 mb-1">وضعیت اولیه</label>
+                        <x-ui.searchable-select
+                            name="initial_status"
+                            :options="[
+                                ['value' => 'active', 'label' => 'فعال (قابل امضا)'],
+                                ['value' => 'draft', 'label' => 'پیش‌نویس'],
+                            ]"
+                            :searchable="false"
+                            x-on:initial_status-changed="issueSubForm.initial_status = $event.detail"
+                        />
+                        <input type="hidden" name="initial_status" :value="issueSubForm.initial_status">
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button type="submit" :disabled="issueSubSaving"
+                                class="flex-1 h-10 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 disabled:opacity-60 transition-colors">
+                            <span x-text="issueSubSaving ? 'در حال صدور...' : 'صدور قرارداد'">صدور قرارداد</span>
+                        </button>
+                        <button type="button" @click="issueSubOpen = false"
+                                class="h-10 px-4 rounded-xl bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-sm font-bold">
+                            انصراف
+                        </button>
+                    </div>
+                </form>
+            </x-ui.modal>
+        @endif
     </div>
 @endsection

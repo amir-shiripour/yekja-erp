@@ -33,6 +33,7 @@ class ResellerKycTier extends Model
         'description',
         'color',
         'requires_manual_review',
+        'required_contract_template_id',
         'unlocked_capabilities',
         'is_active',
     ];
@@ -40,6 +41,7 @@ class ResellerKycTier extends Model
     protected $casts = [
         'level' => 'integer',
         'requires_manual_review' => 'boolean',
+        'required_contract_template_id' => 'integer',
         'unlocked_capabilities' => 'array',
         'is_active' => 'boolean',
     ];

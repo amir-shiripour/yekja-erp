@@ -73,9 +73,11 @@
 @php
     use App\Tenancy\TenantManager;
     use Modules\ResellerHub\App\Enums\KycCapability;
-    use Modules\ResellerHub\App\Services\Kyc\KycGateService;$kycCanOnline = true;
+    use Modules\ResellerHub\App\Services\Kyc\KycGateService;    $kycCanOnline = true;
     $kycCanTransfer = true;
     $kycCanInstallment = true;
+    $kycCanPos = true;
+    $kycCanCod = true;
     $kycLockedLabels = [];
     if (class_exists(TenantManager::class) && class_exists(KycGateService::class)) {
         $tm = app(TenantManager::class);
@@ -84,9 +86,13 @@
             $kycCanTransfer = $kycGate->can($kycTenant, KycCapability::PaymentCardToCard);
             $kycCanOnline = $kycGate->can($kycTenant, KycCapability::PaymentOnlineGateway);
             $kycCanInstallment = $kycGate->can($kycTenant, KycCapability::PaymentInstallment);
+            $kycCanPos = $kycGate->can($kycTenant, KycCapability::PaymentPos);
+            $kycCanCod = $kycGate->can($kycTenant, KycCapability::PaymentCashOnDelivery);
             if (!$kycCanTransfer) $kycLockedLabels[] = 'انتقال بانکی / کارت‌به‌کارت';
             if (!$kycCanOnline) $kycLockedLabels[] = 'درگاه پرداخت اینترنتی';
             if (!$kycCanInstallment) $kycLockedLabels[] = 'پرداخت قسطی';
+            if (!$kycCanPos) $kycLockedLabels[] = 'دستگاه POS';
+            if (!$kycCanCod) $kycLockedLabels[] = 'پرداخت در محل';
         }
     }
 @endphp
@@ -170,11 +176,13 @@
                             <span class="text-sm text-gray-700 dark:text-gray-300">درگاه اینترنتی</span>
                         </label>
                     @endif
+                    @if($kycCanPos)
                     <label class="flex items-center gap-2 cursor-pointer">
                         <input type="checkbox" name="active_payment_methods[]" value="pos"
                                class="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-indigo-600 focus:ring-indigo-500 dark:bg-gray-900 cursor-pointer" {{ in_array('pos', $activePaymentMethods) ? 'checked' : '' }}>
                         <span class="text-sm text-gray-700 dark:text-gray-300">دستگاه POS</span>
                     </label>
+                    @endif
                     @if($kycCanTransfer)
                         <label class="flex items-center gap-2 cursor-pointer">
                             <input type="checkbox" name="active_payment_methods[]" value="transfer"
@@ -182,11 +190,13 @@
                             <span class="text-sm text-gray-700 dark:text-gray-300">انتقال بانکی</span>
                         </label>
                     @endif
+                    @if($kycCanCod)
                     <label class="flex items-center gap-2 cursor-pointer">
                         <input type="checkbox" name="active_payment_methods[]" value="cod"
                                class="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-indigo-600 focus:ring-indigo-500 dark:bg-gray-900 cursor-pointer" {{ in_array('cod', $activePaymentMethods) ? 'checked' : '' }}>
                         <span class="text-sm text-gray-700 dark:text-gray-300">پرداخت در محل</span>
                     </label>
+                    @endif
                     @if($kycCanInstallment)
                         <label class="flex items-center gap-2 cursor-pointer">
                             <input type="checkbox" name="active_payment_methods[]" value="installment"
@@ -513,6 +523,7 @@
                 </div>
             </div>
         @endif
+        @if($kycCanPos)
         <div class="space-y-6 pt-6 border-t border-gray-200 dark:border-gray-700">
             <div class="flex items-center gap-3 pb-2 border-b border-gray-100 dark:border-gray-700">
                 <div
@@ -566,6 +577,7 @@
             </div>
         </div>
 
+        @endif
         {{-- بخش ۳: انتقال بانکی --}}
         @if($kycCanTransfer)
             <div class="space-y-6 pt-6 border-t border-gray-200 dark:border-gray-700">
@@ -624,6 +636,7 @@
                 </div>
             </div>
         @endif
+        @if($kycCanCod)
         <div class="space-y-6 pt-6 border-t border-gray-200 dark:border-gray-700">
             <div class="flex items-center gap-3 pb-2 border-b border-gray-100 dark:border-gray-700">
                 <div
@@ -663,6 +676,7 @@
             </div>
         </div>
 
+        @endif
         @if($kycCanInstallment)
             <div class="space-y-6 pt-6 border-t border-gray-200 dark:border-gray-700">
                 <div class="flex items-center gap-3 pb-2 border-b border-gray-100 dark:border-gray-700">
