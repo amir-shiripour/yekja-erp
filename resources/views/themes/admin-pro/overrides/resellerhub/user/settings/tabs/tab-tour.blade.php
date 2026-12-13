@@ -108,11 +108,11 @@
     {{-- Tour Master Toggle Card with Checkbox --}}
     <x-resellerhub::card
         class="p-4 sm:p-6 bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-800 transition-all">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center justify-between gap-4">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center transition-all shrink-0"
-                     :class="tourEnabled ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/80 shadow-xs' : 'bg-gray-100 dark:bg-gray-800 text-gray-400 border border-gray-200 dark:border-gray-700'">
-                    <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <div class="flex items-center justify-center transition-all shrink-0"
+                     :class="tourEnabled ? 'text-emerald-600 dark:text-emerald-400 ' : 'text-gray-400'">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round"
                               d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                     </svg>
@@ -125,25 +125,23 @@
                 </div>
             </div>
 
-            <div
-                class="flex items-center justify-center sm:justify-start px-4 py-2.5 rounded-xl border transition-all shrink-0 w-full sm:w-auto"
-                :class="tourEnabled ? 'bg-indigo-50/70 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800' : 'bg-gray-50 dark:bg-gray-800/60 border-gray-200 dark:border-gray-700'">
-                <x-ui.checkbox name="onboarding_tour_enabled" value="1" x-model="tourEnabled"
-                               @change="broadcastTourUpdate()"
-                               label-expr="tourEnabled ? 'تور راه‌اندازی فعال است' : 'فعال‌سازی تور راه‌اندازی'"/>
-            </div>
+            <x-ui.toggle name="onboarding_tour_enabled" value="1" x-model="tourEnabled"
+                         @change="broadcastTourUpdate()" aria-label="فعال‌سازی تور راه‌اندازی"/>
         </div>
     </x-resellerhub::card>
 
+
+    {{-- وقتی تور خاموش است، بخش‌های بعدی نمایش داده نمی‌شوند (مقادیر در hiddenها ارسال می‌شوند) --}}
+    <div x-show="tourEnabled" x-transition.opacity.duration.200ms class="space-y-6">
     {{-- Interactive Step Manager & Sorter --}}
     <x-resellerhub::card
         class="border-0 rounded-0 bg-transparent!">
         <div
-            class="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-gray-800 flex-wrap gap-4">
-            <div class="flex items-center gap-3">
+            class="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-gray-800 md:flex-wrap gap-4">
+            <div class="flex items-center gap-2">
                 <span
-                    class="p-2.5 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 rounded-2xl shadow-xs border border-indigo-100/60 dark:border-indigo-900/40">
-                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    class="text-indigo-600 dark:text-indigo-400">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h7"/>
                     </svg>
                 </span>
@@ -155,7 +153,56 @@
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 flex-wrap">
+            {{-- موبایل: دکمه‌ها داخل منوی ⋮ (الگوی actions-menu پکیج‌ها) --}}
+            <div class="relative md:hidden shrink-0"
+                 x-data="{
+                     open: false,
+                     coords: { top: 0, left: 0 },
+                     toggle(el) {
+                         if (this.open) { this.open = false; return; }
+                         const rect = el.getBoundingClientRect();
+                         let left = Math.max(12, Math.min(rect.left, window.innerWidth - 220));
+                         this.coords = { top: Math.round(rect.bottom + 6), left: Math.round(left) };
+                         this.open = true;
+                     }
+                 }">
+                <x-ui.action-button x-on:click.stop="toggle($el)" title="عملیات گام‌ها" aria-haspopup="menu" x-bind:aria-expanded="open">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/>
+                    </svg>
+                </x-ui.action-button>
+                <template x-teleport="body">
+                    <div x-show="open" role="menu" @click.outside="open = false" @scroll.window.capture="open = false"
+                         @resize.window="open = false" @keydown.escape.window="open = false"
+                         x-transition.opacity.duration.100ms
+                         :style="'top: ' + coords.top + 'px; left: ' + coords.left + 'px;'" style="display: none;" dir="rtl"
+                         class="fixed w-52 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200/90 dark:border-gray-700/80 shadow-2xl p-1.5 z-[99999] text-xs font-bold">
+                        <button type="button" role="menuitem" @click="open = false; openAddCustomStepModal()"
+                                class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-start text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 cursor-pointer">
+                            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                            <span>افزودن گام سفارشی جدید</span>
+                        </button>
+                        <button type="button" role="menuitem" @click="open = false; chainTourStepsSequentially()"
+                                class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-start text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/60 cursor-pointer">
+                            <svg class="w-4 h-4 shrink-0 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+                            <span>زنجیره‌ای کردن گام‌ها</span>
+                        </button>
+                        <button type="button" role="menuitem" @click="open = false; unlockAllTourSteps()"
+                                class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-start text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/60 cursor-pointer">
+                            <svg class="w-4 h-4 shrink-0 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>
+                            <span>آزادسازی همه گام‌ها</span>
+                        </button>
+                        <button type="button" role="menuitem" @click="open = false; resetTourStepsToDefault()"
+                                class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-start text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/60 cursor-pointer">
+                            <svg class="w-4 h-4 shrink-0 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                            <span>بازنشانی پیش‌فرض‌ها</span>
+                        </button>
+                    </div>
+                </template>
+            </div>
+
+            <div class="hidden md:flex items-center gap-2 flex-wrap">
                 <button type="button"
                         @click="chainTourStepsSequentially()"
                         class="inline-flex items-center gap-1.5 px-3 py-2 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/80 text-indigo-700 dark:text-indigo-300 text-xs font-bold rounded-xl transition-all cursor-pointer border border-indigo-200/80 dark:border-indigo-800/80"
@@ -210,14 +257,28 @@
                     :data-slug="step.slug"
                     :class="step.enabled ? (step.is_required ? 'border-gray-200 dark:border-gray-700 hover:border-indigo-400 dark:hover:border-indigo-500' : 'border-indigo-100 dark:border-gray-700 hover:border-indigo-300 dark:hover:border-indigo-500') : 'border-dashed border-gray-300 dark:border-gray-700 opacity-60 bg-gray-50/50 dark:bg-gray-900/60'">
 
+                    {{-- موبایل: جابه‌جایی با فلش بالا/پایین به جای کشیدن --}}
+                    <div class="md:hidden absolute top-3 left-3 flex items-center gap-1">
+                        <x-ui.action-button title="انتقال به پایین" x-bind:disabled="index === tourSteps.length - 1"
+                                            class="disabled:opacity-40 disabled:pointer-events-none"
+                                            @click="moveStepDown(index)">
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m0 0l-6-6m6 6l6-6"/></svg>
+                        </x-ui.action-button>
+                        <x-ui.action-button title="انتقال به بالا" x-bind:disabled="index === 0"
+                                            class="disabled:opacity-40 disabled:pointer-events-none"
+                                            @click="moveStepUp(index)">
+                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg>
+                        </x-ui.action-button>
+                    </div>
+
                     <div class="flex flex-wrap flex-col justify-between gap-4">
 
                         {{-- Left Side: Drag Handle, Step Number, Icon, Title & Details --}}
-                        <div class="flex items-start gap-3.5 flex-1 min-w-0">
+                        <div class="flex flex-col md:flex-row items-start gap-3.5 flex-1 min-w-0">
 
                             {{-- Modern Drag Handle --}}
                             <div
-                                class="drag-handle shrink-0 flex items-center justify-center w-8 h-12 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200/90 dark:border-gray-700 text-gray-400 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-indigo-50/60 dark:hover:bg-indigo-950/40 hover:border-indigo-300 dark:hover:border-indigo-600 cursor-grab active:cursor-grabbing transition-all select-none group/handle shadow-2xs"
+                                class="drag-handle shrink-0 hidden md:flex items-center justify-center w-8 h-12 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200/90 dark:border-gray-700 text-gray-400 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-indigo-50/60 dark:hover:bg-indigo-950/40 hover:border-indigo-300 dark:hover:border-indigo-600 cursor-grab active:cursor-grabbing transition-all select-none group/handle shadow-2xs"
                                 title="برای تغییر ترتیب مرحله، بکشید و رها کنید (Drag to reorder)">
                                 <svg class="w-4 h-4 transition-transform group-hover/handle:scale-110"
                                      viewBox="0 0 24 24" fill="currentColor">
@@ -261,94 +322,35 @@
                             </div>
 
                             {{-- Step Info --}}
-                            <div class="flex-1 min-w-0">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <h4 class="text-sm font-black text-gray-900 dark:text-white"
-                                        x-text="step.title"></h4>
-
-                                    <span class="px-2 py-0.5 rounded-md text-xs font-black"
-                                          :class="step.is_required ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60'"
-                                          x-text="step.is_required ? 'اجباری' : 'اختیاری'"></span>
-
-                                    <span
-                                        class="px-2 py-0.5 rounded-md text-xs font-bold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200/60 dark:border-gray-700"
-                                        x-text="step.badge || ('گام ' + (index + 1))"></span>
-
-                                    <span x-show="!step.is_core"
-                                          class="px-2 py-0.5 rounded-md text-xs font-black bg-purple-50 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300 border border-purple-200 dark:border-purple-900/60">
-                                        گام اختصاصی
-                                    </span>
-
-                                    <template x-if="step.slug === 'configure_domain'">
-                                        <span
-                                            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-black transition-all"
-                                            :class="allowCustomDomains ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/60' : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400 border border-gray-200 dark:border-gray-700'">
-                                            <template x-if="allowCustomDomains">
-                                                <svg class="w-3 h-3 text-emerald-600 dark:text-emerald-400" fill="none"
-                                                     viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                          d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
-                                                </svg>
-                                            </template>
-                                            <template x-if="!allowCustomDomains">
-                                                <svg class="w-3 h-3 text-gray-500 dark:text-gray-400" fill="none"
-                                                     viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                          d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 00-9.78 2.096A4.001 4.001 0 003 15z"/>
-                                                </svg>
-                                            </template>
-                                            <span
-                                                x-text="allowCustomDomains ? 'دامنه اختصاصی: فعال' : 'فقط سابدامین ابری'"></span>
-                                        </span>
-                                    </template>
-                                </div>
-
-                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 line-clamp-1"
-                                   x-text="step.description"></p>
-
-                                {{-- Quick Domain Mode Selector for Step configure_domain --}}
-                                <template x-if="step.slug === 'configure_domain'">
-                                    <div
-                                        class="mt-2.5 p-2.5 rounded-xl bg-gray-50/90 dark:bg-gray-900/60 border border-gray-200/80 dark:border-gray-700 flex items-center justify-between flex-wrap gap-2.5">
-                                        <div class="flex items-center gap-2">
-                                            <span
-                                                class="w-6 h-6 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xs shrink-0 font-bold">
-                                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24"
-                                                     stroke="currentColor" stroke-width="2">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                          d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
-                                                </svg>
-                                            </span>
-                                            <div>
-                                                <span class="text-xs font-black text-gray-900 dark:text-white block">نوع دامنه در این مرحله:</span>
-                                                <span class="text-xs text-gray-500 dark:text-gray-400 block"
-                                                      x-text="allowCustomDomains ? 'کاربران می‌توانند دامنه اختصاصی (مانند clinic.ir) را متصل کنند' : 'گزینه دامنه اختصاصی مخفی است و فقط سابدامین ابری نمایش داده می‌شود'"></span>
-                                            </div>
-                                        </div>
-
-                                        {{-- بدون name/model کامپوننت old(null) را می‌خواند و خطا می‌دهد؛ پل محلی dm ↔ allowCustomDomains --}}
-                                        <div x-data="{ dm: '0' }"
-                                             x-effect="dm = allowCustomDomains ? '1' : '0'"
-                                             x-init="$watch('dm', v => allowCustomDomains = v === '1')"
-                                             @click.stop="">
-                                            <x-ui.segmented-button size="xs" model="dm" :options="$tourDomainModeOptions"/>
-                                        </div>
+                            <div class="flex-1 w-full min-w-0 flex flex-col md:flex-row gap-4 justify-between">
+                                <div class="flex justify-between md:justify-start md:flex-col gap-2 flex-wrap">
+                                    <div class="flex items-center gap-2">
+                                        <h4 class="text-sm font-black text-gray-900 dark:text-white"
+                                            x-text="step.title"></h4>
+                                        <x-ui.info-tip x-show="step.description" text-expr="step.description" title-expr="step.title" label="توضیحات گام" class="-ms-1"/>
                                     </div>
-                                </template>
 
-                                {{-- Dependency display --}}
-                                <div class="mt-1 flex items-center gap-1.5 text-xs">
-                                    <template x-if="index === 0 && !step.depends_on">
-                                        <span
-                                            class="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
-                                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24"
-                                                 stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round"
-                                                                                                stroke-linejoin="round"
-                                                                                                d="M5 13l4 4L19 7"/></svg>
-                                            <span>گام آغازین تور (شروع آزاد)</span>
-                                        </span>
-                                    </template>
-                                    <template x-if="index > 0 || step.depends_on">
+                                    <div class="flex items-center gap-2">
+                                        <x-ui.badge variant="rose" x-show="step.is_required">اجباری</x-ui.badge>
+                                        <x-ui.badge variant="amber" x-show="!step.is_required">اختیاری</x-ui.badge>
+                                        <x-ui.badge variant="gray"><span x-text="step.badge || ('گام ' + (index + 1))"></span></x-ui.badge>
+                                        <x-ui.badge variant="purple" x-show="!step.is_core">گام اختصاصی</x-ui.badge>
+                                        <template x-if="step.slug === 'configure_domain'">
+                                            <span class="contents">
+                                                <x-ui.badge variant="emerald" x-show="allowCustomDomains">دامنه اختصاصی: فعال</x-ui.badge>
+                                                <x-ui.badge variant="gray" x-show="!allowCustomDomains">فقط سابدامین ابری</x-ui.badge>
+                                            </span>
+                                        </template>
+                                    </div>
+
+
+
+
+                                </div>
+                                <div class="flex flex-col md:flex-row items-start md:items-center gap-3">
+                                    {{-- Dependency display --}}
+                                    <div class="flex items-center gap-1.5 text-xs">
+                                        <template x-if="index > 0 || step.depends_on">
                                         <span class="flex items-center gap-1.5">
                                             <template x-if="!step.depends_on">
                                                 <span class="text-gray-400 dark:text-gray-500 font-medium">دسترسی آزاد و مستقل (بدون پیش‌نیاز)</span>
@@ -368,8 +370,21 @@
                                                 </span>
                                             </template>
                                         </span>
+                                        </template>
+                                    </div>
+
+                                    {{-- Quick Domain Mode Selector for Step configure_domain --}}
+                                    <template x-if="step.slug === 'configure_domain'">
+                                        {{-- بدون name/model کامپوننت old(null) را می‌خواند و خطا می‌دهد؛ پل محلی dm ↔ allowCustomDomains --}}
+                                        <div x-data="{ dm: '0' }"
+                                             x-effect="dm = allowCustomDomains ? '1' : '0'"
+                                             x-init="$watch('dm', v => allowCustomDomains = v === '1')"
+                                             @click.stop="">
+                                            <x-ui.segmented-button size="xs" model="dm" :options="$tourDomainModeOptions"/>
+                                        </div>
                                     </template>
                                 </div>
+
                             </div>
                         </div>
 
@@ -377,10 +392,10 @@
                         <div class="flex items-center gap-3 self-end flex-wrap">
 
                             {{-- Position Selector Dropdown --}}
-                            <div class="flex items-center gap-1.5 text-xs">
+                            <div class="flex grow items-center gap-1.5 text-xs">
                                 <span
                                     class="text-gray-400 dark:text-gray-400 text-xs hidden xl:inline">موقعیت:</span>
-                                <div>
+                                <div class="[&_.truncate]:text-[11px]! grow">
                                     <x-ui.select size="sm" :searchable="false" :clearable="false"
                                                  dynamicOptions="tourSteps.map((p, i) => ({ value: String(i), label: 'ردیف ' + (i + 1) + (i === index ? ' (فعلی)' : '') }))"
                                                  dynamicValue="index"
@@ -389,10 +404,10 @@
                             </div>
 
                             {{-- Dynamic Dependency & Auto-Reorder Selector --}}
-                            <div class="flex items-center gap-1.5 text-xs">
+                            <div class="flex grow items-center gap-1.5 text-xs">
                                 <span
                                     class="text-gray-400 dark:text-gray-400 text-xs hidden xl:inline">پیش‌نیاز:</span>
-                                <div>
+                                <div class="[&_.truncate]:text-[11px]! grow">
                                     <x-ui.select x-model="step.depends_on" size="sm" :searchable="false" :clearable="false"
                                                  dynamicOptions="[{ value: '', label: 'بدون پیش‌نیاز (شروع آزاد)' }, ...getPrerequisiteCandidates(step.slug).map(c => ({ value: c.slug, label: 'پس از گام ' + c.sort_order + ': ' + c.title }))]"
                                                  @option-selected="setStepDependency(step.slug, $event.detail ? $event.detail.value : '')"/>
@@ -401,32 +416,25 @@
 
                             {{-- Mandatory Toggle --}}
                             <div
-                                class="flex items-center gap-1.5 bg-gray-50 dark:bg-gray-900/70 px-3 py-1.5 rounded-xl border border-gray-200/80 dark:border-gray-700"
+                                class="flex grow items-center gap-1.5 bg-gray-50 dark:bg-gray-900/70 px-3 py-1.5 rounded-xl border border-gray-200/80 dark:border-gray-700"
                                 :title="step.is_core ? 'مراحل اصلی سیستم همواره الزامی هستند' : ''"
                                 :class="step.is_core ? 'opacity-80 cursor-not-allowed' : ''">
-                                <span class="text-xs font-bold text-gray-600 dark:text-gray-300">الزامی:</span>
+                                <span class="text-xs grow font-bold text-gray-600 dark:text-gray-300">الزامی:</span>
                                 <x-ui.toggle size="sm" color="rose" ::checked="step.is_required" ::disabled="step.is_core"
                                              @change="toggleStepRequired(step)"/>
                             </div>
 
                             {{-- Enabled / Disabled Toggle --}}
                             <div
-                                class="flex items-center gap-1.5 bg-gray-50 dark:bg-gray-900/70 px-3 py-1.5 rounded-xl border border-gray-200/80 dark:border-gray-700">
-                                <span class="text-xs font-bold text-gray-600 dark:text-gray-300">فعال:</span>
+                                class="flex grow items-center gap-1.5 bg-gray-50 dark:bg-gray-900/70 px-3 py-1.5 rounded-xl border border-gray-200/80 dark:border-gray-700">
+                                <span class="text-xs grow font-bold text-gray-600 dark:text-gray-300">فعال:</span>
                                 <x-ui.toggle size="sm" ::checked="step.enabled" @change="toggleStepEnabled(step)"/>
                             </div>
 
                             {{-- Edit Details Button --}}
-                            <button type="button"
-                                    @click="openEditStepModal(index)"
-                                    class="p-2 text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-xl transition-colors cursor-pointer"
-                                    title="ویرایش متون و آیکون">
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                     stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                          d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
-                                </svg>
-                            </button>
+                            <x-ui.action-button title="ویرایش متون و آیکون" @click="openEditStepModal(index)">
+                                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                            </x-ui.action-button>
 
                             {{-- Delete Custom Step Button --}}
                             <button type="button"
@@ -447,85 +455,16 @@
         </div>
     </x-resellerhub::card>
 
-    {{-- Card 3: Interactive Live Preview --}}
-    <x-resellerhub::card
-        class="p-4 sm:p-6 md:p-8 space-y-5 sm:space-y-6 bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-700/60">
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-gray-100 dark:border-gray-800">
-            <div class="flex items-center gap-3">
-                <span
-                    class="p-2.5 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 rounded-2xl shadow-xs border border-indigo-100/60 dark:border-indigo-900/40">
-                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                    </svg>
-                </span>
-                <div>
-                    <h2 class="text-base font-black text-gray-900 dark:text-white">پیش‌نمایش زنده در داشبورد مدیر سامانه
-                        </h2>
-                </div>
-            </div>
-        </div>
-
-        {{-- Simulated Stepper in Dashboard --}}
-        <div
-            class="bg-gray-50 dark:bg-gray-800/60 p-4 sm:p-6 rounded-2xl border border-gray-200/80 dark:border-gray-700 space-y-5 sm:space-y-6">
-            <div class="flex items-center justify-between gap-4">
-                <div class="flex items-center gap-3">
-                    <span
-                        class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                        </svg>
-                    </span>
-                    <div>
-                        <h3 class="text-sm font-black text-gray-900 dark:text-white">مراحل راه‌اندازی و فعال‌سازی سامانه
-                            </h3>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                            <span x-text="activeEnabledSteps.length"></span> مرحله کلیدی فعال برای راه‌اندازی اولیه
-                            سامانه
-                        </p>
-                    </div>
-                </div>
-                <span
-                    class="px-3 py-1 rounded-full text-xs font-black bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                    ۰٪ تکمیل شده
-                </span>
-            </div>
-
-            {{-- Stepper Nodes Visual Track --}}
-            <div class="relative flex items-center justify-between max-w-4xl mx-auto px-4 py-4">
-                <div class="absolute top-9 start-6 end-6 h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full z-0"></div>
-                <template x-for="(s, idx) in activeEnabledSteps" :key="s.slug">
-                    <div class="relative z-10 flex flex-col items-center group">
-                        <div class="w-10 h-10 rounded-2xl flex items-center justify-center font-black text-xs shadow-sm"
-                             :class="idx === 0 ? 'bg-indigo-600 text-white ring-4 ring-indigo-500/20' : 'bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-300 border border-gray-300 dark:border-gray-700'">
-                            <span x-text="idx + 1"></span>
-                        </div>
-                        <div class="text-center mt-2 max-w-[110px]">
-                            <span class="text-xs font-bold block truncate"
-                                  :class="idx === 0 ? 'text-indigo-600 dark:text-indigo-400' : 'text-gray-700 dark:text-gray-300'"
-                                  x-text="s.title"></span>
-                            <span class="text-xs text-gray-400 block mt-0.5"
-                                  x-text="s.is_required ? 'اجباری' : 'اختیاری'"></span>
-                        </div>
-                    </div>
-                </template>
-            </div>
-        </div>
-    </x-resellerhub::card>
-
     {{-- Card 4: Optional Steps Reminder & Frequency Management --}}
     <x-resellerhub::card
-        class="p-6 sm:p-8 space-y-6 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800">
+        class="p-4 sm:p-8 space-y-6 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800">
         {{-- Header --}}
         <div
-            class="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-gray-800 flex-wrap gap-4">
-            <div class="flex items-center gap-3">
+            class="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-gray-800 flex-wrap gap-3">
+            <div class="flex items-center gap-2">
                 <span
-                    class="p-2.5 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 rounded-xl border border-indigo-200/70 dark:border-indigo-800/50 shrink-0">
-                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    class="text-indigo-600 dark:text-indigo-400 shrink-0">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round"
                               d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
@@ -539,34 +478,35 @@
         </div>
 
         {{-- Master Toggle for Optional Reminder --}}
-        <div class="p-5 rounded-2xl border transition-all"
+        <div class="p-3 rounded-2xl border transition-all"
              :class="tourOptionalReminderEnabled ? 'bg-indigo-50/40 dark:bg-indigo-950/20 border-indigo-200/80 dark:border-indigo-800/60' : 'bg-gray-50/70 dark:bg-gray-800/40 border-gray-200/80 dark:border-gray-700'">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div class="flex items-start gap-3.5">
-                    <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 transition-all"
-                         :class="tourOptionalReminderEnabled ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/25' : 'bg-gray-200 dark:bg-gray-700 text-gray-400'">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                  d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
-                        </svg>
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 transition-all"
+                     :class="tourOptionalReminderEnabled ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/25' : 'bg-gray-200 dark:bg-gray-700 text-gray-400'">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                    </svg>
+                </div>
+                <div class="flex flex-row items-start sm:items-center justify-between gap-3 w-full">
+                    <div class="flex-1 min-w-0 flex items-center gap-1.5">
+                        <h3 class="text-sm font-bold text-gray-900 dark:text-white">
+                            یادآور گام‌های اختیاری
+                        </h3>
+                        <x-ui.info-tip title="یادآور گام‌های اختیاری" text="ارسال یادآور برای گام‌های تکمیل‌نشده"/>
                     </div>
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h3 class="text-sm font-black text-gray-900 dark:text-white">ارسال یادآور برای گام‌های
-                                اختیاری تکمیل‌نشده</h3>
-                            <span class="px-2 py-0.5 rounded-md text-xs font-bold"
-                                  :class="tourOptionalReminderEnabled ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800' : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400 border border-gray-200 dark:border-gray-700'"
-                                  x-text="tourOptionalReminderEnabled ? 'یادآوری خودکار فعال' : 'بدون یادآوری (غیرفعال)'"></span>
-                        </div>
+
+                    <div class="shrink-0 pt-0.5 sm:pt-0">
+                        <x-ui.toggle x-model="tourOptionalReminderEnabled"/>
                     </div>
                 </div>
 
-                <x-ui.toggle x-model="tourOptionalReminderEnabled"/>
+
             </div>
         </div>
 
         {{-- Reminder Frequency / Interval Options (visible if enabled) --}}
-        <div x-show="tourOptionalReminderEnabled" x-transition.duration.300ms class="space-y-4">
+        <div x-show="tourOptionalReminderEnabled" x-transition.duration.300ms class="space-y-6">
             <div class="flex items-center justify-between">
                 <div>
                     <h3 class="text-xs sm:text-sm font-black text-gray-900 dark:text-white flex items-center gap-2">
@@ -580,7 +520,7 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5">
+            <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5">
                 {{-- Option 1: 24 Hours / Daily --}}
                 <button type="button"
                         @click="tourOptionalReminderIntervalDays = 1"
@@ -588,7 +528,7 @@
                         :class="tourOptionalReminderIntervalDays === 1 ? 'border-indigo-600 bg-indigo-50/80 dark:bg-indigo-950/50 text-indigo-950 dark:text-indigo-200 ring-2 ring-indigo-500/20 shadow-xs' : 'border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600'">
                     <div class="flex items-center justify-between w-full">
                         <span
-                            class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xs font-black">۲۴س</span>
+                            class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-sm font-black">24</span>
                         <span x-show="tourOptionalReminderIntervalDays === 1"
                               class="w-2.5 h-2.5 rounded-full bg-indigo-600 dark:bg-indigo-400"></span>
                     </div>
@@ -603,11 +543,10 @@
                         @click="tourOptionalReminderIntervalDays = 3"
                         class="p-3.5 rounded-2xl border text-right transition-all flex flex-col justify-between gap-2.5 cursor-pointer relative"
                         :class="tourOptionalReminderIntervalDays === 3 ? 'border-indigo-600 bg-indigo-50/80 dark:bg-indigo-950/50 text-indigo-950 dark:text-indigo-200 ring-2 ring-indigo-500/20 shadow-xs' : 'border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600'">
-                    <span
-                        class="absolute -top-2 start-3 px-2 py-0.5 bg-emerald-500 text-white text-[10px] font-black rounded-md shadow-xs">پیشنهادی</span>
+                    <x-ui.badge variant="emerald" class="absolute -top-2.5 start-3 shadow-xs">پیشنهادی</x-ui.badge>
                     <div class="flex items-center justify-between w-full">
                         <span
-                            class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xs font-black">۳ر</span>
+                            class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-sm font-black">3</span>
                         <span x-show="tourOptionalReminderIntervalDays === 3"
                               class="w-2.5 h-2.5 rounded-full bg-indigo-600 dark:bg-indigo-400"></span>
                     </div>
@@ -624,7 +563,7 @@
                         :class="tourOptionalReminderIntervalDays === 7 ? 'border-indigo-600 bg-indigo-50/80 dark:bg-indigo-950/50 text-indigo-950 dark:text-indigo-200 ring-2 ring-indigo-500/20 shadow-xs' : 'border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600'">
                     <div class="flex items-center justify-between w-full">
                         <span
-                            class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xs font-black">۷ر</span>
+                            class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-sm font-black">7</span>
                         <span x-show="tourOptionalReminderIntervalDays === 7"
                               class="w-2.5 h-2.5 rounded-full bg-indigo-600 dark:bg-indigo-400"></span>
                     </div>
@@ -641,7 +580,7 @@
                         :class="tourOptionalReminderIntervalDays === 14 ? 'border-indigo-600 bg-indigo-50/80 dark:bg-indigo-950/50 text-indigo-950 dark:text-indigo-200 ring-2 ring-indigo-500/20 shadow-xs' : 'border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600'">
                     <div class="flex items-center justify-between w-full">
                         <span
-                            class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xs font-black">۱۴ر</span>
+                            class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-sm font-black">14</span>
                         <span x-show="tourOptionalReminderIntervalDays === 14"
                               class="w-2.5 h-2.5 rounded-full bg-indigo-600 dark:bg-indigo-400"></span>
                     </div>
@@ -658,7 +597,7 @@
                         :class="tourOptionalReminderIntervalDays === 30 ? 'border-indigo-600 bg-indigo-50/80 dark:bg-indigo-950/50 text-indigo-950 dark:text-indigo-200 ring-2 ring-indigo-500/20 shadow-xs' : 'border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600'">
                     <div class="flex items-center justify-between w-full">
                         <span
-                            class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xs font-black">۳۰ر</span>
+                            class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-sm font-black">30</span>
                         <span x-show="tourOptionalReminderIntervalDays === 30"
                               class="w-2.5 h-2.5 rounded-full bg-indigo-600 dark:bg-indigo-400"></span>
                     </div>
@@ -675,7 +614,11 @@
                         :class="tourOptionalReminderIntervalDays === 0 ? 'border-indigo-600 bg-indigo-50/80 dark:bg-indigo-950/50 text-indigo-950 dark:text-indigo-200 ring-2 ring-indigo-500/20 shadow-xs' : 'border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600'">
                     <div class="flex items-center justify-between w-full">
                         <span
-                            class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xs font-black">ورود</span>
+                            class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xs font-black">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-5">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15M12 9l-3 3m0 0 3 3m-3-3h12.75" />
+                            </svg>
+                        </span>
                         <span x-show="tourOptionalReminderIntervalDays === 0"
                               class="w-2.5 h-2.5 rounded-full bg-indigo-600 dark:bg-indigo-400"></span>
                     </div>
@@ -689,7 +632,7 @@
 
         {{-- Presentation Mode: Pill vs Auto-Expanded Card --}}
         <div x-show="tourOptionalReminderEnabled" x-transition.duration.300ms
-             class="space-y-3 pt-4 border-t border-gray-100 dark:border-gray-800">
+             class="pt-4 border-t border-gray-100 dark:border-gray-800 flex flex-wrap items-center justify-between gap-3">
             <h3 class="text-xs sm:text-sm font-black text-gray-900 dark:text-white flex items-center gap-2">
                 <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" viewBox="0 0 24 24"
                      stroke="currentColor" stroke-width="2">
@@ -699,54 +642,10 @@
                 <span>حالت نمایش یادآور در پیشخوان (Reminder Display Mode):</span>
             </h3>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button type="button"
-                        @click="tourOptionalReminderMode = 'pill'"
-                        class="p-4 rounded-2xl border text-right transition-all flex items-start gap-3.5 cursor-pointer"
-                        :class="tourOptionalReminderMode === 'pill' ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 ring-2 ring-indigo-500/20 shadow-xs' : 'border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 hover:border-gray-300 dark:hover:border-gray-600'">
-                    <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                          :class="tourOptionalReminderMode === 'pill' ? 'bg-indigo-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-500'">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/>
-                        </svg>
-                    </span>
-                    <div class="flex-1">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-black text-gray-900 dark:text-white">نوار جمع‌شده و مینیمال (Pill / Ribbon)</span>
-                            <span x-show="tourOptionalReminderMode === 'pill'"
-                                  class="w-2.5 h-2.5 rounded-full bg-indigo-600 dark:bg-indigo-400"></span>
-                        </div>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                            یک نوار باریک، شکیل و آرامش‌بخش در بالای داشبورد نمایش می‌یابد که مزاحم کار کاربر نمی‌شود و
-                            با یک کلیک باز می‌گردد.
-                        </p>
-                    </div>
-                </button>
-
-                <button type="button"
-                        @click="tourOptionalReminderMode = 'card'"
-                        class="p-4 rounded-2xl border text-right transition-all flex items-start gap-3.5 cursor-pointer"
-                        :class="tourOptionalReminderMode === 'card' ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 ring-2 ring-indigo-500/20 shadow-xs' : 'border-gray-200 dark:border-gray-700/80 bg-white dark:bg-gray-800 hover:border-gray-300 dark:hover:border-gray-600'">
-                    <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                          :class="tourOptionalReminderMode === 'card' ? 'bg-indigo-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-500'">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                  d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
-                        </svg>
-                    </span>
-                    <div class="flex-1">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-black text-gray-900 dark:text-white">باز شدن خودکار کارد مراحل (Auto-Expanded Card)</span>
-                            <span x-show="tourOptionalReminderMode === 'card'"
-                                  class="w-2.5 h-2.5 rounded-full bg-indigo-600 dark:bg-indigo-400"></span>
-                        </div>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                            پس از فرارسیدن موعد یادآوری، کارد کامل مراحل در داشبورد باز می‌شود تا توجه کاربر به تکمیل
-                            مراحل باقیمانده جلب شود.
-                        </p>
-                    </div>
-                </button>
-            </div>
+            <x-ui.segmented-button size="xs" model="tourOptionalReminderMode" :options="[
+                ['value' => 'pill', 'label' => 'نوار جمع‌شده و مینیمال'],
+                ['value' => 'card', 'label' => 'باز شدن خودکار کارد مراحل'],
+            ]"/>
         </div>
 
         {{-- Helper Information Tip --}}
@@ -757,6 +656,7 @@
             آینده مجدداً یادآوری خواهد شد.
         </x-ui.alert>
     </x-resellerhub::card>
+    </div>
 
     {{-- Edit Step Modal --}}
     <template x-teleport="body">
@@ -813,9 +713,8 @@
                                         </svg>
                                         نحوه اتصال دامنه در این مرحله
                                     </span>
-                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-black"
-                                          :class="allowCustomDomains ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300'"
-                                          x-text="allowCustomDomains ? 'دامنه اختصاصی فعال' : 'فقط سابدامین'"></span>
+                                    <x-ui.badge variant="emerald" x-show="allowCustomDomains">دامنه اختصاصی فعال</x-ui.badge>
+                                    <x-ui.badge variant="gray" x-show="!allowCustomDomains">فقط سابدامین</x-ui.badge>
                                 </div>
                                 <div class="grid grid-cols-2 gap-2.5">
                                     <button type="button"
@@ -1077,8 +976,7 @@
                                 <div class="flex items-center gap-2">
                                     <h3 class="text-base sm:text-lg font-black text-gray-900 dark:text-white">طراح
                                         هوشمند گام سفارشی جدید</h3>
-                                    <span
-                                        class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-black bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800">Custom Step Builder</span>
+                                    <x-ui.badge class="max-sm:hidden!">Custom Step Builder</x-ui.badge>
                                 </div>
                             </div>
                         </div>
@@ -1106,8 +1004,7 @@
                                     </svg>
                                     الگوهای آماده و سناریوهای رایج (کلیک برای تکمیل خودکار):
                                 </span>
-                                <span
-                                    class="text-xs text-indigo-600 dark:text-indigo-400 font-bold bg-white/80 dark:bg-gray-800/80 px-2.5 py-0.5 rounded-lg border border-indigo-100 dark:border-indigo-900/60">۸ سناریو پیشنهادی</span>
+                                <x-ui.badge>۸ سناریو پیشنهادی</x-ui.badge>
                             </div>
                             <div class="flex flex-wrap gap-1.5">
                                 <template x-for="preset in customStepPresets" :key="preset.id || preset.key">
