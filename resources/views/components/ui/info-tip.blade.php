@@ -26,7 +26,7 @@
 
     {{-- start-aligned so it grows away from the label (RTL: leftwards) and never past the right edge --}}
     <span role="tooltip"
-          class="pointer-events-none absolute bottom-full -start-2 mb-1.5 w-max max-w-60 px-2.5 py-1.5 rounded-lg bg-gray-900 dark:bg-gray-700 text-white text-[11px] leading-5 font-medium text-start whitespace-normal shadow-lg z-30 opacity-0 invisible transition-opacity md:group-hover/tip:opacity-100 md:group-hover/tip:visible md:group-focus-within/tip:opacity-100 md:group-focus-within/tip:visible"
+          class="max-md:hidden pointer-events-none absolute bottom-full -start-2 mb-1.5 w-max max-w-60 px-2.5 py-1.5 rounded-lg bg-gray-900 dark:bg-gray-700 text-white text-[11px] leading-5 font-medium text-start whitespace-normal shadow-lg z-30 opacity-0 invisible transition-opacity md:group-hover/tip:opacity-100 md:group-hover/tip:visible md:group-focus-within/tip:opacity-100 md:group-focus-within/tip:visible"
           @if($textExpr) x-text="{{ $textExpr }}" @endif>{{ $textExpr ? '' : $text }}</span>
 
     <template x-teleport="body">
