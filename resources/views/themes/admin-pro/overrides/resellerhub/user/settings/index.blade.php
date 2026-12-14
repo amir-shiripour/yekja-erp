@@ -75,7 +75,7 @@
                         </svg>
                     </a>
                     <span
-                        class="hidden sm:flex shrink-0 items-center justify-center w-12 h-12 rounded-xl bg-indigo-600 text-white shadow-xs">
+                        class="flex shrink-0 text-indigo-600">
                         <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <circle cx="12" cy="12" r="3"></circle>
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

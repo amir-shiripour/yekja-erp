@@ -1,8 +1,8 @@
 <div role="tabpanel" id="tabpanel-branding" aria-labelledby="tab-branding" x-show="activeTab === 'branding'" x-cloak class="space-y-6 pb-24">
     <x-resellerhub::card class="p-4 sm:p-6 md:p-8 space-y-5 sm:space-y-6">
-        <div class="flex items-center gap-3 pb-4 border-b border-gray-100 dark:border-gray-700/60">
+        <div class="flex items-center gap-2 pb-4 border-b border-gray-100 dark:border-gray-700/60">
             <span
-                class="p-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/50 dark:border-indigo-800/40 rounded-xl shrink-0">
+                class="text-indigo-600 dark:text-indigo-400 shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                   d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
@@ -16,9 +16,9 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-                <x-resellerhub::label>
+                <label class="mb-2 block text-xs font-bold text-gray-700 dark:text-gray-300">
                     نام رسمی شرکت / برند نماینده <span class="text-red-500 font-bold">*</span>
-                </x-resellerhub::label>
+                </label>
                 <input type="text" name="company_name" x-model="companyName"
                        value="{{ old('company_name', $reseller->company_name) }}"
                        placeholder="مثال: شرکت فناوری‌های پزشکی پارس"
@@ -29,9 +29,10 @@
             </div>
 
             <div>
-                <x-resellerhub::label>
+
+                <label class="mb-2 block text-xs font-bold text-gray-700 dark:text-gray-300">
                     عنوان نمایشی در هدر و صفحه لاگین
-                </x-resellerhub::label>
+                </label>
                 <input type="text" name="brand_title" x-model="brandTitle"
                        value="{{ old('brand_title', $reseller->brand_title) }}"
                        placeholder="مثال: سامانه هوشمند مدیریت کلینیک پارس"
@@ -42,9 +43,9 @@
             </div>
 
             <div>
-                <x-resellerhub::label>
+                <label class="mb-2 block text-xs font-bold text-gray-700 dark:text-gray-300">
                     شماره تماس پشتیبانی نماینده
-                </x-resellerhub::label>
+                </label>
                 {{-- input bubbles up so the live preview's supportPhone stays in sync --}}
                 <div @input="supportPhone = $event.target.value">
                     <x-ui.phone-input mode="line" name="support_phone" :value="$reseller->support_phone"
@@ -56,9 +57,9 @@
             </div>
 
             <div>
-                <x-resellerhub::label>
+                <label class="mb-2 block text-xs font-bold text-gray-700 dark:text-gray-300">
                     ایمیل پشتیبانی نماینده
-                </x-resellerhub::label>
+                </label>
                 <input type="email" name="support_email"
                        value="{{ old('support_email', $reseller->support_email) }}"
                        placeholder="support@yourcompany.ir"
@@ -70,9 +71,9 @@
         </div>
 
         <div>
-            <x-resellerhub::label>
+            <label class="mb-2 block text-xs font-bold text-gray-700 dark:text-gray-300">
                 متن کپی‌رایت فوتر پنل مشتریان
-            </x-resellerhub::label>
+            </label>
             <input type="text" name="brand_footer_text" x-model="brandFooterText"
                    value="{{ old('brand_footer_text', $reseller->brand_footer_text) }}"
                    placeholder="تمامی حقوق محفوظ است © شرکت فناوری پارس"
@@ -84,9 +85,9 @@
     </x-resellerhub::card>
 
     <x-resellerhub::card class="p-4 sm:p-6 md:p-8 space-y-5 sm:space-y-6">
-        <div class="flex items-center gap-3 pb-4 border-b border-gray-100 dark:border-gray-700/60">
+        <div class="flex items-center gap-2 pb-4 border-b border-gray-100 dark:border-gray-700/60">
             <span
-                class="p-2.5 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 rounded-2xl">
+                class="text-indigo-600 dark:text-indigo-400">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                   d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
@@ -100,10 +101,11 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div>
-                <div class="flex items-center justify-between mb-2">
-                    <label class="text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 ms-1">
+                <div class="flex items-center gap-1.5 mb-2">
+                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">
                         لوگوی اختصاصی برند
                     </label>
+                    <x-ui.info-tip title="لوگوی اختصاصی برند" text="حداکثر ۲ مگابایت • تبدیل خودکار به فرمت بهینه WebP"/>
                 </div>
 
                 <input type="file"
@@ -127,7 +129,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                       d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                             </svg>
-                            <span class="truncate"
+                            <span class="truncate text-xs"
                                   x-text="logoFileName ? (logoFileName + ' (' + logoFileSize + ')') : 'انتخاب یا رها کردن فایل لوگو...'"></span>
                         </label>
                     </div>
@@ -162,9 +164,6 @@
                 </div>
 
                 <div class="flex items-center justify-between mt-1.5 px-1">
-                    <p class="text-xs text-gray-400 dark:text-gray-500">
-                        حداکثر ۲ مگابایت • تبدیل خودکار به فرمت بهینه WebP
-                    </p>
                     <template x-if="logoPreview">
                         <button type="button"
                                 @click="removeFile('logo')"
@@ -181,10 +180,11 @@
             </div>
 
             <div>
-                <div class="flex items-center justify-between mb-2">
-                    <label class="text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 ms-1">
+                <div class="flex items-center gap-1.5 mb-2">
+                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">
                         نماد تب مرورگر (فاوآیکون)
                     </label>
+                    <x-ui.info-tip title="نماد تب مرورگر (فاوآیکون)" text="حداکثر ۱ مگابایت • تبدیل خودکار به فرمت بهینه WebP"/>
                 </div>
 
                 <input type="file"
@@ -208,7 +208,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                       d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
                             </svg>
-                            <span class="truncate"
+                            <span class="truncate text-xs"
                                   x-text="faviconFileName ? (faviconFileName + ' (' + faviconFileSize + ')') : 'انتخاب یا رها کردن فایل فاوآیکون...'"></span>
                         </label>
                     </div>
@@ -244,9 +244,6 @@
                 </div>
 
                 <div class="flex items-center justify-between mt-1.5 px-1">
-                    <p class="text-xs text-gray-400 dark:text-gray-500">
-                        حداکثر ۱ مگابایت • تبدیل خودکار به فرمت بهینه WebP
-                    </p>
                     <template x-if="faviconPreview">
                         <button type="button"
                                 @click="removeFile('favicon')"
@@ -265,8 +262,8 @@
     </x-resellerhub::card>
 
     <x-resellerhub::card class="p-4 sm:p-6 md:p-8 space-y-5 sm:space-y-6">
-        <div class="flex items-center gap-3 pb-4 border-b border-gray-100 dark:border-gray-700/60">
-            <span class="p-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/50 dark:border-indigo-800/40 rounded-xl shrink-0">
+        <div class="flex items-center gap-2 pb-4 border-b border-gray-100 dark:border-gray-700/60">
+            <span class="text-indigo-600 dark:text-indigo-400 shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                       d="M7 21a4 4 0 01-4-4 5 5 0 013-4.5V5a2 2 0 114 0v7.5A5 5 0 0113 17a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
@@ -280,14 +277,14 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
             <div class="lg:col-span-5 space-y-5">
                 <div>
-                    <x-resellerhub::label>
+                    <label class="mb-3 block text-xs font-bold text-gray-700 dark:text-gray-300">
                         رنگ سازمانی اصلی <span class="text-indigo-500 font-bold">*</span>
-                    </x-resellerhub::label>
+                    </label>
                     <x-ui.color-picker x-model="brandPrimaryColor" name="brand_primary_color" />
                 </div>
 
                 <div class="space-y-2">
-                    <span class="text-xs font-bold text-gray-400 block">پالت رنگ‌های محبوب و استاندارد</span>
+                    <span class="text-xs font-bold text-gray-400 block mb-3">پالت رنگ‌های محبوب و استاندارد</span>
                     <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2">
                         <template x-for="preset in colorPresets" :key="preset.hex">
                             <button type="button" @click="brandPrimaryColor = preset.hex"
@@ -311,16 +308,15 @@
                     <div
                         class="px-3.5 py-2.5 bg-gray-100/80 dark:bg-gray-800/80 border-b border-gray-200/70 dark:border-gray-700/60 flex items-center justify-between gap-2">
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <span class="w-2.5 h-2.5 rounded-full bg-rose-400 inline-block"></span>
-                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
-                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
+                            <span class="cursor-pointer w-2.5 h-2.5 rounded-full bg-rose-400 inline-block"></span>
+                            <span class="cursor-pointer w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+                            <span class="cursor-pointer w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
                         </div>
                         <div
-                            class="flex-1 min-w-0 max-w-xs mx-auto bg-white dark:bg-gray-900/80 rounded-lg px-2.5 py-1 text-[11px] font-mono text-gray-500 dark:text-gray-400 text-center truncate border border-gray-200/80 dark:border-gray-700/60 dir-ltr">
+                            class="cursor-pointer flex-1 min-w-0 max-w-xs mx-auto bg-white dark:bg-gray-900/80 rounded-lg px-2.5 py-1 text-[11px] font-mono text-gray-500 dark:text-gray-400 text-center truncate border border-gray-200/80 dark:border-gray-700/60 dir-ltr">
                             https://crm.customer-domain.ir
                         </div>
-                        <span
-                            class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 border border-indigo-200/50 dark:border-indigo-800/40">پیش‌نمایش</span>
+                        <x-ui.badge variant="indigo" size="sm">پیش‌نمایش</x-ui.badge>
                     </div>
 
                     <div
@@ -331,7 +327,7 @@
                             <div class="space-y-2 sm:space-y-3">
                                 <div
                                     class="flex items-center justify-between sm:justify-start gap-2 pb-2 border-b border-gray-100 dark:border-gray-700">
-                                    <div class="flex items-center gap-2 min-w-0">
+                                    <div class="cursor-pointer flex items-center gap-2 min-w-0">
                                         <template x-if="logoPreview">
                                             <img :src="logoPreview"
                                                  class="w-6 h-6 object-contain rounded shrink-0">
@@ -354,7 +350,7 @@
                                 {{-- Horizontal pill nav on mobile, stacked vertical nav on sm+ --}}
                                 <div class="flex sm:flex-col items-center sm:items-stretch gap-1 overflow-x-auto pb-0.5 sm:pb-0">
                                     <div
-                                        class="px-2.5 py-1.5 rounded-lg font-bold text-[11px] sm:text-xs text-white flex items-center gap-1.5 sm:gap-2 shadow-2xs shrink-0"
+                                        class="cursor-pointer px-2.5 py-1.5 rounded-lg font-bold text-[11px] sm:text-xs text-white flex items-center gap-1.5 sm:gap-2 shadow-2xs shrink-0"
                                         :style="'background-color: ' + brandPrimaryColor">
                                         <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor"
                                              viewBox="0 0 24 24">
@@ -365,7 +361,7 @@
                                         <span>پیشخوان</span>
                                     </div>
                                     <div
-                                        class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5 sm:gap-2 shrink-0">
+                                        class="cursor-pointer px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5 sm:gap-2 shrink-0">
                                         <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor"
                                              viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round"
@@ -375,7 +371,7 @@
                                         <span>پرونده‌ها</span>
                                     </div>
                                     <div
-                                        class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5 sm:gap-2 shrink-0">
+                                        class="cursor-pointer px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5 sm:gap-2 shrink-0">
                                         <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor"
                                              viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round"
@@ -385,7 +381,7 @@
                                         <span>نوبت‌دهی</span>
                                     </div>
                                     <div
-                                        class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5 sm:gap-2 shrink-0">
+                                        class="cursor-pointer px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5 sm:gap-2 shrink-0">
                                         <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor"
                                              viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round"
@@ -399,12 +395,12 @@
 
                             <div
                                 class="hidden sm:block p-2 rounded-lg bg-gray-50 dark:bg-gray-900/60 border border-gray-100 dark:border-gray-700 text-xs text-gray-400 truncate">
-                                پشتیبانی: <span class="text-gray-700 dark:text-gray-200 font-bold"
+                                پشتیبانی: <span class="cursor-pointer text-gray-700 dark:text-gray-200 font-bold"
                                                 x-text="supportPhone ? faNum(supportPhone) : '۰۲۱...'"></span>
                             </div>
                         </div>
 
-                        <div class="flex-1 min-w-0 space-y-2.5 sm:space-y-3">
+                        <div class="flex flex-col flex-1 min-w-0 space-y-2.5 sm:space-y-3">
                             <div
                                 class="bg-white dark:bg-gray-800 rounded-xl p-2.5 border border-gray-200/80 dark:border-gray-700/80 flex items-center justify-between gap-2 shadow-2xs">
                                 <div class="flex items-center gap-2 min-w-0">
@@ -413,7 +409,7 @@
                                 </div>
                                 <div class="flex items-center gap-1.5 shrink-0">
                                     <span
-                                        class="inline-flex items-center gap-1 text-[11px] sm:text-xs text-white px-2 sm:px-2.5 py-1 rounded-lg font-bold shadow-2xs"
+                                        class="cursor-pointer inline-flex items-center gap-1 text-[11px] sm:text-xs text-white px-2 sm:px-2.5 py-1 rounded-lg font-bold shadow-2xs"
                                         :style="'background-color: ' + brandPrimaryColor">
                                         <svg class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24"
                                              stroke="currentColor">
@@ -422,13 +418,13 @@
                                         </svg>
                                         <span>ثبت نوبت</span>
                                     </span>
-                                    <div class="w-6 h-6 rounded-full bg-gray-200 dark:bg-gray-700 shrink-0"></div>
+                                    <div class="cursor-pointer w-6 h-6 rounded-full bg-gray-200 dark:bg-gray-700 shrink-0"></div>
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-2 gap-2">
+                            <div class="pb-32 md:pb-0 flex grow items-start gap-2">
                                 <div
-                                    class="p-2.5 rounded-xl bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700/80 space-y-1 min-w-0">
+                                    class="grow cursor-pointer p-2.5 rounded-xl bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700/80 space-y-1 min-w-0">
                                     <span class="text-[11px] sm:text-xs text-gray-400 block truncate">بیماران امروز</span>
                                     <div class="flex items-center justify-between gap-1">
                                         <span
@@ -438,7 +434,7 @@
                                     </div>
                                 </div>
                                 <div
-                                    class="p-2.5 rounded-xl bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700/80 space-y-1 min-w-0">
+                                    class="grow cursor-pointer p-2.5 rounded-xl bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700/80 space-y-1 min-w-0">
                                     <span class="text-[11px] sm:text-xs text-gray-400 block truncate">گردش مالی روز</span>
                                     <div class="flex items-center justify-between gap-1">
                                         <span
@@ -451,15 +447,16 @@
                                 class="pt-2 text-center text-[11px] sm:text-xs text-gray-400 border-t border-gray-200/60 dark:border-gray-800 truncate"
                                 x-text="brandFooterText || 'تمامی حقوق محفوظ است'"></div>
                         </div>
+
                     </div>
                 </div>
             </div>
         </div>
     </x-resellerhub::card>
     <x-resellerhub::card class="p-4 sm:p-6 md:p-8 space-y-5 sm:space-y-6">
-        <div class="flex items-center gap-3 pb-4 border-b border-gray-100 dark:border-gray-700/60">
+        <div class="flex items-center gap-2 pb-4 border-b border-gray-100 dark:border-gray-700/60">
             <span
-                class="p-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/50 dark:border-indigo-800/40 rounded-xl shrink-0">
+                class="text-indigo-600 dark:text-indigo-400 shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                       d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
