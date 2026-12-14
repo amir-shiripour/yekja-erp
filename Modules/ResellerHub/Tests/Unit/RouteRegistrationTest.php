@@ -58,5 +58,7 @@ class RouteRegistrationTest extends TestCase
             $route->gatherMiddleware(),
             'Impersonation must require an explicit permission, not just resellerhub.view.'
         );
+        $this->assertNotContains('GET', $route->methods(), 'Switching the browser login must be a CSRF-protected POST, never a GET link.');
+        $this->assertNotContains('HEAD', $route->methods());
     }
 }

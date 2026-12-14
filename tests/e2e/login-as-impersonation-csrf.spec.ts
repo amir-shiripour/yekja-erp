@@ -6,6 +6,25 @@ const TENANT_ID = process.env.E2E_TENANT_ID || '550';
 const TENANT_SLUG = process.env.E2E_TENANT_SLUG || 'crm-265814';
 const EXPECTED_TENANT_COOKIE = process.env.E2E_TENANT_COOKIE || 'crm_sess_91514ee666';
 
+/**
+ * "login-as" is a CSRF-protected POST (it switches the browser's login), so the
+ * e2e flow submits it from within the authenticated page instead of hitting a GET link.
+ */
+async function postLoginAs(page: import('@playwright/test').Page, tenantId: string): Promise<void> {
+    await page.evaluate((url) => {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = url;
+        const token = document.createElement('input');
+        token.name = '_token';
+        token.value = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content ?? '';
+        form.appendChild(token);
+        document.body.appendChild(form);
+        form.submit();
+    }, `/user/reseller/tenants/${tenantId}/login-as`);
+    await page.waitForLoadState('domcontentloaded');
+}
+
 test.describe('Enterprise 2026 Impersonation (login-as -> tenant -> exit-impersonation) CSRF & Session Isolation', () => {
     test('multi-tab session isolation, zero 419 polling errors, strict CSRF on exit-impersonation, and clean return with zero loop', async ({ context }) => {
         test.setTimeout(90000);
@@ -52,9 +71,8 @@ test.describe('Enterprise 2026 Impersonation (login-as -> tenant -> exit-imperso
         const tenantPage = await context.newPage();
         attachMonitor(tenantPage, 'tenant');
 
-        await tenantPage.goto(`${BASE_URL}/user/reseller/tenants/${TENANT_ID}/login-as`, {
-            waitUntil: 'domcontentloaded',
-        });
+        await tenantPage.goto(`${BASE_URL}/user/reseller/tenants`, { waitUntil: 'domcontentloaded' });
+        await postLoginAs(tenantPage, TENANT_ID);
 
         await expect(tenantPage).toHaveURL(new RegExp(`/${TENANT_SLUG}/user/dashboard`));
 
@@ -65,7 +83,7 @@ test.describe('Enterprise 2026 Impersonation (login-as -> tenant -> exit-imperso
 
         expect(cookieNames, 'Central session cookie must remain intact').toContain('crm_session');
         expect(cookieNames, `Tenant isolated session cookie (${EXPECTED_TENANT_COOKIE}) must exist`).toContain(EXPECTED_TENANT_COOKIE);
-        expect(cookieNames, 'Impersonator recovery cookie must exist').toContain('impersonator_token');
+        expect(cookieNames, 'No host-wide impersonator cookie may be issued: it would leak into the central panel on path-based tenancy').not.toContain('impersonator_token');
         expect(
             cookieNames.some(name => name.startsWith('remember_web_')),
             'Impersonation MUST NOT issue a root-path remember_web_* cookie'
@@ -142,7 +160,7 @@ test.describe('Enterprise 2026 Impersonation (login-as -> tenant -> exit-imperso
         await tenantCheck.close();
     });
 
-    test('exit-impersonation returns directly to /user/reseller even when central crm_session cookie is missing', async ({ context }) => {
+    test('exit-impersonation never signs anybody in silently: a missing central session lands on /login (with the tenants list as the post-login target)', async ({ context }) => {
         test.setTimeout(60000);
         const trace: Array<{ method: string; url: string; status: number; location?: string }> = [];
 
@@ -160,7 +178,8 @@ test.describe('Enterprise 2026 Impersonation (login-as -> tenant -> exit-imperso
         });
 
         await page.goto(`${BASE_URL}/_e2e/login?email=${encodeURIComponent(ADMIN_EMAIL)}&redirect=${encodeURIComponent('/user/reseller/tenants')}`, { waitUntil: 'domcontentloaded' });
-        await page.goto(`${BASE_URL}/user/reseller/tenants/${TENANT_ID}/login-as`, { waitUntil: 'domcontentloaded' });
+        await page.goto(`${BASE_URL}/user/reseller/tenants`, { waitUntil: 'domcontentloaded' });
+        await postLoginAs(page, TENANT_ID);
         await expect(page).toHaveURL(new RegExp(`/${TENANT_SLUG}/user/dashboard`));
 
         // Remove central crm_session cookie to simulate expired/missing central session
@@ -180,7 +199,7 @@ test.describe('Enterprise 2026 Impersonation (login-as -> tenant -> exit-imperso
         console.log('--- MISSING CENTRAL SESSION FINAL URL ---', page.url());
         console.log('--- MISSING CENTRAL SESSION TRACE ---', JSON.stringify(trace.slice(-8), null, 2));
 
-        expect(page.url(), 'Must land directly on /user/reseller, NOT /login').toMatch(/\/user\/reseller/);
-        expect(page.url()).not.toContain('/login');
+        expect(page.url(), 'A return link is not a login: without the impersonator\'s own session the user must sign in again').toContain('/login');
+        expect(page.url()).not.toContain(`/${TENANT_SLUG}/`);
     });
 });

@@ -82,7 +82,7 @@ Route::middleware(['web', 'auth', 'role_or_permission:super-admin|resellerhub.vi
         ->middleware('role_or_permission:super-admin|resellerhub.tenants.view')
         ->name('tenants.show');
 
-    Route::match(['GET', 'POST'], '/tenants/{tenant}/login-as', [TenantProvisioningController::class, 'loginAs'])
+    Route::post('/tenants/{tenant}/login-as', [TenantProvisioningController::class, 'loginAs'])
         ->middleware('role_or_permission:super-admin|resellerhub.tenants.login-as')
         ->name('tenants.login-as');
 

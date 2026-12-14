@@ -748,7 +748,7 @@
                 </div>
             @endif
 
-            @if((session('impersonated_by') || request()->hasCookie('impersonator_token')) && Route::has('tenant.exit-impersonation'))
+            @if(($impersonating ?? false) && Route::has('tenant.exit-impersonation'))
                 <form method="POST" action="{{ route('tenant.exit-impersonation') }}" onsubmit="window.__crmExitingImpersonation = true;" class="inline-flex">
                     @csrf
                     <button type="submit"
@@ -815,7 +815,7 @@
                     </a>
 
 
-                    @if((session('impersonated_by') || request()->hasCookie('impersonator_token')) && Route::has('tenant.exit-impersonation'))
+                    @if(($impersonating ?? false) && Route::has('tenant.exit-impersonation'))
                         <div class="h-px bg-gray-100 dark:bg-gray-700 my-1 mx-2"></div>
                         <form method="POST" action="{{ route('tenant.exit-impersonation') }}" onsubmit="window.__crmExitingImpersonation = true;">
                             @csrf
