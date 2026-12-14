@@ -69,8 +69,8 @@
     <x-resellerhub::card class="p-4 sm:p-6 md:p-8 space-y-5 sm:space-y-6">
         <div
             class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100 dark:border-gray-700/60">
-            <div class="flex items-center gap-3">
-                <span class="p-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 rounded-xl shrink-0">
+            <div class="flex items-center gap-2">
+                <span class="text-indigo-600 dark:text-indigo-400 shrink-0">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
                     </svg>

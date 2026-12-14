@@ -37,11 +37,11 @@
         'portal'        => ['label' => 'پرتال و تعرفه‌ها', 'icon' => 'globe'],
         'kyc'           => ['label' => 'احراز هویت', 'icon' => 'identification'],
         'automation'    => ['label' => 'اتوماسیون', 'icon' => 'bolt'],
-        'tenancy'       => ['label' => 'چندمستاجری', 'icon' => 'shield-check'],
     ];
 
     $isSuperAdmin = $isSuperAdmin ?? (auth()->user() && method_exists(auth()->user(), 'hasRole') && auth()->user()->hasRole('super-admin'));
     if ($isSuperAdmin) {
+        $tabs['tenancy'] = ['label' => 'چندمستاجری', 'icon' => 'shield-check'];
         $tabs['database'] = ['label' => 'استخراج دیتابیس', 'icon' => 'database'];
     }
 
