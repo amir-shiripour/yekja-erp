@@ -42,8 +42,11 @@ Route::middleware(['web'])->group(function () {
         ->middleware('throttle:20,1')
         ->name('portal.checkout.verify');
 
+    // Checkout pages are public: a buyer picks a package on /pricing and lands
+    // here straight away. Login is asked for only when the buyer pays.
+    Route::get('/get-started/checkout', Checkout::class)->name('portal.checkout.index');
+
     Route::middleware(['auth'])->group(function () {
-        Route::get('/get-started/checkout', Checkout::class)->name('portal.checkout.index');
         Route::get('/get-started/loading', TenantProvisioningLoader::class)->name('portal.onboarding.loading');
         Route::get('/get-started/pay/{invoice}', [PortalCheckoutController::class, 'payInvoice'])->name('portal.invoices.pay');
         Route::post('/get-started/pay/{invoice}', [PortalCheckoutController::class, 'processInvoicePayment'])->name('portal.invoices.pay.process');

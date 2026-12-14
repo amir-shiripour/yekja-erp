@@ -582,13 +582,24 @@ class Checkout extends Component
         return $items;
     }
 
+    /**
+     * Guests can browse the checkout; the account is needed only to pay.
+     * Send them to the portal login and back here with the same selection.
+     */
+    protected function redirectGuestToLogin()
+    {
+        return redirect()->route('portal.get-started', array_filter([
+            'package' => $this->selectedPackageId,
+            'period' => $this->billingPeriod,
+        ]));
+    }
+
     public function pay()
     {
         $user = Auth::user();
 
         if (!$user) {
-            $this->addError('payment', __('resellerhub::messages.portal.login_required'));
-            return;
+            return $this->redirectGuestToLogin();
         }
 
         if (!$this->assertCheckoutStateIsValid()) {
@@ -796,8 +807,7 @@ class Checkout extends Component
         $user = Auth::user();
 
         if (!$user) {
-            $this->addError('payment', __('resellerhub::messages.portal.login_required'));
-            return;
+            return $this->redirectGuestToLogin();
         }
 
         if (!$this->assertCheckoutStateIsValid()) {
