@@ -17,7 +17,7 @@
         </div>
       </div>
       <div style="display:flex;align-items:center;">
-        <a href="{{ url('/') }}#signup" class="btn btn-gold">شروع رایگان</a>
+        <a href="{{ route('login') }}" class="btn btn-gold">شروع رایگان</a>
       </div>
     </div>
 
@@ -81,7 +81,7 @@
 
 <div class="mobile-sticky-bar">
   <div style="font-size:12px;"><strong style="display:block;color:var(--text-heading);">۲۰ نوبت اول رایگان</strong><span style="color:var(--text-muted);">سایت، فروش، حسابداری و نوبت</span></div>
-  <a href="{{ url('/') }}#signup" class="btn btn-gold btn-sm">ساخت رایگان صفحه</a>
+  <a href="{{ route('login') }}" class="btn btn-gold btn-sm">ساخت رایگان صفحه</a>
 </div>
 
 <script>

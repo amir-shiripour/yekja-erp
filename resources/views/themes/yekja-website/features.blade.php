@@ -51,7 +51,7 @@
           به‌جای پرداخت هزینه‌های سنگین برای سایت‌ساز، نرم‌افزار حسابداری، پنل پیامکی و سیستم نوبت‌دهی جداگانه، تمام این ابزارها در یکجا به‌صورت ماژولار و متناسب با شغل شما آماده است؛ می‌توانید فقط یک ماژول یا همه را هم‌زمان فعال کنید.
         </p>
         <div style="margin-top:22px;display:flex;flex-wrap:wrap;gap:12px;">
-          <a href="{{ url('/') }}#signup" class="btn btn-gold">شروع رایگان همیشگی</a>
+          <a href="{{ route('login') }}" class="btn btn-gold">شروع رایگان همیشگی</a>
           <a href="{{ url('/pricing') }}" class="btn btn-ghost">مشاهده تعرفه‌ها</a>
         </div>
       </div>

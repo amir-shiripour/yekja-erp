@@ -1014,7 +1014,7 @@
                                         @endphp
                                         <div x-show="currentPeriod === '{{ $pKey }}'" x-cloak class="w-full">
                                             @if($pkg->isFree() || $isActive)
-                                                <a href="{{ route('portal.get-started', ['package' => $pkg->id, 'period' => $pKey]) }}"
+                                                <a href="{{ route('login', ['intent' => 'signup', 'package' => $pkg->id, 'period' => $pKey]) }}"
                                                    class="inline-flex items-center justify-center gap-1 w-full px-3 py-2 rounded-xl text-xs font-black transition-all transform cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-600/20 active:scale-[0.99]"
                                                    :class="hoveredPkgId === {{ $pkg->id }} ? 'scale-[1.02] shadow-md' : ''"
                                                    aria-label="{{ __('resellerhub::messages.comparison.get_started') }} - {{ $pkg->name }}">
@@ -1353,7 +1353,7 @@
                                 @endphp
                                 <div x-show="currentPeriod === '{{ $pKey }}'" x-cloak class="mt-2">
                                     @if($pkg->isFree() || $isActive)
-                                        <a href="{{ route('portal.get-started', ['package' => $pkg->id, 'period' => $pKey]) }}"
+                                        <a href="{{ route('login', ['intent' => 'signup', 'package' => $pkg->id, 'period' => $pKey]) }}"
                                            class="inline-flex items-center justify-center gap-1 w-full px-3 py-2.5 rounded-xl text-xs font-black transition-all transform cursor-pointer bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-600 hover:text-white text-indigo-700 dark:text-indigo-300 active:scale-[0.99]"
                                            :class="hoveredPkgId === {{ $pkg->id }} ? 'scale-[1.02] shadow-md' : ''"
                                            aria-label="{{ __('resellerhub::messages.comparison.get_started') }} - {{ $pkg->name }}">

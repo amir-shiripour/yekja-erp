@@ -12,7 +12,9 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL: process.env.APP_URL || 'http://crm-laravel.test',
-    channel: 'msedge',
+    // msedge works on a prepared Windows machine. Set PW_CHANNEL=chromium
+    // after `npx playwright install chromium` on CI or a server.
+    channel: process.env.PW_CHANNEL || 'msedge',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },

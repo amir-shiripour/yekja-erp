@@ -42,6 +42,10 @@ class Kernel extends HttpKernel
             \Illuminate\View\Middleware\ShareErrorsFromSession::class,
             \App\Http\Middleware\VerifyCsrfToken::class,
             \App\Http\Middleware\IdentifyTenant::class,
+            // The /admin panel belongs to the platform owner only. Runs after the
+            // session and tenant context, before any admin route (including the
+            // ones modules register themselves).
+            \App\Http\Middleware\GuardAdminPanel::class,
             // Validates the reseller "login-as" (impersonation) state on every
             // web request and publishes `$impersonating` to all views.
             \Modules\ResellerHub\App\Http\Middleware\GuardImpersonationSession::class,

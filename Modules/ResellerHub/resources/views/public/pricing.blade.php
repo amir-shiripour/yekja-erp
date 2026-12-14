@@ -403,7 +403,7 @@
                                                 </div>
                                                 <span class="text-xs text-gray-400 font-medium">بدون هزینه اولیه</span>
                                             </div>
-                                            <a href="{{ route('portal.get-started', ['package' => $pkg->id]) }}"
+                                            <a href="{{ route('login', ['intent' => 'signup', 'package' => $pkg->id]) }}"
                                                class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-black transition-all shadow-md shadow-emerald-600/20 active:scale-[0.99] cursor-pointer">
                                                 <span>شروع رایگان</span>
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor"
@@ -477,7 +477,7 @@
                                                 </div>
                                             @endif
 
-                                            <a href="{{ route('portal.get-started', ['package' => $pkg->id]) }}"
+                                            <a href="{{ route('login', ['intent' => 'signup', 'package' => $pkg->id]) }}"
                                                class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-black transition-all shadow-md shadow-indigo-600/20 active:scale-[0.99] cursor-pointer">
                                                 <span>{{ $ctaText }}</span>
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor"
@@ -586,7 +586,7 @@
                                                         </div>
                                                     @endif
 
-                                                    <a href="{{ route('portal.get-started', ['package' => $pkg->id, 'period' => $pKey]) }}"
+                                                    <a href="{{ route('login', ['intent' => 'signup', 'package' => $pkg->id, 'period' => $pKey]) }}"
                                                        class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-black transition-all shadow-md shadow-indigo-600/20 active:scale-[0.99] cursor-pointer">
                                                         <span>{{ $ctaText }}</span>
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor"

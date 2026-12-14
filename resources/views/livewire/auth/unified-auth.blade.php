@@ -1,0 +1,223 @@
+<div class="flex min-h-screen flex-col items-center justify-center bg-gray-50 p-6 dark:bg-gray-950 font-sans" dir="rtl">
+    <div class="mb-8 text-center">
+        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-600/20">
+            <svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+            </svg>
+        </div>
+        <h2 class="mt-4 text-2xl font-bold text-gray-900 dark:text-white">ورود یا ساخت حساب</h2>
+        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            با شماره موبایل یا ایمیل خود وارد شوید. اگر حساب ندارید، همین‌جا ساخته می‌شود.
+        </p>
+    </div>
+
+    <div class="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl shadow-gray-200/50 dark:bg-gray-900 dark:shadow-none border border-gray-100 dark:border-gray-800">
+
+        @if ($error)
+            <div class="mb-6 rounded-xl bg-red-50 p-4 text-sm text-red-600 dark:bg-red-900/20 dark:text-red-400 border border-red-100 dark:border-red-900/30 flex items-start gap-2">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span>{{ $error }}</span>
+            </div>
+        @endif
+
+        @if ($notice)
+            <div class="mb-6 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/30">
+                {{ $notice }}
+            </div>
+        @endif
+
+        @if ($devHint)
+            <div class="mb-6 rounded-xl bg-amber-50 p-3 text-xs text-amber-700 dark:bg-amber-900/20 dark:text-amber-300 border border-amber-100 dark:border-amber-900/30">
+                کد تست (فقط محیط توسعه): <span class="font-mono font-bold dir-ltr inline-block">{{ $devHint }}</span>
+            </div>
+        @endif
+
+        {{-- Step 1: identifier --}}
+        @if ($step === 'identifier')
+            <form wire:submit="submitIdentifier" class="space-y-5">
+                <div>
+                    <label for="identifier" class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                        شماره موبایل یا ایمیل
+                    </label>
+                    <input id="identifier"
+                           type="text"
+                           wire:model="identifier"
+                           autofocus
+                           autocomplete="username"
+                           placeholder="09123456789 یا you@example.com"
+                           class="block w-full rounded-xl border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all dark:border-gray-700 dark:bg-gray-800 dark:text-white"/>
+                    @error('identifier')
+                        <p class="mt-2 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <button type="submit"
+                        wire:loading.attr="disabled"
+                        class="w-full rounded-xl bg-indigo-600 py-3 px-4 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 hover:bg-indigo-500 transition-all disabled:opacity-50">
+                    <span wire:loading.remove>ادامه</span>
+                    <span wire:loading>در حال بررسی...</span>
+                </button>
+
+                @if ($smsAvailable)
+                    <p class="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                        با شماره موبایل، یک کد تایید پیامکی برای شما ارسال می‌شود.
+                    </p>
+                @endif
+            </form>
+        @endif
+
+        {{-- Step 2: OTP code --}}
+        @if ($step === 'code')
+            <form wire:submit="verifyCode" class="space-y-5">
+                <div class="rounded-xl bg-gray-50 dark:bg-gray-800/60 p-3 border border-gray-100 dark:border-gray-700/60 flex items-center justify-between">
+                    <div class="text-sm font-bold text-gray-900 dark:text-white dir-ltr font-sans">{{ $identifier }}</div>
+                    <button type="button" wire:click="backToIdentifier"
+                            class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700">
+                        تغییر شماره
+                    </button>
+                </div>
+
+                <div>
+                    <label for="code" class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                        کد تایید ۶ رقمی
+                    </label>
+                    <input id="code"
+                           type="text"
+                           inputmode="numeric"
+                           maxlength="6"
+                           wire:model="code"
+                           autofocus
+                           autocomplete="one-time-code"
+                           placeholder="••••••"
+                           class="block w-full rounded-xl border-gray-200 bg-gray-50 px-4 py-3 text-center text-lg font-bold tracking-[0.4em] text-gray-900 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all dark:border-gray-700 dark:bg-gray-800 dark:text-white dir-ltr font-sans"/>
+                    @error('code')
+                        <p class="mt-2 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <button type="submit"
+                        wire:loading.attr="disabled"
+                        class="w-full rounded-xl bg-indigo-600 py-3 px-4 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 hover:bg-indigo-500 transition-all disabled:opacity-50">
+                    <span wire:loading.remove>تایید و ادامه</span>
+                    <span wire:loading>در حال بررسی...</span>
+                </button>
+
+                <div class="text-center text-xs text-gray-500 dark:text-gray-400">
+                    <button type="button" wire:click="resend" wire:loading.attr="disabled"
+                            class="font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 disabled:opacity-40">
+                        ارسال مجدد کد
+                    </button>
+                    @if ($resendIn > 0)
+                        <span class="mr-1">(هر ۶۰ ثانیه یک بار)</span>
+                    @endif
+                </div>
+            </form>
+        @endif
+
+        {{-- Step 3: new account profile --}}
+        @if ($step === 'profile')
+            <form wire:submit="completeSignup" class="space-y-5">
+                <div>
+                    <label for="name" class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                        نام و نام خانوادگی
+                    </label>
+                    <input id="name"
+                           type="text"
+                           wire:model="name"
+                           autofocus
+                           autocomplete="name"
+                           class="block w-full rounded-xl border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all dark:border-gray-700 dark:bg-gray-800 dark:text-white"/>
+                    @error('name')
+                        <p class="mt-2 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <label class="flex items-start gap-2 cursor-pointer">
+                    <input type="checkbox" wire:model="terms"
+                           class="mt-1 h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700"/>
+                    <span class="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
+                        قوانین و شرایط استفاده را خوانده‌ام و می‌پذیرم.
+                    </span>
+                </label>
+                @error('terms')
+                    <p class="text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+                @enderror
+
+                <button type="submit"
+                        wire:loading.attr="disabled"
+                        class="w-full rounded-xl bg-indigo-600 py-3 px-4 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 hover:bg-indigo-500 transition-all disabled:opacity-50">
+                    <span wire:loading.remove>ساخت حساب</span>
+                    <span wire:loading>در حال ساخت حساب...</span>
+                </button>
+            </form>
+        @endif
+
+        {{-- Email: password form (Fortify) --}}
+        @if ($step === 'password')
+            <form method="POST" action="{{ route('login') }}" class="space-y-5">
+                @csrf
+                <input type="hidden" name="email" value="{{ $identifier }}">
+
+                <div>
+                    <label for="password" class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+                        رمز عبور
+                    </label>
+                    <input id="password"
+                           type="password"
+                           name="password"
+                           required
+                           autofocus
+                           autocomplete="current-password"
+                           class="block w-full rounded-xl border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all dark:border-gray-700 dark:bg-gray-800 dark:text-white dir-ltr font-sans"/>
+                    @error('email')
+                        <p class="mt-2 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <label for="remember" class="flex items-center gap-2 cursor-pointer">
+                        <input id="remember" type="checkbox" name="remember"
+                               class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700"/>
+                        <span class="text-sm text-gray-600 dark:text-gray-400">مرا به خاطر بسپار</span>
+                    </label>
+
+                    @if (Route::has('password.request'))
+                        <a class="text-sm font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400"
+                           href="{{ route('password.request') }}">
+                            فراموشی رمز عبور؟
+                        </a>
+                    @endif
+                </div>
+
+                <button type="submit"
+                        class="w-full rounded-xl bg-indigo-600 py-3 px-4 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 hover:bg-indigo-500 transition-all">
+                    ورود به سیستم
+                </button>
+
+                <div class="pt-4 border-t border-gray-100 dark:border-gray-800 text-center space-y-2">
+                    @if ($smsAvailable)
+                        <button type="button" wire:click="useOtp"
+                                class="text-sm font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400">
+                            ورود یا ثبت‌نام با کد پیامکی
+                        </button>
+                    @endif
+
+                    @if ($identifier !== '')
+                        <button type="button" wire:click="backToIdentifier"
+                                class="block w-full text-xs text-gray-500 hover:text-gray-700 dark:text-gray-400">
+                            تغییر شماره موبایل یا ایمیل
+                        </button>
+                    @endif
+                </div>
+            </form>
+        @endif
+    </div>
+
+    <p class="mt-6 text-center text-sm text-gray-500 dark:text-gray-400 font-sans">
+        &copy; {{ date('Y') }} تمامی حقوق محفوظ است.
+    </p>
+</div>

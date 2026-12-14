@@ -17,7 +17,7 @@
 
 {{-- Authentic VibeFarsi Phone Input Component --}}
 <div
-    class="space-y-1.5"
+    {{ $attributes->only('class')->merge(['class' => 'flex flex-col gap-1.5']) }}
     x-data="{
         raw: @js($initialValue),
         digits: '',
@@ -143,7 +143,8 @@
         :value="!isLine && digits.length === 10 ? '0' + digits : digits"
     />
 
-    @if(!$isLineMode)
+    {{-- :hint="false" hides the hint/operator row --}}
+    @if(!$isLineMode && $hint !== false)
         {{-- برچسب راهنما و نمایش نام اپراتور طبق VibeFarsi --}}
         <div class="flex items-center justify-between text-[11px] pt-0.5">
             <template x-if="operator">

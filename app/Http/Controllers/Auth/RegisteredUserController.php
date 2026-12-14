@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Auth\RegistrationSettings;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\RegistrationRequest;
@@ -15,13 +16,14 @@ use Modules\Settings\Entities\Setting;
 
 class RegisteredUserController extends Controller
 {
-    private function getRegistrationSettings()
+    private function registrationSettings(): RegistrationSettings
     {
-        $setting = Setting::where('key', 'registration')->first();
-        if ($setting && $setting->value) {
-            return json_decode($setting->value, true) ?: [];
-        }
-        return [];
+        return app(RegistrationSettings::class);
+    }
+
+    private function getRegistrationSettings(): array
+    {
+        return $this->registrationSettings()->all();
     }
 
     /**
@@ -31,12 +33,8 @@ class RegisteredUserController extends Controller
     {
         $settings = $this->getRegistrationSettings();
 
-        // پیدا کردن نقش‌هایی که ثبت‌نام برای آنها فعال است
-        $enabledRoles = collect($settings)->filter(function ($setting) {
-            return isset($setting['enabled']) && $setting['enabled'] == '1';
-        })->keys();
-
-        $roles = Role::whereIn('id', $enabledRoles)->get();
+        // Only roles that are both enabled and safe for public signup.
+        $roles = $this->registrationSettings()->enabledPublicRoles();
 
         if ($roles->isEmpty()) {
             abort(404, 'در حال حاضر ثبت‌نام در سامانه غیرفعال می‌باشد.');
@@ -111,8 +109,13 @@ class RegisteredUserController extends Controller
 
         $role = Role::where('name', $request->role)->first();
 
+        // Guard against a tampered role field: never create a platform admin.
+        if (!$role || !$this->registrationSettings()->enabledPublicRoles()->contains('id', $role->id)) {
+            abort(403, 'ثبت‌نام با این نقش کاربری مجاز نیست.');
+        }
+
         // بررسی اینکه آیا ثبت‌نام برای این نقش فعال است
-        if (!isset($settings[$role->id]) || $settings[$role->id]['enabled'] != '1') {
+        if (!$this->registrationSettings()->enabledPublicRoles()->contains('id', $role->id)) {
             abort(403, 'ثبت‌نام برای این نقش کاربری غیرفعال است.');
         }
 
@@ -164,7 +167,7 @@ class RegisteredUserController extends Controller
             }
         }
 
-        $approvalType = $settings[$role->id]['approval'] ?? 'manual';
+        $approvalType = $this->registrationSettings()->approvalFor($role);
 
         if ($approvalType === 'automatic') {
             // ثبت‌نام مستقیم

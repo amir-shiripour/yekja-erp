@@ -354,7 +354,7 @@
                   <span>بدون هزینه اشتراک</span>
                   @if($setupFee)<span>هزینه راه‌اندازی: {{ $setupFee }} <span class="cur">{{ $currencyLabel }}</span></span>@endif
                 </div>
-                <div class="pkg-cta"><a href="{{ route('portal.get-started', ['package' => $pkg->id]) }}" class="{{ $isFeatured ? 'btn btn-gold' : 'btn btn-ghost' }}">شروع رایگان</a></div>
+                <div class="pkg-cta"><a href="{{ route('portal.checkout.index', ['package' => $pkg->id]) }}" class="{{ $isFeatured ? 'btn btn-gold' : 'btn btn-ghost' }}">شروع رایگان</a></div>
 
               @elseif($pkg->isOneTime())
                 @php
@@ -368,7 +368,7 @@
                 </div>
                 @if($hasOneTimeDiscount && $pkg->discount_expires_at)<div class="pkg-deadline">مهلت تخفیف: تا {{ ResellerHelper::toPersianDigits($pkg->discount_expires_at_jalali) }}</div>@endif
                 @if($setupFee)<div class="pkg-meta"><span>هزینه راه‌اندازی: {{ $setupFee }} <span class="cur">{{ $currencyLabel }}</span></span></div>@endif
-                <div class="pkg-cta"><a href="{{ route('portal.get-started', ['package' => $pkg->id]) }}" class="{{ $btnClass }}">{{ $ctaText }}</a></div>
+                <div class="pkg-cta"><a href="{{ route('portal.checkout.index', ['package' => $pkg->id]) }}" class="{{ $btnClass }}">{{ $ctaText }}</a></div>
 
               @else
                 @foreach($availablePeriods as $pKey => $pData)
@@ -395,7 +395,7 @@
                       @endif
                       @if($discountExpJalali)<div class="pkg-deadline">مهلت تخفیف: تا {{ ResellerHelper::toPersianDigits($discountExpJalali) }}</div>@endif
                       @if($setupFee)<div class="pkg-meta"><span>هزینه راه‌اندازی: {{ $setupFee }} <span class="cur">{{ $currencyLabel }}</span></span></div>@endif
-                      <div class="pkg-cta"><a href="{{ route('portal.get-started', ['package' => $pkg->id, 'period' => $pKey]) }}" class="{{ $btnClass }}">{{ $ctaText }}</a></div>
+                      <div class="pkg-cta"><a href="{{ route('portal.checkout.index', ['package' => $pkg->id, 'period' => $pKey]) }}" class="{{ $btnClass }}">{{ $ctaText }}</a></div>
                     @else
                       <div class="pkg-na">این پکیج دوره {{ $pData['label'] }} ندارد؛ دوره دیگری را انتخاب کنید.</div>
                     @endif
@@ -498,11 +498,11 @@
                     @endphp
                     <div class="cmp-cell {{ $isFeat ? 'is-feat' : '' }}" data-pkg="{{ $pkg->id }}">
                       @if($pkg->isFree() || $pkg->isOneTime())
-                        <a href="{{ route('portal.get-started', ['package' => $pkg->id]) }}" class="{{ $cmpBtn }}" aria-label="{{ $pkg->name }}: {{ $pkg->isFree() ? 'شروع رایگان' : $ctaText }}">{{ $pkg->isFree() ? 'شروع رایگان' : $ctaText }}</a>
+                        <a href="{{ route('portal.checkout.index', ['package' => $pkg->id]) }}" class="{{ $cmpBtn }}" aria-label="{{ $pkg->name }}: {{ $pkg->isFree() ? 'شروع رایگان' : $ctaText }}">{{ $pkg->isFree() ? 'شروع رایگان' : $ctaText }}</a>
                       @else
                         @foreach($availablePeriods as $pKey => $pData)
                           @if($pkg->isPeriodActive($pKey))
-                            <a href="{{ route('portal.get-started', ['package' => $pkg->id, 'period' => $pKey]) }}" class="{{ $cmpBtn }} cmp-cta" data-period="{{ $pKey }}" aria-label="{{ $pkg->name }}: {{ $ctaText }}" @if($pKey !== $defaultPeriod) hidden @endif>{{ $ctaText }}</a>
+                            <a href="{{ route('portal.checkout.index', ['package' => $pkg->id, 'period' => $pKey]) }}" class="{{ $cmpBtn }} cmp-cta" data-period="{{ $pKey }}" aria-label="{{ $pkg->name }}: {{ $ctaText }}" @if($pKey !== $defaultPeriod) hidden @endif>{{ $ctaText }}</a>
                           @endif
                         @endforeach
                       @endif
