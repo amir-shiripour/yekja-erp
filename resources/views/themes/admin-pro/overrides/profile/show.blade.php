@@ -98,13 +98,8 @@
                         @php $photoBtnClass = "flex size-6 items-center justify-center rounded-full bg-white text-gray-600 shadow-sm ring-1 ring-gray-200 transition-colors hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700 dark:hover:text-indigo-400 cursor-pointer"; @endphp
                         <div class="absolute -bottom-1 -left-1">
                         @if($user->profile_photo_path)
-                            {{-- x-portal.dropdown restyled to admin-pro (menu panel, rows, tint vars) --}}
-                            <x-portal.dropdown placement="bottom-start" width="w-44" trigger-label="عکس پروفایل"
-                                               trigger-class="{{ $photoBtnClass }}"
-                                               class="[--portal-tint:var(--color-gray-100)] dark:[--portal-tint:var(--color-gray-700)]
-                                                      [&_[role=menu]]:rounded-2xl! [&_[role=menu]]:p-1.5! [&_[role=menu]]:shadow-xl! [&_[role=menu]]:border [&_[role=menu]]:border-gray-100 dark:[&_[role=menu]]:border-gray-700 dark:[&_[role=menu]]:bg-gray-800!
-                                                      [&_[data-dd-item]]:rounded-xl! [&_[data-dd-item]]:px-3! [&_[data-dd-item]]:py-2! [&_[data-dd-item]]:cursor-pointer [&_[data-dd-item]_span]:text-xs! [&_[data-dd-item]_span]:font-bold!
-                                                      dark:[&_[data-dd-item]]:hover:bg-gray-700! dark:[&_[data-dd-item].text-rose-600]:text-rose-400 dark:[&_[data-dd-item].text-rose-600]:hover:bg-rose-950/40!">
+                            <x-ui.dropdown placement="bottom-start" width="w-44" trigger-label="عکس پروفایل"
+                                           trigger-class="{{ $photoBtnClass }}">
                                 <x-slot:trigger>
                                     <svg x-show="!photoBusy" class="size-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
@@ -119,7 +114,7 @@
                                                             x-on:click="$dispatch('profile-photo-pick')">ویرایش عکس</x-portal.dropdown-item>
                                     <x-portal.dropdown-item danger icon="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
                                                             x-on:click="photoDeleteOpen = true">حذف عکس</x-portal.dropdown-item>
-                            </x-portal.dropdown>
+                            </x-ui.dropdown>
                         @else
                             {{-- no photo yet: the pencil opens the file picker directly --}}
                             <button type="button" class="{{ $photoBtnClass }}" aria-label="انتخاب عکس پروفایل" title="انتخاب عکس پروفایل"
@@ -1593,6 +1588,11 @@
     @endif
 
     <style>
+        /* keep the scrollbar's space even when content gets short (tab switches, contract filters) so the layout doesn't jump */
+        html {
+            scrollbar-gutter: stable;
+        }
+
         [x-cloak] {
             display: none !important;
         }
