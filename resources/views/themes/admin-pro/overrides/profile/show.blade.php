@@ -410,10 +410,9 @@
 
             {{-- نشست‌ها --}}
             <div x-show="activeTab === 'sessions'" x-cloak>
-                <div class="space-y-10">
+                <div class="space-y-6">
                     <div>@livewire('profile.logout-other-browser-sessions-form')</div>
                     @if (Laravel\Jetstream\Jetstream::hasAccountDeletionFeatures())
-                        <x-section-border/>
                         <div>@livewire('profile.delete-user-form')</div>
                     @endif
                 </div>

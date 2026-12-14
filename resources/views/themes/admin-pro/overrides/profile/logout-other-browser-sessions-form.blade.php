@@ -1,39 +1,30 @@
 @php
     $cardClass = "bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm mb-6";
-    $headerClass = "px-6 py-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4";
+    $headerClass = "px-6 py-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/30 flex flex-wrap items-center justify-between gap-3 rounded-t-2xl";
     $titleClass = "text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2";
-    $descClass = "text-xs text-gray-500 dark:text-gray-400 mt-1";
-    $inputClass = "w-full rounded-xl border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:bg-gray-800 placeholder-gray-400 dark:placeholder-gray-600";
-    $btnPrimaryClass = "inline-flex items-center justify-center gap-2 px-8 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm shadow-lg shadow-indigo-500/30 hover:bg-indigo-700 hover:shadow-indigo-500/50 transition-all active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed";
-    $btnSecondaryClass = "inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white border border-gray-200 text-sm font-bold text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors dark:bg-gray-800 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white";
-    $footerClass = "px-6 py-4 border-t border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/30 flex items-center justify-start gap-4";
+    $btnBase = "h-10 inline-flex items-center justify-center gap-2 px-5 rounded-xl text-xs font-black transition-all active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap";
+    $btnPrimaryClass = "$btnBase bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-600/20";
+    $footerClass = "px-6 py-4 border-t border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/30 flex flex-wrap items-center gap-3 rounded-b-2xl max-sm:flex-col max-sm:items-stretch";
 @endphp
 
 <div class="{{ $cardClass }}">
     {{-- هدر --}}
     <div class="{{ $headerClass }}">
         <div>
-            <h2 class="{{ $titleClass }}">
-                <span class="w-2 h-2 rounded-full bg-cyan-500"></span>
-                {{ __('نشست‌های فعال مرورگر') }}
-            </h2>
-            <p class="{{ $descClass }}">
-                {{ __('نشست‌های فعال خود در مرورگرها و دستگاه‌های دیگر را مدیریت کرده و از آن‌ها خارج شوید.') }}
+            <h2 class="{{ $titleClass }}">{{ __('نشست‌های فعال مرورگر') }}</h2>
+            <p class="text-xs leading-6 text-gray-500 dark:text-gray-400 mt-1">
+                نشست‌های فعال خود در دستگاه‌های دیگر را ببینید و در صورت نیاز از همه آن‌ها خارج شوید. اگر فکر می‌کنید حساب شما در خطر است، رمز عبور خود را هم تغییر دهید.
             </p>
         </div>
     </div>
 
-    {{-- محتوا --}}
+    {{-- محتوا (only when there are sessions to list) --}}
+    @if (count($this->sessions) > 0)
     <div class="p-6">
-        <div class="max-w-full text-sm text-gray-600 dark:text-gray-400 leading-relaxed mb-6">
-            {{ __('در صورت لزوم، می‌توانید از تمام نشست‌های فعال خود در دستگاه‌های دیگر خارج شوید. برخی از نشست‌های اخیر شما در زیر فهرست شده‌اند؛ با این حال، این فهرست ممکن است کامل نباشد. اگر احساس می‌کنید حساب شما در خطر است، باید رمز عبور خود را نیز تغییر دهید.') }}
-        </div>
-
-        @if (count($this->sessions) > 0)
-            <div class="space-y-4 mb-6">
+            <div class="space-y-3">
                 <!-- Other Browser Sessions -->
                 @foreach ($this->sessions as $session)
-                    <div class="flex flex-wrap sm:flex-nowrap items-center gap-4 p-4 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700/50 transition-colors hover:bg-gray-100 dark:hover:bg-gray-800/50">
+                    <div class="flex items-center gap-4 p-4 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700/50 transition-colors hover:bg-gray-100 dark:hover:bg-gray-800/50">
                         <div class="shrink-0">
                             @if ($session->agent->isDesktop())
                                 <div class="p-3 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 text-cyan-600 dark:text-cyan-400">
@@ -51,18 +42,15 @@
                         </div>
 
                         <div class="flex-1 min-w-0">
-                            <div class="text-sm font-bold text-gray-800 dark:text-gray-200">
+                            <div class="text-xs font-bold text-gray-800 dark:text-gray-200">
                                 {{ $session->agent->platform() ? $session->agent->platform() : __('نامشخص') }} - {{ $session->agent->browser() ? $session->agent->browser() : __('نامشخص') }}
                             </div>
 
-                            <div class="mt-1 flex flex-wrap items-center gap-3 text-xs text-gray-500 dark:text-gray-400">
-                                <span class="dir-ltr font-mono bg-white dark:bg-gray-800 px-2 py-1 rounded-md border border-gray-200 dark:border-gray-700 shadow-sm">{{ $session->ip_address }}</span>
+                            <div class="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-gray-500 dark:text-gray-400">
+                                <span class="dir-ltr font-mono font-bold bg-white dark:bg-gray-800 px-2 py-0.5 rounded-lg border border-gray-200 dark:border-gray-700">{{ $session->ip_address }}</span>
 
                                 @if ($session->is_current_device)
-                                    <span class="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-bold bg-emerald-100 dark:bg-emerald-900/50 px-2.5 py-1 rounded-md border border-emerald-200 dark:border-emerald-800/60">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                        {{ __('همین دستگاه') }}
-                                    </span>
+                                    <x-ui.badge variant="emerald" dot>{{ __('همین دستگاه') }}</x-ui.badge>
                                 @else
                                     <span class="inline-flex items-center gap-1"><svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg> {{ __('آخرین فعالیت:') }} <span class="dir-ltr inline-block">{{ $session->last_active }}</span></span>
                                 @endif
@@ -71,59 +59,50 @@
                     </div>
                 @endforeach
             </div>
-        @endif
 
-        <div class="flex items-center gap-4">
-            <button type="button" wire:click="confirmLogout" wire:loading.attr="disabled" class="{{ $btnPrimaryClass }}">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                </svg>
-                {{ __('خروج از سایر نشست‌ها') }}
-            </button>
+    </div>
+    @endif
 
-            <x-action-message class="text-sm font-bold text-emerald-600 dark:text-emerald-400" on="loggedOut">
-                <span class="flex items-center gap-1">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                    {{ __('انجام شد.') }}
-                </span>
-            </x-action-message>
-        </div>
+    {{-- فوتر --}}
+    <div class="{{ $footerClass }}">
+        <button type="button" wire:click="confirmLogout" wire:loading.attr="disabled" class="{{ $btnPrimaryClass }}">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            {{ __('خروج از سایر نشست‌ها') }}
+        </button>
+
+        <x-action-message class="text-xs font-bold text-emerald-600 dark:text-emerald-400 max-sm:text-center" on="loggedOut">
+            {{ __('انجام شد.') }}
+        </x-action-message>
     </div>
 
     <!-- Log Out Other Devices Confirmation Modal -->
-    <x-dialog-modal wire:model.live="confirmingLogout">
-        <x-slot name="title">
-            <div class="font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-cyan-500"></span>
-                {{ __('خروج از سایر نشست‌های مرورگر') }}
-            </div>
-        </x-slot>
-
-        <x-slot name="content">
-            <p class="text-gray-600 dark:text-gray-400 text-sm leading-relaxed mb-4">
+    <div x-data class="contents">
+        <x-ui.modal show="$wire.confirmingLogout" close="$wire.set('confirmingLogout', false)" panel-class="text-start"
+                    role="dialog" aria-modal="true" aria-labelledby="logout-sessions-title"
+                    x-on:confirming-logout-other-browser-sessions.window="setTimeout(() => $el.querySelector('input')?.focus(), 250)">
+            <h3 id="logout-sessions-title" class="text-sm font-black text-gray-900 dark:text-white">{{ __('خروج از سایر نشست‌های مرورگر') }}</h3>
+            <p class="text-xs leading-6 text-gray-500 dark:text-gray-400">
                 {{ __('لطفاً برای تأیید خروج از تمامی نشست‌های فعال خود در دستگاه‌های دیگر، رمز عبور خود را وارد کنید.') }}
             </p>
 
-            <div x-data="{}" x-on:confirming-logout-other-browser-sessions.window="setTimeout(() => $refs.password.focus(), 250)">
-                <input type="password" class="{{ $inputClass }} dir-ltr text-left font-mono"
-                       autocomplete="current-password"
-                       placeholder="{{ __('رمز عبور') }}"
-                       x-ref="password"
-                       wire:model="password"
-                       wire:keydown.enter="logoutOtherBrowserSessions" />
-
+            <div>
+                <x-ui.password-input :label="false" :placeholder="__('رمز عبور')" wire:model="password"
+                                     wire:keydown.enter="logoutOtherBrowserSessions"/>
                 <x-input-error for="password" class="mt-2 text-xs text-red-500 font-bold" />
             </div>
-        </x-slot>
 
-        <x-slot name="footer">
-            <button type="button" wire:click="$toggle('confirmingLogout')" wire:loading.attr="disabled" class="{{ $btnSecondaryClass }}">
-                {{ __('انصراف') }}
-            </button>
-
-            <button type="button" wire:click="logoutOtherBrowserSessions" wire:loading.attr="disabled" class="{{ $btnPrimaryClass }} ms-3 bg-cyan-600 hover:bg-cyan-700 shadow-cyan-500/30">
-                {{ __('خروج از سایر نشست‌ها') }}
-            </button>
-        </x-slot>
-    </x-dialog-modal>
+            <div class="flex items-center justify-end gap-2.5 pt-2">
+                <button type="button" wire:click="$set('confirmingLogout', false)" wire:loading.attr="disabled"
+                        class="h-10 px-4 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 text-xs font-bold cursor-pointer">
+                    {{ __('انصراف') }}
+                </button>
+                <button type="button" wire:click="logoutOtherBrowserSessions" wire:loading.attr="disabled"
+                        class="h-10 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-black cursor-pointer">
+                    {{ __('خروج از سایر نشست‌ها') }}
+                </button>
+            </div>
+        </x-ui.modal>
+    </div>
 </div>
