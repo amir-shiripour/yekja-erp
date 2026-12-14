@@ -103,12 +103,18 @@ class ContractRuleController extends Controller
      */
     protected function formData(): array
     {
-        $entityTypes = ContractModuleHelper::getRuleEntityTypes();
-        $eventsByEntityType = ContractModuleHelper::eventsByEntityType();
+        // Entity types (and therefore the sub-account section) are scoped to the
+        // acting user: a reseller sees its own sub-account type, a plain tenant
+        // user never does.
+        $user = auth()->user();
+        $entityTypes = ContractModuleHelper::getRuleEntityTypes($user);
+        $eventsByEntityType = ContractModuleHelper::eventsByEntityType($user);
         $defaultEntityType = array_key_first($entityTypes) ?: 'treatment_plan';
         $events = $eventsByEntityType[$defaultEntityType] ?? [];
 
-        $templates = ContractTemplate::where('is_active', true)->get();
+        $templates = \Modules\ContractForge\Services\ContractModuleHelper::templateQueryForUser(auth()->user())
+            ->where('is_active', true)
+            ->get();
 
         $statuses = [];
 
@@ -254,6 +260,12 @@ class ContractRuleController extends Controller
         }
 
         $map['user'] = ConditionFieldRegistry::fieldsFor('user');
+
+        // Sub-account conditions are only offered when the entity type itself is
+        // available to this user (reseller or platform admin).
+        if (array_key_exists('sub_account', ContractModuleHelper::getAvailableEntityTypes(auth()->user()))) {
+            $map['sub_account'] = ConditionFieldRegistry::fieldsFor('sub_account');
+        }
 
         return $map;
     }

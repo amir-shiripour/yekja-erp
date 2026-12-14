@@ -5,6 +5,7 @@
     use Modules\ResellerHub\App\Enums\KycCapability;
     use Modules\ResellerHub\App\Models\ResellerKycSubmission;
     use Modules\ResellerHub\App\Services\Kyc\KycGateService;
+    use Modules\ContractForge\App\Models\Contract;
 
     $kycTenant = app(TenantManager::class)->getTenant();
     $kycGate = app(KycGateService::class);
@@ -22,6 +23,17 @@
             ->get()
         : collect();
 
+    // Stage contracts are loaded in one query and always tenant-scoped by the
+    // submission itself; the model is only touched when ContractForge exists.
+    $kycContracts = collect();
+    if (class_exists(Contract::class) && $kycSubmissions->whereNotNull('contract_id')->isNotEmpty()) {
+        $kycContracts = Contract::query()
+            ->whereIn('id', $kycSubmissions->pluck('contract_id')->filter()->all())
+            ->where('tenant_id', (int) $kycTenant?->id)
+            ->get()
+            ->keyBy('id');
+    }
+
     $allSubAccountFields = CustomUserField::withoutGlobalScopes()
         ->forSubAccounts()
         ->orderBy('sort_order')
@@ -35,6 +47,7 @@
         ? UserCustomValue::where('user_id', auth()->id())->pluck('value', 'field_name')->all()
         : [];
 
+    $hiddenCapabilities = ['sms.bulk', 'client.wallet'];
     $capLabels = [];
     foreach (KycCapability::cases() as $c) {
         $capLabels[$c->value] = $c->label();
@@ -225,13 +238,42 @@
                             </p>
                         @endif
 
+                        @if($tier->required_contract_template_id)
+                            @php
+                                $tierContract = $latestSub?->contract_id ? $kycContracts->get($latestSub->contract_id) : null;
+                                $contractStatusLabels = [
+                                    'draft' => 'پیش‌نویس',
+                                    'active' => 'در انتظار امضا',
+                                    'pending_signature' => 'در انتظار امضا',
+                                    'signed' => 'امضا شده',
+                                    'cancelled' => 'لغو شده',
+                                ];
+                            @endphp
+                            <div class="flex flex-wrap items-center gap-2 text-[11px] text-gray-500 dark:text-gray-400">
+                                <span class="text-gray-400">قرارداد الزامی:</span>
+                                @if($tierContract)
+                                    <span class="px-2 py-0.5 rounded-md bg-gray-100/80 dark:bg-gray-700/60 text-gray-700 dark:text-gray-200 font-medium">
+                                        {{ $tierContract->contract_number }} — {{ $contractStatusLabels[$tierContract->status] ?? $tierContract->status }}
+                                    </span>
+                                    @if($tierContract->status !== 'signed' && \Illuminate\Support\Facades\Route::has('user.contracts.show'))
+                                        <a href="{{ route('user.contracts.show', $tierContract->id) }}"
+                                           class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold">
+                                            امضای قرارداد
+                                        </a>
+                                    @endif
+                                @else
+                                    <span>پس از ارسال درخواست، قرارداد برای امضا صادر می‌شود.</span>
+                                @endif
+                            </div>
+                        @endif
+
                         {{-- Compact Meta Row: Unlocks + Required Fields --}}
                         <div
                             class="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
-                            @if(!empty($tier->unlocked_capabilities))
+                            @if(!empty(array_diff($tier->unlocked_capabilities, $hiddenCapabilities)))
                                 <span class="inline-flex items-center gap-1 flex-wrap">
                                     <span class="text-gray-400">باز شدن:</span>
-                                    @foreach($tier->unlocked_capabilities as $ck)
+                                    @foreach(array_diff($tier->unlocked_capabilities, $hiddenCapabilities) as $ck)
                                         <span
                                             class="px-2 py-0.5 rounded-md bg-gray-100/80 dark:bg-gray-700/60 text-gray-700 dark:text-gray-200 font-medium">
                                             {{ $capLabels[$ck] ?? $ck }}

@@ -14,6 +14,7 @@ use Modules\ResellerHub\App\Http\Middleware\EnsureTenantKycCapability;
 use Modules\ResellerHub\App\Models\ResellerInvoice;
 use Modules\ResellerHub\App\Models\ResellerKycSubmission;
 use Modules\ResellerHub\App\Models\ResellerOrder;
+use Modules\ResellerHub\App\Models\ResellerSubAccount;
 use Modules\ResellerHub\App\Models\ResellerSetting;
 use Illuminate\Console\Scheduling\Schedule;
 use Modules\ResellerHub\App\Console\Commands\AuditDuplicateInvoicesCommand;
@@ -23,6 +24,7 @@ use Modules\ResellerHub\App\Console\Commands\ScanExpiringOrdersCommand;
 use Modules\ResellerHub\App\Console\Commands\ScanOverdueInvoicesCommand;
 use Modules\ResellerHub\App\Console\Commands\SeedResellerWorkflows;
 use Modules\ResellerHub\App\Observers\ResellerOrderObserver;
+use Modules\ResellerHub\App\Observers\ResellerSubAccountObserver;
 use Modules\ResellerHub\App\Policies\KycSubmissionPolicy;
 use Modules\ResellerHub\App\Policies\ResellerInvoicePolicy;
 use Modules\ResellerHub\App\Policies\ResellerOrderPolicy;
@@ -58,6 +60,7 @@ class ResellerHubServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(module_path($this->moduleName, 'Database/Migrations'));
 
         ResellerOrder::observe(ResellerOrderObserver::class);
+        ResellerSubAccount::observe(ResellerSubAccountObserver::class);
         Event::subscribe(TriggerResellerWorkflowListener::class);
 
 

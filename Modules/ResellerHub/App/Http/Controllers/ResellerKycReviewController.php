@@ -12,6 +12,7 @@ use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Modules\ResellerHub\App\Enums\KycCapability;
 use Modules\ResellerHub\App\Enums\KycSubmissionStatus;
@@ -24,6 +25,9 @@ use Modules\ResellerHub\App\Http\Requests\Kyc\UpdateKycTierRequest;
 use Modules\ResellerHub\App\Models\ResellerKycSubmission;
 use Modules\ResellerHub\App\Models\ResellerKycTier;
 use Modules\ResellerHub\App\Models\ResellerSetting;
+use Modules\ResellerHub\App\Services\Kyc\KycContractRequirementService;
+use Modules\ResellerHub\App\Services\Kyc\KycGateService;
+use Modules\ResellerHub\App\Services\Kyc\KycSubmissionDiffService;
 use Modules\ResellerHub\App\Services\Kyc\KycWorkflowService;
 use Modules\ResellerHub\App\Traits\HasReseller;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -35,6 +39,7 @@ class ResellerKycReviewController extends Controller
 
     public function __construct(
         protected KycWorkflowService $workflow,
+        protected KycContractRequirementService $contractRequirements,
     ) {}
 
     public function index(Request $request): View
@@ -94,7 +99,7 @@ class ResellerKycReviewController extends Controller
         ]);
     }
 
-    public function show(ResellerKycSubmission $submission): View
+    public function show(Request $request, ResellerKycSubmission $submission): View
     {
         Gate::authorize('review', $submission);
 
@@ -106,11 +111,30 @@ class ResellerKycReviewController extends Controller
             ->pluck('label', 'field_name')
             ->all();
 
+        // Field-by-field comparison with an earlier application of the same tenant.
+        // `compare_with` is validated and scoped by the diff service; an invalid
+        // or foreign id silently falls back to the most relevant earlier submission.
+        $diff = app(KycSubmissionDiffService::class);
+        $history = $diff->history($submission);
+        $requestedId = $request->query('compare_with');
+        $requestedId = is_scalar($requestedId) && ctype_digit((string) $requestedId)
+            ? (int) $requestedId
+            : null;
+        $previous = $diff->resolvePrevious($submission, $history, $requestedId);
+        $comparison = $diff->compare($submission, $previous, $fieldLabels);
+
+        // Contract required by this stage (if any), strictly tenant-scoped.
+        $requiredContract = $this->contractRequirements->contractFor($submission);
+
         return view('resellerhub::user.kyc.review-show', [
             'submission' => $submission,
             'tierModel' => $tierModel,
             'tierName' => $tierModel?->name ?? ('مرحله ' . reseller_fa_num($submission->tier)),
             'fieldLabels' => $fieldLabels,
+            'comparison' => $comparison,
+            'comparisonHistory' => $history,
+            'selectedPreviousId' => $previous?->id,
+            'requiredContract' => $requiredContract,
         ]);
     }
 
@@ -215,15 +239,37 @@ class ResellerKycReviewController extends Controller
 
         if (!empty($payload)) {
             ResellerSetting::updateOrCreate(['reseller_id' => $reseller->id], $payload);
+            KycGateService::flushCache();
         }
 
         return back()->with('active_tab', 'kyc')->with('success', 'سیاست سطوح احراز هویت ذخیره شد.');
+    }
+
+    /**
+     * Only active ContractForge templates for user entities may gate a stage.
+     */
+    protected function resolveContractTemplateId(array $validated): ?int
+    {
+        $raw = $validated['required_contract_template_id'] ?? null;
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+
+        $id = $this->contractRequirements->resolveTemplateId($raw);
+        if ($id === null) {
+            throw ValidationException::withMessages([
+                'required_contract_template_id' => 'قالب قرارداد انتخاب‌شده معتبر، فعال یا از نوع «کاربر» نیست.',
+            ]);
+        }
+
+        return $id;
     }
 
     public function storeTier(StoreKycTierRequest $request): RedirectResponse
     {
         $reseller = $this->getReseller();
         $validated = $request->validated();
+        $contractTemplateId = $this->resolveContractTemplateId($validated);
 
         $caps = array_values(array_unique(array_filter(array_map('trim', $validated['unlocked_capabilities'] ?? []))));
 
@@ -234,6 +280,7 @@ class ResellerKycReviewController extends Controller
                 'description' => $validated['description'] ?? null,
                 'color' => $validated['color'] ?? 'indigo',
                 'requires_manual_review' => (bool) ($validated['requires_manual_review'] ?? false),
+                'required_contract_template_id' => $contractTemplateId,
                 'unlocked_capabilities' => $caps,
                 'is_active' => true,
             ]
@@ -253,6 +300,7 @@ class ResellerKycReviewController extends Controller
         abort_unless($isSuperAdmin || (int) $tier->reseller_id === (int) $reseller->id, 403, 'دسترسی غیرمجاز.');
 
         $validated = $request->validated();
+        $contractTemplateId = $this->resolveContractTemplateId($validated);
 
         $caps = array_values(array_unique(array_filter(array_map('trim', $validated['unlocked_capabilities'] ?? []))));
 
@@ -262,6 +310,7 @@ class ResellerKycReviewController extends Controller
             'description' => $validated['description'] ?? null,
             'color' => $validated['color'] ?? 'indigo',
             'requires_manual_review' => (bool) ($validated['requires_manual_review'] ?? false),
+            'required_contract_template_id' => $contractTemplateId,
             'is_active' => (int) $tier->level === 1 ? true : (bool) ($validated['is_active'] ?? true),
             'unlocked_capabilities' => $caps,
         ]);

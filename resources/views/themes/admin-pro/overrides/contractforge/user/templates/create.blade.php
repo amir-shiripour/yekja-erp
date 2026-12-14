@@ -104,6 +104,25 @@
                         </div>
 
                         <div class="mt-5">
+                            <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">دسته‌بندی
+                                قالب</label>
+                            <x-ui.searchable-select
+                                name="purpose"
+                                :options="[
+                                    ['value' => 'general', 'label' => 'عمومی (قراردادهای عادی)'],
+                                    ['value' => 'kyc', 'label' => 'احراز هویت (فقط در مراحل KYC)'],
+                                ]"
+                                :value="old('purpose', isset($sourceTemplate) ? ($sourceTemplate->purpose ?? 'general') : 'general')"
+                                placeholder="انتخاب دسته‌بندی..."
+                                :searchable="false"
+                                size="lg"
+                            />
+                            <p class="mt-1.5 text-[11px] text-gray-400 dark:text-gray-500">
+                                قالب‌های «احراز هویت» فقط در انتخاب قرارداد مرحله KYC نمایش داده می‌شوند.
+                            </p>
+                        </div>
+
+                        <div class="mt-5">
                             <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">استایل CSS
                                 سفارشی</label>
                             <textarea

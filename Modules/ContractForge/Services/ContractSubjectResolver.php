@@ -5,7 +5,9 @@ namespace Modules\ContractForge\Services;
 use App\Models\User;
 use Modules\ContractForge\App\Models\Contract;
 use Modules\ContractForge\Contracts\ContractableEntity;
+use Modules\ContractForge\Services\Subjects\SubAccountContractSubject;
 use Modules\ContractForge\Services\Subjects\UserContractSubject;
+use Modules\ResellerHub\App\Models\ResellerSubAccount;
 
 /**
  * Resolves any model instance (or stored contract) to a ContractableEntity.
@@ -35,6 +37,12 @@ class ContractSubjectResolver
 
         if ($entity instanceof User) {
             return new UserContractSubject($entity);
+        }
+
+        // Reseller sub-accounts live in an optional module: resolve the class
+        // defensively so a disabled/removed ResellerHub never breaks contracts.
+        if (class_exists(ResellerSubAccount::class) && $entity instanceof ResellerSubAccount) {
+            return new SubAccountContractSubject($entity);
         }
 
         return null;

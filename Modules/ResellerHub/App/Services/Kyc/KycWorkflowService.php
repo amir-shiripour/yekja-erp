@@ -46,6 +46,7 @@ class KycWorkflowService
     public function __construct(
         protected OnboardingStateService $onboardingStateService,
         protected ResellerAuditService   $auditService,
+        protected KycContractRequirementService $contractRequirements,
     )
     {
     }
@@ -158,9 +159,13 @@ class KycWorkflowService
             }
         }
 
-        $autoApprove = $tierModel !== null && !$tierModel->requires_manual_review;
+        // A stage with a mandatory contract is never auto-approved: a human must
+        // verify the signature before the tenant gains the capabilities.
+        $autoApprove = $tierModel !== null
+            && ! $tierModel->requires_manual_review
+            && empty($tierModel->required_contract_template_id);
 
-        return DB::transaction(function () use ($tenant, $actor, $tierLevel, $tierLabel, $payload, $documents, $autoApprove) {
+        return DB::transaction(function () use ($tenant, $actor, $tierLevel, $tierLabel, $payload, $documents, $autoApprove, $tierModel) {
             $submission = ResellerKycSubmission::create([
                 'tenant_id' => $tenant->id,
                 'reseller_id' => $tenant->reseller_id,
@@ -173,12 +178,24 @@ class KycWorkflowService
                 'reviewed_at' => $autoApprove ? now() : null,
             ]);
 
+            // The stage contract (if configured) is issued atomically with the
+            // submission; a failure rolls the whole application back.
+            $this->contractRequirements->issueForSubmission($submission, $tenant, $actor, $tierModel);
+
             foreach ($payload as $fieldName => $val) {
                 $encoded = is_array($val) ? json_encode($val, JSON_UNESCAPED_UNICODE) : (string)$val;
-                UserCustomValue::updateOrCreate(
-                    ['user_id' => $actor->id, 'field_name' => $fieldName],
-                    ['value' => $encoded]
-                );
+                // The unique key is (user_id, field_name) across all tenants.
+                // A tenant-scoped query would miss legacy rows with NULL tenant_id
+                // and fail on insert. Resolve by the real unique key, then assign
+                // the tenancy column directly (never mass-assignable) in this
+                // service only — no change to the model's global fillable surface.
+                $customValue = UserCustomValue::withoutGlobalScopes()->firstOrNew([
+                    'user_id' => $actor->id,
+                    'field_name' => $fieldName,
+                ]);
+                $customValue->value = $encoded;
+                $customValue->tenant_id = $tenant->id;
+                $customValue->save();
             }
 
             if ($autoApprove) {
@@ -214,6 +231,9 @@ class KycWorkflowService
             if ($locked->status !== KycSubmissionStatus::Pending->value) {
                 throw new DomainException('فقط درخواست‌های در انتظار بررسی قابل تایید هستند.');
             }
+
+            // Fail closed if the stage requires a signed contract.
+            $this->contractRequirements->assertReadyForApproval($locked);
 
             /** @var Tenant $tenant */
             $tenant = Tenant::query()->whereKey($locked->tenant_id)->lockForUpdate()->firstOrFail();

@@ -59,6 +59,18 @@ class PermissionCatalogSyncTest extends TestCase
         $this->assertEmpty($diff, 'The following permissions exist in PermissionCatalog but are missing in Installer: ' . implode(', ', $diff));
     }
 
+    public function test_kyc_mutation_routes_require_manage_permission(): void
+    {
+        $routes = RouteFacade::getRoutes();
+        $manage = 'role_or_permission:super-admin|resellerhub.manage';
+
+        foreach (['reseller.kyc.approve', 'reseller.kyc.reject', 'reseller.kyc.revoke', 'reseller.kyc.policy.update'] as $name) {
+            $route = $routes->getByName($name);
+            $this->assertNotNull($route, "Route [{$name}] is not registered.");
+            $this->assertContains($manage, $route->gatherMiddleware(), "Route [{$name}] must require manage rights.");
+        }
+    }
+
     public function test_all_installer_permissions_are_mapped_to_a_resellerhub_group(): void
     {
         $installerPerms = $this->getInstallerPermissions();

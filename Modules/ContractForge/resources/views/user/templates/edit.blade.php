@@ -57,6 +57,15 @@
                         </div>
 
                         <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">دسته‌بندی قالب</label>
+                            <select name="purpose" class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-4 py-2.5 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                <option value="general" {{ old('purpose', $template->purpose ?? 'general') === 'general' ? 'selected' : '' }}>عمومی (قراردادهای عادی)</option>
+                                <option value="kyc" {{ old('purpose', $template->purpose ?? 'general') === 'kyc' ? 'selected' : '' }}>احراز هویت (فقط در مراحل KYC)</option>
+                            </select>
+                            <p class="text-xs text-gray-400 mt-1">قالب‌های «احراز هویت» فقط در انتخاب قرارداد مرحله KYC نمایش داده می‌شوند.</p>
+                        </div>
+
+                        <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">استایل CSS سفارشی (اختیاری)</label>
                             <textarea name="css_style" rows="2" class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 p-3 text-sm focus:border-indigo-500 focus:ring-indigo-500" placeholder=".contract-container { font-family: inherit; }">{{ $template->css_style }}</textarea>
                         </div>

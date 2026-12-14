@@ -3,6 +3,11 @@
 namespace Modules\ContractForge\Services;
 
 use App\Models\Module as ModuleModel;
+use App\Models\Tenant;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Modules\ContractForge\App\Models\ContractTemplate;
 use Nwidart\Modules\Facades\Module;
 
 class ContractModuleHelper
@@ -29,7 +34,7 @@ class ContractModuleHelper
     /**
      * Get available contractable entity types based on currently active modules.
      */
-    public static function getAvailableEntityTypes(): array
+    public static function getAvailableEntityTypes(?User $user = null): array
     {
         $types = [];
 
@@ -47,6 +52,12 @@ class ContractModuleHelper
             $types['user'] = 'کاربر سیستم (بر اساس کاربر یا نقش)';
         }
 
+        // Sub-accounts are a reseller concept: only a reseller (or platform
+        // admin) may design/issue contracts for them.
+        if (self::isPlatformAdmin($user) || self::ownResellerId($user) !== null) {
+            $types['sub_account'] = 'زیرمجموعه نمایندگی';
+        }
+
         return $types;
     }
 
@@ -61,6 +72,7 @@ class ContractModuleHelper
     {
         $map = [
             \App\Models\User::class                                      => 'user',
+            \Modules\ResellerHub\App\Models\ResellerSubAccount::class   => 'sub_account',
             'Modules\\Booking\\App\\Models\\TreatmentPlan'               => 'treatment_plan',
             'Modules\\Booking\\Entities\\TreatmentPlan'                  => 'treatment_plan',
             'Modules\\FieldService\\App\\Models\\Technician'             => 'field_service_technician',
@@ -87,6 +99,7 @@ class ContractModuleHelper
             'treatment_plan'           => 'طرح درمان',
             'field_service_technician' => 'تکنسین فنی',
             'user'                     => 'کاربر سیستم',
+            'sub_account'              => 'زیرمجموعه نمایندگی',
             'technician_onboarding'    => 'تکنسین فنی',
             default                    => 'قرارداد',
         };
@@ -96,9 +109,9 @@ class ContractModuleHelper
      * Entity types offered in the *rules* UI: available types plus any historic
      * type that already exists on a stored rule (so old rules stay editable).
      */
-    public static function getRuleEntityTypes(): array
+    public static function getRuleEntityTypes(?User $user = null): array
     {
-        $types = self::getAvailableEntityTypes();
+        $types = self::getAvailableEntityTypes($user);
 
         try {
             $legacy = \Modules\ContractForge\App\Models\ContractRule::query()
@@ -117,6 +130,14 @@ class ContractModuleHelper
                     continue;
                 }
 
+                // Sub-account rules are reseller-only: never surface them to a
+                // plain tenant user just because a rule row still exists.
+                if ($entityType === 'sub_account'
+                    && ! self::isPlatformAdmin($user)
+                    && self::ownResellerId($user) === null) {
+                    continue;
+                }
+
                 $types[$entityType] = self::getEntityTypeLabel($entityType) . ' (نسخه قدیمی)';
             }
         } catch (\Throwable $e) {
@@ -131,11 +152,11 @@ class ContractModuleHelper
      *
      * @return array<string, array<string, string>>
      */
-    public static function eventsByEntityType(): array
+    public static function eventsByEntityType(?User $user = null): array
     {
         $events = [];
 
-        foreach (array_keys(self::getRuleEntityTypes()) as $entityType) {
+        foreach (array_keys(self::getRuleEntityTypes($user)) as $entityType) {
             $events[$entityType] = match ($entityType) {
                 'user' => [
                     'created'   => 'هنگام ایجاد کاربر',
@@ -158,5 +179,319 @@ class ContractModuleHelper
     public static function isSelfIssuedEntity(string $entityType): bool
     {
         return $entityType === 'user';
+    }
+
+    /**
+     * Reseller owning the current user (resellers.user_id), if any.
+     */
+    public static function currentResellerId(?User $user = null): ?int
+    {
+        $user ??= auth()->user();
+
+        if (! $user) {
+            return null;
+        }
+
+        if (method_exists($user, 'reseller') && ($resellerId = $user->reseller?->id)) {
+            return (int) $resellerId;
+        }
+
+        // A tenant user inherits the reseller of its own tenant, so templates
+        // owned by that reseller remain usable inside the tenant.
+        if ($user->tenant_id !== null) {
+            $tenantResellerId = Tenant::query()->withoutGlobalScopes()
+                ->whereKey($user->tenant_id)
+                ->value('reseller_id');
+
+            return $tenantResellerId !== null ? (int) $tenantResellerId : null;
+        }
+
+        return null;
+    }
+
+    /**
+     * Reseller identity owned *directly* by this user (resellers.user_id).
+     *
+     * Unlike currentResellerId() this never inherits the reseller of the user's
+     * tenant. Sub-account ownership must use this strict variant: a tenant user
+     * whose tenant belongs to a reseller is NOT that reseller.
+     */
+    public static function ownResellerId(?User $user = null): ?int
+    {
+        $user ??= auth()->user();
+
+        if (! $user || ! method_exists($user, 'reseller')) {
+            return null;
+        }
+
+        try {
+            $resellerId = $user->reseller?->id;
+        } catch (\Throwable $e) {
+            return null;
+        }
+
+        return $resellerId !== null ? (int) $resellerId : null;
+    }
+
+    public static function isPlatformAdmin(?User $user = null): bool
+    {
+        $user ??= auth()->user();
+
+        return $user !== null
+            && method_exists($user, 'hasRole')
+            && ($user->hasRole('super-admin') || $user->hasRole('admin'));
+    }
+
+    /**
+     * Templates visible to a user: global + own reseller + own tenant.
+     * Never exposes another reseller's or another tenant's templates.
+     */
+    public static function templateQueryForUser(?User $user = null, ?string $purpose = null): Builder
+    {
+        $user ??= auth()->user();
+        $tenantId = $user?->tenant_id !== null
+            ? (int) $user->tenant_id
+            : app(\App\Tenancy\TenantManager::class)->getTenantId();
+        $resellerId = self::currentResellerId($user);
+
+        // Tenant context without an authenticated user still inherits the
+        // tenant's reseller for template visibility.
+        if ($resellerId === null && $tenantId !== null) {
+            $tenantResellerId = Tenant::query()->withoutGlobalScopes()
+                ->whereKey($tenantId)
+                ->value('reseller_id');
+            $resellerId = $tenantResellerId !== null ? (int) $tenantResellerId : null;
+        }
+
+        $query = ContractTemplate::withoutGlobalScopes();
+
+        if ($purpose !== null) {
+            $query->where('purpose', $purpose);
+        }
+
+        if (self::isPlatformAdmin($user)) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $q) use ($tenantId, $resellerId): void {
+            $q->where(function (Builder $global): void {
+                $global->whereNull('tenant_id')->whereNull('reseller_id');
+            });
+
+            if ($resellerId !== null) {
+                $q->orWhere('reseller_id', $resellerId);
+            }
+
+            if ($tenantId !== null) {
+                $q->orWhere('tenant_id', $tenantId);
+            }
+        });
+    }
+
+    public static function canUseTemplate(ContractTemplate $template, ?User $user = null): bool
+    {
+        $user ??= auth()->user();
+
+        if (! $user) {
+            return false;
+        }
+
+        if (self::isPlatformAdmin($user)) {
+            return true;
+        }
+
+        $tenantId = $user->tenant_id !== null ? (int) $user->tenant_id : null;
+        $resellerId = self::currentResellerId($user);
+
+        if ($template->tenant_id === null && $template->reseller_id === null) {
+            return true;
+        }
+
+        if ($resellerId !== null && (int) $template->reseller_id === $resellerId) {
+            return true;
+        }
+
+        return $tenantId !== null && (int) $template->tenant_id === $tenantId;
+    }
+
+    /**
+     * A template is usable for a tenant when it is global, owned by the tenant's
+     * reseller, or owned by that exact tenant.
+     */
+    public static function templateAccessibleToTenant(ContractTemplate $template, Tenant $tenant): bool
+    {
+        if ($template->tenant_id === null && $template->reseller_id === null) {
+            return true;
+        }
+
+        if ($template->reseller_id !== null && (int) $template->reseller_id === (int) $tenant->reseller_id) {
+            return true;
+        }
+
+        return $template->tenant_id !== null && (int) $template->tenant_id === (int) $tenant->id;
+    }
+
+    /**
+     * Contracts visible to a user: own, own tenant, or (for a reseller) all
+     * contracts of its sub-tenants. Never another reseller's tenants.
+     */
+    public static function contractQueryForUser(?User $user = null): Builder
+    {
+        $user ??= auth()->user();
+        $query = \Modules\ContractForge\App\Models\Contract::withoutGlobalScopes();
+
+        if (! $user) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        if (self::isPlatformAdmin($user)) {
+            return $query;
+        }
+
+        $tenantId = $user->tenant_id !== null ? (int) $user->tenant_id : null;
+        $resellerId = self::currentResellerId($user);
+        $ownResellerId = self::ownResellerId($user);
+
+        return $query->where(function (Builder $q) use ($user, $tenantId, $resellerId, $ownResellerId): void {
+            $q->where('user_id', (int) $user->id);
+
+            if ($tenantId !== null) {
+                $q->orWhere('tenant_id', $tenantId);
+            }
+
+            if ($resellerId !== null) {
+                $tenantIds = Tenant::query()->withoutGlobalScopes()
+                    ->where('reseller_id', $resellerId)
+                    ->pluck('id')
+                    ->map(fn ($id) => (int) $id)
+                    ->all();
+
+                if ($tenantIds !== []) {
+                    $q->orWhereIn('tenant_id', $tenantIds);
+                }
+            }
+
+            // Sub-account contracts belong to the reseller that owns the
+            // sub-account — even when the sub-account has no tenant yet. Only
+            // the reseller account itself qualifies (never a tenant user that
+            // merely inherits the reseller through its tenant).
+            if ($ownResellerId !== null) {
+                $subAccountIds = self::subAccountIdsForReseller($ownResellerId);
+
+                if ($subAccountIds !== []) {
+                    $q->orWhere(function (Builder $sub) use ($subAccountIds): void {
+                        $sub->where('contractable_type', \Modules\ResellerHub\App\Models\ResellerSubAccount::class)
+                            ->whereIn('contractable_id', $subAccountIds);
+                    });
+                }
+            }
+        });
+    }
+
+    /**
+     * Ids of the sub-accounts owned by a reseller (never another reseller's).
+     *
+     * @return array<int, int>
+     */
+    public static function subAccountIdsForReseller(int $resellerId): array
+    {
+        if ($resellerId <= 0
+            || ! self::isModuleActive('ResellerHub')
+            || ! class_exists(\Modules\ResellerHub\App\Models\ResellerSubAccount::class)) {
+            return [];
+        }
+
+        try {
+            return \Modules\ResellerHub\App\Models\ResellerSubAccount::query()
+                ->withoutGlobalScopes()
+                ->where('reseller_id', $resellerId)
+                ->pluck('id')
+                ->map(static fn ($id) => (int) $id)
+                ->all();
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    /**
+     * Resolve a contract entity with explicit tenant/reseller authorization.
+     * Returns null (never throws) so callers can show a safe error.
+     */
+    public static function resolveEntityForUser(string $type, int $id, ?User $user = null): ?Model
+    {
+        $user ??= auth()->user();
+
+        if (! $user) {
+            return null;
+        }
+
+        $modelClass = match ($type) {
+            'user' => User::class,
+            'treatment_plan' => self::isModuleActive('Booking') && class_exists(\Modules\Booking\App\Models\TreatmentPlan::class)
+                ? \Modules\Booking\App\Models\TreatmentPlan::class
+                : null,
+            'field_service_technician' => self::isModuleActive('FieldService') && class_exists(\Modules\FieldService\App\Models\Technician::class)
+                ? \Modules\FieldService\App\Models\Technician::class
+                : null,
+            'sub_account' => self::isModuleActive('ResellerHub') && class_exists(\Modules\ResellerHub\App\Models\ResellerSubAccount::class)
+                ? \Modules\ResellerHub\App\Models\ResellerSubAccount::class
+                : null,
+            default => null,
+        };
+
+        if (! $modelClass) {
+            return null;
+        }
+
+        /** @var Model|null $entity */
+        $entity = $modelClass::query()->withoutGlobalScopes()->find($id);
+
+        if (! $entity) {
+            return null;
+        }
+
+        if (self::isPlatformAdmin($user)) {
+            return $entity;
+        }
+
+        // Sub-accounts are owned by exactly one reseller. The check is strict on
+        // purpose: no tenant fallback, no "same company name" heuristics. A
+        // reseller can only ever issue a contract for its own sub-accounts.
+        if ($type === 'sub_account') {
+            // Strictly the reseller that owns this user account, never a
+            // reseller inherited from the user's tenant.
+            $resellerId = self::ownResellerId($user);
+
+            if ($resellerId === null) {
+                return null;
+            }
+
+            return (int) ($entity->reseller_id ?? 0) === $resellerId ? $entity : null;
+        }
+
+        $entityTenantId = isset($entity->tenant_id) ? (int) $entity->tenant_id : null;
+
+        if ($type === 'user' && (int) $entity->id === (int) $user->id) {
+            return $entity;
+        }
+
+        if ($entityTenantId === null) {
+            return null;
+        }
+
+        if ($user->tenant_id !== null && (int) $user->tenant_id === $entityTenantId) {
+            return $entity;
+        }
+
+        $resellerId = self::currentResellerId($user);
+        if ($resellerId !== null) {
+            $tenant = Tenant::query()->withoutGlobalScopes()->find($entityTenantId);
+
+            if ($tenant && (int) $tenant->reseller_id === $resellerId) {
+                return $entity;
+            }
+        }
+
+        return null;
     }
 }

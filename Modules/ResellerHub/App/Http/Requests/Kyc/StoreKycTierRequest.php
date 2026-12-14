@@ -21,6 +21,7 @@ class StoreKycTierRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:1000'],
             'color' => ['nullable', 'string', 'in:indigo,emerald,sky,amber,purple,rose'],
             'requires_manual_review' => ['nullable', 'boolean'],
+            'required_contract_template_id' => ['nullable', 'integer', 'min:1'],
             'unlocked_capabilities' => ['nullable', 'array'],
             'unlocked_capabilities.*' => ['string', 'max:120'],
             'selected_field_ids' => ['nullable', 'array'],

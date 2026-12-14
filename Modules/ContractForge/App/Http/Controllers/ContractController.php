@@ -11,6 +11,7 @@ use Modules\ContractForge\Services\ContractEngine;
 use Modules\ContractForge\Services\ContractModuleHelper;
 use Modules\ContractForge\Services\ContractSigningService;
 use Modules\ContractForge\Services\TokenResolver;
+use Modules\ResellerHub\App\Models\ResellerSubAccount;
 use Spatie\Browsershot\Browsershot;
 
 class ContractController extends Controller
@@ -22,7 +23,8 @@ class ContractController extends Controller
 
     public function index(Request $request)
     {
-        $query = Contract::with(['template', 'client', 'user']);
+        $query = ContractModuleHelper::contractQueryForUser(auth()->user())
+            ->with(['template', 'client', 'user']);
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
@@ -37,11 +39,85 @@ class ContractController extends Controller
         }
 
         $contracts = $query->orderBy('created_at', 'desc')->paginate(15);
-        return view('contractforge::user.contracts.index', compact('contracts'));
+
+        // Subaccount contracts are a reseller-only capability: the issuance
+        // panel and its template list are only ever built for a reseller (or a
+        // platform admin). Everyone else gets empty data and no UI.
+        $canIssueSubAccountContracts = ContractModuleHelper::isPlatformAdmin()
+            || ContractModuleHelper::ownResellerId() !== null;
+
+        $subAccountTemplates = collect();
+
+        if ($canIssueSubAccountContracts) {
+            $subAccountTemplates = ContractModuleHelper::templateQueryForUser()
+                ->where('entity_type', 'sub_account')
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name']);
+        }
+
+        return view('contractforge::user.contracts.index', compact(
+            'contracts',
+            'canIssueSubAccountContracts',
+            'subAccountTemplates'
+        ));
+    }
+
+    /**
+     * Subaccount search for the issuance modal.
+     *
+     * Returns ONLY the sub-accounts owned by the acting reseller (platform
+     * admins may search everything). Never leaks another reseller's data.
+     */
+    public function searchSubAccounts(Request $request)
+    {
+        $actor = auth()->user();
+
+        if (! $actor) {
+            abort(403);
+        }
+
+        $isPlatformAdmin = ContractModuleHelper::isPlatformAdmin($actor);
+        $resellerId = ContractModuleHelper::ownResellerId($actor);
+
+        if (! $isPlatformAdmin && $resellerId === null) {
+            abort(403, 'شما مجاز به دسترسی به زیرمجموعه‌ها نیستید.');
+        }
+
+        $term = trim((string) $request->query('q', ''));
+
+        $query = ResellerSubAccount::query()
+            ->withoutGlobalScopes()
+            ->when(! $isPlatformAdmin, fn ($q) => $q->where('reseller_id', (int) $resellerId))
+            ->when($term !== '', function ($q) use ($term): void {
+                $like = '%' . str_replace(['%', '_'], ['\%', '\_'], $term) . '%';
+                $q->where(function ($inner) use ($like): void {
+                    $inner->where('name', 'like', $like)
+                        ->orWhere('email', 'like', $like)
+                        ->orWhere('mobile', 'like', $like)
+                        ->orWhere('company_name', 'like', $like);
+                });
+            })
+            ->orderBy('name')
+            ->limit(20);
+
+        $results = $query->get(['id', 'name', 'email', 'mobile', 'company_name', 'status'])
+            ->map(static fn ($row) => [
+                'id' => (int) $row->id,
+                'name' => (string) ($row->name ?? ''),
+                'email' => (string) ($row->email ?? ''),
+                'mobile' => (string) ($row->mobile ?? ''),
+                'company_name' => (string) ($row->company_name ?? ''),
+                'status' => (string) ($row->status ?? ''),
+            ])
+            ->values();
+
+        return response()->json(['data' => $results]);
     }
 
     public function show(Contract $contract, ContractSigningService $signingService)
     {
+        $this->authorizeContractRead($contract);
         $signatureLogs = $contract->signatureLogs()->with('user')->limit(25)->get();
         $signatureCertificateHtml = $signingService->renderCertificateHtml($contract);
 
@@ -55,7 +131,7 @@ class ContractController extends Controller
             abort(403);
         }
 
-        if ($user->can('contractforge.view')) {
+        if (ContractModuleHelper::isPlatformAdmin($user)) {
             return;
         }
 
@@ -64,6 +140,39 @@ class ContractController extends Controller
         }
 
         $entity = \Modules\ContractForge\Services\ContractSubjectResolver::forContractSafe($contract);
+
+        // Sub-account contracts are strictly scoped to the owning reseller and
+        // to the sub-account's own user (who must be able to sign it). No tenant
+        // fallback: a coincidence of tenant ids must not grant access.
+        if ($entity instanceof ResellerSubAccount) {
+            $resellerId = ContractModuleHelper::ownResellerId($user);
+
+            if ($resellerId !== null && (int) $entity->reseller_id === $resellerId) {
+                return;
+            }
+
+            if ((int) ($entity->user_id ?? 0) === (int) $user->id
+                && in_array($contract->status, ['active', 'pending_signature', 'signed'], true)) {
+                return;
+            }
+
+            abort(403, 'شما دسترسی مشاهده این قرارداد را ندارید.');
+        }
+
+        $tenantId = $contract->tenant_id !== null ? (int) $contract->tenant_id : null;
+
+        if ($tenantId !== null && $user->tenant_id !== null && (int) $user->tenant_id === $tenantId) {
+            return;
+        }
+
+        $resellerId = ContractModuleHelper::currentResellerId($user);
+        if ($tenantId !== null && $resellerId !== null) {
+            $tenant = \App\Models\Tenant::query()->withoutGlobalScopes()->find($tenantId);
+            if ($tenant && (int) $tenant->reseller_id === $resellerId) {
+                return;
+            }
+        }
+
         if ($entity && isset($entity->user_id) && (int) $entity->user_id === (int) $user->id && in_array($contract->status, ['active', 'pending_signature', 'signed'], true)) {
             return;
         }
@@ -142,6 +251,7 @@ class ContractController extends Controller
 
     public function sign(Contract $contract)
     {
+        $this->authorizeContractRead($contract);
         if (! in_array($contract->status, self::SIGNABLE_STATUSES, true)) {
             return back()->with('error', 'این قرارداد در وضعیت فعلی قابل امضا نیست.');
         }
@@ -161,6 +271,7 @@ class ContractController extends Controller
 
     public function sendToSign(Contract $contract)
     {
+        $this->authorizeContractRead($contract);
         if (! in_array($contract->status, ['draft', 'active'], true)) {
             return back()->with('error', 'وضعیت فعلی قرارداد امکان ارسال برای امضا را ندارد.');
         }
@@ -174,6 +285,7 @@ class ContractController extends Controller
 
     public function cancel(Contract $contract)
     {
+        $this->authorizeContractRead($contract);
         if (! in_array($contract->status, self::SIGNABLE_STATUSES, true)) {
             return back()->with('error', 'این قرارداد در وضعیت فعلی قابل لغو نیست.');
         }
@@ -190,6 +302,7 @@ class ContractController extends Controller
 
     public function destroy(Contract $contract)
     {
+        $this->authorizeContractRead($contract);
         $contract->delete();
         return redirect()->route('user.contracts.index')
             ->with('success', 'قرارداد با موفقیت حذف شد.');
@@ -197,7 +310,8 @@ class ContractController extends Controller
 
     public function generateManual(Request $request)
     {
-        $availableTypes = array_keys(ContractModuleHelper::getAvailableEntityTypes());
+        $actor = auth()->user();
+        $availableTypes = array_keys(ContractModuleHelper::getAvailableEntityTypes($actor));
 
         $request->validate([
             'template_id'    => 'required|exists:contract_templates,id',
@@ -206,23 +320,34 @@ class ContractController extends Controller
             'initial_status' => 'nullable|in:draft,active',
         ]);
 
-        $template = ContractTemplate::findOrFail($request->template_id);
+        $template = ContractModuleHelper::templateQueryForUser($actor)
+            ->whereKey($request->template_id)
+            ->first();
 
-        // Every branch resolves through a tenant-aware model, so a manager can
-        // never issue a contract for an entity outside their own tenant.
-        $entity = match ($request->entity_type) {
-            'user' => \App\Models\User::query()->findOrFail($request->entity_id),
-            'treatment_plan' => ContractModuleHelper::isModuleActive('Booking')
-                ? \Modules\Booking\App\Models\TreatmentPlan::query()->findOrFail($request->entity_id)
-                : null,
-            'field_service_technician' => ContractModuleHelper::isModuleActive('FieldService')
-                ? \Modules\FieldService\App\Models\Technician::query()->findOrFail($request->entity_id)
-                : null,
-            default => null,
-        };
+        // Explicit tenant/reseller authorization: a reseller can only issue
+        // contracts for users (or entities) under their own sub-tenants.
+        $entity = ContractModuleHelper::resolveEntityForUser(
+            (string) $request->entity_type,
+            (int) $request->entity_id,
+            $actor,
+        );
+
+        if (! $template) {
+            return back()->with('error', 'قالب قرارداد انتخاب‌شده برای شما قابل دسترسی نیست.');
+        }
 
         if (! $entity) {
             return back()->with('error', 'موجودیت نامعتبر است یا ماژول مرتبط غیرفعال می‌باشد.');
+        }
+
+        // Sub-account contracts are a reseller-only capability. Enforced again
+        // here (not only in the entity resolver) so a forged request can never
+        // reach ContractEngine.
+        if ((string) $request->entity_type === 'sub_account') {
+            if (! ContractModuleHelper::isPlatformAdmin($actor)
+                && ContractModuleHelper::ownResellerId($actor) === null) {
+                abort(403, 'شما مجاز به صدور قرارداد برای زیرمجموعه نیستید.');
+            }
         }
 
         if (($template->entity_type ?? null) !== $request->entity_type) {
@@ -242,6 +367,7 @@ class ContractController extends Controller
 
     public function regenerate(Contract $contract)
     {
+        $this->authorizeContractRead($contract);
         if (in_array($contract->status, ['signed', 'cancelled'], true)) {
             return back()->with('error', 'قرارداد امضا شده یا لغو شده قابل بروزرسانی نیست.');
         }
