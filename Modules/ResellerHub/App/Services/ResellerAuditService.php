@@ -254,7 +254,7 @@ class ResellerAuditService
     /**
      * Record tenant impersonation exit audit log.
      */
-    public function logImpersonationEnd(Tenant $tenant, int $actorId): void
+    public function logImpersonationEnd(Tenant $tenant, int $actorId, ?string $reason = null): void
     {
         $this->record(
             type: 'tenant_impersonation_ended',
@@ -264,6 +264,7 @@ class ResellerAuditService
                 'tenant_id' => $tenant->id,
                 'subdomain' => $tenant->subdomain,
                 'actor_id' => $actorId,
+                'reason' => $reason ?: 'exit',
                 'ended_at' => now()->toIso8601String(),
             ]
         );

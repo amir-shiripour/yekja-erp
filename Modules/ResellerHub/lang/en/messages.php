@@ -604,6 +604,8 @@ return [
         'login_success' => 'Logged in successfully as admin for ":name".',
         'return_success' => 'Returned successfully to your central account.',
         'session_expired_exit' => 'Your session had expired and you were signed out safely. Please log in again.',
+            'impersonation_expired' => 'The management session for this system has expired. Please start again from the reseller panel.',
+            'central_session_missing' => 'Your main panel session has expired. Please sign in again; you will be taken back to the tenants list.',
     ],
 
     'quotas' => [

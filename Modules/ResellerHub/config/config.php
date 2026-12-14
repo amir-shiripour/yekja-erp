@@ -43,6 +43,9 @@ return [
     'sso' => [
         'token_ttl_seconds' => env('RESELLERHUB_SSO_TTL', 120),
         'rate_limit' => env('RESELLERHUB_SSO_RATE_LIMIT', 20), // per minute
+        // Hard upper bound (seconds) of one "login-as" session. 0 = same as the
+        // session lifetime; a value can only shorten it, never extend it.
+        'impersonation_max_seconds' => env('RESELLERHUB_IMPERSONATION_MAX_SECONDS', 0),
     ],
 
     /*

@@ -722,6 +722,12 @@ class TenantProvisioningService
             'tenant_id' => (int)$tenant->id,
             'user_id' => (int)$user->id,
             'impersonator_id' => $impersonator?->id ?? (auth()->check() ? auth()->id() : null),
+            // Fingerprint of the central session that issues this link. The
+            // "back to my account" step will only redirect when that very
+            // session is still the one presented by the browser.
+            'impersonator_fingerprint' => session()->isStarted()
+                ? app(\Modules\ResellerHub\App\Services\ImpersonationSessionService::class)->fingerprint()
+                : null,
             'ip_address' => request()->ip(),
             'user_agent_hash' => md5((string)request()->userAgent()),
             'created_at' => now()->timestamp,

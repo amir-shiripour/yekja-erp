@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Modules\ResellerHub\App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
@@ -13,9 +15,21 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Modules\ResellerHub\App\Services\ImpersonationSessionService;
 use Modules\ResellerHub\App\Services\ResellerAuditService;
 use Throwable;
 
+/**
+ * One-time SSO handshake: "login-as" (central, authenticated) issues a
+ * single-use, short-lived, browser-bound token; the tenant side consumes it and
+ * opens a separate tenant session; "exit" closes that tenant session and sends
+ * the browser back to the central panel.
+ *
+ * The central session of the impersonator is never logged out, re-logged-in or
+ * re-issued during the whole round trip. The return link therefore authenticates
+ * nobody: it only redirects, and only when the browser still holds the same
+ * central session that started the impersonation.
+ */
 class TenantSsoController extends Controller
 {
     /**
@@ -35,51 +49,14 @@ class TenantSsoController extends Controller
      */
     public function handle(Request $request): RedirectResponse
     {
-        $token = (string)$request->query('token');
+        $ssoData = $this->consumeSsoToken($request);
 
-        if (empty($token)) {
-            return redirect()->route('login')->withErrors([
-                'email' => __('resellerhub::messages.sso.missing_token'),
-            ]);
+        if ($ssoData instanceof RedirectResponse) {
+            return $ssoData;
         }
 
-        // Pull the SSO payload (one-time usage only)
-        $ssoData = Cache::pull('tenant_sso_' . $token);
-
-        if (!$ssoData || empty($ssoData['tenant_id']) || empty($ssoData['user_id'])) {
-            return redirect()->route('login')->withErrors([
-                'email' => __('resellerhub::messages.sso.expired_token'),
-            ]);
-        }
-
-        // Defence in depth: reject a token that is older than the configured TTL even
-        // if the cache store handed it back anyway.
-        $issuedAt = (int)($ssoData['created_at'] ?? 0);
-        if ($issuedAt <= 0 || (now()->timestamp - $issuedAt) > $this->ssoTtl()) {
-            return redirect()->route('login')->withErrors([
-                'email' => __('resellerhub::messages.sso.expired_token'),
-            ]);
-        }
-
-        $tenantId = (int)$ssoData['tenant_id'];
-        $userId = (int)$ssoData['user_id'];
-        $impersonatorId = $ssoData['impersonator_id'] ?? null;
-
-        // Security: Validate IP address binding if present in SSO payload
-        if (!empty($ssoData['ip_address']) && $ssoData['ip_address'] !== $request->ip()) {
-            $isLocal = in_array($request->ip(), ['127.0.0.1', '::1'], true) && in_array($ssoData['ip_address'], ['127.0.0.1', '::1'], true);
-            if (!$isLocal) {
-                return redirect()->route('login')->withErrors([
-                    'email' => __('resellerhub::messages.sso.ip_mismatch'),
-                ]);
-            }
-        }
-
-        if (!$this->userAgentMatches($ssoData, $request)) {
-            return redirect()->route('login')->withErrors([
-                'email' => __('resellerhub::messages.sso.invalid_context'),
-            ]);
-        }
+        $tenantId = (int) $ssoData['tenant_id'];
+        $userId = (int) $ssoData['user_id'];
 
         $tenant = Tenant::find($tenantId);
         if (!$tenant || !$tenant->isActive()) {
@@ -103,14 +80,17 @@ class TenantSsoController extends Controller
         app()->instance('currentTenant', $tenant);
         view()->share('currentTenant', $tenant);
 
-        if (Auth::check()) {
+        // The tenant session always starts from scratch: whatever was in the
+        // tenant-scoped session before (an old impersonation, a stale CSRF
+        // token) is discarded, so no previous tenant tab can replay it.
+        if (Auth::guard('web')->check()) {
             Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
         }
 
-        // Enterprise security: Impersonation sessions MUST be ephemeral (remember = false)
-        // so no root-path remember_web_* cookie for the tenant user can hijack central sessions.
+        // Impersonation sessions MUST be ephemeral (remember = false) so no
+        // root-path remember_web_* cookie for the tenant user can outlive it.
         Auth::guard('web')->login($user, false);
         $request->session()->regenerate();
         $request->session()->regenerateToken();
@@ -119,56 +99,35 @@ class TenantSsoController extends Controller
             ? Auth::guard('web')->getRecallerName()
             : null;
 
-        if ($impersonatorId) {
-            $lifetimeMinutes = max(15, (int) config('session.lifetime', 120));
-            $jti = Str::random(32);
+        /** @var ImpersonationSessionService $impersonation */
+        $impersonation = app(ImpersonationSessionService::class);
+        $impersonatorId = (int) ($ssoData['impersonator_id'] ?? 0);
 
-            Cache::put('impersonation_jti_' . $jti, [
-                'impersonator_id' => (int)$impersonatorId,
-                'tenant_id' => (int)$tenantId,
-            ], now()->addMinutes($lifetimeMinutes));
+        if ($impersonatorId > 0) {
+            $impersonation->begin(
+                $request,
+                $impersonatorId,
+                $tenant,
+                $user,
+                $ssoData['impersonator_fingerprint'] ?? null,
+            );
 
-            session([
-                'impersonated_by' => $impersonatorId,
-                'impersonated_tenant_id' => $tenantId,
-                'impersonated_jti' => $jti,
-                'impersonated_at' => now()->timestamp,
-            ]);
             try {
-                app(ResellerAuditService::class)->logImpersonationStart($tenant, (int)$impersonatorId, $request->ip(), $request->userAgent());
+                app(ResellerAuditService::class)->logImpersonationStart($tenant, $impersonatorId, $request->ip(), $request->userAgent());
             } catch (Throwable $e) {
                 Log::warning('[TenantSso] Failed to record audit: ' . $e->getMessage());
             }
         }
 
-        $targetUrl = app(TenantManager::class)->getTenantUrl($tenant, 'user/dashboard');
+        $targetUrl = $tenantManager->getTenantUrl($tenant, 'user/dashboard');
         $response = redirect()->away($targetUrl)->with('success', __('resellerhub::messages.sso.login_success', ['name' => $tenant->name]));
 
-        // Scrub any legacy root-path remember_web_* cookie so it can never hijack central sessions
-        if ($recallerCookie) {
-            $response->withCookie(cookie()->forget($recallerCookie));
-        }
+        // Scrub the obsolete host-wide recovery cookie and any legacy
+        // remember_web_* cookie: neither may outlive the handshake.
+        $response->headers->setCookie(cookie()->forget(ImpersonationSessionService::LEGACY_COOKIE));
 
-        if ($impersonatorId) {
-            $response->withCookie(cookie(
-                'impersonator_token',
-                encrypt([
-                    'v' => 2,
-                    'jti' => $jti,
-                    'impersonator_id' => (int)$impersonatorId,
-                    'tenant_id' => (int)$tenantId,
-                    'ip_address' => $request->ip(),
-                    'user_agent_hash' => md5((string)$request->userAgent()),
-                    'created_at' => now()->timestamp,
-                ]),
-                $lifetimeMinutes,
-                '/',
-                null,
-                $request->isSecure(),
-                true,
-                false,
-                'lax'
-            ));
+        if ($recallerCookie) {
+            $response->headers->setCookie(cookie()->forget($recallerCookie));
         }
 
         return $response;
@@ -179,65 +138,13 @@ class TenantSsoController extends Controller
      */
     public function exitImpersonation(Request $request): RedirectResponse
     {
-        $impersonatorId = session('impersonated_by');
-        $tenantId = session('impersonated_tenant_id');
-        $sessionJti = session('impersonated_jti');
+        /** @var ImpersonationSessionService $impersonation */
+        $impersonation = app(ImpersonationSessionService::class);
 
-        if (is_string($sessionJti) && $sessionJti !== '') {
-            // Atomically consume server-side JTI so the recovery cookie can never be replayed after exit
-            Cache::forget('impersonation_jti_' . $sessionJti);
-        }
-
-        // Resilience (Fail-Closed v2): Fallback to encrypted cookie ONLY if it is a v2 payload
-        // with an active, unrevoked server-side JTI, fresh TTL, and matching IP + User-Agent.
-        // Any legacy/unbound/replayed cookie is rejected and scrubbed cleanly.
-        if (!$impersonatorId && $request->hasCookie('impersonator_token')) {
-            try {
-                $payload = decrypt((string)$request->cookie('impersonator_token'));
-                if (
-                    is_array($payload)
-                    && (int) ($payload['v'] ?? 0) === 2
-                    && !empty($payload['impersonator_id'])
-                    && !empty($payload['jti']) && is_string($payload['jti'])
-                    && !empty($payload['ip_address']) && is_string($payload['ip_address'])
-                    && !empty($payload['user_agent_hash']) && is_string($payload['user_agent_hash'])
-                ) {
-                    $maxAgeSeconds = max(900, (int) config('session.lifetime', 120) * 60);
-                    $createdAt = (int) ($payload['created_at'] ?? 0);
-                    $isFresh = $createdAt > 0 && (now()->timestamp - $createdAt) <= $maxAgeSeconds;
-
-                    $ipOk = $payload['ip_address'] === $request->ip()
-                        || (in_array($request->ip(), ['127.0.0.1', '::1'], true)
-                            && in_array($payload['ip_address'], ['127.0.0.1', '::1'], true));
-
-                    $uaOk = $this->userAgentMatches($payload, $request);
-
-                    if ($isFresh && $ipOk && $uaOk) {
-                        $jtiRecord = Cache::pull('impersonation_jti_' . $payload['jti']);
-                        if (
-                            is_array($jtiRecord)
-                            && (int) ($jtiRecord['impersonator_id'] ?? 0) === (int) $payload['impersonator_id']
-                        ) {
-                            $impersonatorId = (int) $payload['impersonator_id'];
-                            $tenantId = $tenantId ?: ($payload['tenant_id'] ?? ($jtiRecord['tenant_id'] ?? null));
-                        }
-                    }
-                }
-            } catch (Throwable $e) {
-                Log::debug('[TenantSso] Impersonator cookie decrypt failed: ' . $e->getMessage());
-            }
-        }
-
-        if ($impersonatorId && $tenantId) {
-            $t = Tenant::find($tenantId);
-            if ($t) {
-                try {
-                    app(ResellerAuditService::class)->logImpersonationEnd($t, (int)$impersonatorId);
-                } catch (Throwable $e) {
-                    Log::warning('[TenantSso] Failed to record exit audit: ' . $e->getMessage());
-                }
-            }
-        }
+        // Single use: the server-side authorisation for this login is consumed
+        // whether or not it is still live, and the audit trail is written.
+        $summary = $impersonation->end(null, ImpersonationSessionService::REASON_EXIT);
+        $tenantId = $summary['tenant_id'] ?? (int) session(ImpersonationSessionService::TENANT);
 
         /** @var TenantManager $tenantManager */
         $tenantManager = app(TenantManager::class);
@@ -245,48 +152,47 @@ class TenantSsoController extends Controller
         app()->instance('currentTenant', null);
         view()->share('currentTenant', null);
 
-        // Resolve central base URL: preserve current central host (path-based tenancy)
-        // and only fall back to configured central domain when exiting a tenant subdomain/custom domain.
         $centralBase = $this->resolveCentralBaseUrl($request, $tenantManager);
 
         $recallerCookie = method_exists(Auth::guard('web'), 'getRecallerName')
             ? Auth::guard('web')->getRecallerName()
             : null;
 
+        // The tenant session is destroyed unconditionally.
         Auth::guard('web')->logout();
+
         if ($request->hasSession()) {
             $request->session()->invalidate();
             $request->session()->regenerateToken();
         }
 
-        if ($impersonatorId) {
-            $returnToken = Str::random(64);
-            Cache::put('sso_return_' . $returnToken, [
-                'user_id' => (int)$impersonatorId,
-                'exited_tenant_id' => $tenantId ? (int)$tenantId : null,
-                'ip_address' => $request->ip(),
-                'user_agent_hash' => md5((string)$request->userAgent()),
-                'created_at' => now()->timestamp,
-            ], now()->addSeconds($this->ssoTtl()));
-
-            $response = redirect()->away($centralBase . '/user/reseller/sso-return?token=' . $returnToken);
+        if ($summary !== null) {
+            $response = redirect()->away($centralBase . '/user/reseller/sso-return?token=' . $this->issueReturnToken($summary));
         } else {
-            $response = redirect()->away($centralBase . '/login')
-                ->with('info', __('resellerhub::messages.sso.session_expired_exit') ?: 'نشست شما منقضی شده بود و با موفقیت خارج شدید. لطفاً مجدداً وارد حساب خود شوید.');
+            // Nothing verifiable to return to: never log anybody in from here.
+            $response = redirect()->away($centralBase . '/login');
         }
 
-        $response->withCookie(cookie()->forget('impersonator_token'));
+        $response->headers->setCookie(cookie()->forget(ImpersonationSessionService::LEGACY_COOKIE));
+
         if ($recallerCookie) {
-            $response->withCookie(cookie()->forget($recallerCookie));
+            $response->headers->setCookie(cookie()->forget($recallerCookie));
         }
-        if ($tenantId) {
+
+        if ($tenantId > 0) {
             $tenantCookie = 'crm_sess_' . substr(md5('tenant_' . $tenantId), 0, 10);
-            $response->withCookie(cookie()->forget($tenantCookie));
+            $response->headers->setCookie(cookie()->forget($tenantCookie));
         }
 
         return $response;
     }
 
+    /**
+     * Land back on the central panel. This endpoint authenticates nobody: the
+     * browser must already hold the impersonator's own, unchanged central
+     * session. Otherwise it is asked to sign in (and is returned to the
+     * tenants list afterwards).
+     */
     public function handleReturn(Request $request): RedirectResponse
     {
         /** @var TenantManager $tenantManager */
@@ -295,65 +201,124 @@ class TenantSsoController extends Controller
         app()->instance('currentTenant', null);
         view()->share('currentTenant', null);
 
+        /** @var ImpersonationSessionService $impersonation */
+        $impersonation = app(ImpersonationSessionService::class);
+
+        $targetPath = Route::has('reseller.tenants.index')
+            ? route('reseller.tenants.index')
+            : '/user/dashboard';
+
         $token = (string)$request->query('token');
-        if (empty($token)) {
+        if ($token === '') {
             return redirect()->route('login')->withErrors(['email' => __('resellerhub::messages.sso.missing_token')]);
         }
 
         $returnData = Cache::pull('sso_return_' . $token);
-        if (!$returnData) {
+        $issuedAt = is_array($returnData) ? (int) ($returnData['created_at'] ?? 0) : 0;
+
+        if (!is_array($returnData) || (int) ($returnData['impersonator_id'] ?? 0) <= 0 || $issuedAt <= 0
+            || (now()->timestamp - $issuedAt) > $this->ssoTtl()) {
             return redirect()->route('login')->withErrors(['email' => __('resellerhub::messages.sso.expired_token')]);
         }
 
-        $userId = is_array($returnData) ? ($returnData['user_id'] ?? null) : $returnData;
-        if (is_array($returnData) && !empty($returnData['ip_address']) && $returnData['ip_address'] !== $request->ip()) {
-            $isLocal = in_array($request->ip(), ['127.0.0.1', '::1'], true) && in_array($returnData['ip_address'], ['127.0.0.1', '::1'], true);
-            if (!$isLocal) {
-                return redirect()->route('login')->withErrors(['email' => __('resellerhub::messages.sso.ip_mismatch')]);
+        $user = Auth::guard('web')->user();
+        $fingerprint = $returnData['impersonator_fingerprint'] ?? null;
+        $fingerprintOk = !is_string($fingerprint) || $fingerprint === '' || hash_equals($fingerprint, $impersonation->fingerprint());
+
+        if ($user && (int) $user->id === (int) $returnData['impersonator_id'] && $fingerprintOk) {
+            // The central session is intact: just go home. No login, no session
+            // regeneration, no CSRF rotation — other open tabs keep working.
+            return redirect()->to($targetPath)->with('success', __('resellerhub::messages.sso.return_success'));
+        }
+
+        $impersonation->forgetSessionState();
+
+        if ($user === null) {
+            // The central session is gone. Nobody is signed in automatically:
+            // after a normal sign-in the user lands on the tenants list.
+            if ($request->hasSession()) {
+                $request->session()->put('url.intended', $targetPath);
             }
+
+            return redirect()->route('login')->with('info', __('resellerhub::messages.sso.central_session_missing'));
         }
 
-        if (!is_array($returnData) || !$this->userAgentMatches($returnData, $request)) {
-            return redirect()->route('login')->withErrors(['email' => __('resellerhub::messages.sso.invalid_context')]);
+        // Somebody else (or a newer login of the same person) is signed in centrally:
+        // there is nothing of the original session to restore.
+        return redirect()->to($targetPath)->with('info', __('resellerhub::messages.sso.central_session_missing'));
+    }
+
+    /**
+     * Validate and atomically consume the one-time login token. Fails closed
+     * on anything that is not a fresh, single-use, browser-bound token.
+     *
+     * @return array<string,mixed>|RedirectResponse
+     */
+    protected function consumeSsoToken(Request $request): array|RedirectResponse
+    {
+        $expired = fn (): RedirectResponse => redirect()->route('login')->withErrors([
+            'email' => __('resellerhub::messages.sso.expired_token'),
+        ]);
+
+        $token = (string)$request->query('token');
+
+        if ($token === '') {
+            return redirect()->route('login')->withErrors([
+                'email' => __('resellerhub::messages.sso.missing_token'),
+            ]);
         }
 
-        $issuedAt = (int)($returnData['created_at'] ?? 0);
+        $ssoData = Cache::pull('tenant_sso_' . $token);
+
+        if (!is_array($ssoData) || empty($ssoData['tenant_id']) || empty($ssoData['user_id'])) {
+            return $expired();
+        }
+
+        // Defence in depth: reject a token that is older than the configured TTL even
+        // if the cache store handed it back anyway.
+        $issuedAt = (int)($ssoData['created_at'] ?? 0);
         if ($issuedAt <= 0 || (now()->timestamp - $issuedAt) > $this->ssoTtl()) {
-            return redirect()->route('login')->withErrors(['email' => __('resellerhub::messages.sso.expired_token')]);
+            return $expired();
         }
 
-        $user = User::find($userId);
-        if (!$user) {
-            return redirect()->route('login');
-        }
-
-        $alreadySameUser = Auth::guard('web')->check()
-            && (int) Auth::guard('web')->id() === (int) $user->id;
-
-        if (!$alreadySameUser) {
-            Auth::guard('web')->login($user, false);
-        }
-
-        if ($request->hasSession()) {
-            $request->session()->forget(['impersonated_by', 'impersonated_tenant_id', 'impersonated_at', 'tenant_id']);
-            if (!$alreadySameUser) {
-                $request->session()->regenerate();
+        // Security: Validate IP address binding if present in SSO payload
+        if (!empty($ssoData['ip_address']) && $ssoData['ip_address'] !== $request->ip()) {
+            $isLocal = in_array($request->ip(), ['127.0.0.1', '::1'], true) && in_array($ssoData['ip_address'], ['127.0.0.1', '::1'], true);
+            if (!$isLocal) {
+                return redirect()->route('login')->withErrors([
+                    'email' => __('resellerhub::messages.sso.ip_mismatch'),
+                ]);
             }
-            $request->session()->regenerateToken();
-            $request->session()->save();
         }
 
-        $isPrivileged = method_exists($user, 'hasRole') && ($user->hasRole('reseller') || $user->hasRole('super-admin'));
-        $targetPath = ($isPrivileged && Route::has('reseller.dashboard')) ? route('reseller.dashboard') : '/user/dashboard';
-
-        $response = redirect($targetPath)->with('success', __('resellerhub::messages.sso.return_success'));
-        $response->withCookie(cookie()->forget('impersonator_token'));
-        if (!empty($returnData['exited_tenant_id'])) {
-            $tenantCookie = 'crm_sess_' . substr(md5('tenant_' . (int)$returnData['exited_tenant_id']), 0, 10);
-            $response->withCookie(cookie()->forget($tenantCookie));
+        if (!$this->userAgentMatches($ssoData, $request)) {
+            return redirect()->route('login')->withErrors([
+                'email' => __('resellerhub::messages.sso.invalid_context'),
+            ]);
         }
 
-        return $response;
+        return $ssoData;
+    }
+
+    /**
+     * Issue the single-use, short-lived "welcome back" ticket. It grants no
+     * authentication — it only carries the identity and session fingerprint the
+     * central panel will compare against the session it already has.
+     *
+     * @param array{impersonator_id:int, tenant_id:int, impersonator_fingerprint:?string} $summary
+     */
+    protected function issueReturnToken(array $summary): string
+    {
+        $token = Str::random(64);
+
+        Cache::put('sso_return_' . $token, [
+            'impersonator_id' => (int) $summary['impersonator_id'],
+            'exited_tenant_id' => (int) $summary['tenant_id'],
+            'impersonator_fingerprint' => $summary['impersonator_fingerprint'] ?? null,
+            'created_at' => now()->timestamp,
+        ], now()->addSeconds($this->ssoTtl()));
+
+        return $token;
     }
 
     /**
@@ -392,6 +357,8 @@ class TenantSsoController extends Controller
     /**
      * Bind an SSO token to the browser that requested it. Fails closed: a
      * payload without a user-agent hash is rejected.
+     *
+     * @param array<string,mixed> $payload
      */
     protected function userAgentMatches(array $payload, Request $request): bool
     {

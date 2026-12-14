@@ -1764,14 +1764,18 @@
 
                                     <td class="py-4 px-4 sm:px-5 text-end">
                                         <div class="inline-flex items-center gap-1">
-                                            <x-ui.action-button variant="indigo" :href="$tenantUrl" target="_blank"
-                                                                title="ورود مستقیم به پنل سامانه">
-                                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <form method="POST" action="{{ $tenantUrl }}" target="_blank" class="m-0 p-0">
+                                                @csrf
+                                                <button type="submit"
+                                                        class="inline-flex items-center justify-center font-bold bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-2xs transition-all duration-150 active:scale-95 shrink-0 cursor-pointer select-none whitespace-nowrap size-8 rounded-full text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:border-indigo-200 dark:hover:border-indigo-800/60"
+                                                        title="ورود مستقیم به پنل سامانه">
+                                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round"
                                                           stroke-width="2"
                                                           d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
                                                 </svg>
-                                            </x-ui.action-button>
+                                                </button>
+                                            </form>
 
                                             <x-ui.action-button :href="route('reseller.tenants.show', $t->id)"
                                                                 title="مشاهده جزئیات سامانه">

@@ -1,6 +1,7 @@
 @php
     use App\Tenancy\TenantManager;
-    $isImpersonating = session()->has('impersonated_by') || request()->hasCookie('impersonator_token');
+    // Published by GuardImpersonationSession from the validated server-side state.
+    $isImpersonating = (bool) ($impersonating ?? false);
     $currentTenant = $currentTenant ?? app(TenantManager::class)->getTenant() ?? auth()->user()?->tenant;
     $notchTitle = $currentTenant ? ($currentTenant->getBranding('brand_title') ?: $currentTenant->name) : config('app.name', 'CRM');
 @endphp
