@@ -118,7 +118,7 @@
                     <a href="#" class="text-[16px] font-medium text-black/80 hover:text-black">مشتریان ما</a>
                     <a href="#" class="text-[16px] font-medium text-black/80 hover:text-black">تعرفه‌ها</a>
                     <hr class="border-black/10">
-                    <a href="{{ route('portal.get-started') }}" class="flex justify-center group h-10 rounded-[12px] bg-[#0084FF] text-white text-[15px] font-semibold items-center gap-2 transition-all shadow-md">
+                    <a href="{{ route('login', ['intent' => 'signup']) }}" class="flex justify-center group h-10 rounded-[12px] bg-[#0084FF] text-white text-[15px] font-semibold items-center gap-2 transition-all shadow-md">
                         ورود به پنل
                     </a>
                 </div>
@@ -165,7 +165,7 @@
                     <div class="mt-8 flex flex-wrap items-center gap-6">
 
                         {{-- دکمه اصلی --}}
-                        <button onclick="window.location.href='{{ route('portal.get-started') }}'" class="group pr-6 pl-2 py-2 rounded-[16px] flex items-center gap-4 text-sm font-bold transition-all w-fit shadow-btn-primary bg-[#0084FF] hover:bg-[#0074E0] text-white hover:scale-[1.02] active:scale-[0.98]">
+                        <button onclick="window.location.href='{{ route('login', ['intent' => 'signup']) }}'" class="group pr-6 pl-2 py-2 rounded-[16px] flex items-center gap-4 text-sm font-bold transition-all w-fit shadow-btn-primary bg-[#0084FF] hover:bg-[#0074E0] text-white hover:scale-[1.02] active:scale-[0.98]">
                             شروع رایگان
                             <div class="w-8 h-8 rounded-full bg-white flex items-center justify-center text-[#0084FF] transition-transform group-hover:-translate-x-1">
                                 <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>

@@ -235,7 +235,7 @@
         </div>
 
         <div style="margin-top:24px;display:flex;flex-wrap:wrap;gap:12px;">
-          <a href="{{ url('/') }}#signup" class="btn btn-gold btn-lg">ساخت رایگان صفحه سالن</a>
+          <a href="{{ route('login') }}" class="btn btn-gold btn-lg">ساخت رایگان صفحه سالن</a>
           <a href="{{ url('/demo-booking') }}" class="btn btn-ghost btn-lg">دیدن نمونه صفحه</a>
         </div>
       </div>

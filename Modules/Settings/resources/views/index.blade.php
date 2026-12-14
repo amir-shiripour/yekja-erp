@@ -1080,18 +1080,18 @@
                                                 </svg>
                                             </div>
                                         </div>
-                                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5">کدام روش در مرحله دوم
-                                            فرم ورود به صورت خودکار فعال شود.</p>
+                                                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5">روش پیشفرض فرم ورود؛
+                                                            هنگام بازگشت به مرحله اول از همین روش استفاده میشود.</p>
                                     </div>
 
                                     <div>
                                         <label for="auth_otp_ttl" class="{{ $labelClass }}">اعتبار کد یکبار مصرف
                                             (دقیقه)</label>
                                         <input type="number" min="1" max="15" name="auth_otp_ttl" id="auth_otp_ttl"
-                                               value="{{ $settings['auth_otp_ttl'] ?? '3' }}"
+                                               value="{{ $settings['auth_otp_ttl'] ?? '5' }}"
                                                class="{{ $inputClass }} dir-ltr text-left">
                                         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5">مدت زمانی که کد پیامک
-                                            شده معتبر است (پیش‌فرض: ۳ دقیقه).</p>
+                                            شده معتبر است (پیش‌فرض: ۵ دقیقه).</p>
                                     </div>
 
                                     <div>
@@ -1125,15 +1125,15 @@
                                             <select name="auth_otp_length" id="auth_otp_length"
                                                     class="{{ $selectClass }} !pl-10">
                                                 <option
-                                                    value="4" {{ ($settings['auth_otp_length'] ?? '5') == '4' ? 'selected' : '' }}>
+                                                    value="4" {{ ($settings['auth_otp_length'] ?? '6') == '4' ? 'selected' : '' }}>
                                                     ۴ رقم
                                                 </option>
                                                 <option
-                                                    value="5" {{ ($settings['auth_otp_length'] ?? '5') == '5' ? 'selected' : '' }}>
+                                                    value="5" {{ ($settings['auth_otp_length'] ?? '6') == '5' ? 'selected' : '' }}>
                                                     ۵ رقم (استاندارد)
                                                 </option>
                                                 <option
-                                                    value="6" {{ ($settings['auth_otp_length'] ?? '5') == '6' ? 'selected' : '' }}>
+                                                    value="6" {{ ($settings['auth_otp_length'] ?? '6') == '6' ? 'selected' : '' }}>
                                                     ۶ رقم
                                                 </option>
                                             </select>
@@ -1172,10 +1172,15 @@
                         </div>
                         <div class="p-6 space-y-6">
                             @php
-                                $roles = Role::all();
+                                $roles = $allRoles;
                                 $registrationSettings = $settings['registration'] ?? [];
                             @endphp
-                            @foreach($roles as $role)
+                            @if($publicRegistrationRoles->isEmpty())
+                                <p class="text-sm text-gray-500 dark:text-gray-400">
+                                    هیچ نقش قابل ثبتنام عمومی وجود ندارد. ابتدا باید مجوز ثبتنام را برای نقش‌های غیر سیستمی از طریق seeder یا مدیریت نقشها فعال کنید.
+                                </p>
+                            @endif
+                            @foreach($publicRegistrationRoles as $role)
                                 <div
                                     class="p-4 rounded-xl border border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50">
                                     <h3 class="font-bold text-gray-800 dark:text-gray-200 mb-4">{{ $role->name }}</h3>

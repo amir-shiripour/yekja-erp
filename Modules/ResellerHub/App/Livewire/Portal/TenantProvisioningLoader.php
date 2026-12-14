@@ -33,7 +33,7 @@ class TenantProvisioningLoader extends Component
         }
 
         if (!$this->tenantId) {
-            return redirect()->route('portal.get-started');
+            return redirect()->route('login', ['intent' => 'signup']);
         }
 
         $cached = Cache::get("tenant_provisioning_progress_{$this->tenantId}");

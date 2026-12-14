@@ -1,0 +1,461 @@
+<?php
+
+namespace App\Livewire\Auth;
+
+use App\Auth\OtpService;
+use App\Auth\PostAuthRedirector;
+use App\Auth\RegistrationSettings;
+use App\Models\RegistrationRequest;
+use App\Models\User;
+use App\Support\MobileNumber;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
+use Livewire\Component;
+use Modules\ResellerHub\App\Services\Portal\WorkspaceRegistrationService;
+use Throwable;
+
+/**
+ * The single entry for sign in and sign up.
+ *
+ * Mobile numbers use a verified OTP: the same code signs in an existing
+ * account or proves ownership before a new account is created. Email addresses
+ * use the existing password form. No step tells the visitor whether a number
+ * already has an account.
+ */
+class UnifiedAuth extends Component
+{
+    public string $step = 'identifier'; // identifier | code | profile | password
+    public string $mode = 'otp';        // otp | password
+    public string $identifier = '';
+    public string $code = '';
+    public string $name = '';
+    public bool $terms = false;
+    public string $error = '';
+    public string $notice = '';
+    public ?string $devHint = null;
+    public int $resendIn = 0;
+    public bool $smsAvailable = false;
+    public bool $passwordAvailable = true;
+
+    public function mount(): void
+    {
+        $this->smsAvailable = $this->smsEnabled();
+        $this->passwordAvailable = $this->passwordEnabled();
+
+        $prefill = trim((string) (request()->query('identifier') ?? request()->query('phone') ?? ''));
+        if ($prefill !== '') {
+            $this->identifier = $prefill;
+        }
+
+        $this->rememberCheckoutIntent();
+
+        if (!$this->smsAvailable && $this->passwordAvailable) {
+            $this->mode = 'password';
+        }
+
+        if (!$this->smsAvailable && !$this->passwordAvailable) {
+            $this->error = 'ورود به سامانه در حال حاضر غیرفعال است. با پشتیبانی تماس بگیرید.';
+        }
+
+        $this->mode = $this->preferredMode();
+
+        $this->restoreFailedPasswordAttempt();
+    }
+
+    /**
+     * Honour the "auth_priority_method" setting from /settings#registration.
+     */
+    protected function preferredMode(): string
+    {
+        if (!$this->smsAvailable) {
+            return 'password';
+        }
+
+        $priority = function_exists('get_setting') ? get_setting('auth_priority_method', 'password') : 'password';
+
+        return $priority === 'sms' ? 'otp' : 'password';
+    }
+
+    /**
+     * A failed Fortify login bounces back to this page with no old input and
+     * no visible error. Put the visitor back on the password step so the
+     * submit has an obvious result and the identifier does not have to be
+     * typed again. No password is ever kept in the session.
+     */
+    protected function restoreFailedPasswordAttempt(): void
+    {
+        $identifier = trim((string) session('auth.failed_login_email', ''));
+        $message = trim((string) session('auth.failed_login_message', ''));
+
+        if ($identifier === '' && $message === '') {
+            return;
+        }
+
+        session()->forget(['auth.failed_login_email', 'auth.failed_login_message']);
+
+        $this->error = $message !== '' ? $message : 'ایمیل یا رمز عبور اشتباه است.';
+
+        // Never trap the visitor on an empty password form.
+        if ($identifier === '') {
+            return;
+        }
+
+        $this->identifier = $identifier;
+        $this->mode = 'password';
+        $this->step = 'password';
+    }
+
+    public function rules(): array
+    {
+        return [
+            'identifier' => ['required', 'string', 'max:191'],
+            'code' => ['required', 'string'],
+            'name' => ['required', 'string', 'min:3', 'max:100'],
+            'terms' => ['accepted'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'identifier.required' => 'شماره موبایل یا ایمیل خود را وارد کنید.',
+            'name.required' => 'نام و نام خانوادگی خود را وارد کنید.',
+            'name.min' => 'نام باید حداقل ۳ حرف باشد.',
+            'terms.accepted' => 'برای ساخت حساب باید قوانین را بپذیرید.',
+        ];
+    }
+
+    public function submitIdentifier(OtpService $otp): void
+    {
+        $this->resetFeedback();
+
+        $value = trim($this->identifier);
+
+        if ($value === '') {
+            $this->error = 'شماره موبایل یا ایمیل خود را وارد کنید.';
+            return;
+        }
+
+        if (filter_var($value, FILTER_VALIDATE_EMAIL)) {
+            $this->identifier = $value;
+            $this->mode = 'password';
+            $this->step = 'password';
+            return;
+        }
+
+        $mobile = MobileNumber::normalize($value);
+
+        if (!MobileNumber::isMobile($mobile)) {
+            $this->error = 'شماره موبایل یا ایمیل معتبر نیست.';
+            return;
+        }
+
+        $this->identifier = $mobile;
+
+        if (!$this->smsAvailable) {
+            if ($this->passwordAvailable) {
+                $this->mode = 'password';
+                $this->step = 'password';
+                return;
+            }
+
+            $this->error = 'ورود پیامکی در این سامانه فعال نیست.';
+            return;
+        }
+
+        $result = $otp->send($mobile);
+
+        if (!$result['ok']) {
+            $this->error = $result['message'];
+            $this->resendIn = (int) ($result['retry_after'] ?? 0);
+            return;
+        }
+
+        $this->devHint = $result['dev_hint'] ?? null;
+        $this->resendIn = (int) ($result['retry_after'] ?? 0);
+        $this->step = 'code';
+        $this->notice = 'اگر این شماره در سامانه باشد، کد تایید برای شما پیامک شد.';
+    }
+
+    public function resend(OtpService $otp): void
+    {
+        $this->resetFeedback();
+
+        $result = $otp->send($this->identifier);
+
+        if (!$result['ok']) {
+            $this->error = $result['message'];
+            $this->resendIn = (int) ($result['retry_after'] ?? 0);
+            return;
+        }
+
+        $this->devHint = $result['dev_hint'] ?? null;
+        $this->resendIn = (int) ($result['retry_after'] ?? 0);
+        $this->notice = 'کد تایید دوباره ارسال شد.';
+    }
+
+    public function verifyCode(OtpService $otp, PostAuthRedirector $redirector)
+    {
+        $this->resetFeedback();
+
+        $result = $otp->verify($this->identifier, $this->code);
+
+        if (!$result['ok']) {
+            $this->error = $result['message'];
+            return null;
+        }
+
+        $user = PostAuthRedirector::findUserByMobile($this->identifier);
+
+        if ($user) {
+            $this->login($user);
+
+            return redirect()->to($redirector->for($user));
+        }
+
+        // No account and sign-up closed from /settings#registration: stop here.
+        if (!app(RegistrationSettings::class)->isEnabled()) {
+            session()->forget(['auth.verified_mobile', 'auth.verified_at']);
+            $this->step = 'identifier';
+            $this->code = '';
+            $this->error = 'حسابی با این شماره وجود ندارد و ثبتنام در حال حاضر غیرفعال است.';
+
+            return null;
+        }
+
+        // The phone is proven. Now, and only now, the visitor is told that a
+        // profile is needed to create the account.
+        session([
+            'auth.verified_mobile' => $this->identifier,
+            'auth.verified_at' => now()->timestamp,
+        ]);
+
+        $this->step = 'profile';
+        $this->code = '';
+        $this->notice = 'شماره شما تایید شد. برای ساخت حساب، نام خود را وارد کنید.';
+
+        return null;
+    }
+
+    public function completeSignup(PostAuthRedirector $redirector)
+    {
+        $this->resetFeedback();
+
+        $this->validateOnly('name');
+        $this->validateOnly('terms');
+
+        $mobile = (string) session('auth.verified_mobile', '');
+        $verifiedAt = (int) session('auth.verified_at', 0);
+
+        if (!MobileNumber::isMobile($mobile) || (time() - $verifiedAt) > 600) {
+            session()->forget(['auth.verified_mobile', 'auth.verified_at']);
+            $this->step = 'identifier';
+            $this->error = 'زمان تایید شماره به پایان رسید. دوباره تلاش کنید.';
+            return null;
+        }
+
+        if (PostAuthRedirector::findUserByMobile($mobile)) {
+            $this->step = 'identifier';
+            $this->error = 'حسابی با این شماره وجود دارد. وارد شوید.';
+            return null;
+        }
+
+        $settings = app(RegistrationSettings::class);
+        $roles = $settings->enabledPublicRoles();
+
+        if ($roles->isEmpty()) {
+            session()->forget(['auth.verified_mobile', 'auth.verified_at']);
+            $this->step = 'identifier';
+            $this->error = 'ثبتنام در حال حاضر غیرفعال است.';
+
+            return null;
+        }
+
+        $role = $roles->first();
+        $requestedRole = trim((string) request()->query('role', ''));
+        if ($requestedRole !== '' && $roles->contains('name', $requestedRole)) {
+            $role = $roles->firstWhere('name', $requestedRole);
+        }
+
+        $name = trim($this->name);
+        $email = $mobile . '@users.local';
+        $password = Hash::make(Str::random(40));
+
+        // Manual approval: no account and no login until a reviewer approves.
+        if ($settings->approvalFor($role) === 'manual') {
+            $payload = [
+                'role_id' => $role->id,
+                'name' => $name,
+                'mobile' => $mobile,
+                'password' => $password,
+                'custom_fields' => [],
+                'status' => 'pending',
+                'rejection_reason' => null,
+            ];
+
+            $existing = RegistrationRequest::where(function ($query) use ($email, $mobile) {
+                $query->where('email', $email)->orWhere('mobile', $mobile);
+            })->first();
+
+            if ($existing) {
+                $existing->update($payload);
+            } else {
+                RegistrationRequest::create(array_merge($payload, ['email' => $email]));
+            }
+
+            session()->forget(['auth.verified_mobile', 'auth.verified_at']);
+            $this->step = 'identifier';
+            $this->name = '';
+            $this->terms = false;
+            $this->notice = 'درخواست ثبتنام شما ارسال شد و در انتظار تایید مدیریت است.';
+
+            return null;
+        }
+
+        $user = User::create([
+            'name' => $name,
+            'mobile' => $mobile,
+            'email' => $email,
+            'password' => $password,
+        ]);
+        $user->assignRole($role);
+
+        session()->forget(['auth.verified_mobile', 'auth.verified_at']);
+
+        $this->login($user);
+
+        // A plan chosen before login: the checkout owns provisioning.
+        $intent = session('auth.checkout_intent');
+        if (!empty($intent['package'])) {
+            session()->forget('auth.checkout_intent');
+
+            if (Route::has('portal.checkout.index')) {
+                return redirect()->route('portal.checkout.index', array_filter($intent));
+            }
+        }
+
+        $url = $this->provisionWorkspace($user);
+        if ($url) {
+            return redirect()->to($url);
+        }
+
+        return redirect()->to($redirector->for($user));
+    }
+
+    public function usePassword(): void
+    {
+        if (!$this->passwordAvailable) {
+            return;
+        }
+
+        $this->resetFeedback();
+        $this->mode = 'password';
+        $this->step = 'password';
+    }
+
+    public function useOtp(): void
+    {
+        if (!$this->smsAvailable) {
+            return;
+        }
+
+        $this->resetFeedback();
+
+        if (!MobileNumber::isMobile($this->identifier)) {
+            $this->mode = 'otp';
+            $this->step = 'identifier';
+            $this->error = 'برای ورود پیامکی، شماره موبایل خود را وارد کنید.';
+            return;
+        }
+
+        $this->mode = 'otp';
+        $this->step = 'identifier';
+        $this->submitIdentifier(app(OtpService::class));
+    }
+
+    public function backToIdentifier(): void
+    {
+        $this->resetFeedback();
+        $this->step = 'identifier';
+        $this->code = '';
+        $this->mode = $this->preferredMode();
+    }
+
+    public function render()
+    {
+        return view('livewire.auth.unified-auth');
+    }
+
+    protected function login(User $user): void
+    {
+        Auth::login($user, true);
+
+        session()->regenerate();
+
+        session([
+            'login_method' => 'mobile',
+            'auth_via_mobile' => true,
+            'auth_login_method' => 'mobile',
+        ]);
+    }
+
+    protected function provisionWorkspace(User $user): ?string
+    {
+        $class = WorkspaceRegistrationService::class;
+
+        if (!class_exists($class)) {
+            return null;
+        }
+
+        try {
+            return app($class)->register($user);
+        } catch (Throwable $e) {
+            Log::error('[auth] Workspace signup failed: ' . $e->getMessage());
+
+            return null;
+        }
+    }
+
+    protected function rememberCheckoutIntent(): void
+    {
+        if ((string) request()->query('intent', '') !== 'signup') {
+            return;
+        }
+
+        $package = (string) request()->query('package', '');
+        $period = (string) request()->query('period', '');
+
+        if ($package === '' || !preg_match('/^[A-Za-z0-9_-]{1,64}$/', $package)) {
+            return;
+        }
+
+        $periods = ['monthly_price', 'yearly_price', 'one_time_price', 'free', 'monthly', 'yearly'];
+
+        session(['auth.checkout_intent' => array_filter([
+            'package' => $package,
+            'period' => in_array($period, $periods, true) ? $period : null,
+        ])]);
+    }
+
+    protected function resetFeedback(): void
+    {
+        $this->error = '';
+        $this->notice = '';
+        $this->resetValidation();
+    }
+
+    protected function smsEnabled(): bool
+    {
+        return class_exists(\Modules\Sms\Entities\SmsOtp::class)
+            && function_exists('get_setting')
+            && get_setting('auth_sms_enabled', '0') === '1';
+    }
+
+    protected function passwordEnabled(): bool
+    {
+        return !function_exists('get_setting') || get_setting('auth_password_enabled', '1') === '1';
+    }
+}

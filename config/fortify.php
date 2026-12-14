@@ -32,6 +32,10 @@ return [
 
     'pipelines' => [
         'login' => [
+            // Brute-force protection: 5 failed attempts per identifier/IP per minute.
+            // Without this action the "login" RateLimiter defined in
+            // FortifyServiceProvider is never called.
+            \Laravel\Fortify\Actions\EnsureLoginIsNotThrottled::class,
             \Laravel\Fortify\Actions\AttemptToAuthenticate::class,
             \Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable::class,
         ],

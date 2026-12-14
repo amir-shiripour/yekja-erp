@@ -33,6 +33,47 @@ class TenantRoleBoundary
     ];
 
     /**
+     * Permissions that only exist for operating the platform itself.
+     * A workspace administrator can never hold them, even when the shared
+     * system role he was given ("admin") carries them in the database.
+     */
+    protected array $platformAbilities = [
+        'menu.see.resellerhub',
+        'menu.see.registration-requests',
+        'roles.create',
+        'roles.update',
+        'roles.delete',
+        'roles.assign-permissions',
+    ];
+
+    /**
+     * Front half of the platform-only permission names (prefix match).
+     */
+    protected array $platformAbilityPrefixes = [
+        'resellerhub.',
+        'registration-requests.',
+        'modules.',
+    ];
+
+    /**
+     * Is this ability reserved for the platform operator?
+     */
+    public function isPlatformAbility(string $ability): bool
+    {
+        if (in_array($ability, $this->platformAbilities, true)) {
+            return true;
+        }
+
+        foreach ($this->platformAbilityPrefixes as $prefix) {
+            if (str_starts_with($ability, $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Get all roles allowed to be assigned within a tenant context.
      *
      * Rules:
@@ -71,6 +112,36 @@ class TenantRoleBoundary
             })
             ->orderBy('name')
             ->pluck('display_name', 'name');
+    }
+
+    /**
+     * Can an anonymous visitor pick this role on the public registration form?
+     *
+     * Platform roles are never public: a user who registers himself as
+     * "admin" would land in the platform panel. Only roles that carry no
+     * platform permission may be offered.
+     */
+    public function isPublicRegistrationRole(string $roleName): bool
+    {
+        if (in_array($roleName, ['super-admin', self::CEILING_ROLE], true)) {
+            return false;
+        }
+
+        $role = Role::where('name', $roleName)->first();
+
+        if (!$role) {
+            return false;
+        }
+
+        foreach ($role->permissions()->pluck('name') as $permission) {
+            foreach ($this->platformPermissionPrefixes as $prefix) {
+                if (str_starts_with($permission, $prefix)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /**

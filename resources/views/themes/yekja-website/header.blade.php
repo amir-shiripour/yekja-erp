@@ -39,7 +39,7 @@
       <button class="icon-btn" onclick="toggleYekjaTheme()" aria-label="تغییر تم">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
-      <a href="{{ url('/login') }}" class="btn btn-gold btn-sm">ورود | ثبت نام</a>
+      <a href="{{ route('login') }}" class="btn btn-gold btn-sm">ورود یا ثبت نام</a>
       <button class="icon-btn mobile-menu-btn" onclick="toggleMobileDrawer()" aria-label="منو">☰</button>
     </div>
   </div>
@@ -68,7 +68,6 @@
   </div>
   <div style="display:grid;gap:10px;padding-top:16px;">
     <button class="btn btn-ghost" onclick="toggleYekjaTheme()"><span data-theme-label>حالت شب</span></button>
-    <a href="{{ url('/login') }}" class="btn btn-navy">ورود به حساب</a>
-    <a href="{{ url('/') }}#signup" onclick="toggleMobileDrawer(false)" class="btn btn-gold">ساخت رایگان صفحه</a>
+    <a href="{{ route('login') }}" onclick="toggleMobileDrawer(false)" class="btn btn-gold">ورود یا ثبت نام</a>
   </div>
 </aside>

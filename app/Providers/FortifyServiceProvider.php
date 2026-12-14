@@ -2,26 +2,23 @@
 
 namespace App\Providers;
 
-use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
-use App\Models\Tenant;
+use App\Auth\PostAuthRedirector;
+use App\Models\User;
 use App\Tenancy\Scopes\TenantUserScope;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
-use App\Models\CustomUserField;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
-use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Contracts\LockoutResponse as LockoutResponseContract;
 use Laravel\Fortify\Contracts\LoginResponse;
-use Laravel\Fortify\Contracts\RegisterResponse; // اضافه شد
-use Illuminate\Support\Facades\Auth; // اضافه شد
-use App\Models\User;
-use Illuminate\Support\Facades\Hash;
-use App\Http\Controllers\Auth\RegisteredUserController;
+use Laravel\Fortify\Fortify;
+use Laravel\Fortify\LoginRateLimiter;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -38,7 +35,6 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Fortify::createUsersUsing(CreateNewUser::class); // We are overriding this
         Fortify::updateUserProfileInformationUsing(UpdateUserProfileInformation::class);
         Fortify::updateUserPasswordsUsing(UpdateUserPassword::class);
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
@@ -54,7 +50,7 @@ class FortifyServiceProvider extends ServiceProvider
                 return null;
             }
 
-            $input = trim((string)$request->email);
+            $input = trim((string) $request->email);
             $digitsOnly = preg_replace('/\D/', '', $input);
             $isMobile = (strlen($digitsOnly) === 11 && str_starts_with($digitsOnly, '09'))
                 || (strlen($digitsOnly) === 10 && str_starts_with($digitsOnly, '9'))
@@ -63,11 +59,13 @@ class FortifyServiceProvider extends ServiceProvider
             $user = User::withoutGlobalScope(TenantUserScope::class)
                 ->where(function ($q) use ($input) {
                     $q->where('email', $input)
-                      ->orWhere('mobile', 'like', '%' . $input);
+                        ->orWhere('mobile', 'like', '%' . $input);
                 })
                 ->first();
 
             if ($user && Hash::check($request->password, $user->password)) {
+                session()->forget(['auth.failed_login_email', 'auth.failed_login_message']);
+
                 if ($isMobile || ($user->mobile && ($input === $user->mobile || $digitsOnly === preg_replace('/\D/', '', $user->mobile)))) {
                     session([
                         'login_method' => 'mobile',
@@ -84,10 +82,18 @@ class FortifyServiceProvider extends ServiceProvider
 
                 return $user;
             }
+
+            // Fortify redirects back without old input on a failed login.
+            // Keep only the identifier and message so the form can return to
+            // the password step instead of silently resetting.
+            session()->flash('auth.failed_login_email', $input);
+            session()->flash('auth.failed_login_message', 'ایمیل یا رمز عبور اشتباه است.');
+
+            return null;
         });
 
         RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
+            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())) . '|' . $request->ip());
 
             return Limit::perMinute(5)->by($throttleKey);
         });
@@ -96,38 +102,27 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($request->session()->get('login.id'));
         });
 
-        // Use our custom controller for registration views
-        Fortify::registerView(function (Request $request) {
-            $view = app(RegisteredUserController::class)->create($request);
+        // ثبت‌نام عمومی در routes/web.php با RegisteredUserController انجام می‌شود؛
+        // پس روت‌ها و View فورتیفای برای register لازم نیستند.
 
-            if ($view instanceof \Illuminate\View\View || $view instanceof \Illuminate\Contracts\View\View) {
-                $view->with('allCustomFields', CustomUserField::where('show_in_register', true)->get()->groupBy('role_name'));
-            }
-
-            return $view;
-        });
-
-        // Use our custom controller for storing new users
-        $this->app->singleton(\Laravel\Fortify\Contracts\CreatesNewUsers::class, \App\Actions\Fortify\CreateNewUser::class);
-
-        // =========================================================================
-        // تنظیم رفتار سیستم بعد از ثبت‌نام (جلوگیری از ورود خودکار + پیام فارسی)
-        // =========================================================================
-        $this->app->singleton(RegisterResponse::class, function () {
-            return new class implements RegisterResponse {
+        // A lockout is also a failed submit. Keep the identifier and show a
+        // Persian message on the login form rather than a silent reset.
+        $this->app->singleton(LockoutResponseContract::class, function () {
+            return new class implements LockoutResponseContract {
                 public function toResponse($request)
                 {
-                    // از آنجایی که حساب در انتظار تایید است، اگر فورتیفای کاربر را موقتاً لاگین کرد، خارجش می‌کنیم
-                    if (Auth::check()) {
-                        Auth::logout();
-                    }
+                    $seconds = app(LoginRateLimiter::class)->availableIn($request);
+                    $message = "تعداد تلاش‌های ناموفق بیش از حد مجاز است. لطفاً {$seconds} ثانیه بعد دوباره تلاش کنید.";
 
-                    return redirect()->route('login')->with('status', 'درخواست ثبت نام شما با موفقیت ارسال شد و در انتظار بررسی است.');
+                    session()->flash('auth.failed_login_email', trim((string) $request->input('email', '')));
+                    session()->flash('auth.failed_login_message', $message);
+
+                    return redirect()->back()->withErrors(['email' => $message])->withInput();
                 }
             };
         });
 
-        // تنظیم رفتار سیستم بعد از ورود موفق
+        // همه روش‌های ورود از یک مسیر عبور میکنند: PostAuthRedirector
         $this->app->singleton(LoginResponse::class, function () {
             return new class implements LoginResponse {
                 public function toResponse($request)
@@ -136,50 +131,9 @@ class FortifyServiceProvider extends ServiceProvider
                         return response()->json(['two_factor' => false]);
                     }
 
-                    $user = $request->user();
-                    $centralHost = $request->getSchemeAndHttpHost();
-
-                    if ($user && method_exists($user, 'hasRole') && $user->hasRole('super-admin')) {
-                        // سوپر ادمین باید منحصراً به پنل مدیریت مرکزی هدایت شود
-                        $intended = session()->pull('url.intended');
-                        $target = '/admin/dashboard';
-                        if ($intended) {
-                            $parsedPath = parse_url($intended, PHP_URL_PATH) ?? '';
-                            // اگر آدرس قصد شده مستقیماً با /admin شروع شود و فاقد پیشوند مستاجر باشد
-                            if (str_starts_with($parsedPath, '/admin/')) {
-                                $target = $parsedPath;
-                            }
-                        }
-                        return redirect()->away($centralHost . $target);
-                    }
-
-                    if ($user && method_exists($user, 'hasRole') && $user->hasRole('reseller')) {
-                        // نماینده بدون مستاجر به پنل نمایندگی مرکزی هدایت می‌شود
-                        $intended = session()->pull('url.intended');
-                        $target = '/user/reseller/dashboard';
-                        if ($intended) {
-                            $parsedPath = parse_url($intended, PHP_URL_PATH) ?? '';
-                            if (str_starts_with($parsedPath, '/user/reseller/') || str_starts_with($parsedPath, '/reseller/')) {
-                                $target = $parsedPath;
-                            }
-                        }
-                        return redirect()->away($centralHost . $target);
-                    }
-
-                    if ($user && !empty($user->tenant_id)) {
-                        $tenant = Tenant::find($user->tenant_id);
-                        if ($tenant && $tenant->isActive()) {
-                            return redirect()->away(app(\App\Tenancy\TenantManager::class)->getTenantUrl($tenant, 'user/dashboard'));
-                        }
-                    }
-
-                    // کاربران غیر سوپر ادمین نباید به آدرس‌های مدیریت هدایت شوند
-                    $intended = redirect()->intended('/user/dashboard')->getTargetUrl();
-                    if (str_contains($intended, '/admin/')) {
-                        return redirect()->to('/user/dashboard');
-                    }
-
-                    return redirect()->intended('/user/dashboard');
+                    return redirect()->to(
+                        app(PostAuthRedirector::class)->for($request->user(), $request)
+                    );
                 }
             };
         });

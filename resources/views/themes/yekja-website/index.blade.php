@@ -102,8 +102,8 @@
           از مدیریت مشتریان و فروش گرفته تا حساب و کتاب، دریافت و پرداخت، نوبت دهی و پیامک های خودکار و همه ابزارهای مورد نیاز کسب و کارت را در یک داشبورد داشته باش. بدون نرم افزارهای پراکنده، بدون پیچیدگی، فقط با یک اشتراک ساده.
         </p>
 
-        <form class="signup-box" onsubmit="return handlePhoneSignup(event, 'heroPhone')">
-          <input id="heroPhone" type="tel" class="num" placeholder="شماره موبایل خودتان را وارد کنید..." aria-label="شماره موبایل" required />
+        <form class="signup-box" method="GET" action="{{ route('login') }}">
+          <input id="heroPhone" name="identifier" type="tel" class="num" placeholder="شماره موبایل خودتان را وارد کنید..." aria-label="شماره موبایل" required />
           <button type="submit" class="btn btn-gold btn-lg">شروع رایگان</button>
         </form>
       </div>
@@ -242,7 +242,7 @@
             رشد جدی نیازمند ابزارهای حرفه ای است. از نوبت دهی، درگاه شاپرک و فروشگاه آنلاین گرفته تا پیامک هدفمند LBS، حسابداری و باشگاه مشتریان؛ هر چه لازم دارید تا مثل یک برند بزرگ بدرخشید، اینجا یکجا جمع شده است.
           </p>
           <div style="margin-top:22px;">
-            <a href="#signup" class="btn btn-gold">شروع رایگان</a>
+            <a href="{{ route('login') }}" class="btn btn-gold">شروع رایگان</a>
           </div>
         </div>
       </div>
@@ -323,7 +323,7 @@
               </td>
               <td class="col-else" style="font-size:13px;">+۲۰ میلیون حداقل + جداگانه برای هر کدام</td>
               <td class="col-yekja">
-                <a href="#signup" class="btn btn-gold btn-sm">شروع رایگان</a>
+                <a href="{{ route('login') }}" class="btn btn-gold btn-sm">شروع رایگان</a>
               </td>
             </tr>
           </tbody>
