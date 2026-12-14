@@ -398,12 +398,11 @@
 
             {{-- امنیت --}}
             <div x-show="activeTab === 'security'" x-cloak>
-                <div class="space-y-10">
+                <div class="space-y-6">
                     @if (Laravel\Fortify\Features::enabled(Laravel\Fortify\Features::updatePasswords()))
                         <div>@livewire('profile.update-password-form')</div>
                     @endif
                     @if (Laravel\Fortify\Features::canManageTwoFactorAuthentication())
-                        <x-section-border/>
                         <div>@livewire('profile.two-factor-authentication-form')</div>
                     @endif
                 </div>

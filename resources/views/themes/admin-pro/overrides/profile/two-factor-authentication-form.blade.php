@@ -1,102 +1,156 @@
 @php
     $cardClass = "bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm mb-6";
-    $headerClass = "px-6 py-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4";
+    $headerClass = "px-6 py-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/30 flex flex-wrap items-center justify-between gap-3";
     $titleClass = "text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2";
-    $descClass = "text-xs text-gray-500 dark:text-gray-400 mt-1";
-    $inputClass = "w-full rounded-xl border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:bg-gray-800 placeholder-gray-400 dark:placeholder-gray-600";
-    $labelClass = "block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2";
-    $btnPrimaryClass = "inline-flex items-center justify-center gap-2 px-8 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm shadow-lg shadow-indigo-500/30 hover:bg-indigo-700 hover:shadow-indigo-500/50 transition-all active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed";
-    $btnDangerClass = "inline-flex items-center justify-center gap-2 px-8 py-3 rounded-xl bg-red-600 text-white font-bold text-sm shadow-lg shadow-red-500/30 hover:bg-red-700 hover:shadow-red-500/50 transition-all active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed";
-    $btnSecondaryClass = "inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white border border-gray-200 text-sm font-bold text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors dark:bg-gray-800 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white";
-    $footerClass = "px-6 py-4 border-t border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/30 flex items-center justify-start gap-4";
+    $labelClass = "block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2";
+    $btnBase = "h-10 inline-flex items-center justify-center gap-2 px-5 rounded-xl text-xs font-black transition-all active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap";
+    $btnPrimaryClass = "$btnBase bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-600/20";
+    $btnDangerClass = "$btnBase bg-rose-600 hover:bg-rose-700 text-white shadow-sm shadow-rose-600/20";
+    $btnSecondaryClass = "$btnBase bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 hover:text-gray-900 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white";
+    $footerClass = "px-6 py-4 border-t border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/30 flex flex-wrap items-center justify-end gap-3 rounded-b-2xl";
+    $tfaStatus = ! $this->enabled
+        ? ['label' => __('غیرفعال'), 'variant' => 'gray']
+        : ($showingConfirmation ? ['label' => __('در انتظار تأیید'), 'variant' => 'amber'] : ['label' => __('فعال'), 'variant' => 'emerald']);
 @endphp
 
-<div class="{{ $cardClass }}">
+{{-- tfaStep/tfaMethod drive the 3-step activation (install app → connect → enter code) --}}
+<div class="{{ $cardClass }}" x-data="{ tfaStep: 1, tfaMethod: 'qr' }">
     {{-- هدر --}}
     <div class="{{ $headerClass }}">
-        <div>
-            <h2 class="{{ $titleClass }}">
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                {{ __('احراز هویت دو مرحله‌ای') }}
-            </h2>
-            <p class="{{ $descClass }}">
-                {{ __('با استفاده از احراز هویت دو مرحله‌ای، امنیت حساب خود را افزایش دهید.') }}
-            </p>
+        <div class="flex items-center gap-1.5">
+            <h2 class="{{ $titleClass }}">{{ __('احراز هویت دو مرحله‌ای') }}</h2>
+            <x-ui.info-tip :title="__('احراز هویت دو مرحله‌ای')"
+                           :text="__('با استفاده از احراز هویت دو مرحله‌ای، امنیت حساب خود را افزایش دهید.')"/>
         </div>
+        <x-ui.badge :variant="$tfaStatus['variant']" size="md" dot>{{ $tfaStatus['label'] }}</x-ui.badge>
     </div>
 
     {{-- محتوا --}}
-    <div class="p-6">
-        <h3 class="text-base font-bold text-gray-900 dark:text-gray-100 mb-2">
-            @if ($this->enabled)
-                @if ($showingConfirmation)
-                    {{ __('تکمیل فعال‌سازی احراز هویت دو مرحله‌ای.') }}
+    <div class="p-6 space-y-6">
+        <div class="space-y-1.5 text-center">
+            <h3 class="text-sm font-bold text-gray-900 dark:text-gray-100">
+                @if ($this->enabled)
+                    @if ($showingConfirmation)
+                        {{ __('تکمیل فعال‌سازی احراز هویت دو مرحله‌ای.') }}
+                    @else
+                        {{ __('شما احراز هویت دو مرحله‌ای را فعال کرده‌اید.') }}
+                    @endif
                 @else
-                    {{ __('شما احراز هویت دو مرحله‌ای را فعال کرده‌اید.') }}
+                    {{ __('شما احراز هویت دو مرحله‌ای را فعال نکرده‌اید.') }}
                 @endif
-            @else
-                {{ __('شما احراز هویت دو مرحله‌ای را فعال نکرده‌اید.') }}
-            @endif
-        </h3>
-
-        <div class="max-w-xl text-sm text-gray-600 dark:text-gray-400 leading-relaxed mb-6">
-            <p>
+            </h3>
+            <p class="text-xs leading-6 text-gray-500 dark:text-gray-400">
                 {{ __('هنگامی که احراز هویت دو مرحله‌ای فعال باشد، در حین ورود، یک کد تصادفی و امن از شما خواسته می‌شود. شما می‌توانید این کد را از اپلیکیشن Google Authenticator در گوشی خود دریافت کنید.') }}
             </p>
         </div>
 
         @if ($this->enabled)
-            @if ($showingQrCode)
-                <div class="max-w-xl p-4 bg-blue-50 dark:bg-blue-900/20 text-blue-800 dark:text-blue-300 rounded-xl border border-blue-100 dark:border-blue-800/50 text-sm font-bold leading-relaxed mb-6">
-                    @if ($showingConfirmation)
-                        {{ __('برای تکمیل فعال‌سازی، بارکد زیر را با استفاده از اپلیکیشن Authenticator در گوشی خود اسکن کنید یا کلید راه‌اندازی را وارد نمایید و کد تولید شده را ارائه دهید.') }}
-                    @else
-                        {{ __('احراز هویت دو مرحله‌ای اکنون فعال است. بارکد زیر را با اپلیکیشن خود اسکن کنید یا کلید راه‌اندازی را وارد نمایید.') }}
-                    @endif
-                </div>
+            @if ($showingQrCode && $showingConfirmation)
+                {{-- activation wizard (x-init: a fresh activation always starts at step 1) --}}
+                <div class="space-y-6" x-init="tfaStep = 1; tfaMethod = 'qr'">
+                    <x-ui.stepper :steps="[
+                                      ['key' => 'install', 'label' => 'نصب اپلیکیشن', 'short' => 'نصب'],
+                                      ['key' => 'connect', 'label' => 'اتصال به اپلیکیشن', 'short' => 'اتصال'],
+                                      ['key' => 'verify', 'label' => 'وارد کردن کد تأیید', 'short' => 'کد تأیید'],
+                                  ]"
+                                  model="tfaStep" max-unlocked-expr="tfaStep" on-step-click="if (n < tfaStep) tfaStep = n"/>
 
-                <div class="flex flex-col sm:flex-row gap-6 items-start mb-6">
+                    {{-- 1: install the app --}}
+                    <div x-show="tfaStep === 1" class="space-y-4 text-center">
+                        <h4 class="text-sm font-bold text-gray-900 dark:text-gray-100">ابتدا اپلیکیشن Google Authenticator را نصب کنید.</h4>
+                        <div class="flex flex-wrap justify-center items-center gap-2.5">
+                            <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2&hl=en" target="_blank" rel="noopener" class="{{ $btnSecondaryClass }}">
+                                <svg class="size-4 text-emerald-600" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24c-2.86-1.21-6.08-1.21-8.94 0L5.65 5.67c-.19-.29-.58-.38-.87-.2-.28.18-.37.54-.22.83L6.4 9.48C3.3 11.25 1.28 14.44 1 18h22c-.28-3.56-2.3-6.75-5.4-8.52zM7 15.25c-.69 0-1.25-.56-1.25-1.25s.56-1.25 1.25-1.25 1.25.56 1.25 1.25-.56 1.25-1.25 1.25zm10 0c-.69 0-1.25-.56-1.25-1.25s.56-1.25 1.25-1.25 1.25.56 1.25 1.25-.56 1.25-1.25 1.25z"/></svg>
+                                دانلود برای Android
+                            </a>
+                            <a href="https://apps.apple.com/us/app/google-authenticator/id388497605" target="_blank" rel="noopener" class="{{ $btnSecondaryClass }}">
+                                <svg class="size-4 text-gray-900 dark:text-white" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+                                دانلود برای iOS
+                            </a>
+                        </div>
+                    </div>
+
+                    {{-- 2: connect by QR or setup key --}}
+                    <div x-show="tfaStep === 2" x-cloak class="space-y-6 text-center">
+                        <h4 class="text-sm font-bold text-gray-900 dark:text-gray-100">از کدام روش برای اتصال به اپلیکیشن Authenticator استفاده می‌کنید؟</h4>
+                        <x-ui.segmented-button model="tfaMethod" :options="['qr' => 'بارکد', 'key' => 'کلید راه‌اندازی (Setup Key)']" class="mb-"/>
+                        <div x-show="tfaMethod === 'qr'" class="space-y-3">
+                            <p class="{{ $labelClass }} mb-4">در Authenticator روی دکمه + بزنید و از طریق دوربین گوشی خود، کد زیر را اسکن کنید.</p>
+                            <div class="p-4 bg-white border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm inline-block">
+                        {!! $this->user->twoFactorQrCodeSvg() !!}
+                    </div>
+                        </div>
+                        <div x-show="tfaMethod === 'key'" x-cloak class="space-y-3 max-w-xl mx-auto">
+                            <p class="{{ $labelClass }} mb-4">در Authenticator روی دکمه + بزنید و کد زیر را در برنامه وارد کنید.</p>
+                            <div class="flex items-center gap-2">
+                            <div class="flex-1 min-w-0 font-mono text-xs font-bold dir-ltr text-left tracking-wider bg-gray-50/70 dark:bg-gray-900/60 px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 select-all break-all">
+                                {{ decrypt($this->user->two_factor_secret) }}
+                            </div>
+                            <x-ui.copy-button :text="decrypt($this->user->two_factor_secret)" size="md"/>
+                        </div>
+                        </div>
+                    </div>
+
+                    {{-- 3: confirm with the generated code --}}
+                    <div x-show="tfaStep === 3" x-cloak class="space-y-4 text-center">
+                        <h4 class="text-sm font-bold text-gray-900 dark:text-gray-100">کد تأییدی که در Authenticator به شما نمایش داده شده است را وارد کنید.</h4>
+                        <div class="w-full sm:w-fit mx-auto text-center">
+                            <x-ui.otp-input :length="6" wire:model="code" wire:keydown.enter="confirmTwoFactorAuthentication"/>
+                            {{-- Fortify's only error for this field is the invalid-code one (English in the lang files) --}}
+                            @error('code')
+                                <p class="mt-4 text-xs text-red-500 font-bold text-center">کد دو مرحله‌ای شما اشتباه است.</p>
+                            @enderror
+                        </div>
+                    </div>
+                </div>
+            @elseif ($showingQrCode)
+                <x-ui.alert variant="info" class="max-w-xl">
+                    {{ __('احراز هویت دو مرحله‌ای اکنون فعال است. بارکد زیر را با اپلیکیشن خود اسکن کنید یا کلید راه‌اندازی را وارد نمایید.') }}
+                </x-ui.alert>
+
+                <div class="flex flex-col sm:flex-row gap-6 items-start">
                     <div class="p-4 bg-white border border-gray-200 dark:border-gray-700 rounded-2xl shadow-sm inline-block">
                         {!! $this->user->twoFactorQrCodeSvg() !!}
                     </div>
 
-                    <div class="flex-1 w-full p-4 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700/50">
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">{{ __('کلید راه‌اندازی (Setup Key):') }}</p>
-                        <div class="font-mono text-sm dir-ltr tracking-wider bg-white dark:bg-gray-800 px-4 py-2.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 select-all">
-                            {{ decrypt($this->user->two_factor_secret) }}
+                    <div class="flex-1 w-full min-w-0">
+                        <p class="{{ $labelClass }}">{{ __('کلید راه‌اندازی (Setup Key):') }}</p>
+                        <div class="flex items-center gap-2">
+                            <div class="flex-1 min-w-0 font-mono text-xs font-bold dir-ltr text-left tracking-wider bg-gray-50/70 dark:bg-gray-900/60 px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 select-all break-all">
+                                {{ decrypt($this->user->two_factor_secret) }}
+                            </div>
+                            <x-ui.copy-button :text="decrypt($this->user->two_factor_secret)" size="md"/>
                         </div>
                     </div>
                 </div>
 
-                @if ($showingConfirmation)
-                    <div class="w-full sm:w-1/2 p-4 rounded-xl bg-gray-50 dark:bg-gray-900/30 border border-gray-100 dark:border-gray-700/50 mb-6">
-                        <label for="code" class="{{ $labelClass }}">{{ __('کد تأیید') }}</label>
-                        <input id="code" type="text" name="code" class="{{ $inputClass }} text-center tracking-widest text-lg dir-ltr font-mono" inputmode="numeric" autofocus autocomplete="one-time-code"
-                               wire:model="code"
-                               wire:keydown.enter="confirmTwoFactorAuthentication" placeholder="------" />
-                        <x-input-error for="code" class="mt-2 text-xs text-red-500 font-bold" />
-                    </div>
-                @endif
             @endif
 
             @if ($showingRecoveryCodes)
-                <div class="max-w-xl p-4 bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 rounded-xl border border-amber-100 dark:border-amber-800/50 text-sm font-bold leading-relaxed mb-4">
+                @php $recoveryCodes = json_decode(decrypt($this->user->two_factor_recovery_codes), true); @endphp
+                <x-ui.alert variant="warning" class="max-w-xl mx-auto text-center items-center! flex-col">
                     {{ __('این کدهای بازیابی را در یک مکان امن ذخیره کنید. در صورتی که دستگاه احراز هویت خود را گم کنید، می‌توانید از این کدها برای بازیابی دسترسی به حساب خود استفاده کنید.') }}
-                </div>
+                </x-ui.alert>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl p-5 font-mono text-sm bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 rounded-xl text-center dir-ltr">
-                    @foreach (json_decode(decrypt($this->user->two_factor_recovery_codes), true) as $code)
-                        <div class="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-600 py-2 rounded-lg text-gray-800 dark:text-gray-200 tracking-widest select-all shadow-sm">
-                            {{ $code }}
-                        </div>
-                    @endforeach
+                <div class="max-w-xl space-y-4 mx-auto">
+                    <div class="flex items-center justify-between">
+                        <span class="block text-xs font-bold text-gray-700 dark:text-gray-300">{{ __('کدهای بازیابی') }}</span>
+                        <x-ui.copy-button :text="implode(PHP_EOL, $recoveryCodes)" :label="__('کپی همه')"/>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 font-mono text-xs font-bold bg-gray-50/70 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 rounded-xl text-center dir-ltr">
+                        @foreach ($recoveryCodes as $code)
+                            <div class="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-600 py-2 rounded-lg text-gray-800 dark:text-gray-200 tracking-widest select-all shadow-2xs">
+                                {{ $code }}
+                            </div>
+                        @endforeach
+                    </div>
                 </div>
             @endif
         @endif
     </div>
 
     {{-- فوتر - دکمه‌ها --}}
-    <div class="{{ $footerClass }} flex-wrap justify-end">
+    <div class="{{ $footerClass }}">
         @if (! $this->enabled)
             <x-confirms-password wire:then="enableTwoFactorAuthentication">
                 <button type="button" wire:loading.attr="disabled" class="{{ $btnPrimaryClass }}">
@@ -111,11 +165,21 @@
                     </button>
                 </x-confirms-password>
             @elseif ($showingConfirmation)
-                <x-confirms-password wire:then="confirmTwoFactorAuthentication">
-                    <button type="button" wire:loading.attr="disabled" class="{{ $btnPrimaryClass }}">
-                        {{ __('تأیید و ذخیره') }}
+                <div class="flex items-center grow gap-2 justify-between">
+                    <button type="button" x-show="tfaStep > 1" x-cloak x-on:click="tfaStep--" class="{{ $btnSecondaryClass }}">
+                        <svg class="size-4 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                        مرحله قبل
                     </button>
-                </x-confirms-password>
+                    <button type="button" x-show="tfaStep === 1" x-on:click="tfaStep = 2" class="{{ $btnPrimaryClass }}">نصب کردم</button>
+                    <button type="button" x-show="tfaStep === 2" x-cloak x-on:click="tfaStep = 3" class="{{ $btnPrimaryClass }}">انجام دادم</button>
+                    <span x-show="tfaStep === 3" x-cloak>
+                    <x-confirms-password wire:then="confirmTwoFactorAuthentication">
+                        <button type="button" wire:loading.attr="disabled" x-bind:disabled="($wire.code || '').length < 6" class="{{ $btnPrimaryClass }}">
+                            {{ __('تأیید و ذخیره') }}
+                        </button>
+                    </x-confirms-password>
+                </span>
+                </div>
             @else
                 <x-confirms-password wire:then="showRecoveryCodes">
                     <button type="button" class="{{ $btnSecondaryClass }}">
@@ -125,11 +189,14 @@
             @endif
 
             @if ($showingConfirmation)
-                <x-confirms-password wire:then="disableTwoFactorAuthentication">
-                    <button type="button" wire:loading.attr="disabled" class="{{ $btnSecondaryClass }}">
-                        {{ __('انصراف') }}
-                    </button>
-                </x-confirms-password>
+                {{-- mobile, steps 2-3: cancel gets its own full-width row under back/next --}}
+                <div x-bind:class="tfaStep > 1 && 'max-sm:w-full'" class="max-sm:[&>span]:block max-sm:[&_button]:w-full">
+                    <x-confirms-password wire:then="disableTwoFactorAuthentication">
+                        <button type="button" wire:loading.attr="disabled" class="{{ $btnSecondaryClass }}">
+                            {{ __('انصراف') }}
+                        </button>
+                    </x-confirms-password>
+                </div>
             @else
                 <x-confirms-password wire:then="disableTwoFactorAuthentication">
                     <button type="button" wire:loading.attr="disabled" class="{{ $btnDangerClass }}">
