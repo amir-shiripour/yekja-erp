@@ -4,6 +4,7 @@ namespace Modules\Settings\Http\Controllers;
 
 use App\Services\JalaliHolidayService;
 use App\Services\ThemeManager;
+use App\Auth\RegistrationSettings;
 use App\Tenancy\TenantManager;
 use Exception;
 use Illuminate\Http\Request;
@@ -23,6 +24,7 @@ use App\Services\GapGPTService;
 use App\Traits\FileUploadTrait;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
 use Illuminate\Support\Facades\Storage;
 use Nwidart\Modules\Facades\Module as NModule;
 use Throwable;
@@ -58,6 +60,11 @@ class SettingsController extends Controller
         if (!isset($settings['installment_due_days']) || !is_array($settings['installment_due_days'])) {
             $settings['installment_due_days'] = [];
         }
+
+        // Role rows on the registration tab must match what the signup code
+        // really accepts. Platform roles are hidden here as well.
+        $publicRegistrationRoles = app(RegistrationSettings::class)->enabledPublicRoles();
+        $allRoles = Role::all();
 
         $isAccountingActive = NModule::has('Accounting') && NModule::isEnabled('Accounting');
 
@@ -194,6 +201,8 @@ class SettingsController extends Controller
 
         return view('settings::index', compact(
             'settings',
+            'publicRegistrationRoles',
+            'allRoles',
             'banks',
             'isAccountingActive',
             'isPropertiesActive',

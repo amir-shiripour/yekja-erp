@@ -59,29 +59,27 @@ class RolePermissionSeeder extends Seeder
         }
 
         // نقش‌ها
-        $super = Role::firstOrCreate([
-            'name' => 'super-admin',
-            'guard_name' => $guard,
-            'display_name' => 'مدیر ارشد'  // نام فارسی نقش
-        ]);
+        // display_name is an attribute, not part of the lookup: putting it in
+        // the search array makes firstOrCreate try to insert a duplicate role.
+        $super = Role::firstOrCreate(
+            ['name' => 'super-admin', 'guard_name' => $guard],
+            ['display_name' => 'مدیر ارشد']
+        );
 
-        $admin = Role::firstOrCreate([
-            'name' => 'admin',
-            'guard_name' => $guard,
-            'display_name' => 'مدیر'       // نام فارسی نقش
-        ]);
+        $admin = Role::firstOrCreate(
+            ['name' => 'admin', 'guard_name' => $guard],
+            ['display_name' => 'مدیر']
+        );
 
-        $sales = Role::firstOrCreate([
-            'name' => 'sales',
-            'guard_name' => $guard,
-            'display_name' => 'فروش'       // نام فارسی نقش
-        ]);
+        $sales = Role::firstOrCreate(
+            ['name' => 'sales', 'guard_name' => $guard],
+            ['display_name' => 'فروش']
+        );
 
-        $support = Role::firstOrCreate([
-            'name' => 'support',
-            'guard_name' => $guard,
-            'display_name' => 'پشتیبانی'  // نام فارسی نقش
-        ]);
+        $support = Role::firstOrCreate(
+            ['name' => 'support', 'guard_name' => $guard],
+            ['display_name' => 'پشتیبانی']
+        );
 
         // سوپرادمین: همه‌چیز (غیرمخرب)
         $super->givePermissionTo(Permission::pluck('name')->toArray());

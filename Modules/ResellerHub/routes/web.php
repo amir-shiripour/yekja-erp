@@ -34,8 +34,17 @@ Route::middleware(['web'])->group(function () {
     Route::get('/resellerhub/pricing', fn() => redirect()->route('resellerhub.pricing', [], 301));
     Route::get('/pricing', [PublicPricingController::class, 'website'])->name('website.pricing');
 
-    // Portal for Customer Acquisition / Registration
-    Route::view('/get-started', 'resellerhub::portal.index')->name('portal.get-started');
+    // The old portal entry point. Sign in and sign up now live on one page.
+    // The 301 keeps every old link, email and pricing button working.
+    Route::get('/get-started', function () {
+        $params = array_filter([
+            'intent' => 'signup',
+            'package' => request()->query('package'),
+            'period' => request()->query('period'),
+        ], fn ($value) => $value !== null && $value !== '');
+
+        return redirect()->route('login', $params, 301);
+    })->name('portal.get-started');
 
     // Bank gateway callback - accessible publicly by banks without auth requirement
     Route::match(['get', 'post'], '/get-started/checkout/verify/{invoice?}/{gateway?}', [PortalCheckoutController::class, 'verify'])

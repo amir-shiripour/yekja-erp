@@ -51,11 +51,10 @@
                         داشبورد
                     </a>
                 @else
-                    <a href="{{ route('login') }}" class="px-5 py-2.5 text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors">
-                        ورود
-                    </a>
-                    <a href="{{ route('portal.get-started') }}" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 shadow-md shadow-indigo-600/20 transition-all">
-                        ثبت نام رایگان
+                    {{-- One button: the same page signs in an existing user and
+                         creates an account for a new one. --}}
+                    <a href="{{ route('login') }}" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 shadow-md shadow-indigo-600/20 transition-all">
+                        ورود یا ثبت نام
                     </a>
                 @endauth
             </div>
@@ -121,11 +120,8 @@
                         داشبورد
                     </a>
                 @else
-                    <a href="{{ route('login') }}" class="w-full justify-center px-5 py-3 rounded-xl border border-gray-200 dark:border-gray-800 text-sm font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors flex items-center gap-2">
-                        ورود به حساب
-                    </a>
-                    <a href="{{ route('portal.get-started') }}" class="w-full justify-center px-5 py-3 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 shadow-md shadow-indigo-600/20 transition-all flex items-center gap-2">
-                        ثبت نام رایگان
+                    <a href="{{ route('login') }}" class="w-full justify-center px-5 py-3 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 shadow-md shadow-indigo-600/20 transition-all flex items-center gap-2">
+                        ورود یا ثبت نام
                     </a>
                 @endauth
             </div>

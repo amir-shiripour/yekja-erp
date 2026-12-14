@@ -1,12 +1,3 @@
-function handlePhoneSignup(e, inputId) {
-  e.preventDefault();
-  const input = document.getElementById(inputId);
-  const phone = (input ? input.value : '').trim();
-  const targetUrl = 'https://yekja.app/login' + (phone ? ('?phone=' + encodeURIComponent(phone)) : '');
-  window.location.href = targetUrl;
-  return false;
-}
-
 function scrollJobs(delta) {
   document.getElementById('jobTrack').scrollBy({ left: delta, behavior: 'smooth' });
 }

@@ -13440,9 +13440,9 @@
     "semantic_hash": ""
   },
   "app/Http/Kernel.php": {
-    "mtime": 1797225598.746651,
-    "seen": 1797229479.693377,
-    "ast_hash": "a63632ea255f2a4e77908d82ffd27521",
+    "mtime": 1797233238.5633302,
+    "seen": 1797234549.79385,
+    "ast_hash": "66c903cd2552cd634bb871e3a3899192",
     "semantic_hash": ""
   },
   "app/Http/Middleware/Authenticate.php": {
@@ -13644,9 +13644,9 @@
     "semantic_hash": "5446854ae9e9b1087973600c95efb2a2"
   },
   "app/Models/User.php": {
-    "mtime": 1796448441.262498,
-    "seen": 1796464510.9136007,
-    "ast_hash": "1f3e7a90bc557983c08fc0f6e569dae4",
+    "mtime": 1797233644.5167081,
+    "seen": 1797234549.793973,
+    "ast_hash": "6cb42c637acbee2726c9c7b6fb081405",
     "semantic_hash": ""
   },
   "app/Models/UserCustomValue.php": {
@@ -13680,8 +13680,8 @@
     "semantic_hash": "be15a3196bbb6dcd494b0f2e7fc0b60e"
   },
   "app/Providers/AuthServiceProvider.php": {
-    "mtime": 1793519652.430921,
-    "seen": 1794898849.8326209,
+    "mtime": 1797233643.1947842,
+    "seen": 1797234549.7939992,
     "ast_hash": "26b2ed4a6aca63b3a8c335441f2aea3f",
     "semantic_hash": "26b2ed4a6aca63b3a8c335441f2aea3f"
   },
@@ -13884,9 +13884,9 @@
     "semantic_hash": ""
   },
   "app/Tenancy/TenantRoleBoundary.php": {
-    "mtime": 1796388316.0424247,
-    "seen": 1796464510.9137614,
-    "ast_hash": "4450f3585096890277599c5119f90e00",
+    "mtime": 1797233259.97982,
+    "seen": 1797234549.794115,
+    "ast_hash": "023faf50d2a9072c6e36955e8e1e55ca",
     "semantic_hash": ""
   },
   "app/Tenancy/Traits/BelongsToTenant.php": {
@@ -13956,8 +13956,8 @@
     "semantic_hash": "f2f903db0b1627addb585326cad58518"
   },
   "config/app.php": {
-    "mtime": 1791272879.0797398,
-    "seen": 1794898849.832666,
+    "mtime": 1797233532.4712255,
+    "seen": 1797234549.7941854,
     "ast_hash": "1c4e5633ad3a42cabed63ec914dedc6a",
     "semantic_hash": "1c4e5633ad3a42cabed63ec914dedc6a"
   },
@@ -18945,6 +18945,18 @@
     "mtime": 1797228561.648597,
     "seen": 1797229479.695423,
     "ast_hash": "5152e69baa5e0f3b13d335dadf9b1ca3",
+    "semantic_hash": ""
+  },
+  "app/Http/Middleware/GuardAdminPanel.php": {
+    "mtime": 1797233772.1075418,
+    "seen": 1797234549.7938735,
+    "ast_hash": "a9a4e8367f05e908e81be82c685ae79e",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Admin/AdminPanelGuardTest.php": {
+    "mtime": 1797234337.883154,
+    "seen": 1797234549.7961638,
+    "ast_hash": "f89f5c5f9cafcea05ef576e9643ac8de",
     "semantic_hash": ""
   },
   "package-lock.json": {

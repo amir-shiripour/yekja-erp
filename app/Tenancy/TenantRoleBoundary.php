@@ -115,6 +115,36 @@ class TenantRoleBoundary
     }
 
     /**
+     * Can an anonymous visitor pick this role on the public registration form?
+     *
+     * Platform roles are never public: a user who registers himself as
+     * "admin" would land in the platform panel. Only roles that carry no
+     * platform permission may be offered.
+     */
+    public function isPublicRegistrationRole(string $roleName): bool
+    {
+        if (in_array($roleName, ['super-admin', self::CEILING_ROLE], true)) {
+            return false;
+        }
+
+        $role = Role::where('name', $roleName)->first();
+
+        if (!$role) {
+            return false;
+        }
+
+        foreach ($role->permissions()->pluck('name') as $permission) {
+            foreach ($this->platformPermissionPrefixes as $prefix) {
+                if (str_starts_with($permission, $prefix)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Check if a given role name is within the tenant role boundary.
      */
     public function isRoleAllowed(string $roleName, ?int $tenantId = null): bool

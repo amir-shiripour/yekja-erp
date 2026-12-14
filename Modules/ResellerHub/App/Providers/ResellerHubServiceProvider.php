@@ -32,7 +32,6 @@ use Modules\ResellerHub\App\Listeners\TriggerResellerWorkflowListener;
 use Livewire\Livewire;
 use Modules\ResellerHub\App\Livewire\Portal\Checkout;
 use Modules\ResellerHub\App\Livewire\Portal\TenantProvisioningLoader;
-use Modules\ResellerHub\App\Livewire\Portal\UnifiedAuth;
 use Modules\ResellerHub\App\Services\Adapters\WalletAdapter;
 use Modules\ResellerHub\App\Services\Adapters\WalletAdapterInterface;
 use Modules\ResellerHub\App\Services\Support\ModuleTitleResolver;
@@ -135,9 +134,6 @@ class ResellerHubServiceProvider extends ServiceProvider
             Livewire::component('resellerhub.portal.checkout', Checkout::class);
             Livewire::component('modules.reseller-hub.app.livewire.portal.tenant-provisioning-loader', TenantProvisioningLoader::class);
             Livewire::component('resellerhub.portal.tenant-provisioning-loader', TenantProvisioningLoader::class);
-            Livewire::component('portal.unified-auth', UnifiedAuth::class);
-            Livewire::component('resellerhub.portal.unified-auth', UnifiedAuth::class);
-            Livewire::component('modules.reseller-hub.app.livewire.portal.unified-auth', UnifiedAuth::class);
         }
 
         $this->app->terminating(static function (): void {

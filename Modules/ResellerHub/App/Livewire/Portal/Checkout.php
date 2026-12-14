@@ -588,7 +588,8 @@ class Checkout extends Component
      */
     protected function redirectGuestToLogin()
     {
-        return redirect()->route('portal.get-started', array_filter([
+        return redirect()->route('login', array_filter([
+            'intent' => 'signup',
             'package' => $this->selectedPackageId,
             'period' => $this->billingPeriod,
         ]));

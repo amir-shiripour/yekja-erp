@@ -64,7 +64,7 @@
           <li>— پیامک یادآوری یک روز قبل از ویزیت</li>
         </ul>
         <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;">
-          <a href="{{ url('/') }}#signup" class="btn btn-gold">شروع رایگان</a>
+          <a href="{{ route('login') }}" class="btn btn-gold">شروع رایگان</a>
           <a href="{{ url('/demo-booking') }}" class="btn btn-ghost">نمونه صفحه رزرو</a>
         </div>
       </div>
@@ -92,7 +92,7 @@
           <li>— امکان اتصال به دامنه اختصاصی شما</li>
         </ul>
         <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;">
-          <a href="{{ url('/') }}#signup" class="btn btn-gold">شروع رایگان</a>
+          <a href="{{ route('login') }}" class="btn btn-gold">شروع رایگان</a>
           <a href="{{ url('/pricing') }}" class="btn btn-ghost">دیدن قیمت ها</a>
         </div>
       </div>
@@ -112,7 +112,7 @@
           <li>— ارسال پیامک تایید سفارش</li>
         </ul>
         <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;">
-          <a href="{{ url('/') }}#signup" class="btn btn-gold">شروع رایگان</a>
+          <a href="{{ route('login') }}" class="btn btn-gold">شروع رایگان</a>
           <a href="{{ url('/') }}" class="btn btn-ghost">صفحه اصلی</a>
         </div>
       </div>

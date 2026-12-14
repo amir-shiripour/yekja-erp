@@ -3,7 +3,9 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
-        "build": "vite build"
+        "build": "vite build",
+        "test:e2e": "playwright test",
+        "test:e2e:auth": "playwright test tests/e2e/auth-unified-entry.spec.ts tests/e2e/auth-password-login.spec.ts tests/e2e/auth-signup-otp.spec.ts tests/e2e/pricing-checkout.spec.ts"
     },
     "devDependencies": {
         "@playwright/test": "^1.65.0",

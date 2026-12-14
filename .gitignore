@@ -31,3 +31,8 @@ scratch/
 Thumbs.db
 
 /.env.herd-services.bak
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
