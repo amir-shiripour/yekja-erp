@@ -8,11 +8,13 @@
         'subtitle' => $o['class'],
         'badge' => $o['module_label'] ?? $o['module'],
     ])->values()->all();
-    $tenancyAddModeOptions = [
-        ['value' => 'select', 'label' => 'انتخاب از ماژول‌های سیستم (بدون نیاز به کد)',
-         'icon' => '<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h7"/></svg>'],
-        ['value' => 'manual', 'label' => 'ورود دستی کلاس مدل (توسعه‌دهندگان)',
-         'icon' => '<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>'],
+    $tenancyModuleOptions = ['all' => 'همه (' . reseller_fa_num(count($healthList)) . ')']
+        + collect($healthList)->filter(fn ($i) => !empty($i['module']))
+            ->mapWithKeys(fn ($i) => [$i['module'] => $i['module_label'] ?? $i['module']])
+            ->all();
+    $tenancyAddModeShort = [
+        ['value' => 'select', 'label' => 'انتخاب از ماژول‌ها'],
+        ['value' => 'manual', 'label' => 'ورود دستی کلاس'],
     ];
 @endphp
 
@@ -32,86 +34,48 @@
      class="space-y-6">
 
     {{-- Overview Stats --}}
+    @php
+        $tenancyKpis = [
+            ['title' => 'ایزولاسیون داده‌ها', 'tip' => 'اسکوپ‌گذاری داده‌ها به تفکیک سامانه', 'value' => 'تفکیک خودکار چندمستاجری',
+             'icon' => 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z'],
+            ['title' => 'مدل‌های محافظت‌شده', 'tip' => 'موجودیت‌های مقید به مستاجر', 'valueExpr' => 'toPersianDigits(items.length)',
+             'icon' => 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10'],
+            ['title' => 'ماژول‌های متصل', 'tipExpr' => "availableModules.map(m => m.label).join('، ')", 'valueExpr' => "toPersianDigits(availableModules.length) + ' ماژول'",
+             'icon' => 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z'],
+            ['title' => 'کنترل دسترسی مستاجر', 'tip' => 'جلوگیری از دستکاری شناسه سامانه', 'value' => 'حفاظت از تغییر شناسه', 'accent' => true,
+             'icon' => 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z'],
+        ];
+    @endphp
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-        {{-- Stat Card 1: Engine Health --}}
-        <div
-            class="bg-white dark:bg-gray-800/90 p-4 sm:p-5 rounded-2xl border border-gray-200/80 dark:border-gray-700/60 shadow-xs relative overflow-hidden">
-            <div class="flex items-center justify-between mb-3">
-                <span
-                    class="p-2.5 rounded-xl bg-gray-100/90 dark:bg-gray-700/60 text-gray-600 dark:text-gray-300 border border-gray-200/70 dark:border-gray-600/50">
+        @foreach($tenancyKpis as $kpi)
+            {{-- RTL: text on the right, icon on the left; stacked + centred on mobile --}}
+            <div class="bg-white dark:bg-gray-800/90 p-4 sm:p-5 rounded-2xl border border-gray-200/80 dark:border-gray-700/60 shadow-xs flex max-sm:flex-col-reverse items-center sm:justify-between gap-3 max-sm:text-center">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 max-sm:justify-center">
+                        <h4 class="text-xs font-bold text-gray-500 dark:text-gray-400">{{ $kpi['title'] }}</h4>
+                        @isset($kpi['tipExpr'])
+                            <x-ui.info-tip :title="$kpi['title']" :text-expr="$kpi['tipExpr']"/>
+                        @else
+                            <x-ui.info-tip :title="$kpi['title']" :text="$kpi['tip']"/>
+                        @endisset
+                    </div>
+                    <div class="text-base font-black text-gray-900 dark:text-white mt-1"
+                         @isset($kpi['valueExpr']) x-text="{{ $kpi['valueExpr'] }}" @endisset>{{ $kpi['value'] ?? '' }}</div>
+                </div>
+                <span class="p-2.5 rounded-xl shrink-0 border {{ !empty($kpi['accent']) ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border-indigo-200/50 dark:border-indigo-800/40' : 'bg-gray-100/90 dark:bg-gray-700/60 text-gray-600 dark:text-gray-300 border-gray-200/70 dark:border-gray-600/50' }}">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="{{ $kpi['icon'] }}"/>
                     </svg>
                 </span>
-                <x-ui.badge variant="emerald" dot size="md">فعال و پایدار</x-ui.badge>
             </div>
-            <h4 class="text-xs font-bold text-gray-500 dark:text-gray-400">ایزولاسیون داده‌ها</h4>
-            <div class="text-base font-black text-gray-900 dark:text-white mt-1">تفکیک خودکار چندمستاجری</div>
-            <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-1">اسکوپ‌گذاری داده‌ها به تفکیک سامانه</p>
-        </div>
-
-        {{-- Stat Card 2: Total Guarded Entities --}}
-        <div
-            class="bg-white dark:bg-gray-800/90 p-4 sm:p-5 rounded-2xl border border-gray-200/80 dark:border-gray-700/60 shadow-xs">
-            <div class="flex items-center justify-between mb-3">
-                <span
-                    class="p-2.5 rounded-xl bg-gray-100/90 dark:bg-gray-700/60 text-gray-600 dark:text-gray-300 border border-gray-200/70 dark:border-gray-600/50">
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
-                    </svg>
-                </span>
-                <span class="text-xs font-bold text-gray-400">محافظت‌شده</span>
-            </div>
-            <h4 class="text-xs font-bold text-gray-500 dark:text-gray-400">مدل‌های محافظت‌شده</h4>
-            <div class="text-2xl font-black text-gray-900 dark:text-white mt-1"
-                 x-text="toPersianDigits(items.length)"></div>
-            <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-1">موجودیت‌های مقید به مستاجر</p>
-        </div>
-
-        {{-- Stat Card 3: Connected Modules --}}
-        <div
-            class="bg-white dark:bg-gray-800/90 p-4 sm:p-5 rounded-2xl border border-gray-200/80 dark:border-gray-700/60 shadow-xs">
-            <div class="flex items-center justify-between mb-3">
-                <span class="p-2.5 rounded-xl bg-gray-100/90 dark:bg-gray-700/60 text-gray-600 dark:text-gray-300 border border-gray-200/70 dark:border-gray-600/50">
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
-                    </svg>
-                </span>
-                <span class="text-xs font-bold text-gray-400">ماژول‌ها</span>
-            </div>
-            <h4 class="text-xs font-bold text-gray-500 dark:text-gray-400">ماژول‌های متصل</h4>
-            <div class="text-2xl font-black text-gray-900 dark:text-white mt-1"
-                 x-text="toPersianDigits(availableModules.length) + ' ماژول'"></div>
-            <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-1 truncate"
-               x-text="availableModules.map(m => m.label).slice(0, 5).join('، ')"></p>
-        </div>
-
-        {{-- Stat Card 4: Anti-Tampering Security Guard --}}
-        <div
-            class="bg-white dark:bg-gray-800/90 p-4 sm:p-5 rounded-2xl border border-gray-200/80 dark:border-gray-700/60 shadow-xs">
-            <div class="flex items-center justify-between mb-3">
-                <span
-                    class="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/50 dark:border-indigo-800/40">
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-                    </svg>
-                </span>
-                <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">فعال</span>
-            </div>
-            <h4 class="text-xs font-bold text-gray-500 dark:text-gray-400">کنترل دسترسی مستاجر</h4>
-            <div class="text-sm font-black text-gray-900 dark:text-white mt-1">حفاظت از تغییر شناسه</div>
-            <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-1">جلوگیری از دستکاری شناسه سامانه</p>
-        </div>
+        @endforeach
     </div>
 
     {{-- Controls & Actions Bar --}}
     <div
-        class="bg-white dark:bg-gray-800/80 p-4 sm:p-5 rounded-2xl border border-gray-200/80 dark:border-gray-700/60 shadow-xs space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        class="bg-white dark:bg-gray-800/80 p-4 sm:p-5 rounded-2xl border border-gray-200/80 dark:border-gray-700/60 shadow-xs">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3 flex-1 min-w-0">
             {{-- Search Input --}}
             <div class="relative flex-1 max-w-md">
                 <input type="text"
@@ -125,6 +89,15 @@
                               d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                     </svg>
                 </span>
+            </div>
+            {{-- Module Filter --}}
+            <div class="flex items-center gap-2 shrink-0">
+                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 shrink-0">فیلتر دامنه</label>
+                <div class="flex-1 sm:w-56 sm:flex-none [&_.truncate]:text-[11px]!" x-init="$watch('selectedModule', () => currentPage = 1)">
+                    <x-ui.select x-model="selectedModule" size="sm" :clearable="false" value="all"
+                                 :options="$tenancyModuleOptions" searchPlaceholder="جستجوی ماژول..."/>
+                </div>
+            </div>
             </div>
 
             {{-- Action Buttons --}}
@@ -150,23 +123,6 @@
                     <span>همگام‌سازی سلامت</span>
                 </button>
             </div>
-        </div>
-
-        {{-- Module Filter Pills --}}
-        <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-gray-100 dark:border-gray-700/60 text-xs">
-            <span class="text-gray-400 font-bold me-1">فیلتر دامنه:</span>
-            <button type="button" @click="selectedModule = 'all'; currentPage = 1"
-                    :class="selectedModule === 'all' ? 'bg-indigo-600 text-white shadow-xs' : 'bg-gray-100 dark:bg-gray-700/50 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'"
-                    class="px-3 py-1.5 rounded-lg font-bold transition-colors cursor-pointer">
-                همه (<span x-text="toPersianDigits(items.length)"></span>)
-            </button>
-            <template x-for="mod in availableModules" :key="mod.key">
-                <button type="button" @click="selectedModule = mod.key; currentPage = 1"
-                        :class="selectedModule === mod.key ? 'bg-indigo-600 text-white shadow-xs' : 'bg-gray-100 dark:bg-gray-700/50 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'"
-                        class="px-3 py-1.5 rounded-lg font-bold transition-colors cursor-pointer">
-                    <span x-text="mod.label"></span>
-                </button>
-            </template>
         </div>
     </div>
 
@@ -196,9 +152,6 @@
             </button>
         </div>
 
-        {{-- Mode Switch: Quick Select vs Manual Input --}}
-        <x-ui.segmented-button model="addMode" full-width :options="$tenancyAddModeOptions"/>
-
         <form method="POST" action="{{ route('reseller.settings.tenancy.add-model') }}" class="space-y-3">
             @csrf
 
@@ -208,17 +161,25 @@
 
             {{-- MODE 1: Quick Select from Discovered Models (Accounting-style Custom Searchable Dropdown) --}}
             <div x-show="addMode === 'select'" class="space-y-2">
-                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">
-                    موجودیت مورد نظر را انتخاب کنید:
-                </label>
+                <div class="flex items-center gap-1.5">
+                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">موجودیت مورد نظر را انتخاب کنید</label>
+                    <x-ui.info-tip title="انتخاب موجودیت"
+                                   text="سیستم به صورت خودکار تمام مدل‌های موجود در ماژول‌های نصب‌شده را شناسایی کرده و نیازی به دانش کدنویسی ندارد."/>
+                    {{-- Mode Switch: Quick Select vs Manual Input (top-left of the field; dropdown on mobile) --}}
+                    <x-ui.segmented-button model="addMode" size="xs" class="max-sm:hidden! ms-auto sm:w-auto!" :options="$tenancyAddModeShort"/>
+                    <div class="sm:hidden ms-auto w-40 [&_.truncate]:text-[11px]!">
+                        <x-ui.select x-model="addMode" size="sm" :searchable="false" :clearable="false" value="select"
+                                     :options="collect($tenancyAddModeShort)->pluck('label', 'value')->all()"/>
+                    </div>
+                </div>
                 <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
                     {{-- x-ui.select bound to selectedDiscoveredClass; mirrors the choice into manualModelClass like the old select() did --}}
-                    <div class="flex-1 min-w-0" x-init="$watch('selectedDiscoveredClass', v => manualModelClass = v)">
+                    <div class="flex-1 min-w-0 [&_.truncate]:text-[11px]!" x-init="$watch('selectedDiscoveredClass', v => manualModelClass = v)">
                         <x-ui.select x-model="selectedDiscoveredClass"
                                      :options="$discoveredOptions"
                                      placeholder="یک مدل از ماژول‌های موجود را انتخاب کنید..."
-                                     search-placeholder="جستجوی نام مدل، ماژول یا کلاس..."
-                                     empty-text="هیچ مدلی یافت نشد"/>
+                                     searchPlaceholder="جستجوی نام مدل، ماژول یا کلاس..."
+                                     emptyText="هیچ مدلی یافت نشد"/>
                     </div>
 
                     <button type="submit"
@@ -227,17 +188,19 @@
                         اتصال و ایزوله‌سازی مدل
                     </button>
                 </div>
-                <p class="text-[11px] text-gray-400">
-                    سیستم به صورت خودکار تمام مدل‌های موجود در ماژول‌های نصب‌شده را شناسایی کرده و نیازی به دانش کدنویسی
-                    ندارد.
-                </p>
             </div>
 
             {{-- MODE 2: Manual Input --}}
             <div x-show="addMode === 'manual'" class="space-y-2">
-                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">
-                    نام کامل کلاس PHP مدل:
-                </label>
+                <div class="flex items-center gap-1.5">
+                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">نام کامل کلاس PHP مدل</label>
+                    {{-- Mode Switch: Quick Select vs Manual Input (top-left of the field; dropdown on mobile) --}}
+                    <x-ui.segmented-button model="addMode" size="xs" class="max-sm:hidden! ms-auto sm:w-auto!" :options="$tenancyAddModeShort"/>
+                    <div class="sm:hidden ms-auto w-40 [&_.truncate]:text-[11px]!">
+                        <x-ui.select x-model="addMode" size="sm" :searchable="false" :clearable="false" value="select"
+                                     :options="collect($tenancyAddModeShort)->pluck('label', 'value')->all()"/>
+                    </div>
+                </div>
                 <div class="flex flex-col sm:flex-row gap-2.5">
                     <div class="flex-1">
                         <input type="text"
@@ -288,16 +251,11 @@
                         </div>
 
                         <template x-if="!item.is_system">
-                            <button type="button"
-                                    @click="openDeleteModal(item)"
-                                    title="حذف از کاتالوگ"
-                                    class="shrink-0 p-1.5 text-gray-400 hover:text-rose-600 dark:hover:text-rose-400 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200/70 dark:border-gray-700 transition-colors cursor-pointer">
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                     stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                </svg>
-                            </button>
+                            <form method="POST" action="{{ route('reseller.settings.tenancy.remove-model') }}" class="inline-flex m-0">
+                                @csrf
+                                <input type="hidden" name="model_class" :value="item.raw_class">
+                                <x-ui.delete-button size="sm"/>
+                            </form>
                         </template>
                     </div>
 
@@ -320,14 +278,7 @@
                     </div>
 
                     <div class="pt-2 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400">
-                        <span class="inline-flex items-center gap-1 text-gray-500 dark:text-gray-400 font-medium">
-                            <svg class="w-3.5 h-3.5 shrink-0 text-gray-400" fill="none" viewBox="0 0 24 24"
-                                 stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                      d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-                            </svg>
-                            <span>اسکوپ خودکار + گارد ضد دستکاری</span>
-                        </span>
+                        <x-ui.badge variant="gray"><span class="inline-flex items-center gap-1"><svg class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>اسکوپ خودکار + گارد ضد دستکاری</span></x-ui.badge>
                     </div>
                 </div>
             </template>
@@ -375,15 +326,7 @@
 
                         {{-- Protection Mechanism & Guards (No DB Column Leaks) --}}
                         <td class="px-5 py-3.5">
-                            <div
-                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-gray-50 dark:bg-gray-800/70 text-gray-600 dark:text-gray-300 border border-gray-200/70 dark:border-gray-700/60">
-                                <svg class="w-3.5 h-3.5 text-gray-400" fill="none" viewBox="0 0 24 24"
-                                     stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                          d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-                                </svg>
-                                <span>اسکوپ خودکار + گارد ضد دستکاری</span>
-                            </div>
+                            <x-ui.badge variant="gray"><span class="inline-flex items-center gap-1"><svg class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>اسکوپ خودکار + گارد ضد دستکاری</span></x-ui.badge>
                         </td>
 
                         {{-- Entity Type (Core System vs Custom) --}}
@@ -416,16 +359,11 @@
                                     </span>
                             </template>
                             <template x-if="!item.is_system">
-                                <button type="button"
-                                        @click="openDeleteModal(item)"
-                                        title="حذف از کاتالوگ"
-                                        class="p-1.5 text-gray-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer">
-                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                         stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                    </svg>
-                                </button>
+                                <form method="POST" action="{{ route('reseller.settings.tenancy.remove-model') }}" class="inline-flex m-0">
+                                    @csrf
+                                    <input type="hidden" name="model_class" :value="item.raw_class">
+                                    <x-ui.delete-button size="sm"/>
+                                </form>
                             </template>
                         </td>
                     </tr>
@@ -440,106 +378,9 @@
             </div>
         </template>
 
-        {{-- Custom Pagination matching ResellerHub Component --}}
-        <div x-show="totalPages > 1"
-             class="p-4 sm:p-5 border-t border-gray-100 dark:border-gray-700/60 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div class="shrink-0 whitespace-nowrap text-xs text-gray-500 dark:text-gray-400">
-                نمایش
-                <span class="font-bold text-gray-800 dark:text-gray-200"
-                      x-text="toPersianDigits((currentPage - 1) * perPage + 1)"></span>
-                تا
-                <span class="font-bold text-gray-800 dark:text-gray-200"
-                      x-text="toPersianDigits(Math.min(currentPage * perPage, filteredItems.length))"></span>
-                از مجموع
-                <span class="font-bold text-gray-800 dark:text-gray-200"
-                      x-text="toPersianDigits(filteredItems.length)"></span>
-                موجودیت
-            </div>
-
-            <nav role="navigation" aria-label="Pagination Navigation" class="flex items-center gap-1.5 min-w-0 max-w-full overflow-x-auto p-0.5 [scrollbar-width:thin] [&>*]:shrink-0">
-                {{-- Previous Page (RTL) --}}
-                <button type="button"
-                        @click="prevPage()"
-                        :disabled="currentPage === 1"
-                        class="inline-flex items-center justify-center w-9 h-9 rounded-xl transition-all shadow-2xs"
-                        :class="currentPage === 1 ? 'bg-gray-100 dark:bg-gray-800/50 text-gray-300 dark:text-gray-600 cursor-not-allowed' : 'bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-indigo-50 dark:hover:bg-gray-700 hover:text-indigo-600 cursor-pointer active:scale-95'">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-                    </svg>
-                </button>
-
-                {{-- Page Numbers --}}
-                <template x-for="p in totalPages" :key="p">
-                    <button type="button"
-                            @click="currentPage = p"
-                            class="inline-flex items-center justify-center w-9 h-9 rounded-xl font-bold text-xs transition-all shadow-2xs cursor-pointer select-none"
-                            :class="currentPage === p ? 'bg-indigo-600 text-white font-black shadow-xs' : 'bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-gray-700 active:scale-95'">
-                        <span x-text="toPersianDigits(p)"></span>
-                    </button>
-                </template>
-
-                {{-- Next Page (RTL) --}}
-                <button type="button"
-                        @click="nextPage()"
-                        :disabled="currentPage === totalPages"
-                        class="inline-flex items-center justify-center w-9 h-9 rounded-xl transition-all shadow-2xs"
-                        :class="currentPage === totalPages ? 'bg-gray-100 dark:bg-gray-800/50 text-gray-300 dark:text-gray-600 cursor-not-allowed' : 'bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-indigo-50 dark:hover:bg-gray-700 hover:text-indigo-600 cursor-pointer active:scale-95'">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
-                    </svg>
-                </button>
-            </nav>
-        </div>
+        <x-ui.pagination alpine totalExpr="filteredItems.length" pageVar="currentPage" perPageVar="perPage"
+                         totalPagesExpr="totalPages" itemLabel="موجودیت" :alpinePerPageOptions="[8, 15, 25, 50]"/>
     </div>
-
-    {{-- MODAL 1: Delete Confirmation --}}
-    <x-ui.modal show="deleteModalOpen" close="closeDeleteModal()" panel-class="text-center"
-                x-on:keydown.escape.window="closeDeleteModal()" role="dialog" aria-modal="true" dir="rtl">
-        <div
-            class="w-14 h-14 mx-auto rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center border border-rose-100 dark:border-rose-900/40">
-            <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round"
-                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-            </svg>
-        </div>
-
-        <div class="space-y-2">
-            <h3 class="text-base sm:text-lg font-black text-gray-900 dark:text-white">تأیید حذف موجودیت از
-                چندمستاجری</h3>
-            <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
-                آیا از حذف موجودیت <span class="font-bold text-gray-900 dark:text-white"
-                                         x-text="'«' + (entityToDelete?.entity_label || entityToDelete?.model || '') + '»'"></span>
-                از رجیستری ایزولاسیون اطمینان دارید؟
-            </p>
-        </div>
-
-        {{-- Target Card --}}
-        <div
-            class="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-900/40 border border-gray-200/80 dark:border-gray-700/80 text-start space-y-1">
-            <div class="text-xs font-bold text-gray-800 dark:text-gray-200"
-                 x-text="entityToDelete?.entity_label || entityToDelete?.model"></div>
-            <div class="text-[11px] text-gray-400 truncate" dir="ltr" x-text="entityToDelete?.raw_class"></div>
-        </div>
-
-        <x-ui.alert variant="danger" class="text-start">
-            با حذف این کلاس، اسکوپ چندمستاجری و گاردهای امنیتی از روی این مدل برداشته خواهد شد.
-        </x-ui.alert>
-
-        <form method="POST" action="{{ route('reseller.settings.tenancy.remove-model') }}" class="pt-1">
-            @csrf
-            <input type="hidden" name="model_class" :value="entityToDelete?.raw_class || ''">
-            <div class="grid grid-cols-2 gap-2.5">
-                <button type="button" @click="closeDeleteModal()"
-                        class="py-2.5 px-4 rounded-xl border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition cursor-pointer">
-                    انصراف
-                </button>
-                <button type="submit"
-                        class="py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
-                    بله، حذف شود
-                </button>
-            </div>
-        </form>
-    </x-ui.modal>
 
     {{-- MODAL 2: Health Sync & Diagnostic --}}
     <x-ui.modal show="syncModalOpen" close="closeSyncModal()" panel-class="text-center"
@@ -609,8 +450,6 @@
             selectedDiscoveredClass: '',
             currentPage: 1,
             perPage: config.perPage || 8,
-            deleteModalOpen: false,
-            entityToDelete: null,
             syncModalOpen: false,
             isSyncingInProgress: false,
 
@@ -660,16 +499,6 @@
                 if (this.currentPage < this.totalPages) {
                     this.currentPage++;
                 }
-            },
-
-            openDeleteModal(item) {
-                this.entityToDelete = item;
-                this.deleteModalOpen = true;
-            },
-
-            closeDeleteModal() {
-                this.deleteModalOpen = false;
-                this.entityToDelete = null;
             },
 
             openSyncModal() {

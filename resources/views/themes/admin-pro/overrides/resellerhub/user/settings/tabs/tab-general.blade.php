@@ -3,9 +3,9 @@
      :class="{ 'z-50': defaultPackageDropdownOpen, 'z-10': !defaultPackageDropdownOpen }">
     <x-resellerhub::card class="p-4 sm:p-6 md:p-8 space-y-5 sm:space-y-6 relative transition-all"
                          x-bind:class="{ 'z-50': defaultPackageDropdownOpen, 'z-10': !defaultPackageDropdownOpen }">
-        <div class="flex items-center gap-3 pb-4 border-b border-gray-100 dark:border-gray-700/60">
+        <div class="flex items-center gap-2 pb-4 border-b border-gray-100 dark:border-gray-700/60">
             <span
-                class="p-2 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 rounded-xl">
+                class="text-indigo-600 dark:text-indigo-400">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                   d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
@@ -20,28 +20,33 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div class="space-y-1.5 relative transition-all"
                  :class="{ 'z-40': durationDropdownOpen, 'z-10': !durationDropdownOpen }">
-                <x-resellerhub::label>
-                پیش فرض مدت زمان اعتبار</x-resellerhub::label>
+                <div class="flex items-center gap-1.5 mb-2 ms-1">
+                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">پیش فرض مدت زمان اعتبار</label>
+                    <x-ui.info-tip title="پیش فرض مدت زمان اعتبار"
+                                   text="در هنگام باز شدن صفحه ساخت سامانه، این مقدار به عنوان پیش‌فرض خواهد بود."/>
+                </div>
                 <input type="hidden" name="default_plan_duration_months" :value="defaultDuration">
-                <x-ui.select x-model="defaultDuration" :searchable="false" :clearable="false"
-                             x-init="$watch('open', v => durationDropdownOpen = v)"
-                             :options="reseller_standard_duration_list()" />
-                <p class="text-xs text-gray-400 mt-1.5 ms-1">در هنگام باز شدن صفحه ساخت سامانه، این مقدار به عنوان
-                     پیش‌فرض خواهد بود.</p>
+                <div class="[&_.truncate]:text-[11px]!">
+                    <x-ui.select x-model="defaultDuration" :searchable="false" :clearable="false"
+                                 x-init="$watch('open', v => durationDropdownOpen = v)"
+                                 :options="reseller_standard_duration_list()" />
+                </div>
             </div>
 
             {{-- Max Advance Renewal Cycles --}}
             <div class="space-y-1.5 relative transition-all"
                  :class="{ 'z-40': renewalCyclesDropdownOpen, 'z-10': !renewalCyclesDropdownOpen }">
-                <x-resellerhub::label>
-                    حداکثر دوره‌های مجاز تمدید آتی
-                </x-resellerhub::label>
+                <div class="flex items-center gap-1.5 mb-2 ms-1">
+                    <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">حداکثر دوره‌های مجاز تمدید آتی</label>
+                    <x-ui.info-tip title="حداکثر دوره‌های مجاز تمدید آتی"
+                                   text="حداکثر تعداد دوره‌هایی که مشتری در حین فعال بودن پلن، می‌تواند پیشاپیش تمدید کند (جهت جلوگیری از تمدید متوالی بی‌رویه)."/>
+                </div>
                 <input type="hidden" name="max_advance_renewal_cycles" :value="maxAdvanceRenewalCycles">
-                <x-ui.select x-model="maxAdvanceRenewalCycles" :searchable="false" :clearable="false"
-                             x-init="$watch('open', v => renewalCyclesDropdownOpen = v)"
-                             dynamicOptions="renewalCyclesOptions" />
-                <p class="text-xs text-gray-400 mt-1.5 ms-1">حداکثر تعداد دوره‌هایی که مشتری در حین فعال بودن پلن،
-                    می‌تواند پیشاپیش تمدید کند (جهت جلوگیری از تمدید متوالی بی‌رویه).</p>
+                <div class="[&_.truncate]:text-[11px]!">
+                    <x-ui.select x-model="maxAdvanceRenewalCycles" :searchable="false" :clearable="false"
+                                 x-init="$watch('open', v => renewalCyclesDropdownOpen = v)"
+                                 dynamicOptions="renewalCyclesOptions" />
+                </div>
             </div>
         </div>
 
@@ -117,9 +122,9 @@
 
         {{-- Subdomain Pattern Configuration (User-Friendly & Interactive) --}}
         <div class="pt-6 border-t border-gray-100 dark:border-gray-700/60 space-y-4">
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2">
                 <span
-                    class="p-2.5 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/70 dark:border-indigo-800/50 rounded-xl shrink-0">
+                    class="text-indigo-600 dark:text-indigo-400 shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                               d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
@@ -147,7 +152,7 @@
                         </div>
                         <div>
                             <span class="text-xs font-bold text-gray-500 dark:text-gray-400 block">پیش‌نمایش زنده آدرس سامانه تولیدی:</span>
-                            <div class="flex items-center gap-1.5 mt-0.5" dir="ltr">
+                            <div class="flex items-center self-end gap-1.5 mt-2" dir="ltr">
                                 <span class="text-xs sm:text-sm font-semibold text-gray-400">http://</span>
                                 <span
                                     class="text-sm sm:text-base font-black text-indigo-600 dark:text-indigo-400 tracking-wide"
@@ -155,7 +160,6 @@
                             </div>
                         </div>
                     </div>
-                    <x-ui.badge variant="emerald" class="self-start sm:self-center shrink-0">آماده و بدون تداخل</x-ui.badge>
                 </div>
 
                 {{-- Quick Presets / Templates --}}
@@ -197,11 +201,11 @@
 
                 {{-- Interactive Input Field with Tag Insertion --}}
                 <div class="space-y-2">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-1.5">
                         <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">
                             فرمول الگو (امکان نوشتن دستی یا کلیک روی متغیرها):
                         </label>
-                        <span class="text-xs text-gray-400">حروف انگلیسی، اعداد و خط‌تیره</span>
+                        <x-ui.info-tip title="فرمول الگو" text="حروف انگلیسی، اعداد و خط‌تیره"/>
                     </div>
 
                     <div class="relative">
@@ -316,9 +320,9 @@
         @endphp
 
         <div class="pt-6 border-t border-gray-100 dark:border-gray-700/60 space-y-4">
-            <div class="flex items-center gap-3 mb-6">
+            <div class="flex items-start gap-2 mb-6">
                 <span
-                    class="p-2 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-xl">
+                    class="text-emerald-600 dark:text-emerald-400">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                               d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
@@ -377,13 +381,18 @@
                                  return String(num).replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
                              }
                          }">
-                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">
-                            انتخاب پکیج پیش‌فرض ثبت‌نام:
-                        </label>
+                        <div class="flex items-center gap-1.5">
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">
+                                انتخاب پکیج پیش‌فرض ثبت‌نام:
+                            </label>
+                            <x-ui.info-tip title="پکیج پیش‌فرض ثبت‌نام"
+                                           text="این پکیج به عنوان پکیج پایه اولیه به خریدارانی که مستقیماً ثبت‌نام می‌کنند تخصیص داده خواهد شد."/>
+                        </div>
 
                         {{-- Hidden Form Input Bound to defaultPackageId --}}
                         <input type="hidden" name="default_package_id" :value="defaultPackageId">
 
+                        <div class="[&_.truncate]:text-[11px]!">
                         <x-ui.select x-model="defaultPackageId" color="emerald"
                                      x-init="$watch('open', v => defaultPackageDropdownOpen = v)"
                                      placeholder="لطفاً یک پکیج را انتخاب کنید..."
@@ -398,6 +407,7 @@
                                              'subtitle' => reseller_fa_num($p['modules_count']) . ' ماژول' . ($p['modules_summary'] ? ': ' . $p['modules_summary'] : ''),
                                          ], $packageDropdownList)
                                      )" />
+                        </div>
 
                         {{-- Selected Package Rich Preview Card --}}
                         <template x-if="getSelectedPackage()">
@@ -435,9 +445,6 @@
                                 </div>
                             </div>
                         </template>
-
-                        <p class="text-xs text-gray-400 mt-1">این پکیج به عنوان پکیج پایه اولیه به
-                            خریدارانی که مستقیماً ثبت‌نام می‌کنند تخصیص داده خواهد شد.</p>
                     </div>
                 </div>
             </div>
@@ -446,7 +453,7 @@
         <div class="pt-4 border-t border-gray-100 dark:border-gray-700/60">
             <div
                 class="p-4 sm:p-5 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div class="flex items-start gap-3">
+                <div class="flex items-center gap-3">
                     <div
                         class="p-2.5 rounded-xl bg-indigo-600 text-white shrink-0 shadow-xs">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
@@ -461,7 +468,7 @@
                     </div>
                 </div>
                 <button type="button" @click="activeTab = 'automation'"
-                        class="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm shadow-indigo-500/20 transition-all text-xs font-bold shrink-0 self-start sm:self-center cursor-pointer">
+                        class="inline-flex self-end items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm shadow-indigo-500/20 transition-all text-xs font-bold shrink-0 sm:self-center cursor-pointer">
                     <span>مشاهده گردش کارهای فعال</span>
                     <svg class="w-3.5 h-3.5 rotate-180" fill="none" viewBox="0 0 24 24"
                          stroke="currentColor"

@@ -80,6 +80,9 @@
         'purple' => ['label' => 'ارغوانی', 'dot' => 'bg-purple-600', 'ring' => 'ring-purple-500'],
         'rose' => ['label' => 'قرمز', 'dot' => 'bg-rose-500', 'ring' => 'ring-rose-500'],
     ];
+    $colorOptions = collect($colorSwatches)
+        ->map(fn($sw) => ['label' => $sw['label'], 'icon' => '<span class="block w-2.5 h-2.5 rounded-full ' . $sw['dot'] . '"></span>'])
+        ->all();
 @endphp
 
 <div role="tabpanel" id="tabpanel-kyc" aria-labelledby="tab-kyc" x-show="activeTab === 'kyc'" x-cloak
@@ -235,15 +238,15 @@
         {{-- Max Resubmission Attempts Limit --}}
         <div
             class="mt-4 pt-4 border-t border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-                <p class="text-xs font-black text-gray-800 dark:text-gray-200">سقف مجاز ارسال درخواست برای هر مرحله</p>
-                <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">حداکثر دفعاتی که زیرمجموعه می‌تواند برای
-                    یک مرحله درخواست (یا ارسال مجدد) ثبت کند. خالی یا ۰ یعنی نامحدود.</p>
+            <div class="flex items-center gap-1.5">
+                <label for="kyc_max_attempts" class="block text-xs font-bold text-gray-700 dark:text-gray-300">سقف مجاز ارسال درخواست برای هر مرحله</label>
+                <x-ui.info-tip title="سقف مجاز ارسال درخواست"
+                               text="حداکثر دفعاتی که زیرمجموعه می‌تواند برای یک مرحله درخواست (یا ارسال مجدد) ثبت کند. خالی یا ۰ یعنی نامحدود."/>
             </div>
             <form method="POST" action="{{ route('reseller.kyc.policy.update') }}"
                   class="flex items-center gap-2 m-0 shrink-0">
                 @csrf
-                <input type="number" name="kyc_max_attempts_per_tier" min="0" max="50"
+                <input type="number" id="kyc_max_attempts" name="kyc_max_attempts_per_tier" min="0" max="50"
                        value="{{ $kycMaxAttempts ?? '' }}"
                        placeholder="نامحدود"
                        class="w-28 h-9 px-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/50 text-xs font-bold text-center text-gray-900 dark:text-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition">
@@ -284,7 +287,10 @@
 
         {{-- Suggested Presets Strip (Like Tour Presets) --}}
         <div class="space-y-2.5">
-            <span class="text-[11px] font-black text-gray-500 dark:text-gray-400 block">قالب‌های پیشنهادی آماده (کلیک برای افزودن سریع):</span>
+            <div class="flex items-center gap-1.5">
+                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">قالب‌های پیشنهادی آماده</label>
+                <x-ui.info-tip title="قالب‌های پیشنهادی آماده" text="روی هر قالب کلیک کنید تا برای افزودن سریع، فرم مرحله جدید با مقادیر آن پر شود."/>
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
                 @foreach($kycPresets as $preset)
                     @php $sw = $colorSwatches[$preset['color']] ?? $colorSwatches['indigo']; @endphp
@@ -538,14 +544,14 @@
 
                     <div class="flex flex-col sm:flex-row gap-4">
                         <div class="w-full sm:w-32 shrink-0">
-                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">شماره مرحله
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">شماره مرحله
                                 *</label>
                             <input type="number" name="level" :min="(isEdit && Number(form.level) === 1) ? 1 : 2"
                                    max="20" x-model="form.level" :readonly="isEdit && Number(form.level) === 1" required
                                    class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs font-black text-center read-only:opacity-60">
                         </div>
                         <div class="flex-1 min-w-0">
-                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">عنوان مرحله
+                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">عنوان مرحله
                                 *</label>
                             <input type="text" name="name" x-model="form.name" required
                                    placeholder="مثلاً: مرحله ۱ — آپلود کارت ملی"
@@ -554,7 +560,7 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">توضیحات راهنما
+                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">توضیحات راهنما
                             برای زیرمجموعه</label>
                         <textarea name="description" rows="2" x-model="form.description"
                                   class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs"></textarea>
@@ -565,27 +571,26 @@
                         <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">رنگ نشان
                             مرحله</label>
                         <input type="hidden" name="color" :value="form.color">
-                        <div class="flex flex-wrap items-center gap-2.5">
-                            @foreach($colorSwatches as $cKey => $sw)
-                                <button type="button" @click="form.color = '{{ $cKey }}'"
-                                        :class="form.color === '{{ $cKey }}' ? 'ring-2 ring-offset-2 {{ $sw['ring'] }} dark:ring-offset-gray-800 scale-105' : 'opacity-70 hover:opacity-100'"
-                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-xs font-bold transition-all cursor-pointer">
-                                    <span class="w-3 h-3 rounded-full {{ $sw['dot'] }}"></span>
-                                    <span>{{ $sw['label'] }}</span>
-                                </button>
-                            @endforeach
+                        <x-ui.segmented-button model="form.color" class="max-sm:hidden!"
+                                               :options="$colorOptions"/>
+                        <div class="sm:hidden [&_.truncate]:text-[11px]!">
+                            <x-ui.select x-model="form.color" size="sm" :searchable="false" :clearable="false" value="indigo"
+                                         :options="collect($colorSwatches)->map(fn($sw) => $sw['label'])->all()"/>
                         </div>
                     </div>
 
                     {{-- Permissions / Capabilities Grid + Custom Permission Input --}}
                     <div class="space-y-2.5">
-                        <label class="block text-xs font-black text-gray-800 dark:text-gray-200">مجوزها و قابلیت‌هایی که
-                            با این مرحله باز می‌شوند:</label>
+                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">مجوزها و قابلیت‌هایی که
+                            با این مرحله باز می‌شوند</label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             @foreach($kycCapabilities as $cap)
-                                <x-ui.checkbox card label="{{ $cap->label() }}"
-                                               checked-expr="form.unlocked_capabilities.includes('{{ $cap->value }}')"
-                                               @change="toggleCap('{{ $cap->value }}')" />
+                                <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30">
+                                    <label for="kyc_cap_{{ $loop->index }}" class="text-xs font-bold text-gray-700 dark:text-gray-300 cursor-pointer">{{ $cap->label() }}</label>
+                                    <x-ui.toggle id="kyc_cap_{{ $loop->index }}"
+                                                 x-bind:checked="form.unlocked_capabilities.includes('{{ $cap->value }}')"
+                                                 @change="toggleCap('{{ $cap->value }}')" />
+                                </div>
                             @endforeach
                         </div>
                         <div class="flex items-center gap-2">
@@ -620,13 +625,11 @@
                         <input type="hidden" name="sync_stage_fields" value="1">
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
-                                <label class="text-xs font-black text-gray-800 dark:text-gray-200">انتخاب فیلدها و مدارک
-                                    این مرحله:</label>
-                                <span
-                                    class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black"
-                                    x-show="form.selected_field_ids.length > 0">
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">انتخاب فیلدها و مدارک
+                                    این مرحله</label>
+                                <x-ui.badge variant="emerald" x-show="form.selected_field_ids.length > 0">
                                     <span x-text="form.selected_field_ids.length"></span> انتخاب شده
-                                </span>
+                                </x-ui.badge>
                             </div>
                             <a href="{{ route('admin.custom-fields.create', ['entity_type' => 'sub_account']) }}"
                                target="_blank"
@@ -637,12 +640,18 @@
                             <x-ui.empty-state class="!py-6" title="هنوز فیلد احراز هویتی تعریف نشده است."
                                                description="ابتدا از دکمه «+ تعریف فیلد جدید» فیلدهای خود (مثل کدملی، عکس کارت ملی، ویدیو سلفی) را بسازید." />
                         @else
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-52 overflow-y-auto">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 @foreach($subAccountCustomFields as $cf)
-                                    <x-ui.checkbox card color="emerald" label="{{ $cf->label }}"
-                                               :description="($fieldTypePersian[$cf->field_type] ?? $cf->field_type) . ($cf->is_required ? ' · اجباری' : '')"
-                                               checked-expr="form.selected_field_ids.includes({{ (int) $cf->id }})"
-                                               @change="toggleFieldId({{ (int) $cf->id }})" />
+                                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30">
+                                        <div class="flex items-center gap-1.5 min-w-0">
+                                            <label for="kyc_field_{{ (int) $cf->id }}" class="text-xs font-bold text-gray-700 dark:text-gray-300 cursor-pointer truncate">{{ $cf->label }}</label>
+                                            <x-ui.info-tip :title="$cf->label"
+                                                           :text="($fieldTypePersian[$cf->field_type] ?? $cf->field_type) . ($cf->is_required ? ' · اجباری' : '')"/>
+                                        </div>
+                                        <x-ui.toggle id="kyc_field_{{ (int) $cf->id }}" color="emerald"
+                                                     x-bind:checked="form.selected_field_ids.includes({{ (int) $cf->id }})"
+                                                     @change="toggleFieldId({{ (int) $cf->id }})" />
+                                    </div>
                                 @endforeach
                             </div>
                         @endif
@@ -656,13 +665,19 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                         <div>
                             <input type="hidden" name="requires_manual_review" value="0">
-                            <x-ui.checkbox card name="requires_manual_review" value="1"
-                                           x-model="form.requires_manual_review" label="نیاز به تایید دستی مدیر" />
+                            <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30">
+                                <label for="kyc_manual_review" class="text-xs font-bold text-gray-700 dark:text-gray-300 cursor-pointer">نیاز به تایید دستی مدیر</label>
+                                <x-ui.toggle id="kyc_manual_review" name="requires_manual_review" value="1"
+                                             x-model="form.requires_manual_review" />
+                            </div>
                         </div>
                         <div x-show="!(isEdit && Number(form.level) === 1)">
                             <input type="hidden" name="is_active" value="0">
-                            <x-ui.checkbox card color="emerald" name="is_active" value="1"
-                                           x-model="form.is_active" label="مرحله فعال باشد" />
+                            <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30">
+                                <label for="kyc_is_active" class="text-xs font-bold text-gray-700 dark:text-gray-300 cursor-pointer">مرحله فعال باشد</label>
+                                <x-ui.toggle id="kyc_is_active" color="emerald" name="is_active" value="1"
+                                             x-model="form.is_active" />
+                            </div>
                         </div>
                     </div>
 

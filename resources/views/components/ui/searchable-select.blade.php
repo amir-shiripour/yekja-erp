@@ -387,9 +387,7 @@
                                 <span class="text-xs sm:text-sm font-bold text-gray-900 dark:text-white truncate"
                                       x-text="firstSelected.label"></span>
                                 <template x-if="firstSelected.badge">
-                                    <span
-                                        class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400"
-                                        x-text="firstSelected.badge"></span>
+                                    <x-ui.badge variant="gray"><span x-text="firstSelected.badge"></span></x-ui.badge>
                                 </template>
                             </div>
                         </template>
@@ -406,9 +404,7 @@
                                 <span class="text-xs sm:text-sm font-bold text-gray-900 dark:text-white truncate"
                                       x-text="firstSelected.label"></span>
                                 <template x-if="firstSelected.badge">
-                                    <span
-                                        class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400"
-                                        x-text="firstSelected.badge"></span>
+                                    <x-ui.badge variant="gray"><span x-text="firstSelected.badge"></span></x-ui.badge>
                                 </template>
                             </div>
                         </template>
@@ -563,9 +559,7 @@
                                     <span class="block truncate text-gray-900 dark:text-white font-semibold"
                                           x-text="opt.label"></span>
                                     <template x-if="opt.badge">
-                                        <span
-                                            class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-800/40"
-                                            x-text="opt.badge"></span>
+                                        <x-ui.badge><span x-text="opt.badge"></span></x-ui.badge>
                                     </template>
                                 </div>
                                 <template x-if="opt.subtitle">
