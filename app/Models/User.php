@@ -31,8 +31,49 @@ class User extends Authenticatable
     use Notifiable;
     use HasMarketVendor;
     use TwoFactorAuthenticatable;
-    use HasRoles;
+    use HasRoles {
+        hasPermissionTo as spatieHasPermissionTo;
+    }
     use HasWallet;
+
+    /**
+     * Roles and permissions are shared rows in one database, so the system role
+     * "admin" also carries platform permissions (resellerhub.*, modules.*, ...).
+     * A user who belongs to a tenant is a workspace member: platform-only
+     * permissions are denied for them on every host, even when a route or a
+     * Blade check forgets its own guard. This is the single funnel every
+     * authorization check goes through (`$user->can()`, `@can`, the `permission`
+     * middleware, and Spatie's own gate hook).
+     */
+    public function hasPermissionTo($permission, $guardName = null): bool
+    {
+        if ($this->isWorkspaceMemberDenied($permission)) {
+            return false;
+        }
+
+        return $this->spatieHasPermissionTo($permission, $guardName);
+    }
+
+    protected function isWorkspaceMemberDenied($permission): bool
+    {
+        if (empty($this->tenant_id)) {
+            return false;
+        }
+
+        if (method_exists($this, 'hasRole') && $this->hasRole('super-admin')) {
+            return false;
+        }
+
+        if ($permission instanceof \BackedEnum) {
+            $permission = $permission->value;
+        }
+
+        if (!is_string($permission)) {
+            return false;
+        }
+
+        return app(\App\Tenancy\TenantRoleBoundary::class)->isPlatformAbility($permission);
+    }
 
     protected static function booted(): void
     {

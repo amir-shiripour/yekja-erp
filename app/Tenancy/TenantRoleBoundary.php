@@ -33,6 +33,47 @@ class TenantRoleBoundary
     ];
 
     /**
+     * Permissions that only exist for operating the platform itself.
+     * A workspace administrator can never hold them, even when the shared
+     * system role he was given ("admin") carries them in the database.
+     */
+    protected array $platformAbilities = [
+        'menu.see.resellerhub',
+        'menu.see.registration-requests',
+        'roles.create',
+        'roles.update',
+        'roles.delete',
+        'roles.assign-permissions',
+    ];
+
+    /**
+     * Front half of the platform-only permission names (prefix match).
+     */
+    protected array $platformAbilityPrefixes = [
+        'resellerhub.',
+        'registration-requests.',
+        'modules.',
+    ];
+
+    /**
+     * Is this ability reserved for the platform operator?
+     */
+    public function isPlatformAbility(string $ability): bool
+    {
+        if (in_array($ability, $this->platformAbilities, true)) {
+            return true;
+        }
+
+        foreach ($this->platformAbilityPrefixes as $prefix) {
+            if (str_starts_with($ability, $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Get all roles allowed to be assigned within a tenant context.
      *
      * Rules:

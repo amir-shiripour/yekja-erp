@@ -2000,7 +2000,7 @@
   "Modules/Booking/docs/ddl.sql": {
     "mtime": 1779347077.0,
     "seen": 1797229479.6861863,
-    "ast_hash": "85435d79af99ec3c68cac40cb5e9e2af",
+    "ast_hash": "",
     "semantic_hash": ""
   },
   "Modules/Booking/install-tables.php": {
