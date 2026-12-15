@@ -320,6 +320,7 @@ class TenantSubscriptionController extends Controller
             'hasActivePlan',
             'hasNoPackage',
             'quotasSummary',
+            'expiresAt',
             'expiresAtJalali',
             'daysRemaining',
             'isExpired',

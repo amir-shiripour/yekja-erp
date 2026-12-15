@@ -7,6 +7,7 @@ namespace App\Tenancy;
 use Closure;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\Cache;
+use Throwable;
 
 class TenantCache
 {
@@ -54,7 +55,32 @@ class TenantCache
      */
     public static function remember(string $key, mixed $ttl, Closure $callback, ?int $tenantId = null, ?string $store = null): mixed
     {
-        return static::store($store)->remember(static::prefixKey($key, $tenantId), $ttl, $callback);
+        $cacheKey = static::prefixKey($key, $tenantId);
+        $repository = null;
+
+        try {
+            $repository = static::store($store);
+            $cached = $repository->get($cacheKey);
+            if ($cached !== null) {
+                return $cached;
+            }
+        } catch (Throwable $e) {
+            report($e);
+            $repository = null;
+        }
+
+        // Cache is optional: never let a broken store take down a page.
+        $value = $callback();
+
+        if ($repository !== null) {
+            try {
+                $repository->put($cacheKey, $value, $ttl);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+
+        return $value;
     }
 
     /**
@@ -62,7 +88,7 @@ class TenantCache
      */
     public static function rememberForever(string $key, Closure $callback, ?int $tenantId = null, ?string $store = null): mixed
     {
-        return static::store($store)->rememberForever(static::prefixKey($key, $tenantId), $callback);
+        return static::remember($key, null, $callback, $tenantId, $store);
     }
 
     /**

@@ -54,7 +54,7 @@
         </div>
 
         {{-- تایم‌لاین بصری پیشرفت دوره اشتراک --}}
-        @if($hasActivePlan && $expiresAt && $daysRemaining > 0)
+        @if($hasActivePlan && !empty($expiresAt) && $daysRemaining > 0)
             @php
                 $totalDaysEst = $daysRemaining > 30 ? (ceil($daysRemaining / 30) * 30) : 30;
                 $passedDaysEst = max(0, $totalDaysEst - $daysRemaining);

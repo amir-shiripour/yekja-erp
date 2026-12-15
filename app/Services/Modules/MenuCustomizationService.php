@@ -4,10 +4,12 @@ namespace App\Services\Modules;
 
 use App\Models\User;
 use App\Tenancy\TenantCache;
+use Closure;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Modules\Settings\Entities\MenuCustomGroup;
 use Modules\Settings\Entities\MenuCustomization;
+use Throwable;
 
 class MenuCustomizationService
 {
@@ -21,7 +23,7 @@ class MenuCustomizationService
      */
     public function isCustomMenuEnabled(): bool
     {
-        return TenantCache::remember('custom_menu_system_enabled', 3600, function () {
+        return (bool) $this->safeRemember('custom_menu_system_enabled', 3600, function () {
             if (!Schema::hasTable('settings')) {
                 return false;
             }
@@ -35,13 +37,47 @@ class MenuCustomizationService
      */
     public function isTwoStepMenuEnabled(): bool
     {
-        return TenantCache::remember('user_menu_two_step_enabled', 3600, function () {
+        return (bool) $this->safeRemember('user_menu_two_step_enabled', 3600, function () {
             if (!Schema::hasTable('settings')) {
                 return false;
             }
             $setting = \Modules\Settings\Entities\Setting::where('key', 'user_menu_two_step')->first();
             return $setting ? (bool) $setting->value : false;
         });
+    }
+
+    /**
+     * Group item counters in the user menu (`user_menu_group_counter`).
+     *
+     * MenuManagerController has called this since 2026-11-05 but the method
+     * was never implemented, which made /settings/menu-manager/* return 500.
+     */
+    public function isGroupCounterEnabled(): bool
+    {
+        return (bool) $this->safeRemember('user_menu_group_counter_enabled', 3600, function () {
+            if (!Schema::hasTable('settings')) {
+                return true;
+            }
+            $setting = \Modules\Settings\Entities\Setting::where('key', 'user_menu_group_counter')->first();
+
+            // The UI defaults this toggle to on when no value is stored.
+            return $setting ? (bool) $setting->value : true;
+        });
+    }
+
+    /**
+     * A broken/unconfigured cache store must not take down every panel page.
+     * Fall back to the database callback when the tenant cache throws.
+     */
+    protected function safeRemember(string $key, int $ttl, Closure $callback): mixed
+    {
+        try {
+            return TenantCache::remember($key, $ttl, $callback);
+        } catch (Throwable $e) {
+            report($e);
+
+            return $callback();
+        }
     }
 
     /**
@@ -457,7 +493,7 @@ class MenuCustomizationService
     {
         $cacheKey = self::CACHE_PREFIX . 'overrides_' . ($user ? "u{$user->id}" : 'guest');
 
-        return TenantCache::remember($cacheKey, 3600, function () use ($user) {
+        return $this->safeRemember($cacheKey, 3600, function () use ($user) {
             // 1. Fetch Global customizations
             $globals = MenuCustomization::where('scope', 'global')->get();
 
@@ -509,7 +545,7 @@ class MenuCustomizationService
     {
         $cacheKey = self::CACHE_PREFIX . 'groups_' . ($user ? "u{$user->id}" : 'guest');
 
-        return TenantCache::remember($cacheKey, 3600, function () use ($user) {
+        return $this->safeRemember($cacheKey, 3600, function () use ($user) {
             return MenuCustomGroup::where('is_active', true)
                 ->where(function ($q) use ($user) {
                     $q->where('scope', 'global');
