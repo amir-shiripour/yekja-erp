@@ -5,6 +5,7 @@ namespace Modules\Settings\Http\Controllers;
 use App\Models\User;
 use App\Services\Modules\MenuCustomizationService;
 use App\Services\Modules\ModuleMenuService;
+use App\Tenancy\TenantCache;
 use App\Tenancy\TenantManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -1074,7 +1075,7 @@ class MenuManagerController extends Controller
             );
 
             // Clear cache
-            Cache::forget('user_menu_two_step_enabled');
+            TenantCache::forget('user_menu_two_step_enabled');
             $this->customizationService->clearCache();
 
             $statusText = $enabled
@@ -1112,7 +1113,7 @@ class MenuManagerController extends Controller
             );
 
             // Clear cache
-            Cache::forget('user_menu_group_counter_enabled');
+            TenantCache::forget('user_menu_group_counter_enabled');
             $this->customizationService->clearCache();
 
             $statusText = $enabled
