@@ -152,11 +152,14 @@
     {{-- فوتر - دکمه‌ها --}}
     <div class="{{ $footerClass }}">
         @if (! $this->enabled)
-            <x-confirms-password wire:then="enableTwoFactorAuthentication">
-                <button type="button" wire:loading.attr="disabled" class="{{ $btnPrimaryClass }}">
-                    {{ __('فعال‌سازی') }}
-                </button>
-            </x-confirms-password>
+            {{-- mobile: full-width, like the password card's save button --}}
+            <div class="max-sm:w-full max-sm:[&>span]:block max-sm:[&_button]:w-full">
+                <x-confirms-password wire:then="enableTwoFactorAuthentication">
+                    <button type="button" wire:loading.attr="disabled" class="{{ $btnPrimaryClass }}">
+                        {{ __('فعال‌سازی') }}
+                    </button>
+                </x-confirms-password>
+            </div>
         @else
             @if ($showingRecoveryCodes)
                 <x-confirms-password wire:then="regenerateRecoveryCodes">

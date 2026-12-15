@@ -1,14 +1,27 @@
 @php
     $cardClass = "bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm mb-6";
-    $headerClass = "flex-col md:flex-row items-start px-6 py-4 flex flex-wrap md:items-center justify-between gap-3 rounded-2xl";
-    $titleClass = "mb-4 md:mb-0 text-sm md:text-base font-bold text-red-700 dark:text-red-400 flex items-center gap-2";
-    $btnDangerClass = "self-stretch md:self-center h-10 inline-flex items-center justify-center gap-2 px-5 rounded-xl text-xs font-black transition-all active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap bg-rose-600 hover:bg-rose-700 text-white shadow-sm shadow-rose-600/20";
+    $headerClass = "flex flex-wrap items-center justify-between gap-3 rounded-t-2xl";
+    $titleClass = "text-sm font-bold text-red-700 dark:text-red-400 flex items-center gap-2";
+    $btnDangerClass = "h-10 inline-flex items-center justify-center gap-2 px-5 rounded-xl text-xs font-black transition-all active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap bg-rose-600 hover:bg-rose-700 text-white shadow-sm shadow-rose-600/20";
+    $footerClass = "px-6 py-4 border-t border-gray-100 dark:border-gray-700 flex items-center gap-3 rounded-b-2xl max-sm:flex-col max-sm:items-stretch";
 @endphp
 
 <div class="{{ $cardClass }}">
-    {{-- هدر: عنوان + دکمه حذف --}}
-    <div class="{{ $headerClass }}">
-        <h2 class="{{ $titleClass }}">{{ __('حذف حساب کاربری') }}</h2>
+    {{-- هدر --}}
+    <div class="px-6 py-4 ">
+        <div class="{{ $headerClass }}">
+            <h2 class="{{ $titleClass }}">{{ __('حذف حساب کاربری') }}</h2>
+        </div>
+
+        {{-- محتوا --}}
+        <p class="mt-2 text-xs leading-6 text-gray-600 dark:text-gray-400">
+            {{ __('پس از حذف حساب کاربری شما، تمام منابع و داده‌های آن به‌طور دائم حذف خواهند شد. قبل از حذف حساب، لطفاً هرگونه داده یا اطلاعاتی را که مایل به نگهداری آن هستید، دانلود کنید.') }}
+        </p>
+    </div>
+
+
+    {{-- فوتر --}}
+    <div class="{{ $footerClass }}">
         <button type="button" wire:click="confirmUserDeletion" wire:loading.attr="disabled" class="{{ $btnDangerClass }}">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />

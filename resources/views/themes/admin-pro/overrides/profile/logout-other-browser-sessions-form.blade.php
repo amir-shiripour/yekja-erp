@@ -12,7 +12,7 @@
     <div class="{{ $headerClass }}">
         <div>
             <h2 class="{{ $titleClass }}">{{ __('نشست‌های فعال مرورگر') }}</h2>
-            <p class="text-xs leading-6 text-gray-500 dark:text-gray-400 mt-1">
+            <p class="text-xs leading-6 text-gray-500 dark:text-gray-400 mt-2">
                 نشست‌های فعال خود در دستگاه‌های دیگر را ببینید و در صورت نیاز از همه آن‌ها خارج شوید. اگر فکر می‌کنید حساب شما در خطر است، رمز عبور خود را هم تغییر دهید.
             </p>
         </div>
