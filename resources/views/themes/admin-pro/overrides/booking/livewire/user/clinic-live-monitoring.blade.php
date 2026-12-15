@@ -80,13 +80,21 @@
     ];
 @endphp
 
-<div @if($pollInterval > 0) wire:poll.{{ $pollInterval }}s @endif
+<div
      x-data="{
          activeTab: sessionStorage.getItem('booking_monitoring_tab') || 'board',
+         _pollTimer: null,
          setTab(t) {
              this.activeTab = t;
              try { sessionStorage.setItem('booking_monitoring_tab', t); } catch (e) {}
-         }
+         },
+         init() {
+             if (window.Echo) return;
+             this._pollTimer = setInterval(() => {
+                 if (!document.hidden) $wire.refreshMonitoring();
+             }, {{ max(5, (int) $pollInterval) * 1000 }});
+         },
+         destroy() { if (this._pollTimer) clearInterval(this._pollTimer); }
      }"
      class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 pb-28 md:pb-8">
 

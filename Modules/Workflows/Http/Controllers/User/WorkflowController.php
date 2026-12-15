@@ -1349,6 +1349,8 @@ class WorkflowController extends Controller
 
             return [
                 'id' => $inst->id,
+                'related_type' => $inst->related_type,
+                'related_id' => $inst->related_id,
                 'workflow_id' => $inst->workflow_id,
                 'workflow_name' => $inst->workflow?->name,
                 'status' => $inst->status,

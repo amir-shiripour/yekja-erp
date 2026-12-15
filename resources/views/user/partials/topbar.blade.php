@@ -314,50 +314,88 @@
                     },
 
                     init() {
-                        // ۱. در صورتی که Laravel Echo یا Reverb/Pusher فعال باشد، اعلان به صورت آنی و لحظه‌ای دریافت می‌شود
-                        if (window.Echo && {{ auth()->check() ? auth()->id() : 'null' }}) {
+                        const userId = {{ auth()->check() ? auth()->id() : 'null' }};
+
+                        this._onVisible = () => {
+                            if (!document.hidden) {
+                                this.fetchLatest();
+                            }
+                        };
+                        document.addEventListener('visibilitychange', this._onVisible);
+
+                        // ۱. کانال WebSocket کاربر: اعلان جدید بدون درخواست اضافه اعمال می‌شود
+                        if (window.Echo && userId) {
                             try {
-                                window.Echo.private(`App.Models.User.{{ auth()->id() }}`)
+                                window.Echo.private(`App.Models.User.${userId}`)
                                     .notification((notification) => {
+                                        const item = {
+                                            id: String(notification.id ?? Date.now()),
+                                            title: String(notification.title ?? ''),
+                                            message: String(notification.message ?? ''),
+                                            action_url: notification.action_url ?? null,
+                                            category: String(notification.category ?? 'system'),
+                                            priority: String(notification.priority ?? 'normal'),
+                                            severity: String(notification.severity ?? 'info'),
+                                            is_unread: true,
+                                            created_at: 'هم‌اکنون',
+                                        };
+
+                                        if (!this.notifications.some((n) => String(n.id) === item.id)) {
+                                            this.notifications.unshift(item);
+                                            this.notifications = this.notifications.slice(0, 6);
+                                            this.unreadCount = Math.max(0, this.unreadCount) + 1;
+                                        }
+
                                         this.playSound();
-                                        this.fetchLatest();
                                     });
-                            } catch(e) {}
+                            } catch (e) {}
                         }
 
-                        // ۲. بررسی دوره‌ای (Polling) برای تضمین همگام‌سازی بلادرنگ شمارنده، آیتم‌ها و صدای هشدار
-                        this._notifPollTimer = setInterval(() => {
-                            if (window.__crmExitingImpersonation) {
-                                clearInterval(this._notifPollTimer);
-                                return;
-                            }
-                            fetch('{{ route('user.notifications.unread-count') }}', {
-                                headers: {
-                                    'Accept': 'application/json',
-                                    'X-Requested-With': 'XMLHttpRequest'
+                        // ۲. پشتیبان: فقط وقتی Echo در دسترس نیست، هر ۳۰ ثانیه از سرور بخوان
+                        if (!window.Echo || !userId) {
+                            this._notifPollTimer = setInterval(() => {
+                                if (document.hidden) return;
+                                if (window.__crmExitingImpersonation) {
+                                    clearInterval(this._notifPollTimer);
+                                    return;
                                 }
-                            })
-                                .then(res => {
-                                    if (res.status === 401 || res.status === 419) {
-                                        clearInterval(this._notifPollTimer);
-                                        return null;
+                                fetch('{{ route('user.notifications.unread-count') }}', {
+                                    headers: {
+                                        'Accept': 'application/json',
+                                        'X-Requested-With': 'XMLHttpRequest'
                                     }
-                                    return res.ok ? res.json() : null;
                                 })
-                                .then(data => {
-                                    if (data && typeof data.count === 'number') {
-                                        const previousCount = this.unreadCount;
-                                        this.unreadCount = data.count;
-                                        if (data.count > previousCount) {
-                                            this.playSound();
-                                            this.fetchLatest();
-                                        } else if (data.count !== previousCount) {
-                                            this.fetchLatest();
+                                    .then(res => {
+                                        if (res.status === 401 || res.status === 419) {
+                                            clearInterval(this._notifPollTimer);
+                                            return null;
                                         }
-                                    }
-                                })
-                                .catch(() => {});
-                        }, 15000);
+                                        return res.ok ? res.json() : null;
+                                    })
+                                    .then(data => {
+                                        if (data && typeof data.count === 'number') {
+                                            const previousCount = this.unreadCount;
+                                            this.unreadCount = data.count;
+                                            if (data.count > previousCount) {
+                                                this.playSound();
+                                                this.fetchLatest();
+                                            } else if (data.count !== previousCount) {
+                                                this.fetchLatest();
+                                            }
+                                        }
+                                    })
+                                    .catch(() => {});
+                            }, 30000);
+                        }
+                    },
+
+                    destroy() {
+                        if (this._notifPollTimer) {
+                            clearInterval(this._notifPollTimer);
+                        }
+                        if (this._onVisible) {
+                            document.removeEventListener('visibilitychange', this._onVisible);
+                        }
                     },
 
                     async markAsRead(id, actionUrl, event) {

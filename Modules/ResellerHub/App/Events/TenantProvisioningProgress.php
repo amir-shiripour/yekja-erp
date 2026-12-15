@@ -3,8 +3,8 @@
 namespace Modules\ResellerHub\App\Events;
 
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
-use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
@@ -37,7 +37,7 @@ class TenantProvisioningProgress implements ShouldBroadcastNow, ShouldDispatchAf
     public function broadcastOn(): array
     {
         return [
-            new Channel("tenants.{$this->tenantId}"),
+            new PrivateChannel("tenants.{$this->tenantId}"),
         ];
     }
 

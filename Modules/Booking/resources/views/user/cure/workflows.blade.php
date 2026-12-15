@@ -542,6 +542,9 @@
                 selectedWidgetNodes: {},
                 collapsedInstances: {},
                 pollingInterval: null,
+                _stageHandler: null,
+                _refreshDebounce: null,
+                _onVisible: null,
                 selectedToothFilter: new URLSearchParams(window.location.search).get('tooth') || 'all',
                 selectedStatusFilter: 'all',
 
@@ -985,10 +988,35 @@
                     });
                     this.selectedWidgetNodes = newSelected;
 
-                    // Start polling interval for real-time updates (every 5 seconds)
+                    this._onVisible = () => {
+                        if (!document.hidden) this.reloadWorkflows();
+                    };
+                    document.addEventListener('visibilitychange', this._onVisible);
+
+                    // به‌روزرسانی آنی با WebSocket؛ بازبینی ۶۰ ثانیه‌ای فقط برای همگام‌سازی پشتیبان
+                    if (window.Echo) {
+                        this._stageHandler = () => {
+                            if (this._refreshDebounce) clearTimeout(this._refreshDebounce);
+                            this._refreshDebounce = setTimeout(() => this.reloadWorkflows(), 350);
+                        };
+                        window.Echo.private(`treatment-plan.{{ $cure->id }}`)
+                            .listen('.patient.stage.advanced', this._stageHandler);
+                    }
+
+                    const fallbackMs = window.Echo ? 60000 : 10000;
                     this.pollingInterval = setInterval(() => {
-                        this.reloadWorkflows();
-                    }, 5000);
+                        if (!document.hidden) this.reloadWorkflows();
+                    }, fallbackMs);
+                },
+
+                destroy() {
+                    if (this.pollingInterval) clearInterval(this.pollingInterval);
+                    if (this._refreshDebounce) clearTimeout(this._refreshDebounce);
+                    if (this._onVisible) document.removeEventListener('visibilitychange', this._onVisible);
+                    if (window.Echo && this._stageHandler) {
+                        window.Echo.private(`treatment-plan.{{ $cure->id }}`)
+                            .stopListening('.patient.stage.advanced', this._stageHandler);
+                    }
                 }
             };
         }

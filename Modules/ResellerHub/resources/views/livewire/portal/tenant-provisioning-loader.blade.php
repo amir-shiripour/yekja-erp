@@ -1,6 +1,6 @@
 <div
     class="flex min-h-screen items-center justify-center bg-slate-50/90 dark:bg-gray-950 p-4 font-sans text-gray-800 dark:text-gray-100 antialiased"
-    wire:poll.1000ms="checkProgress"
+    wire:poll.10s="checkProgress"
     x-data="{
          progress: @entangle('progress'),
          completed: @entangle('completed'),

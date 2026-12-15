@@ -256,10 +256,34 @@
             historyReminderTitle: '',
 
             init() {
-                // Auto refresh every 5 minutes (300000 ms)
-                setInterval(() => {
-                    this.refreshWidget();
+                // بازبینی زمان‌بندی‌شده هر ۵ دقیقه (فقط وقتی صفحه فعال است)
+                this._refreshTimer = setInterval(() => {
+                    if (!document.hidden) this.refreshWidget();
                 }, 300000);
+
+                this._onVisible = () => {
+                    if (!document.hidden) this.refreshWidget();
+                };
+                document.addEventListener('visibilitychange', this._onVisible);
+
+                // به‌روزرسانی آنی با WebSocket هنگام تغییر یادآوری‌ها
+                if (window.Echo && {{ auth()->id() ?? 'null' }}) {
+                    this._onReminderChanged = () => {
+                        clearTimeout(this._reminderDebounce);
+                        this._reminderDebounce = setTimeout(() => this.refreshWidget(), 200);
+                    };
+                    window.Echo.private(`App.Models.User.{{ auth()->id() }}`)
+                        .listen('.reminder.changed', this._onReminderChanged);
+                }
+            },
+            destroy() {
+                if (this._refreshTimer) clearInterval(this._refreshTimer);
+                if (this._reminderDebounce) clearTimeout(this._reminderDebounce);
+                if (this._onVisible) document.removeEventListener('visibilitychange', this._onVisible);
+                if (window.Echo && this._onReminderChanged) {
+                    window.Echo.private(`App.Models.User.{{ auth()->id() }}`)
+                        .stopListening('.reminder.changed', this._onReminderChanged);
+                }
             },
             async refreshWidget() {
                 if (this.isRefreshing) return;

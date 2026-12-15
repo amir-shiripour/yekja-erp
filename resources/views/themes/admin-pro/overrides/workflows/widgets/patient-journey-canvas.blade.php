@@ -552,21 +552,77 @@
             },
             expandedInstanceId: null,
             pollingInterval: null,
+            realtimeChannels: {},
+            _refreshDebounce: null,
+            _onVisible: null,
             canEdit: {{ $canEdit ? 'true' : 'false' }},
             canManage: {{ $canManage ? 'true' : 'false' }},
 
             init() {
                 this.loadData();
-                // Setup silent polling every 15 seconds to make it real-time
+
+                this._onVisible = () => {
+                    if (!document.hidden) this.loadData(true);
+                };
+                document.addEventListener('visibilitychange', this._onVisible);
+
+                // به‌روزرسانی آنی با رویدادهای WebSocket؛ بازبینی کم‌تکرار فقط برای همگام‌سازی پشتیبان
+                const fallbackMs = window.Echo ? 60000 : 15000;
                 this.pollingInterval = setInterval(() => {
-                    this.loadData(true);
-                }, 15000);
+                    if (!document.hidden) this.loadData(true);
+                }, fallbackMs);
             },
 
             destroy() {
                 if (this.pollingInterval) {
                     clearInterval(this.pollingInterval);
                 }
+                if (this._refreshDebounce) {
+                    clearTimeout(this._refreshDebounce);
+                }
+                if (this._onVisible) {
+                    document.removeEventListener('visibilitychange', this._onVisible);
+                }
+                Object.entries(this.realtimeChannels).forEach(([channel, handler]) => {
+                    if (window.Echo) {
+                        window.Echo.private(channel).stopListening('.patient.stage.advanced', handler);
+                        window.Echo.leave(channel);
+                    }
+                });
+                this.realtimeChannels = {};
+            },
+
+            syncRealtimeChannels(instances) {
+                if (!window.Echo) return;
+
+                const next = new Set();
+                (instances || []).forEach((inst) => {
+                    if (!inst || !inst.id) return;
+                    if (inst.related_type === 'TREATMENT_PLAN' && inst.related_id) {
+                        next.add(`treatment-plan.${inst.related_id}`);
+                    } else if (inst.related_type === 'CLIENT' && inst.related_id) {
+                        next.add(`client.${inst.related_id}`);
+                    } else {
+                        next.add(`workflow.${inst.id}`);
+                    }
+                });
+
+                Object.keys(this.realtimeChannels).forEach((channel) => {
+                    if (next.has(channel)) return;
+                    window.Echo.private(channel).stopListening('.patient.stage.advanced', this.realtimeChannels[channel]);
+                    window.Echo.leave(channel);
+                    delete this.realtimeChannels[channel];
+                });
+
+                next.forEach((channel) => {
+                    if (this.realtimeChannels[channel]) return;
+                    const handler = () => {
+                        if (this._refreshDebounce) clearTimeout(this._refreshDebounce);
+                        this._refreshDebounce = setTimeout(() => this.loadData(true), 350);
+                    };
+                    window.Echo.private(channel).listen('.patient.stage.advanced', handler);
+                    this.realtimeChannels[channel] = handler;
+                });
             },
 
             loadData(silent = false) {
@@ -608,6 +664,7 @@
             updateInstances(newInstances) {
                 if (!this.instances || this.instances.length === 0) {
                     this.instances = newInstances;
+                    this.syncRealtimeChannels(newInstances);
                     return;
                 }
 
@@ -626,6 +683,8 @@
                         this.instances.splice(index, 0, newItem);
                     }
                 });
+
+                this.syncRealtimeChannels(this.instances);
             },
 
             updateStats(newStats) {

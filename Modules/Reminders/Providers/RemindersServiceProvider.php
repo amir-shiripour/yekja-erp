@@ -3,8 +3,11 @@
 namespace Modules\Reminders\Providers;
 
 use App\Support\WidgetRegistry;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 use Modules\Reminders\Console\ProcessRemindersCommand; // <--- اضافه شده
+use Modules\Reminders\Entities\Reminder;
+use Modules\Reminders\Events\ReminderChanged;
 use App\Services\Modules\BaseModuleInstaller;
 
 class RemindersServiceProvider extends ServiceProvider
@@ -35,6 +38,27 @@ class RemindersServiceProvider extends ServiceProvider
             $this->commands([
                 ProcessRemindersCommand::class,
             ]);
+        }
+
+        // اطلاع‌رسانی آنی تغییرات یادآوری به ویجت کاربر از طریق WebSocket
+        Reminder::saved(function (Reminder $reminder) {
+            $this->broadcastReminderChange($reminder, $reminder->wasRecentlyCreated ? 'created' : 'updated');
+        });
+
+        Reminder::deleted(function (Reminder $reminder) {
+            $this->broadcastReminderChange($reminder, 'deleted');
+        });
+    }
+
+    protected function broadcastReminderChange(Reminder $reminder, string $action): void
+    {
+        try {
+            $userId = (int) ($reminder->user_id ?? 0);
+            if ($userId > 0) {
+                ReminderChanged::dispatch($userId, (int) $reminder->getKey(), $action);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('[Reminder] Realtime broadcast failed: ' . $e->getMessage());
         }
     }
 

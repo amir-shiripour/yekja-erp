@@ -291,6 +291,22 @@ class ClinicLiveMonitoring extends Component
         return $this->convertJalaliToGregorian($jalaliDate) !== null;
     }
 
+    /**
+     * React to appointment broadcasts from other users instead of polling.
+     */
+    public function getListeners(): array
+    {
+        $tenantId = (int) (app(\App\Tenancy\TenantManager::class)->getTenantId() ?: Auth::user()?->tenant_id);
+
+        if ($tenantId <= 0) {
+            return [];
+        }
+
+        return [
+            "echo-private:booking.appointments.{$tenantId},AppointmentUpdated" => 'refreshMonitoring',
+        ];
+    }
+
     public function refreshMonitoring(): void
     {
         // Triggers re-render on demand

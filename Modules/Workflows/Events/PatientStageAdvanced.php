@@ -37,6 +37,11 @@ class PatientStageAdvanced implements ShouldBroadcast
         return $channels;
     }
 
+    public function broadcastAs(): string
+    {
+        return 'patient.stage.advanced';
+    }
+
     public function broadcastWith(): array
     {
         return [
