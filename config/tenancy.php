@@ -201,6 +201,7 @@ return [
         'Modules\\Workflows\\Entities\\WorkflowInstance',
         'Modules\\Workflows\\Entities\\WorkflowLog',
         'Modules\\Workflows\\Entities\\WorkflowNode',
+        'Modules\\Workflows\\Entities\\WorkflowShortLink',
         'Modules\\Workflows\\Entities\\WorkflowStage',
         'Modules\\Workflows\\Entities\\WorkflowTrigger',
     ],

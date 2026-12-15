@@ -59,7 +59,7 @@ class TenantProvisioningLoader extends Component
         }
     }
 
-    #[On('echo:tenants.{tenantId},TenantProvisioningProgress')]
+    #[On('echo-private:tenants.{tenantId},TenantProvisioningProgress')]
     public function onProgressUpdated($payload)
     {
         if (!empty($payload['progress'])) {

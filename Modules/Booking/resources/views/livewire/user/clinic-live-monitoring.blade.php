@@ -9,7 +9,19 @@
     $nowUtc = now('UTC');
 @endphp
 
-<div @if($pollInterval > 0) wire:poll.{{ $pollInterval }}s @endif class="space-y-6">
+<div @if($pollInterval > 0)
+         x-data="{
+             _pollTimer: null,
+             init() {
+                 if (window.Echo) return;
+                 this._pollTimer = setInterval(() => {
+                     if (!document.hidden) $wire.refreshMonitoring();
+                 }, {{ (int) $pollInterval * 1000 }});
+             },
+             destroy() { if (this._pollTimer) clearInterval(this._pollTimer); }
+         }"
+     @endif
+     class="space-y-6">
     {{-- هشدارهای اعلان و تغییر وضعیت (Toast / Alerts) --}}
     @if ($toastSuccess)
         <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => { show = false; $wire.set('toastSuccess', null); }, 6000)"

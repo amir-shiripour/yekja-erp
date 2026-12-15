@@ -368,6 +368,33 @@ class ProcessWorkflowsCommand extends Command
         }
 
         foreach ($orders as $order) {
+            // Check if there is already an open (unpaid / pending) renewal invoice for this order
+            $hasPendingRenewalInvoice = false;
+            if (class_exists(\Modules\Services\App\Http\Models\Invoice::class)) {
+                try {
+                    $hasPendingRenewalInvoice = \Modules\Services\App\Http\Models\Invoice::where(function ($q) use ($order) {
+                        $q->where('meta->source_order_id', $order->id)
+                          ->orWhereJsonContains('meta->merged_order_ids', $order->id)
+                          ->orWhereHas('items', function ($iq) use ($order) {
+                              $iq->where('meta->source_order_id', $order->id);
+                          });
+                    })
+                    ->where('paid_amount', '<', \Illuminate\Support\Facades\DB::raw('total'))
+                    ->whereHas('status', function ($sq) {
+                        $sq->where('name', '!=', 'لغو شده')->where('name', '!=', 'ادغام شده');
+                    })
+                    ->exists();
+                } catch (\Throwable $e) {
+                    Log::warning("[Workflows] Order renewal invoice check failed for Order #{$order->id}: " . $e->getMessage());
+                    $hasPendingRenewalInvoice = false;
+                }
+            }
+
+            if ($hasPendingRenewalInvoice) {
+                Log::info("[Workflows] Skipping order renewal reminder for Order #{$order->id}: An unpaid renewal invoice already exists.");
+                continue;
+            }
+
             $exists = $workflow->instances()
                 ->where('related_type', 'ORDER')
                 ->where('related_id', $order->id)
@@ -460,10 +487,13 @@ class ProcessWorkflowsCommand extends Command
                 }
             }
 
-            // Check if this workflow instance already ran for this appointment
+            // Check if this workflow instance already ran for this appointment (after any payment-pending restore)
             $exists = $workflow->instances()
                 ->where('related_type', 'APPOINTMENT')
                 ->where('related_id', $appointment->id)
+                ->when($appointment->payment_pending_since, function ($q) use ($appointment) {
+                    $q->where('created_at', '>=', $appointment->payment_pending_since);
+                })
                 ->exists();
 
             if (!$exists) {

@@ -77,6 +77,13 @@ class WorkflowEngine
             Log::info("[Workflows] Instance created: {$instance->id}. Running initial stage actions.");
             $this->runStageActions($instance, $initialStage, $payload);
 
+            if ($initialStage->is_final || $workflow->stages()->count() <= 1) {
+                $instance->update([
+                    'status'       => WorkflowInstance::STATUS_COMPLETED,
+                    'completed_at' => now(),
+                ]);
+            }
+
             return $instance;
         });
     }
@@ -1528,9 +1535,15 @@ class WorkflowEngine
                 $firstPayment = $pendingPayment ?? ($appt->payments ? $appt->payments->first() : null);
                 $bookingPaymentId = $firstPayment ? $firstPayment->id : $appt->id;
 
+                $dayName = $dateJalali?->format('l');
+                $dayMonth = $dateJalali?->format('j F');
+                $dateHuman = $dateJalali ? $dateJalali->format('l j F') : null;
+                $dateFull = $dateJalali ? $dateJalali->format('l j F Y') : null;
+
                 $data['appointment'] = $appt;
                 $data['tokens'] = array_merge($data['tokens'], [
                     'appointment_id' => $appt->id,
+                    'booking_id' => $appt->id,
                     'appointment_details_id' => $appt->id,
                     'appointment_payment_id' => $bookingPaymentId,
                     'client_name' => $appt->client?->full_name,
@@ -1539,8 +1552,21 @@ class WorkflowEngine
                     'service_name' => $appt->service?->name,
                     'provider_name' => $appt->provider?->name,
                     'appointment_date_jalali' => $dateJalali?->format('Y/m/d'),
+                    'booking_date_jalali' => $dateJalali?->format('Y/m/d'),
                     'appointment_time_jalali' => $dateJalali?->format('H:i'),
+                    'booking_time_jalali' => $dateJalali?->format('H:i'),
                     'appointment_datetime_jalali' => $dateJalali?->format('Y/m/d H:i'),
+                    'booking_datetime_jalali' => $dateJalali?->format('Y/m/d H:i'),
+                    'appointment_day_name' => $dayName,
+                    'appointment_day_of_week' => $dayName,
+                    'booking_day_name' => $dayName,
+                    'booking_day_of_week' => $dayName,
+                    'appointment_day_month_jalali' => $dayMonth,
+                    'booking_day_month_jalali' => $dayMonth,
+                    'appointment_date_human_jalali' => $dateHuman,
+                    'booking_date_human_jalali' => $dateHuman,
+                    'appointment_date_full_jalali' => $dateFull,
+                    'booking_date_full_jalali' => $dateFull,
                     'amount' => $formattedAmount,
                     'payable_amount' => $formattedAmount,
                     'raw_amount' => $rawAmount,

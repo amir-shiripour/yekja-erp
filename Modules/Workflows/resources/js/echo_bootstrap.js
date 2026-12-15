@@ -31,7 +31,7 @@ export function listenToTreatmentPlan(treatmentPlanId) {
     console.log(`Subscribing to treatment-plan.${treatmentPlanId}...`);
 
     window.Echo.private(`treatment-plan.${treatmentPlanId}`)
-        .listen('.Modules\\Workflows\\Events\\PatientStageAdvanced', (e) => {
+        .listen('.patient.stage.advanced', (e) => {
             console.log('Real-time stage advance received:', e);
 
             // Access data:

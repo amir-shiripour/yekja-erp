@@ -61,6 +61,11 @@ class GeneralNotification extends Notification implements ShouldQueue
             $channels[] = 'mail';
         }
 
+        // کانال broadcast آخر اضافه می‌شود تا خطای احتمالی WebSocket مانع ذخیره اعلان نشود
+        if (in_array('database', $this->targetChannels, true) || in_array('broadcast', $this->targetChannels, true)) {
+            $channels[] = 'broadcast';
+        }
+
         // اگر هیچ کانالی نبود، حداقل دیتابیس فعال باشد
         return empty($channels) ? ['database'] : $channels;
     }

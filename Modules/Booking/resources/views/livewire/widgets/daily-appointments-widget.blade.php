@@ -1,4 +1,14 @@
-<div class="space-y-5 font-sans relative" wire:poll.30s>
+<div class="space-y-5 font-sans relative"
+     x-data="{
+         _pollTimer: null,
+         init() {
+             if (window.Echo) return;
+             this._pollTimer = setInterval(() => {
+                 if (!document.hidden) $wire.$refresh();
+             }, 30000);
+         },
+         destroy() { if (this._pollTimer) clearInterval(this._pollTimer); }
+     }">
     {{-- نوار لودینگ باریک و مدرن در لبه بالای ویجت بدون بر هم زدن ظاهر عناصر --}}
     <div wire:loading.delay.shortest class="absolute -top-2.5 inset-x-0 h-1 bg-gradient-to-r from-indigo-500 via-sky-400 to-indigo-600 animate-pulse rounded-full z-20"></div>
 
