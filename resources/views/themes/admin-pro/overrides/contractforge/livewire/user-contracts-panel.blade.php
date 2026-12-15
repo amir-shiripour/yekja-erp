@@ -28,7 +28,7 @@
     @endif
 
     {{-- Header Summary --}}
-    <div class="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5 rounded-2xl bg-gray-50/70 dark:bg-gray-900/40 border border-gray-200/70 dark:border-gray-700/60">
+    <div class="max-md:hidden! flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5 rounded-2xl bg-gray-50/70 dark:bg-gray-900/40 border border-gray-200/70 dark:border-gray-700/60">
         <div class="contents md:flex flex-wrap items-center gap-2">
             <div class="w-full md:w-auto flex items-center gap-1.5">
                 <h2 class="text-base font-black text-gray-900 dark:text-white">قراردادهای من</h2>
@@ -45,6 +45,20 @@
             مجموعا {{ $toFa($contracts->count()) }} قرارداد
         </x-ui.badge>
     </div>
+
+    {{-- mobile: the box above is hidden; its tip + badges go next to the page's tab title --}}
+    @teleport('#profile-tab-header-extra')
+        <div x-show="activeTab === 'contracts' && !mobileHome" class="contents md:hidden">
+            <x-ui.info-tip title="قراردادهای من"
+                           text="مشاهده، چاپ، دریافت PDF و تأیید الکترونیکی چندمرحله‌ای قراردادهای صادرشده برای حساب کاربری شما"/>
+            <div class="basis-full flex flex-wrap items-center gap-2">
+                @if($pendingCount > 0)
+                    <x-ui.badge variant="amber" size="sm" :dot="true">{{ $toFa($pendingCount) }} قرارداد در انتظار امضا</x-ui.badge>
+                @endif
+                <x-ui.badge variant="gray" size="sm" class="tabular-nums">مجموعا {{ $toFa($contracts->count()) }} قرارداد</x-ui.badge>
+            </div>
+        </div>
+    @endteleport
 
     @if($contracts->isEmpty())
         <x-ui.empty-state

@@ -23,12 +23,41 @@
             ->whereIn('status', ['active', 'pending_signature'])
             ->count();
     }
+
+    // tabs shown to this user: desktop segment + mobile settings-style list
+    $tabIcon = fn (string $d) => '<svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="' . $d . '"/></svg>';
+    $hasProfileTenant = app(TenantManager::class)->hasTenant();
+    $profileTabs = array_filter([
+        'profile' => ['label' => 'اطلاعات کاربری', 'd' => 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z'],
+        'contracts' => $showProfileContractsTab ? ['label' => 'قراردادهای من', 'd' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z', 'badge' => $pendingUserContractsCount ?: null] : null,
+        'kyc' => $hasProfileTenant ? ['label' => 'احراز هویت', 'd' => 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z'] : null,
+        'subscription' => $hasProfileTenant ? ['label' => 'اشتراک فعلی', 'd' => 'M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z'] : null,
+        'package_upgrade' => $hasProfileTenant ? ['label' => 'خرید و ارتقای پکیج', 'd' => 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6'] : null,
+        'billing_history' => $hasProfileTenant ? ['label' => 'سوابق مالی', 'd' => 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z'] : null,
+        'domain_branding' => $hasProfileTenant ? ['label' => 'دامنه و برند اختصاصی', 'd' => 'M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9'] : null,
+        'security' => Laravel\Fortify\Features::enabled(Laravel\Fortify\Features::updatePasswords()) ? ['label' => 'امنیت', 'd' => 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z'] : null,
+        'sessions' => ['label' => 'نشست‌ها', 'd' => 'M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z'],
+        'doctor' => $user->canAccessDoctorTab() ? ['label' => 'پروفایل پزشک', 'd' => 'M5.121 17.804A4 4 0 015 16V5a2 2 0 012-2h10a2 2 0 012 2v11a4 4 0 01-.121 1.804M9 21h6'] : null,
+    ]);
+    $profileTabOptions = collect($profileTabs)->map(fn ($t, $k) => ['value' => $k, 'label' => $t['label'], 'icon' => $tabIcon($t['d']), 'badge' => $t['badge'] ?? null])->values()->all();
 @endphp
 
 @section('content')
 
     <div class="mx-auto max-w-full space-y-6"
          x-data="{
+             {{-- mobile: start on the settings-style list unless a tab was asked for (URL/session) --}}
+             mobileHome: window.innerWidth < 768 && !new URLSearchParams(window.location.search).get('active_tab') && !window.location.hash.replace('#', '') && !@js(session()->has('active_tab')),
+             openTab(tab) {
+                 this.activeTab = tab;
+                 this.mobileHome = false;
+                 window.scrollTo({ top: 0 });
+             },
+             backToList() {
+                 this.mobileHome = true;
+                 history.replaceState(null, '', window.location.pathname);
+                 window.scrollTo({ top: 0 });
+             },
              activeTab: (function() {
                  const validTabs = ['profile', 'contracts', 'kyc', 'subscription', 'package_upgrade', 'billing_history', 'domain_branding', 'security', 'sessions', 'doctor'];
                  const urlParam = new URLSearchParams(window.location.search).get('active_tab');
@@ -59,35 +88,54 @@
                  if (target && target !== this.activeTab) {
                      this.activeTab = target;
                  }
-                 syncUrl(this.activeTab);
+                 if (!this.mobileHome) syncUrl(this.activeTab);
 
                  this.$watch('activeTab', (val) => {
                      syncUrl(val);
                  });
+                 this.$watch('mobileHome', (home) => {
+                     if (!home) syncUrl(this.activeTab);
+                 });
 
                  window.addEventListener('hashchange', () => {
                      const h = window.location.hash.replace('#', '');
-                     if (h && validTabs.includes(h) && h !== this.activeTab) {
+                     if (h && validTabs.includes(h)) {
                          this.activeTab = h;
+                         this.mobileHome = false;
                      }
                  });
              }
          }">
-        <div class="relative dark:bg-gray-900/30 border-b border-gray-200 dark:border-gray-700 pb-6 sm:pb-8">
+        <div class="relative dark:bg-gray-900/30 border-b border-gray-200 dark:border-gray-700 pb-6 sm:pb-8"
+             x-bind:class="!mobileHome && 'max-md:pb-4'">
             <div class="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-6">
 
                 {{-- Avatar + name --}}
-                <div class="flex items-center gap-4">
+                <div class="flex items-center gap-4 max-md:w-full" x-bind:class="!mobileHome && 'max-md:gap-3'">
+                    <button type="button" x-show="!mobileHome" x-cloak x-on:click="backToList()"
+                            class="md:hidden flex size-9 shrink-0 items-center justify-center text-gray-600 dark:text-gray-300 cursor-pointer"
+                            aria-label="بازگشت" title="بازگشت">
+                        <svg class="size-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                        </svg>
+                    </button>
+                    {{-- mobile inner pages: the tab's title replaces the photo + name --}}
+                    <div x-show="!mobileHome" x-cloak class="md:hidden flex flex-wrap items-center gap-x-1.5 gap-y-2 min-w-0">
+                        <h1 class="text-base font-bold text-gray-900 dark:text-white"
+                            x-text="@js(collect($profileTabs)->map(fn ($t) => $t['label']))[activeTab] ?? ''"></h1>
+                        {{-- tab panels teleport their mobile header extras (tip, badges) here --}}
+                        <div id="profile-tab-header-extra" class="contents"></div>
+                    </div>
                     {{-- Photo menu: picking/deleting is done by the info form (Livewire) through window events --}}
-                    <div class="relative shrink-0"
+                    <div class="relative shrink-0" x-bind:class="!mobileHome && 'max-md:hidden'"
                          x-data="{ photoDeleteOpen: false, photoBusy: false }"
                          x-on:livewire-upload-start.window="$event.target.id === 'photo' && (photoBusy = true)"
                          x-on:livewire-upload-error.window="$event.target.id === 'photo' && (photoBusy = false)">
                     @if(Laravel\Jetstream\Jetstream::managesProfilePhotos() && $user->profile_photo_path)
-                        <img class="size-14 md:size-16 shrink-0 rounded-full object-cover ring-4 ring-white dark:ring-gray-800"
+                        <img class="size-12 md:size-16 shrink-0 rounded-full object-cover ring-4 ring-white dark:ring-gray-800"
                              src="{{ $user->profile_photo_url }}" alt="{{ $user->name }}"/>
                     @else
-                        <div class="flex size-14 md:size-16 shrink-0 items-center justify-center rounded-full
+                        <div class="flex size-12 md:size-16 shrink-0 items-center justify-center rounded-full
                         bg-indigo-100 text-indigo-600 dark:bg-indigo-900/50 dark:text-indigo-300
                         text-2xl font-bold ring-4 ring-white dark:ring-gray-800">
                             {{ mb_substr($user->name, 0, 1) }}
@@ -158,7 +206,7 @@
                     @endif
                     </div>
 
-                    <div>
+                    <div x-bind:class="!mobileHome && 'max-md:hidden'">
                         <div class="flex flex-wrap items-center gap-2">
                             <h1 class="text-lg md:text-xl font-bold text-gray-900 dark:text-white">{{ $user->name }}</h1>
                             @if(count($userRolesDisplay))
@@ -190,7 +238,7 @@
                                         : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/50';
                                     $profileKycUrl = \Illuminate\Support\Facades\Route::has('tenant.kyc.index') ? route('tenant.kyc.index') : url('/user/kyc');
                                 @endphp
-                                <button type="button" @click="activeTab = 'kyc'"
+                                <button type="button" @click="openTab('kyc')"
                                         class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-bold transition-opacity hover:opacity-85 cursor-pointer {{ $profileKycBadge }}">
                                     <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24"
                                          stroke="currentColor" stroke-width="2">
@@ -204,132 +252,40 @@
                     </div>
                 </div>
 
-                {{-- Tab nav --}}
-                <div class="flex flex-wrap items-center gap-2 w-full xl:w-auto mt-2 xl:mt-0">
-                    <nav
-                        class="flex w-full sm:w-auto space-x-3 space-x-reverse overflow-x-auto pb-2 sm:pb-0 hide-scrollbar">
-
-                        <button @click="activeTab = 'profile'"
-                                :class="activeTab === 'profile' ? 'bg-white border-gray-200 text-indigo-600 shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-indigo-300' : 'bg-transparent border-transparent text-gray-600 hover:text-gray-800 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-gray-800/60'"
-                                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-medium
-                                transition-all whitespace-nowrap">
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-                            </svg>
-                            اطلاعات کاربری
-                        </button>
-
-                        @if($showProfileContractsTab)
-                            <button @click="activeTab = 'contracts'"
-                                    :class="activeTab === 'contracts' ? 'bg-white border-gray-200 text-indigo-600 shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-indigo-300' : 'bg-transparent border-transparent text-gray-600 hover:text-gray-800 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-gray-800/60'"
-                                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-medium transition-all whitespace-nowrap">
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                                </svg>
-                                <span>قراردادهای من</span>
-                                @if($pendingUserContractsCount > 0)
-                                    <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
-                                        {{ $pendingUserContractsCount }}
-                                    </span>
-                                @endif
-                            </button>
-                        @endif
-
-                        @if(app(TenantManager::class)->hasTenant())
-                            <button @click="activeTab = 'kyc'"
-                                    :class="activeTab === 'kyc' ? 'bg-white border-gray-200 text-indigo-600 shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-indigo-300' : 'bg-transparent border-transparent text-gray-600 hover:text-gray-800 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-gray-800/60'"
-                                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-medium transition-all whitespace-nowrap">
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                     stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                          d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
-                                </svg>
-                                <span>احراز هویت</span>
-                            </button>
-
-                            <button @click="activeTab = 'subscription'"
-                                    :class="activeTab === 'subscription' ? 'bg-white border-gray-200 text-indigo-600 shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-indigo-300' : 'bg-transparent border-transparent text-gray-600 hover:text-gray-800 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-gray-800/60'"
-                                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-medium transition-all whitespace-nowrap">
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                          d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/>
-                                </svg>
-                                <span>اشتراک فعلی</span>
-                            </button>
-
-                            <button @click="activeTab = 'package_upgrade'"
-                                    :class="activeTab === 'package_upgrade' ? 'bg-white border-gray-200 text-indigo-600 shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-indigo-300' : 'bg-transparent border-transparent text-gray-600 hover:text-gray-800 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-gray-800/60'"
-                                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-medium transition-all whitespace-nowrap">
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                          d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
-                                </svg>
-                                <span>خرید و ارتقای پکیج</span>
-                            </button>
-
-                            <button @click="activeTab = 'billing_history'"
-                                    :class="activeTab === 'billing_history' ? 'bg-white border-gray-200 text-indigo-600 shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-indigo-300' : 'bg-transparent border-transparent text-gray-600 hover:text-gray-800 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-gray-800/60'"
-                                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-medium transition-all whitespace-nowrap">
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                          d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
-                                </svg>
-                                <span>سوابق مالی</span>
-                            </button>
-
-                            <button @click="activeTab = 'domain_branding'"
-                                    :class="activeTab === 'domain_branding' ? 'bg-white border-gray-200 text-indigo-600 shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-indigo-300' : 'bg-transparent border-transparent text-gray-600 hover:text-gray-800 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-gray-800/60'"
-                                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-medium transition-all whitespace-nowrap">
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                          d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
-                                </svg>
-                                <span>دامنه و برند اختصاصی</span>
-                            </button>
-                        @endif
-
-                        @if (Laravel\Fortify\Features::enabled(Laravel\Fortify\Features::updatePasswords()))
-                            <button @click="activeTab = 'security'"
-                                    :class="activeTab === 'security' ? 'bg-white border-gray-200 text-indigo-600 shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-indigo-300' : 'bg-transparent border-transparent text-gray-600 hover:text-gray-800 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-gray-800/60'"
-                                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm
-                                    font-medium transition-all whitespace-nowrap">
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                          d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-                                </svg>
-                                امنیت
-                            </button>
-                        @endif
-
-                        <button @click="activeTab = 'sessions'"
-                                :class="activeTab === 'sessions' ? 'bg-white border-gray-200 text-indigo-600 shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-indigo-300' : 'bg-transparent border-transparent text-gray-600 hover:text-gray-800 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-gray-800/60'"
-                                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm
-                                font-medium transition-all whitespace-nowrap">
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-                            </svg>
-                            نشست‌ها
-                        </button>
-
-                        @if(auth()->user()->canAccessDoctorTab())
-                            <button @click="activeTab = 'doctor'"
-                                    :class="activeTab === 'doctor' ? 'bg-white border-gray-200 text-indigo-600 shadow-sm dark:bg-gray-700 dark:border-gray-600 dark:text-indigo-300' : 'bg-transparent border-transparent text-gray-600 hover:text-gray-800 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-gray-800/60'"
-                                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm
-                                    font-medium transition-all whitespace-nowrap">
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                          d="M5.121 17.804A4 4 0 015 16V5a2 2 0 012-2h10a2 2 0 012 2v11a4 4 0 01-.121 1.804M9 21h6"/>
-                                </svg>
-                                پروفایل پزشک
-                            </button>
-                        @endif
-
-                    </nav>
+                {{-- Tab nav: segment on desktop; mobile uses the list below + this back button --}}
+                <div class="max-md:hidden w-full xl:w-auto">
+                    <x-ui.segmented-button model="activeTab" size="lg" :options="$profileTabOptions"/>
                 </div>
             </div>
         </div>
+        {{-- mobile: settings-style list of tabs --}}
+        <nav x-show="mobileHome" x-cloak class="md:hidden rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm divide-y divide-gray-100 dark:divide-gray-700/70 overflow-hidden" aria-label="بخش‌های پروفایل">
+            @foreach($profileTabs as $tabKey => $tab)
+                <button type="button" x-on:click="openTab(@js($tabKey))"
+                        class="flex w-full items-center gap-3 px-4 py-3.5 text-start active:bg-gray-50 dark:active:bg-gray-700/50 cursor-pointer">
+                    <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">{!! $tabIcon($tab['d']) !!}</span>
+                    <span class="flex-1 min-w-0 truncate text-sm font-bold text-gray-800 dark:text-gray-100">{{ $tab['label'] }}</span>
+                    @if(!empty($tab['badge']))
+                        <x-ui.badge variant="amber" size="sm">{{ str_replace(range(0, 9), ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'], (string) $tab['badge']) }}</x-ui.badge>
+                    @endif
+                    <svg class="size-4 shrink-0 text-gray-400 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                </button>
+            @endforeach
+        </nav>
+
+        {{-- mobile: logout as its own one-row card --}}
+        <form x-show="mobileHome" x-cloak method="POST" action="{{ route('logout') }}"
+              class="md:hidden rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+            @csrf
+            <button type="submit" class="flex w-full items-center gap-3 px-4 py-3.5 text-start active:bg-rose-50 dark:active:bg-rose-950/30 cursor-pointer">
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400">
+                    <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                </span>
+                <span class="flex-1 text-sm font-bold text-rose-600 dark:text-rose-400">خروج از حساب</span>
+            </button>
+        </form>
+
+        <div x-bind:class="mobileHome && 'max-md:hidden'">
         <div
              :class="(activeTab === 'kyc' || activeTab === 'subscription' || activeTab === 'package_upgrade' || activeTab === 'billing_history' || activeTab === 'domain_branding') ? 'bg-gray-50/50 dark:bg-gray-900/40 rounded-3xl' : ''">
 
@@ -410,10 +366,9 @@
 
             {{-- نشست‌ها --}}
             <div x-show="activeTab === 'sessions'" x-cloak>
-                <div class="space-y-10">
+                <div class="space-y-6">
                     <div>@livewire('profile.logout-other-browser-sessions-form')</div>
                     @if (Laravel\Jetstream\Jetstream::hasAccountDeletionFeatures())
-                        <x-section-border/>
                         <div>@livewire('profile.delete-user-form')</div>
                     @endif
                 </div>
@@ -1473,6 +1428,7 @@
             @endif
 
         </div>
+        </div>{{-- /mobileHome wrapper --}}
     </div>
 
     @if(auth()->user()->canAccessDoctorTab())
