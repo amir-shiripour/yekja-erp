@@ -83,7 +83,7 @@
         <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs space-y-4">
             <div class="flex items-center justify-between gap-3 sm:gap-6">
                 <div class="flex items-center gap-2 sm:gap-2 min-w-0">
-                    <a href="{{ route('reseller.dashboard') }}" title="بازگشت به داشبورد" aria-label="بازگشت به داشبورد"
+                    <a href="{{ route('reseller.dashboard') }}" @click.prevent="$dispatch('confirm-leave', { url: $el.href, force: createdTenant !== null })" title="بازگشت به داشبورد" aria-label="بازگشت به داشبورد"
                        class="ml-2 inline-flex items-center justify-center shrink-0 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors">
                         <svg class="w-4 h-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
@@ -121,7 +121,9 @@
         @include('resellerhub::user.tenants.partials.create-wizard.success-screen')
 
         {{-- Main Wizard Form --}}
-        <form x-show="createdTenant === null"
+        <x-ui.leave-confirm />
+
+        <form data-leave-guard x-show="createdTenant === null"
               @submit.prevent="submitForm($el)"
               class="space-y-4 sm:space-y-6">
             @csrf

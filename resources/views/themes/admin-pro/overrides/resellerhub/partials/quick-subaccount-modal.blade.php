@@ -38,11 +38,10 @@
             <x-resellerhub::label>
                 شماره تلفن همراه <span class="text-red-500 font-bold">*</span>
             </x-resellerhub::label>
-            <x-resellerhub::input class="text-left" type="text" x-model="quickSubForm.mobile" required
-                                  aria-invalid="false" x-bind:aria-invalid="!!quickSubErrors.mobile"
-                                  dir="ltr"
-                                  placeholder="09123456789"
-            />
+            <x-ui.phone-input name="quick_sub_mobile" class="mt-1.5"
+                              x-on:input="quickSubForm.mobile = digits.length === 10 ? '0' + digits : digits"
+                              x-effect="if (!quickSubForm.mobile) digits = ''"
+                              x-bind:aria-invalid="!!quickSubErrors.mobile" />
             <template x-if="quickSubErrors.mobile">
                 <p class="text-xs text-red-500 mt-1" x-text="quickSubErrors.mobile[0]"></p>
             </template>
