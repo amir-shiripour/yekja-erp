@@ -1140,9 +1140,9 @@
     "semantic_hash": ""
   },
   "Modules/Booking/App/Livewire/User/ClinicLiveMonitoring.php": {
-    "mtime": 1796189041.9185717,
-    "seen": 1796464510.900066,
-    "ast_hash": "7a0422a649fc77cbd47560b9a422db9a",
+    "mtime": 1797325967.2696443,
+    "seen": 1797328853.8966591,
+    "ast_hash": "0f2b4e445e696346fca4de5c45009372",
     "semantic_hash": ""
   },
   "Modules/Booking/App/Livewire/User/LaboratoryDailyBoard.php": {
@@ -1194,10 +1194,10 @@
     "semantic_hash": "6fd8cd1bbc5d69fc924ec99ac3d35234"
   },
   "Modules/Booking/App/Observers/AppointmentObserver.php": {
-    "mtime": 1785576812.0529416,
-    "seen": 1794898849.8303065,
-    "ast_hash": "fb24c6e6d118c8955fe93333da54c822",
-    "semantic_hash": "fb24c6e6d118c8955fe93333da54c822"
+    "mtime": 1797326542.2098873,
+    "seen": 1797328853.8966992,
+    "ast_hash": "8ef8c54358cb282930c35358166db653",
+    "semantic_hash": ""
   },
   "Modules/Booking/App/Observers/BookingPaymentObserver.php": {
     "mtime": 1796113853.3959024,
@@ -1999,8 +1999,8 @@
   },
   "Modules/Booking/docs/ddl.sql": {
     "mtime": 1779347077.0,
-    "seen": 1797323918.9020445,
-    "ast_hash": "",
+    "seen": 1797328853.897242,
+    "ast_hash": "85435d79af99ec3c68cac40cb5e9e2af",
     "semantic_hash": ""
   },
   "Modules/Booking/install-tables.php": {
@@ -2064,9 +2064,9 @@
     "semantic_hash": "b3fc23b19cd012b8b1226dc3ead2944d"
   },
   "Modules/Booking/resources/views/livewire/user/clinic-live-monitoring.blade.php": {
-    "mtime": 1796113856.6641078,
-    "seen": 1796117192.3738346,
-    "ast_hash": "530d3bb3404a3f353eacdcc41c299803",
+    "mtime": 1797326083.725053,
+    "seen": 1797328853.8972878,
+    "ast_hash": "9b0c128f3d87337aa88dda69bc7d6c06",
     "semantic_hash": ""
   },
   "Modules/Booking/resources/views/livewire/user/schedule-manager.blade.php": {
@@ -2142,10 +2142,10 @@
     "semantic_hash": ""
   },
   "Modules/Booking/resources/views/user/cure/workflows.blade.php": {
-    "mtime": 1790685191.5525613,
-    "seen": 1794898849.8304806,
-    "ast_hash": "002bae814297198a8e7bce0ed475b773",
-    "semantic_hash": "002bae814297198a8e7bce0ed475b773"
+    "mtime": 1797326153.3663936,
+    "seen": 1797328853.8973477,
+    "ast_hash": "1dc1825dcfa7482765b8bc17de36cb74",
+    "semantic_hash": ""
   },
   "Modules/Booking/resources/views/user/dashboard.blade.php": {
     "mtime": 1796113857.3565404,
@@ -6204,10 +6204,10 @@
     "semantic_hash": ""
   },
   "Modules/Notifications/Notifications/GeneralNotification.php": {
-    "mtime": 1789629336.6996403,
-    "seen": 1794898849.8311913,
-    "ast_hash": "46e98aa5d92051e5c3edd8e7303958a3",
-    "semantic_hash": "46e98aa5d92051e5c3edd8e7303958a3"
+    "mtime": 1797326589.5118887,
+    "seen": 1797328853.9002793,
+    "ast_hash": "ce56b03d19216c0ad48af163dc6ca047",
+    "semantic_hash": ""
   },
   "Modules/Notifications/Providers/NotificationsServiceProvider.php": {
     "mtime": 1789629336.7016702,
@@ -7674,10 +7674,10 @@
     "semantic_hash": "9abf257441eb7c5c64eeafc87648b2a3"
   },
   "Modules/Reminders/Providers/RemindersServiceProvider.php": {
-    "mtime": 1770284572.9210327,
-    "seen": 1794898849.831451,
-    "ast_hash": "314aeebc6c102afd483a9b74e9423b0d",
-    "semantic_hash": "314aeebc6c102afd483a9b74e9423b0d"
+    "mtime": 1797325961.6999016,
+    "seen": 1797328853.901008,
+    "ast_hash": "07639691756b10671d5b672f45795898",
+    "semantic_hash": ""
   },
   "Modules/Reminders/Providers/RouteServiceProvider.php": {
     "mtime": 1767532972.8543391,
@@ -7734,10 +7734,10 @@
     "semantic_hash": "93b1c5d9b71b444bd85046f30452a11e"
   },
   "Modules/Reminders/resources/views/widgets/today-reminders.blade.php": {
-    "mtime": 1789194888.131372,
-    "seen": 1794898849.831462,
-    "ast_hash": "32072ededbdf30cf8cd170252f5ba47b",
-    "semantic_hash": "32072ededbdf30cf8cd170252f5ba47b"
+    "mtime": 1797326200.1273355,
+    "seen": 1797328853.9010456,
+    "ast_hash": "2ae7f61794ec8ee726763ca68a056f71",
+    "semantic_hash": ""
   },
   "Modules/ResellerHub/App/Actions/Invoices/ApplyTaxModeAction.php": {
     "mtime": 1792932514.3190382,
@@ -8076,10 +8076,10 @@
     "semantic_hash": "ecfd0231d7e2620d7e2777069a5bbdd1"
   },
   "Modules/ResellerHub/App/Events/TenantProvisioningProgress.php": {
-    "mtime": 1792915009.1839838,
-    "seen": 1794898849.8315222,
-    "ast_hash": "7591e3bfa56374aeb2e72a2e63b04bba",
-    "semantic_hash": "7591e3bfa56374aeb2e72a2e63b04bba"
+    "mtime": 1797325910.2743232,
+    "seen": 1797328853.901217,
+    "ast_hash": "4c6706e15833e54d388fc7805a53854c",
+    "semantic_hash": ""
   },
   "Modules/ResellerHub/App/Exceptions/ResellerHubException.php": {
     "mtime": 1792934481.3965893,
@@ -8406,9 +8406,9 @@
     "semantic_hash": ""
   },
   "Modules/ResellerHub/App/Livewire/Portal/TenantProvisioningLoader.php": {
-    "mtime": 1797236183.0741122,
-    "seen": 1797251208.1984613,
-    "ast_hash": "997c7c461d2f7375ba22542c4120d223",
+    "mtime": 1797325911.6449292,
+    "seen": 1797328853.9016385,
+    "ast_hash": "e1807ec641e61f50f4569ac2005e1598",
     "semantic_hash": ""
   },
   "Modules/ResellerHub/App/Models/Reseller.php": {
@@ -9468,16 +9468,16 @@
     "semantic_hash": "78497a1b8f63ad718c6b5fa1eb816b97"
   },
   "Modules/ResellerHub/resources/views/livewire/dashboard/onboarding-empty.blade.php": {
-    "mtime": 1792492974.8718855,
-    "seen": 1794898849.83179,
-    "ast_hash": "556ad554db1a19a6a4f842a943a21be1",
-    "semantic_hash": "556ad554db1a19a6a4f842a943a21be1"
+    "mtime": 1797326086.1834402,
+    "seen": 1797328853.9024346,
+    "ast_hash": "059dda36980a312c3f8deea6a0b60224",
+    "semantic_hash": ""
   },
   "Modules/ResellerHub/resources/views/livewire/dashboard/onboarding-widget.blade.php": {
-    "mtime": 1794897442.0514534,
-    "seen": 1794898849.8317914,
-    "ast_hash": "ca72fdf18ddab0a234365a5f0f42911a",
-    "semantic_hash": "ca72fdf18ddab0a234365a5f0f42911a"
+    "mtime": 1797326203.2586374,
+    "seen": 1797328853.9024386,
+    "ast_hash": "0e440c9cb2e738c6a6d83c5eeeafca24",
+    "semantic_hash": ""
   },
   "Modules/ResellerHub/resources/views/livewire/portal/checkout-partials/header-stepper.blade.php": {
     "mtime": 1794657945.328264,
@@ -9516,10 +9516,10 @@
     "semantic_hash": "afede01680f8e245c7bba37513f191f4"
   },
   "Modules/ResellerHub/resources/views/livewire/portal/tenant-provisioning-loader.blade.php": {
-    "mtime": 1794132767.9502153,
-    "seen": 1794898849.8317995,
-    "ast_hash": "113e882af22514ba1d433401449b0734",
-    "semantic_hash": "113e882af22514ba1d433401449b0734"
+    "mtime": 1797325913.5748577,
+    "seen": 1797328853.9024603,
+    "ast_hash": "10f83684f6ce8fbbc5599ef322f32999",
+    "semantic_hash": ""
   },
   "Modules/ResellerHub/resources/views/partials/cancel-invoice-modal.blade.php": {
     "mtime": 1794213483.755154,
@@ -12966,10 +12966,10 @@
     "semantic_hash": "c54e333b13dad10afb30560acf89d107"
   },
   "Modules/Workflows/Config/config.php": {
-    "mtime": 1785916294.6898446,
-    "seen": 1794898849.8325067,
-    "ast_hash": "7dd600b9146f6593b486590934396360",
-    "semantic_hash": "7dd600b9146f6593b486590934396360"
+    "mtime": 1797328117.694499,
+    "seen": 1797328853.9050407,
+    "ast_hash": "f3af64568748f4b9c7c5f8746e03ebb6",
+    "semantic_hash": ""
   },
   "Modules/Workflows/Config/widgets.php": {
     "mtime": 1784122296.0,
@@ -12978,9 +12978,9 @@
     "semantic_hash": "8b211ecb760fd2d8f20ad5968e4e9e0a"
   },
   "Modules/Workflows/Console/ProcessWorkflowsCommand.php": {
-    "mtime": 1797062187.5064256,
-    "seen": 1797062280.1282153,
-    "ast_hash": "da32e98ff8334984925df820e91e606e",
+    "mtime": 1797328165.0304859,
+    "seen": 1797328853.9050484,
+    "ast_hash": "6f31c0672df59725de5133732376ec6b",
     "semantic_hash": ""
   },
   "Modules/Workflows/Database/Migrations/2025_01_01_000000_create_workflows_tables.php": {
@@ -13074,10 +13074,10 @@
     "semantic_hash": "367dd83b1d8886d06f77858b28d47b4f"
   },
   "Modules/Workflows/Events/PatientStageAdvanced.php": {
-    "mtime": 1783857606.0,
-    "seen": 1794898849.832524,
-    "ast_hash": "40488186020c813ad09afe5a97b697f9",
-    "semantic_hash": "40488186020c813ad09afe5a97b697f9"
+    "mtime": 1797325915.1326337,
+    "seen": 1797328853.905107,
+    "ast_hash": "f9f24cb73584117e4f2f9a1f264bb7ab",
+    "semantic_hash": ""
   },
   "Modules/Workflows/Events/WorkflowCompleted.php": {
     "mtime": 1781692194.0,
@@ -13086,9 +13086,9 @@
     "semantic_hash": "020e365c41b3c12ecf9734e475e25381"
   },
   "Modules/Workflows/Http/Controllers/User/WorkflowController.php": {
-    "mtime": 1797062952.9144938,
-    "seen": 1797066592.1524436,
-    "ast_hash": "81b10ba81fc5e223cc1a689fe826449d",
+    "mtime": 1797326197.726893,
+    "seen": 1797328853.9051158,
+    "ast_hash": "5e9fb8ef67b185a4771e6c6481ebccc9",
     "semantic_hash": ""
   },
   "Modules/Workflows/Installer.php": {
@@ -13122,10 +13122,10 @@
     "semantic_hash": "b42d53c57c0e1d62e799937c683ea7b3"
   },
   "Modules/Workflows/Routes/web.php": {
-    "mtime": 1784122296.0,
-    "seen": 1794898849.8325317,
-    "ast_hash": "6eeaebc58f8cd7a884e27677b2785438",
-    "semantic_hash": "6eeaebc58f8cd7a884e27677b2785438"
+    "mtime": 1797328119.9698155,
+    "seen": 1797328853.905134,
+    "ast_hash": "22588d5ed39d9a91c68b0e813d539f8e",
+    "semantic_hash": ""
   },
   "Modules/Workflows/Services/ConditionEvaluator.php": {
     "mtime": 1781692194.0,
@@ -13134,9 +13134,9 @@
     "semantic_hash": "202138d51a986f6c1c000b0637a29e22"
   },
   "Modules/Workflows/Services/WorkflowEngine.php": {
-    "mtime": 1797063057.7310092,
-    "seen": 1797066592.1524935,
-    "ast_hash": "ec4e54129888688b2eac499c4d4d2395",
+    "mtime": 1797328121.3052502,
+    "seen": 1797328853.905144,
+    "ast_hash": "d049418ea9ad0014e46389fb9fa30a3c",
     "semantic_hash": ""
   },
   "Modules/Workflows/composer.json": {
@@ -13158,10 +13158,10 @@
     "semantic_hash": "2ed0fd4ea3a8c8928bc2e319682f6047"
   },
   "Modules/Workflows/resources/js/echo_bootstrap.js": {
-    "mtime": 1781692194.0,
-    "seen": 1794898849.8325377,
-    "ast_hash": "d04f3469e9986b60570ab6aa8f847d6b",
-    "semantic_hash": "d04f3469e9986b60570ab6aa8f847d6b"
+    "mtime": 1797325915.9844468,
+    "seen": 1797328853.9051566,
+    "ast_hash": "57b2b221ac34bee12eb9ba36fd2a58ab",
+    "semantic_hash": ""
   },
   "Modules/Workflows/resources/menu.php": {
     "mtime": 1784122296.0,
@@ -13170,9 +13170,9 @@
     "semantic_hash": "29f83c8c15b871129c85dc09607b89c8"
   },
   "Modules/Workflows/resources/views/user/workflows/_action-form.blade.php": {
-    "mtime": 1797062188.318833,
-    "seen": 1797062280.1320007,
-    "ast_hash": "524a31cf4914b1cd6f3666a5a486a6ab",
+    "mtime": 1797328126.898602,
+    "seen": 1797328853.9051616,
+    "ast_hash": "ceeb38dd70dd6a8e7d56c87375029fc2",
     "semantic_hash": ""
   },
   "Modules/Workflows/resources/views/user/workflows/_form.blade.php": {
@@ -13188,16 +13188,16 @@
     "semantic_hash": "af0af8ff9b4de399c089c462f2c5da7c"
   },
   "Modules/Workflows/resources/views/user/workflows/designer.blade.php": {
-    "mtime": 1797062188.2090683,
-    "seen": 1797062280.132207,
-    "ast_hash": "4b1c56319f502b87830d3e0d392700c1",
+    "mtime": 1797328130.9065979,
+    "seen": 1797328853.90517,
+    "ast_hash": "2a683e4bd9820dcdb0971b94319893c6",
     "semantic_hash": ""
   },
   "Modules/Workflows/resources/views/user/workflows/edit.blade.php": {
-    "mtime": 1785916305.3078842,
-    "seen": 1794898849.8325434,
-    "ast_hash": "025ca8f958ca1aeb252cc93f7257c831",
-    "semantic_hash": "025ca8f958ca1aeb252cc93f7257c831"
+    "mtime": 1797328137.7550187,
+    "seen": 1797328853.905172,
+    "ast_hash": "03637effee6d9bc02846b657d00b7c4d",
+    "semantic_hash": ""
   },
   "Modules/Workflows/resources/views/user/workflows/index.blade.php": {
     "mtime": 1789638667.1630228,
@@ -13218,10 +13218,10 @@
     "semantic_hash": "79077c4693ac23757b0783d0a0e37fe9"
   },
   "Modules/Workflows/resources/views/widgets/patient-journey-canvas.blade.php": {
-    "mtime": 1786009058.8982642,
-    "seen": 1794898849.8325477,
-    "ast_hash": "7e491dfc1fd18a89c5b022916083958a",
-    "semantic_hash": "7e491dfc1fd18a89c5b022916083958a"
+    "mtime": 1797326149.8535213,
+    "seen": 1797328853.9051821,
+    "ast_hash": "a505f1299ae24cfc43f1d8647ca62193",
+    "semantic_hash": ""
   },
   "app/Actions/Fortify/CreateNewUser.php": {
     "mtime": 1770892073.4830515,
@@ -14058,9 +14058,9 @@
     "semantic_hash": "c506335de786d32121ec10d145af03f3"
   },
   "config/tenancy.php": {
-    "mtime": 1797313008.6181352,
-    "seen": 1797323918.9125235,
-    "ast_hash": "f167031d288d33878b91e8120addb5a4",
+    "mtime": 1797328118.4533331,
+    "seen": 1797328853.9058034,
+    "ast_hash": "69ca021b8fc6dde60e241b854f1277a9",
     "semantic_hash": ""
   },
   "config/view.php": {
@@ -15150,9 +15150,9 @@
     "semantic_hash": ""
   },
   "resources/views/user/partials/topbar.blade.php": {
-    "mtime": 1797225620.1276217,
-    "seen": 1797229479.6951404,
-    "ast_hash": "82b9794f0a4ac9ef73d0c46aae8f415c",
+    "mtime": 1797326287.4077387,
+    "seen": 1797328853.9084156,
+    "ast_hash": "3db80ab2bbcdb4f322a0b2f216eb9038",
     "semantic_hash": ""
   },
   "resources/views/vendor/pagination/tailwind.blade.php": {
@@ -15198,10 +15198,10 @@
     "semantic_hash": "cc87c349d449a632ebb658e1a9f1f3f8"
   },
   "routes/channels.php": {
-    "mtime": 1792651863.4991436,
-    "seen": 1794898849.832879,
-    "ast_hash": "cbadef7521eb740365ef244ae4fb86ac",
-    "semantic_hash": "cbadef7521eb740365ef244ae4fb86ac"
+    "mtime": 1797325963.8296092,
+    "seen": 1797328853.9084454,
+    "ast_hash": "9d460008aed78f9fe0ef7d5e46183e05",
+    "semantic_hash": ""
   },
   "routes/console.php": {
     "mtime": 1789279490.0788765,
@@ -16434,9 +16434,9 @@
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/reminders/widgets/today-reminders.blade.php": {
-    "mtime": 1796016802.3963137,
-    "seen": 1796018373.4656785,
-    "ast_hash": "103548799cdb8c42bdd9e1531bc8a82e",
+    "mtime": 1797326201.1044586,
+    "seen": 1797328853.9077075,
+    "ast_hash": "230240c07159630f86f2946e8308dc6f",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/user/dashboard.blade.php": {
@@ -16452,9 +16452,9 @@
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/workflows/widgets/patient-journey-canvas.blade.php": {
-    "mtime": 1795855353.6391659,
-    "seen": 1795855505.80319,
-    "ast_hash": "e545a4f9b63911bf2fc6af785a3e60e1",
+    "mtime": 1797326151.9258182,
+    "seen": 1797328853.9080906,
+    "ast_hash": "b093140d0574698fc9e87c29b357782a",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/booking/partials/client-appointments-tab.blade.php": {
@@ -16560,9 +16560,9 @@
     "semantic_hash": ""
   },
   "Modules/Booking/App/Livewire/Widgets/DailyAppointmentsWidget.php": {
-    "mtime": 1796113853.2167032,
-    "seen": 1796117192.3735693,
-    "ast_hash": "94c33f7e9175ca7b699777bf72532a6e",
+    "mtime": 1797325969.274501,
+    "seen": 1797328853.896676,
+    "ast_hash": "77396ff756cc5ff31bd9eabe2989ca22",
     "semantic_hash": ""
   },
   "Modules/Booking/Config/widgets.php": {
@@ -16632,9 +16632,9 @@
     "semantic_hash": ""
   },
   "Modules/Booking/resources/views/livewire/widgets/daily-appointments-widget.blade.php": {
-    "mtime": 1796113856.7360144,
-    "seen": 1796117192.3738391,
-    "ast_hash": "4a78dc5ec8ba04c34b5273dc98b44322",
+    "mtime": 1797326083.0193205,
+    "seen": 1797328853.8972986,
+    "ast_hash": "c8ba936db7795bf62e6d5ba5d329777f",
     "semantic_hash": ""
   },
   "Modules/Booking/resources/views/partials/client-schedule-tab.blade.php": {
@@ -16956,9 +16956,9 @@
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/booking/livewire/user/clinic-live-monitoring.blade.php": {
-    "mtime": 1796460424.4228885,
-    "seen": 1796464510.9145947,
-    "ast_hash": "891a6a083242b8fc34dd81ab10b43575",
+    "mtime": 1797326144.0046632,
+    "seen": 1797328853.9071648,
+    "ast_hash": "a3bab779acaee2319c4e287adbe45b2d",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/booking/livewire/user/schedule-manager.blade.php": {
@@ -18438,9 +18438,9 @@
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/resellerhub/livewire/dashboard/onboarding-widget.blade.php": {
-    "mtime": 1797062184.7267168,
-    "seen": 1797062280.2004437,
-    "ast_hash": "903bb3b8ed4d6a129b085f5469e1d73c",
+    "mtime": 1797326089.742044,
+    "seen": 1797328853.9077225,
+    "ast_hash": "77189e29710939ca3c16683e47657bd6",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/resellerhub/partials/invoice-payment-modal.blade.php": {
@@ -19092,9 +19092,39 @@
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/user/partials/topbar.blade.php": {
-    "mtime": 1797323791.3615537,
-    "seen": 1797324328.3476279,
-    "ast_hash": "fda3b6e9025170aaac6f237001350f8f",
+    "mtime": 1797326081.7589507,
+    "seen": 1797328853.9080803,
+    "ast_hash": "131c61ed983f10464cc77228a4e21e59",
+    "semantic_hash": ""
+  },
+  "Modules/Booking/Events/AppointmentUpdated.php": {
+    "mtime": 1797326499.3502235,
+    "seen": 1797328853.8970695,
+    "ast_hash": "06c4d63b87011208f986b6aec427f2d3",
+    "semantic_hash": ""
+  },
+  "Modules/Reminders/Events/ReminderChanged.php": {
+    "mtime": 1797326500.0173316,
+    "seen": 1797328853.9009902,
+    "ast_hash": "9c7952ed65bdc3bb85cb529425b9eb97",
+    "semantic_hash": ""
+  },
+  "Modules/Workflows/Database/Migrations/2026_12_02_000001_create_workflow_short_links_table.php": {
+    "mtime": 1797328013.5539818,
+    "seen": 1797328853.9050674,
+    "ast_hash": "52b7283e4ee56d9a000f80ce5764d5f3",
+    "semantic_hash": ""
+  },
+  "Modules/Workflows/Entities/WorkflowShortLink.php": {
+    "mtime": 1797328020.9612985,
+    "seen": 1797328853.9050937,
+    "ast_hash": "e6a1f2a8b5f94b6c8164141872b64ea5",
+    "semantic_hash": ""
+  },
+  "Modules/Workflows/Http/Controllers/ShortLinkController.php": {
+    "mtime": 1797328344.5758667,
+    "seen": 1797328853.9051125,
+    "ast_hash": "225ee7d5c2f5fc4a013a03331cb23872",
     "semantic_hash": ""
   },
   "package-lock.json": {

@@ -19,6 +19,7 @@ class WorkflowsSeeder extends Seeder
             'name'        => 'گردش کار فروش',
             'key'         => 'sales_workflow',
             'description' => 'از شناسایی نیاز مشتری تا بستن معامله.',
+            'module'      => \Modules\Workflows\Support\WorkflowModuleRegistry::SALES,
             'is_active'   => true,
         ]);
 

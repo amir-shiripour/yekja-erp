@@ -170,7 +170,6 @@
             @include('resellerhub::user.settings.tabs.tab-database')
         @endif
 
-        @include('resellerhub::user.settings.modals.confirm-seed-modal')
     </div>
 
     @include('resellerhub::user.packages.partials.icons-script')

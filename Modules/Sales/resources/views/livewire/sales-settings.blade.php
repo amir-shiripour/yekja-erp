@@ -46,4 +46,7 @@
             </div>
         </div>
     </div>
+
+    {{-- Module-scoped workflows (dynamic) --}}
+    <livewire:workflows.module-panel module="sales" />
 </div>

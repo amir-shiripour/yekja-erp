@@ -1311,34 +1311,8 @@
                         </div>
                     </div>
 
-                    <div class="{{ $cardClass }} md:col-span-2">
-                        <div class="p-6 border-b border-gray-100 dark:border-gray-700/60">
-                            <h2 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                                <svg class="w-5 h-5 text-indigo-500" fill="none" viewBox="0 0 24 24"
-                                     stroke="currentColor"
-                                     stroke-width="1.5">
-                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                          d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                                </svg>
-                                نصب گردش کارهای پیش‌فرض
-                            </h2>
-                        </div>
-                        <div class="p-6">
-                            <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                                با کلیک روی دکمه زیر، تمام گردش کارهای استاندارد و پیش‌فرض خدمات (مانند فعال‌سازی سفارش
-                                پس از پرداخت، معلق شدن سفارشات در صورت لغو فاکتور، و تعلیق خودکار ۷ روزه) مجدداً در
-                                سیستم نصب و تنظیم می‌شوند.
-                            </p>
-                            <button type="button" onclick="document.getElementById('seedWorkflowsForm').submit();"
-                                    class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 focus:ring-4 focus:ring-indigo-500/20 transition-all text-sm font-bold shadow-sm group">
-                                <svg class="w-4 h-4 group-hover:rotate-180 transition-transform duration-500"
-                                     fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                          d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                                </svg>
-                                اجرا و نصب گردش کارها
-                            </button>
-                        </div>
+                    <div class="md:col-span-2">
+                        <livewire:workflows.module-panel module="services" />
                     </div>
 
                 </div>
@@ -1360,11 +1334,6 @@
                     </a>
                 </div>
             </div>
-        </form>
-
-        <form id="seedWorkflowsForm" action="{{ route('services.settings.seed-workflows') }}" method="POST"
-              class="hidden">
-            @csrf
         </form>
     </div>
 

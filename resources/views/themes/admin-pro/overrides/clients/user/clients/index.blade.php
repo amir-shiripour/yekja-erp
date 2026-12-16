@@ -185,6 +185,7 @@
                     @if(!$isTrash)
                         <x-ui.filter-trigger target="clients-filter" :active-count="$activeFiltersCount" />
                     @endif
+                    @include('workflows::partials.automation-link', ['module' => 'clients'])
                     <x-ui.quick-access :groups="$quickAccessGroups" />
 
                     @if($isTrash)

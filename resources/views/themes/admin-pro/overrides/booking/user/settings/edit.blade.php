@@ -19,7 +19,7 @@
     $labelClass = 'block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5';
 
     $initialTab = request('tab', old('_active_tab', 'general'));
-    $allowedTabs = ['general', 'cure', 'schedule', 'appearance', 'holidays', 'sync', 'ads', 'laboratory'];
+    $allowedTabs = ['general', 'cure', 'schedule', 'appearance', 'holidays', 'sync', 'ads', 'laboratory', 'workflows'];
     if (!in_array($initialTab, $allowedTabs, true)) {
         $initialTab = 'general';
     }
@@ -74,11 +74,10 @@
             'icon'  => '<svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" /></svg>',
         ],
         [
-            'key'   => 'laboratory',
-            'label' => 'لابراتوار و پروتز',
-            'short' => 'لابراتوار',
-            'badge' => $labTypesCount > 0 ? $faNum($labTypesCount) : null,
-            'icon'  => '<svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" /></svg>',
+            'key'   => 'workflows',
+            'label' => 'گردش کارها',
+            'short' => 'گردش کار',
+            'icon'  => '<svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>',
         ],
     ];
 @endphp
@@ -192,6 +191,7 @@
                         <span class="truncate" x-show="activeTab === 'sync'" x-cloak>تعریف ردیف‌های هماهنگ‌سازی جهت جلوگیری از تداخل ظرفیت بین {{ $servicesLabel }} هم‌پوشان</span>
                         <span class="truncate" x-show="activeTab === 'ads'" x-cloak>بارگذاری بنرهای دسکتاپ و موبایل با فشرده‌سازی خودکار WebP و پیش‌نمایش زنده</span>
                         <span class="truncate" x-show="activeTab === 'laboratory'" x-cloak>طراحی جریان کار پروتز، مراکز همکار، قوانین ارجاع خودکار و مرتب‌سازی مراحل</span>
+                        <span class="truncate" x-show="activeTab === 'workflows'" x-cloak>مدیریت داینامیک گردش کارهای ماژول نوبتدهی: فعال/غیرفعالسازی و بازنشانی به پیشفرض</span>
                     </div>
                     <x-ui.badge variant="indigo" size="sm" x-show="activeTab !== 'holidays'">ذخیره از نوار پایین
                     </x-ui.badge>
@@ -257,8 +257,15 @@
                 @include('themes.admin-pro.overrides.booking.user.settings.partials.tab-laboratory')
             </div>
 
+            <div x-show="activeTab === 'workflows'" x-cloak
+                 x-transition:enter="transition ease-out duration-200"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100">
+                <livewire:workflows.module-panel module="booking" />
+            </div>
+
             <x-ui.submit-bar
-                x-show="activeTab !== 'holidays'"
+                x-show="activeTab !== 'holidays' && activeTab !== 'workflows'"
                 :sticky="false"
                 class="sticky bottom-24 md:bottom-6 z-20"
                 submitLabel="ذخیره تنظیمات"

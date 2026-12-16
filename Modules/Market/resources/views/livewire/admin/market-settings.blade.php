@@ -5,6 +5,8 @@
     $inputClass = "w-full rounded-xl border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all dark:border-gray-700 dark:bg-gray-900/50 dark:text-gray-100 dark:focus:bg-gray-800";
     $checkboxClass = "w-5 h-5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 dark:bg-gray-800 dark:border-gray-600 cursor-pointer transition-colors";
     $isSuperAdmin = auth()->user()->hasRole('super-admin') || auth()->user()->hasRole('admin');
+    $marketAutomationAvailable = \Illuminate\Support\Facades\Route::has('user.workflows.index')
+        && \Modules\Workflows\Support\WorkflowModuleRegistry::canView('market', auth()->user());
 @endphp
 
 <div x-data="{ tab: '{{ $isSuperAdmin ? 'system' : 'general' }}' }" class="space-y-6 pb-24">
@@ -60,6 +62,13 @@
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
             تنظیمات نقشه
         </button>
+
+        @if($marketAutomationAvailable)
+            <button @click="tab = 'automation'" :class="tab === 'automation' ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400 font-bold' : 'text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800 dark:text-gray-400 font-medium'" class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm transition-all whitespace-nowrap">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                اتوماسیون
+            </button>
+        @endif
 
     </div>
 
@@ -756,10 +765,27 @@
             </div>
         </div>
 
+        @if($marketAutomationAvailable)
+            <div x-show="tab === 'automation'" x-cloak class="{{ $cardClass }}">
+                <div class="{{ $headerClass }}">
+                    <div class="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                    </div>
+                    <div>
+                        <h2 class="text-base font-bold text-gray-900 dark:text-white">اتوماسیون و گردش کارها</h2>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">گردش کارهای خودکار فروشگاه: سفارش‌ها، وضعیت‌ها و پیامک‌ها</p>
+                    </div>
+                </div>
+                <div class="p-4 sm:p-6">
+                    <livewire:workflows.module-panel module="market" />
+                </div>
+            </div>
+        @endif
+
     </div>
 
     {{-- دکمه ذخیره شناور --}}
-    <div class="fixed bottom-6 left-0 right-0 z-40 flex justify-center pointer-events-none px-4">
+    <div class="fixed bottom-6 left-0 right-0 z-40 flex justify-center pointer-events-none px-4" x-show="tab !== 'automation'" x-cloak>
         <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md p-2 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xl pointer-events-auto max-w-sm w-full flex justify-between items-center gap-4 animate-in slide-in-from-bottom-6">
             <span class="text-xs font-medium text-gray-500 dark:text-gray-400 mr-2 hidden sm:inline">تغییرات را ذخیره کنید</span>
             <button wire:click="save" wire:loading.attr="disabled"

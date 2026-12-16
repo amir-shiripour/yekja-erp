@@ -23,6 +23,7 @@ use Modules\Workflows\Entities\WorkflowInstance;
 use Modules\Workflows\Entities\WorkflowStage;
 use Modules\Workflows\Entities\WorkflowTrigger;
 use Modules\Workflows\Services\WorkflowEngine;
+use Modules\Workflows\Support\WorkflowModuleRegistry;
 use Spatie\Permission\Models\Role;
 use Throwable;
 
@@ -52,6 +53,16 @@ class WorkflowController extends Controller
             }
         }
 
+        // Filter by Module (category)
+        $activeModule = null;
+        if ($request->filled('module')) {
+            $requestedModule = (string) $request->get('module');
+            if (WorkflowModuleRegistry::exists($requestedModule)) {
+                $activeModule = $requestedModule;
+                $q->where('module', $activeModule);
+            }
+        }
+
         // Filter by Trigger Type
         if ($request->filled('trigger_type')) {
             $triggerType = $request->get('trigger_type');
@@ -70,7 +81,14 @@ class WorkflowController extends Controller
             // 'executed' => \Modules\Workflows\Entities\WorkflowInstance::count(), // If needed
         ];
 
-        return view('workflows::user.workflows.index', compact('workflows', 'stats'));
+        $moduleCounts = Workflow::query()
+            ->selectRaw('module, COUNT(*) as aggregate')
+            ->groupBy('module')
+            ->pluck('aggregate', 'module');
+
+        $modules = WorkflowModuleRegistry::available();
+
+        return view('workflows::user.workflows.index', compact('workflows', 'stats', 'modules', 'activeModule', 'moduleCounts'));
     }
 
     protected function getTriggerOptions(): array
@@ -149,7 +167,7 @@ class WorkflowController extends Controller
     }
 
 
-    public function create()
+    public function create(Request $request)
     {
         Gate::authorize('workflows.create');
 
@@ -223,7 +241,7 @@ class WorkflowController extends Controller
         }
 
         if ($tenantManager->hasTenant() && class_exists(TenantRoleBoundary::class)) {
-            $roles = TenantRoleBoundary::getAllowedRoles($tenantId)->sortBy('name')->values();
+            $roles = app(TenantRoleBoundary::class)->getAllowedRoles($tenantId)->sortBy('name')->values();
         } else {
             $rolesQuery = \App\Models\Role::availableForTenant($tenantId)->orderBy('name');
             if (!auth()->user() || !auth()->user()->hasRole('super-admin')) {
@@ -232,7 +250,14 @@ class WorkflowController extends Controller
             $roles = $rolesQuery->get();
         }
 
-        return view('workflows::user.workflows.create', compact('triggerOptions', 'services', 'users', 'providers', 'tokens', 'cureStatuses', 'cureAssignableRoles', 'cureRoles', 'clientStatuses', 'serviceModuleStatuses', 'roles'))
+        $preselectedModule = (string) $request->get('module', WorkflowModuleRegistry::GENERAL);
+        if (! WorkflowModuleRegistry::exists($preselectedModule)) {
+            $preselectedModule = WorkflowModuleRegistry::GENERAL;
+        }
+
+        $moduleOptions = WorkflowModuleRegistry::options([$preselectedModule]);
+
+        return view('workflows::user.workflows.create', compact('triggerOptions', 'services', 'users', 'providers', 'tokens', 'cureStatuses', 'cureAssignableRoles', 'cureRoles', 'clientStatuses', 'serviceModuleStatuses', 'roles', 'moduleOptions', 'preselectedModule'))
             ->with($this->contractFilterOptions());
     }
 
@@ -285,18 +310,59 @@ class WorkflowController extends Controller
             $request->merge(['key' => $request->key_preset]);
         }
 
+        $allowedModules = array_keys(WorkflowModuleRegistry::options());
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'key' => ['required', 'string', 'max:255', new \App\Rules\TenantUnique('workflows', 'key')],
             'description' => ['nullable', 'string'],
+            'module' => ['nullable', 'string', \Illuminate\Validation\Rule::in($allowedModules)],
             'is_active' => ['boolean'],
             'triggers' => ['nullable', 'array'],
         ]);
+
+        $module = $data['module'] ?? null;
+
+        // "general" is the form's default value, not necessarily a deliberate
+        // choice. Let the registry resolve the owning module from the workflow
+        // key / trigger types / event keys so the workflow automatically shows
+        // up in that module's automation settings. The resolved module must be
+        // usable by the current tenant; otherwise it stays in the general bucket.
+        if ($module === null || $module === '' || $module === WorkflowModuleRegistry::GENERAL) {
+            $triggerTypes = [];
+            $eventKeys = [];
+            foreach (($data['triggers'] ?? []) as $triggerData) {
+                if (! is_array($triggerData)) {
+                    continue;
+                }
+                if (! empty($triggerData['type'])) {
+                    $triggerTypes[] = (string) $triggerData['type'];
+                }
+                $eventKey = $triggerData['config']['event_key'] ?? null;
+                if (is_array($eventKey)) {
+                    foreach ($eventKey as $item) {
+                        if (is_scalar($item)) {
+                            $eventKeys[] = (string) $item;
+                        }
+                    }
+                } elseif (is_scalar($eventKey)) {
+                    $eventKeys[] = (string) $eventKey;
+                }
+            }
+
+            $classified = WorkflowModuleRegistry::classify($data['key'], $triggerTypes, $eventKeys);
+
+            $module = $classified !== WorkflowModuleRegistry::GENERAL
+                && WorkflowModuleRegistry::isAvailable($classified)
+                    ? $classified
+                    : WorkflowModuleRegistry::GENERAL;
+        }
 
         $workflow = Workflow::query()->create([
             'name' => $data['name'],
             'key' => $data['key'],
             'description' => $data['description'] ?? null,
+            'module' => $module,
             'is_active' => (bool)($data['is_active'] ?? false),
             'created_by' => $request->user()?->id,
         ]);
@@ -393,7 +459,7 @@ class WorkflowController extends Controller
         }
 
         if ($tenantManager->hasTenant() && class_exists(TenantRoleBoundary::class)) {
-            $roles = TenantRoleBoundary::getAllowedRoles($tenantId)->sortBy('name')->values();
+            $roles = app(TenantRoleBoundary::class)->getAllowedRoles($tenantId)->sortBy('name')->values();
         } else {
             $rolesQuery = \App\Models\Role::availableForTenant($tenantId)->orderBy('name');
             if (!auth()->user() || !auth()->user()->hasRole('super-admin')) {
@@ -402,7 +468,9 @@ class WorkflowController extends Controller
             $roles = $rolesQuery->get();
         }
 
-        return view('workflows::user.workflows.edit', compact('workflow', 'triggerOptions', 'users', 'services', 'providers', 'tokens', 'cureStatuses', 'cureAssignableRoles', 'cureRoles', 'clientStatuses', 'serviceModuleStatuses', 'roles'))
+        $moduleOptions = WorkflowModuleRegistry::options([$workflow->module]);
+
+        return view('workflows::user.workflows.edit', compact('workflow', 'triggerOptions', 'users', 'services', 'providers', 'tokens', 'cureStatuses', 'cureAssignableRoles', 'cureRoles', 'clientStatuses', 'serviceModuleStatuses', 'roles', 'moduleOptions'))
             ->with($this->contractFilterOptions());
     }
 
@@ -415,10 +483,13 @@ class WorkflowController extends Controller
             $request->merge(['key' => $request->key_preset]);
         }
 
+        $allowedModules = array_keys(WorkflowModuleRegistry::options([$workflow->module]));
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'key' => ['required', 'string', 'max:255', new \App\Rules\TenantUnique('workflows', 'key', $workflow->id)],
             'description' => ['nullable', 'string'],
+            'module' => ['nullable', 'string', \Illuminate\Validation\Rule::in($allowedModules)],
             'is_active' => ['boolean'],
             'triggers' => ['nullable', 'array'],
         ]);
@@ -427,6 +498,7 @@ class WorkflowController extends Controller
             'name' => $data['name'],
             'key' => $data['key'],
             'description' => $data['description'] ?? null,
+            'module' => $data['module'] ?? $workflow->module ?? WorkflowModuleRegistry::GENERAL,
             'is_active' => (bool)($data['is_active'] ?? false),
         ]);
 
@@ -636,7 +708,7 @@ class WorkflowController extends Controller
                 if (str_starts_with($assigneeTarget, 'TREATMENT_PLAN_ROLE_')) {
                     $roleId = (int)str_replace('TREATMENT_PLAN_ROLE_', '', $assigneeTarget);
                     $allowedRole = $tenantManager->hasTenant() && class_exists(TenantRoleBoundary::class)
-                        ? TenantRoleBoundary::getAllowedRoles($tenantManager->getTenantId())->contains('id', $roleId)
+                        ? app(TenantRoleBoundary::class)->getAllowedRoles($tenantManager->getTenantId())->contains('id', $roleId)
                         : !Role::where('id', $roleId)->where('name', 'super-admin')->exists();
                     if (!$allowedRole) {
                         abort(403, 'شما مجاز به انتخاب این نقش نیستید.');
@@ -744,7 +816,7 @@ class WorkflowController extends Controller
         }
 
         if ($tenantManager->hasTenant() && class_exists(TenantRoleBoundary::class)) {
-            $roles = TenantRoleBoundary::getAllowedRoles($tenantId)->sortBy('name')->values();
+            $roles = app(TenantRoleBoundary::class)->getAllowedRoles($tenantId)->sortBy('name')->values();
         } else {
             $roles = $rolesQuery->get();
         }
@@ -783,7 +855,7 @@ class WorkflowController extends Controller
             $superAdminRole = Role::where('name', 'super-admin')->first();
             $superAdminRoleId = $superAdminRole?->id;
             $allowedRoleIds = ($tenantManager->hasTenant() && class_exists(TenantRoleBoundary::class))
-                ? TenantRoleBoundary::getAllowedRoles($tenantManager->getTenantId())->pluck('id')->map(fn($v) => (int)$v)->all()
+                ? app(TenantRoleBoundary::class)->getAllowedRoles($tenantManager->getTenantId())->pluck('id')->map(fn($v) => (int)$v)->all()
                 : null;
 
             $isInvalidUser = function ($userId) {
