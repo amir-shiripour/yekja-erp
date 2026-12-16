@@ -10,14 +10,14 @@
 
 @php
     $iconTone = match ($variant) {
-        'emerald', 'success' => 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-100 dark:border-emerald-800/50',
-        'amber', 'warning'   => 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border-amber-100 dark:border-amber-800/50',
-        'rose', 'danger'     => 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border-rose-100 dark:border-rose-800/50',
-        'sky', 'blue'        => 'bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 border-sky-100 dark:border-sky-800/50',
-        'teal'               => 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border-teal-100 dark:border-teal-800/50',
-        'purple'             => 'bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 border-purple-100 dark:border-purple-800/50',
-        'neutral'            => 'bg-gray-100 dark:bg-gray-700/60 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700',
-        default              => 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border-indigo-100 dark:border-indigo-800/50',
+        'emerald', 'success' => 'text-emerald-600 dark:text-emerald-400',
+        'amber', 'warning'   => 'text-amber-600 dark:text-amber-400',
+        'rose', 'danger'     => 'text-rose-600 dark:text-rose-400',
+        'sky', 'blue'        => 'text-sky-600 dark:text-sky-400',
+        'teal'               => 'text-teal-600 dark:text-teal-400',
+        'purple'             => 'text-purple-600 dark:text-purple-400',
+        'neutral'            => 'text-gray-600 dark:text-gray-300',
+        default              => 'text-indigo-600 dark:text-indigo-400',
     };
 @endphp
 
@@ -38,7 +38,7 @@
          class="px-4 sm:px-6 py-4 flex items-center justify-between gap-3 cursor-pointer select-none transition-[background-color,border-color,border-radius] duration-300 border-b border-transparent hover:bg-gray-50/70 dark:hover:bg-gray-700/20 {{ $headerClass }}">
         <div class="flex items-center gap-3 min-w-0 flex-1">
             @isset($icon)
-                <div class="w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 {{ $iconTone }}">
+                <div class="flex items-center justify-center shrink-0 {{ $iconTone }}">
                     {{ $icon }}
                 </div>
             @endisset
