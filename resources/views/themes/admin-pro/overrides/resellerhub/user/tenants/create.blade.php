@@ -75,21 +75,21 @@
     @include('partials.jalali-date-picker')
 
     <div x-data="tenantCreator(window.tenantCreatorConfig)"
-         class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 pb-32 md:pb-8 relative">
+         class="max-w-screen-2xl mx-auto space-y-6 sm:space-y-8 relative">
 
         @include('resellerhub::partials.toast')
 
         {{-- Header (admin-pro) + Stepper --}}
         <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs space-y-4">
             <div class="flex items-center justify-between gap-3 sm:gap-6">
-                <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+                <div class="flex items-center gap-2 sm:gap-2 min-w-0">
                     <a href="{{ route('reseller.dashboard') }}" title="بازگشت به داشبورد" aria-label="بازگشت به داشبورد"
-                       class="inline-flex items-center justify-center shrink-0 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors">
+                       class="ml-2 inline-flex items-center justify-center shrink-0 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors">
                         <svg class="w-4 h-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
                         </svg>
                     </a>
-                    <span class="flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800/50 shadow-2xs shrink-0">
+                    <span class="flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
                         <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
                         </svg>
@@ -123,7 +123,7 @@
         {{-- Main Wizard Form --}}
         <form x-show="createdTenant === null"
               @submit.prevent="submitForm($el)"
-              class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-700/50 divide-y divide-gray-100 dark:divide-gray-700/60">
+              class="space-y-4 sm:space-y-6">
             @csrf
 
             @include('resellerhub::user.tenants.partials.create-wizard.error-alert')

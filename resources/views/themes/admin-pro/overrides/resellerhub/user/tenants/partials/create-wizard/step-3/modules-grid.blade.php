@@ -1,4 +1,12 @@
-<div x-show="showModulesGrid" x-transition
+{{-- Modules & Capabilities: x-ui accordion (closed by default) --}}
+<x-ui.accordion-card title="فهرست ماژول‌ها و دسترسی‌ها" body-class="p-0" header-class="px-0! sm:px-0! border-b-0! rounded-none! hover:bg-transparent!" class="border-0! shadow-none! bg-transparent! rounded-none!">
+    <x-slot:icon class="bg-transparent! p-0! rounded-0!">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+        </svg>
+    </x-slot:icon>
+<div
      class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
     <template x-for="mod in allModules" :key="mod.slug">
         <div
@@ -11,7 +19,7 @@
 
             {{-- Module Card Top Header --}}
             <div class="p-3.5 flex items-start justify-between gap-3 bg-gray-50/50 dark:bg-gray-900/30">
-                <div class="min-w-0 flex-1">
+                <div class="min-w-0 flex-1 [&>label]:flex [&>label]:max-w-full">
                     <div class="flex items-center gap-2">
                         <span class="text-xs sm:text-sm font-bold block truncate"
                               :class="!isModuleAllowed(mod.slug)
@@ -22,22 +30,13 @@
                             x-if="isModuleAllowed(mod.slug) && selectedModules.includes(mod.slug)">
                             <div class="flex items-center gap-1">
                                 <template x-if="isModuleInActivePackage(mod.slug)">
-                                    <span
-                                        class="px-1.5 py-0.5 rounded text-xs font-bold bg-amber-50 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border border-amber-200/60 shrink-0">
-                                                    موجود در پکیج
-                                                </span>
+                                    <x-ui.badge variant="amber">موجود در پکیج</x-ui.badge>
                                 </template>
                                 <template x-if="activePackageId && !isModuleInActivePackage(mod.slug)">
-                                                <span
-                                                    class="px-1.5 py-0.5 rounded text-xs font-bold bg-purple-50 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 border border-purple-200/60 shrink-0">
-                                                    الحاقی (سفارشی)
-                                                </span>
+                                                <x-ui.badge variant="purple">الحاقی (سفارشی)</x-ui.badge>
                                 </template>
                                 <template x-if="!activePackageId">
-                                                <span
-                                                    class="px-1.5 py-0.5 rounded text-xs font-bold bg-indigo-100 dark:bg-indigo-900/80 text-indigo-700 dark:text-indigo-300 shrink-0">
-                                                    فعال
-                                                </span>
+                                                <x-ui.badge>فعال</x-ui.badge>
                                 </template>
                             </div>
                         </template>
@@ -75,7 +74,7 @@
                 </label>
             </div>
 
-            <div
+            <div x-show="getModuleFeatures(mod.slug).length > 0"
                 class="px-3.5 py-2 border-t border-gray-100 dark:border-gray-700/50 bg-white dark:bg-gray-800 flex items-center justify-between">
                 <button type="button" @click="toggleModuleAccordion(mod.slug)"
                         class="flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition cursor-pointer select-none">
@@ -100,20 +99,22 @@
                 </button>
             </div>
 
-            <div x-show="isModuleExpanded(mod.slug)" x-cloak
+            <div x-show="isModuleExpanded(mod.slug) && getModuleFeatures(mod.slug).length > 0" x-cloak
                  class="p-3 bg-gray-50/70 dark:bg-gray-900/50 border-t border-gray-100 dark:border-gray-700/50 space-y-2">
                 <div
-                    class="flex items-center justify-between gap-2 text-xs pb-2 border-b border-gray-100 dark:border-gray-700/50">
+                    class="flex max-sm:flex-col sm:items-center justify-between gap-2 text-xs pb-2 border-b border-gray-100 dark:border-gray-700/50">
                     <span class="text-gray-500 font-bold">انتخاب دسترسی‌های ماژول:</span>
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex items-center gap-1.5 max-sm:justify-end">
                         <button type="button" @click="selectAllFeatures(mod.slug)"
+                                x-show="getSelectedFeaturesCount(mod.slug) < getModuleFeaturesCount(mod.slug)"
                                 :disabled="!selectedModules.includes(mod.slug)"
-                                class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/50 border border-indigo-200/80 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300 font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap">
+                                class="px-2.5 py-1 max-sm:px-2 max-sm:text-[10px] rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/50 border border-indigo-200/80 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300 font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap">
                             انتخاب همه
                         </button>
                         <button type="button" @click="deselectAllFeatures(mod.slug)"
+                                x-show="getSelectedFeaturesCount(mod.slug) > 0"
                                 :disabled="!selectedModules.includes(mod.slug)"
-                                class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 border border-rose-200/80 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap">
+                                class="px-2.5 py-1 max-sm:px-2 max-sm:text-[10px] rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 border border-rose-200/80 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap">
                             لغو همه
                         </button>
                     </div>
@@ -130,19 +131,19 @@
                     <div class="max-h-48 overflow-y-auto custom-scrollbar space-y-1.5 pe-0.5">
                         <template x-for="feat in getModuleFeatures(mod.slug)" :key="feat.key">
                             <div
-                                class="flex items-center justify-between gap-2 p-2 rounded-xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/50 transition text-xs hover:border-indigo-200 dark:hover:border-indigo-800">
-                                <div class="min-w-0 flex-1">
+                                class="flex max-sm:flex-col sm:items-center justify-between gap-2 p-2 rounded-xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/50 transition text-xs hover:border-indigo-200 dark:hover:border-indigo-800">
+                                <div class="min-w-0 flex-1 [&>label]:flex [&>label]:max-w-full">
                                     <x-ui.checkbox size="sm"
                                                    checked-expr="isFeatureSelected(mod.slug, feat.key)"
                                                    @change="toggleFeature(mod.slug, feat.key)"
                                                    x-bind:disabled="!selectedModules.includes(mod.slug)">
-                                        <span class="block truncate font-medium text-gray-800 dark:text-gray-200"
+                                        <span class="block sm:truncate font-medium text-gray-800 dark:text-gray-200"
                                               :class="!selectedModules.includes(mod.slug) ? 'opacity-60' : ''"
                                               x-text="feat.title"></span>
                                     </x-ui.checkbox>
                                 </div>
-                                <div class="flex items-center gap-1.5 shrink-0">
-                                    <div class="flex items-center gap-1"
+                                <div class="flex items-center gap-1.5 shrink-0 max-sm:w-full">
+                                    <div class="flex items-center gap-1 max-sm:w-full"
                                          x-show="isFeatureSelected(mod.slug, feat.key) && selectedModules.includes(mod.slug)">
                                         <input type="number"
                                                min="0"
@@ -151,7 +152,7 @@
                                                @input.debounce.250ms="syncInvoiceItemsFromModules()"
                                                placeholder="سقف"
                                                title="سقف مجاز این قابلیت"
-                                               class="w-16 text-center rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-1 py-0.5 text-xs font-bold text-gray-800 dark:text-gray-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20">
+                                               class="w-full sm:w-16 text-center rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-1 py-0.5 text-xs font-bold text-gray-800 dark:text-gray-200 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20">
                                     </div>
                                 </div>
                             </div>
@@ -162,8 +163,9 @@
         </div>
     </template>
 </div>
+</x-ui.accordion-card>
 <div
-    class="bg-gray-50 dark:bg-gray-900/60 rounded-2xl p-5 border border-gray-100 dark:border-gray-700/50 space-y-3">
+    class="bg-gray-50 dark:bg-gray-900/60 rounded-2xl p-5 space-y-3 max-sm:rounded-none max-sm:border-x-0 border-b-0 max-sm:bg-transparent! max-sm:px-0 max-sm:pb-0 max-sm:pt-6">
     <h3 class="text-xs font-bold text-gray-700 dark:text-gray-300 flex items-center gap-2">
         <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -171,10 +173,10 @@
         </svg>
         <span>خلاصه مشخصات جهت راه‌اندازی:</span>
     </h3>
-    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
         <div
             class="p-3 bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700">
-            <span class="text-gray-400 block mb-0.5">عنوان سامانه:</span>
+            <span class="text-gray-400 block mb-1.5">عنوان سامانه:</span>
             <span class="font-bold text-gray-900 dark:text-white truncate block"
                   x-text="whiteLabelBrandTitle || (selectedSubAccount ? (selectedSubAccount.company_name || selectedSubAccount.name) : '') || form.subdomain || '—'"></span>
         </div>
@@ -187,13 +189,13 @@
         </div>
         <div
             class="p-3 bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700">
-            <span class="text-gray-400 block mb-0.5">کاربران (زیرمجموعه):</span>
+            <span class="text-gray-400 block mb-1.5">کاربران (زیرمجموعه):</span>
             <span class="font-bold text-gray-900 dark:text-white truncate block"
                   x-text="form.admin_name || '-'"></span>
         </div>
         <div
             class="p-3 bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700">
-            <span class="text-gray-400 block mb-0.5">مدت اعتبار:</span>
+            <span class="text-gray-400 block mb-1.5">مدت اعتبار:</span>
             <span class="font-bold text-gray-900 dark:text-white block" x-text="durationLabel"></span>
         </div>
     </div>

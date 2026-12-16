@@ -36,3 +36,5 @@ Thumbs.db
 test-results/
 playwright-report/
 blob-report/
+/compose.yaml
+/.env.pre-sail.bak

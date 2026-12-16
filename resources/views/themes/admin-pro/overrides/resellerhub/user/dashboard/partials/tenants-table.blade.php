@@ -108,9 +108,9 @@
     {{-- Card Header --}}
     <div
         class="px-5 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-700/40 flex items-center justify-between gap-4">
-        <div class="flex items-center gap-2.5 min-w-0">
+        <div class="flex items-center gap-2 min-w-0">
             <span
-                class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800/50 shadow-2xs flex items-center justify-center shrink-0">
+                class="text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
                 <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                           d="M4 6h16M4 12h16M4 18h7"/>

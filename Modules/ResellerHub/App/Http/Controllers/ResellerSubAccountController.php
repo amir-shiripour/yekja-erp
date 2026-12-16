@@ -254,6 +254,9 @@ class ResellerSubAccountController extends Controller
     {
         $reseller = $this->getReseller();
         $term = trim((string)$request->input('q', ''));
+        // default 20 keeps old non-paged callers unchanged
+        $perPage = max(1, min(50, (int)$request->input('per_page', 20)));
+        $page = max(1, (int)$request->input('page', 1));
 
         $subAccounts = ResellerSubAccount::query()
             ->where('reseller_id', $reseller->id)
@@ -262,11 +265,17 @@ class ResellerSubAccountController extends Controller
             ->withCount('tenants')
             ->select('id', 'name', 'email', 'mobile', 'company_name', 'created_at')
             ->latest()
-            ->limit(20)
+            ->orderByDesc('id')
+            ->offset(($page - 1) * $perPage)
+            ->limit($perPage + 1)
             ->get();
 
+        $hasMore = $subAccounts->count() > $perPage;
+        $subAccounts = $subAccounts->take($perPage);
+
         return response()->json([
-            'data' => $subAccounts->map(static fn($sa) => [
+            'has_more' => $hasMore,
+            'data' => $subAccounts->values()->map(static fn($sa) => [
                 'id' => $sa->id,
                 'name' => $sa->name,
                 'email' => $sa->email,
