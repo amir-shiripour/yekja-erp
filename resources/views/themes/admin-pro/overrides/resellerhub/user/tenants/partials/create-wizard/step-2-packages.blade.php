@@ -2,7 +2,8 @@
      x-transition:enter="transition ease-out duration-300"
      x-transition:enter-start="opacity-0 translate-y-2"
      x-transition:enter-end="opacity-100 translate-y-0"
-     class="p-4 sm:p-6 space-y-6 min-h-[420px]">
+     class="space-y-4 sm:space-y-6">
+  <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs p-4 sm:p-6 space-y-6">
 
     <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
@@ -28,15 +29,14 @@
 
     <div class="space-y-4">
         {{-- انتخاب کاربر: فقط نتایج جستجوی سمت سرور (حداقل ۲ حرف، debounce، سقف ۲۰ ردیف) --}}
-        <x-ui.searchable-select
-            placeholder="انتخاب کاربر..."
-            search-placeholder="نام یا موبایل کاربر را تایپ کنید (حداقل ۲ حرف)..."
-            :search-url="route('reseller.sub-accounts.search')"
-            dynamic-options="subAccounts"
-            dynamic-value="form.sub_account_id ? String(form.sub_account_id) : ''"
-            empty-text="کاربری یافت نشد"
-            @option-selected="selectSubAccount($event.detail ? ($event.detail.raw || null) : null)"
-        />
+        <x-ui.remote-select
+                            :url="route('reseller.sub-accounts.search')"
+                            placeholder="انتخاب کاربر..."
+                            search-placeholder="نام یا موبایل کاربر را تایپ کنید (حداقل ۲ حرف)..."
+                            empty-text="کاربری یافت نشد"
+                            selected-expr="selectedSubAccount"
+                            @option-selected="selectSubAccount($event.detail ? ($event.detail.raw || null) : null)"
+                        />
 
         <!-- Error message -->
         <template x-if="errors.sub_account_id">
@@ -45,10 +45,12 @@
 
     </div>
 
+  </div>
+
     {{-- Step 2 Navigation Buttons --}}
-    <div class="pt-6 border-t border-gray-100 dark:border-gray-700/50 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+    <div class="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
         <button type="button" @click="prevStep()"
-                class="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-6 py-2.5 sm:py-3 rounded-xl bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs sm:text-sm font-bold hover:bg-gray-200 dark:hover:bg-gray-600 transition cursor-pointer w-full sm:w-auto shrink-0">
+                class="h-10 inline-flex items-center justify-center gap-2 px-5 rounded-xl text-xs font-black transition-all active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap w-full sm:w-auto shrink-0 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700/60 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200">
             <svg class="w-4 h-4 rtl:rotate-180 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
@@ -58,7 +60,7 @@
 
         <button type="button" @click="nextStep()"
                 :disabled="!form.sub_account_id"
-                class="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-4 sm:px-7 py-2.5 sm:py-3 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-black rounded-xl transition shadow-lg shadow-indigo-600/25 cursor-pointer w-full sm:w-auto shrink-0">
+                class="h-10 inline-flex items-center justify-center gap-2 px-5 rounded-xl text-xs font-black transition-all active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap w-full sm:w-auto shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-600/20">
             <span>مرحله بعدی: انتخاب پکیج و لایسنس</span>
             <svg class="w-4 h-4 rtl:rotate-180 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

@@ -2,7 +2,7 @@
              x-transition:enter="transition ease-out duration-300"
              x-transition:enter-start="opacity-0 scale-95"
              x-transition:enter-end="opacity-100 scale-100"
-             class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-emerald-500/30 p-6 sm:p-8 space-y-6">
+             class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-emerald-500/30 p-4 sm:p-8 space-y-6">
             <div class="flex items-center gap-4">
                 <div
                     class="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
@@ -71,7 +71,7 @@
                 </div>
             </template>
 
-            <div class="flex flex-wrap items-center gap-3 pt-2">
+            <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 pt-2 max-sm:[&>*]:w-full max-sm:[&>*]:justify-center">
                 <a :href="createdTenant?.url" target="_blank"
                    class="inline-flex items-center gap-2 px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl transition shadow-sm">
                     <span>ورود به سامانه</span>

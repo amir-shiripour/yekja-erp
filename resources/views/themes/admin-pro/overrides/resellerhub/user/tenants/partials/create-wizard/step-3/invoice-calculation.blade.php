@@ -1,29 +1,24 @@
-<x-resellerhub::card class="p-4 sm:p-6 sm:p-8 space-y-5 sm:space-y-6"
+<x-resellerhub::card class="border-0! space-y-5 sm:space-y-6 p-0! pt-6! rounded-none! shadow-none! bg-transparent!"
                      x-init="if (!invoiceIssueDate) setTodayIssueDate()">
     <div
-        class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-gray-100 dark:border-gray-700/50">
-        <div class="flex items-start sm:items-center gap-3 min-w-0">
+        class="flex flex-row items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-gray-100 dark:border-gray-700/50">
+        <div class="flex items-center gap-2 min-w-0">
             <span
-                class="p-2.5 bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400 rounded-xl shrink-0 mt-0.5 sm:mt-0">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                class="text-amber-600 dark:text-amber-400 shrink-0">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                      stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round"
                           d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                 </svg>
             </span>
             <div class="min-w-0">
-                <h2 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">صدور فاکتور برای این سامانه</h2>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-relaxed">
-                    {{ __('resellerhub::messages.wizard.step3.invoice_calc_desc') }}
-                </p>
+                <div class="flex items-center gap-1.5"><h2 class="text-sm sm:text-lg font-black text-gray-900 dark:text-white">صدور فاکتور برای این سامانه</h2><x-ui.info-tip title="صدور فاکتور" :text="__('resellerhub::messages.wizard.step3.invoice_calc_desc')"/></div>
             </div>
         </div>
-        <label class="flex items-center justify-between sm:justify-end gap-3 cursor-pointer select-none group w-full sm:w-auto p-2.5 sm:p-0 rounded-xl bg-gray-50/80 dark:bg-gray-900/50 sm:bg-transparent border border-gray-100 dark:border-gray-700/50 sm:border-0 shrink-0">
-            <span class="text-xs sm:text-sm font-bold transition-colors"
-                  :class="issueInvoice ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-500 dark:text-gray-400'"
-                  x-text="invoiceToggleLabel"></span>
+        <label class="flex items-center gap-3 cursor-pointer select-none group shrink-0">
+
             <div class="relative inline-flex items-center shrink-0">
-                <input type="checkbox" x-model="issueInvoice"
+                <input type="checkbox" x-model="issueInvoice" aria-label="صدور فاکتور"
                        class="sr-only peer">
                 <div class="w-11 h-6 bg-gray-200 dark:bg-gray-700 rounded-full peer peer-checked:bg-emerald-500 transition-colors duration-200 ease-in-out shadow-xs"></div>
                 <div class="absolute right-0.5 top-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-transform duration-200 ease-in-out peer-checked:-translate-x-5 flex items-center justify-center">
@@ -37,7 +32,7 @@
 
     {{-- Info banner when invoice is disabled --}}
     <div x-show="!issueInvoice" x-transition
-         class="p-4 sm:p-5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 flex items-start gap-3.5">
+         class="p-4 sm:p-5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 flex max-sm:flex-col max-sm:items-center max-sm:text-center sm:items-start gap-3.5">
         <span
             class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -74,26 +69,12 @@
     <div x-show="issueInvoice" x-transition class="space-y-6">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-6 items-start w-full">
             <div class="min-w-0 space-y-2">
-                <div class="flex items-center justify-between h-[28px] mb-2">
+                <div class="flex items-center gap-1.5 h-[28px] mb-2">
                     <x-resellerhub::label
                         class="!mb-0 truncate">{{ __('resellerhub::messages.invoices.invoice_number') }}
                         <span class="text-rose-500 font-black">*</span>
                     </x-resellerhub::label>
-                    {{-- وضعیت شماره‌گذاری فقط از تنظیمات نماینده خوانده می‌شود و اینجا قابل تغییر نیست --}}
-                    <span title="از تنظیمات فاکتور نماینده"
-                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-black border shrink-0 select-none"
-                            :class="invoiceNumberAuto
-                                                ? 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-500/10 dark:border-emerald-500/30 dark:text-emerald-400'
-                                                : 'bg-gray-100 border-gray-200 text-gray-500 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-400'">
-                        <svg x-show="invoiceNumberAuto" class="w-3.5 h-3.5" fill="none"
-                             viewBox="0 0 24 24"
-                             stroke="currentColor" stroke-width="2.5">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
-                        <span
-                            x-text="invoiceNumberAuto ? '{{ __('resellerhub::messages.wizard.step3.invoice_number_label') }}' : '{{ __('resellerhub::messages.wizard.step3.invoice_number_manual') }}'"></span>
-                    </span>
+                    <x-ui.info-tip title="شماره فاکتور" text-expr="invoiceNumberAuto ? 'تولید خودکار (از تنظیمات): شماره‌گذاری طبق قالب تعریف‌شده در «تنظیمات / مالی و فاکتور» انجام می‌شود.' : 'ورود دستی: یکتا بودن شماره به عهده شما خواهد بود.'"/>
                 </div>
 
                 <div class="relative">
@@ -112,7 +93,7 @@
                 <div class="flex items-center h-[28px] mb-2">
                     <x-resellerhub::label class="!mb-0 truncate">{{ __('resellerhub::messages.invoices.issue_date') }}
                         <span
-                            class="text-rose-500 font-black">*</span></x-resellerhub::label>
+                            class="text-rose-500 font-black">*</span></x-resellerhub::label><x-ui.info-tip title="تاریخ صدور" text="تاریخ رسمی صدور فاکتور در سامانه" class="ms-1.5"/>
                 </div>
                 <div class="relative">
                     <x-resellerhub::input
@@ -129,12 +110,13 @@
                               d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                     </svg>
                 </div>
-                <p class="text-xs text-gray-400 ms-1 truncate">تاریخ رسمی صدور فاکتور در سامانه</p>
             </div>
             <div class="min-w-0 space-y-2">
                 <div class="flex items-center justify-between h-[28px] mb-2">
-                    <x-resellerhub::label
-                        class="!mb-0 truncate">{{ __('resellerhub::messages.invoices.due_date') }}</x-resellerhub::label>
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <x-resellerhub::label class="!mb-0 truncate">{{ __('resellerhub::messages.invoices.due_date') }}</x-resellerhub::label>
+                        <x-ui.info-tip title="تاریخ سررسید" text="مهلت پرداخت فاکتور توسط مشتری"/>
+                    </div>
                     <div class="inline-flex items-center gap-1">
                         <button type="button" @click="invoiceDueDate = addDaysToJalaliToday(7)"
                                 class="px-2 py-0.5 text-xs font-bold rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white border border-indigo-100 transition-all shadow-xs dark:bg-indigo-500/10 dark:text-indigo-400 dark:border-indigo-500/20 active:scale-95">
@@ -166,30 +148,28 @@
                               d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
                 </div>
-                <p class="text-xs text-gray-400 ms-1 truncate">مهلت پرداخت فاکتور توسط مشتری</p>
             </div>
         </div>
     </div>
 </x-resellerhub::card>
-<x-resellerhub::card class="overflow-hidden" x-show="issueInvoice" x-transition>
-    <div
-        class="p-4 sm:p-6 border-b border-gray-100 dark:border-gray-700/50 bg-gray-50/50 dark:bg-gray-900/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-        <div class="space-y-2">
-            <div class="flex items-center gap-2.5">
-                <span
-                    class="p-2 bg-violet-100 text-violet-600 dark:bg-violet-500/20 dark:text-violet-400 rounded-lg shrink-0">
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
-                    </svg>
-                </span>
-                <h3 class="text-sm sm:text-base font-black text-gray-800 dark:text-gray-100">
-                    اقلام فاکتور
-                </h3>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <span
-                    class="text-[11px] sm:text-xs font-bold text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2.5 py-1 rounded-lg"
-                    x-text="'بر اساس ' + durationLabel + ' و ' + faNum(selectedModules.length) + ' ماژول انتخابی'"></span>
+<div x-show="issueInvoice" x-transition x-data="{ rowToDelete: null }">
+    <x-ui.accordion-card title="اقلام فاکتور" variant="purple" body-class="p-0" header-class="px-0! sm:px-0! border-b-0! rounded-none! hover:bg-transparent!" class="border-0! shadow-none! bg-transparent! rounded-none!">
+        <x-slot:icon>
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
+            </svg>
+        </x-slot:icon>
+        <x-slot:actions>
+            <button type="button" @click="addCustomInvoiceItem(); if (!accordionOpen) toggleAccordion()" title="افزودن ردیف" aria-label="افزودن ردیف"
+                    class="inline-flex items-center justify-center gap-1.5 h-8 px-2 sm:px-3.5 rounded-xl bg-violet-600 hover:bg-violet-700 active:scale-95 text-white text-xs font-bold shadow-sm transition-all cursor-pointer">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                </svg>
+                <span class="max-sm:hidden">افزودن ردیف</span>
+            </button>
+        </x-slot:actions>
+    <div>
+        <div class="pb-4 flex flex-wrap items-center gap-1.5 sm:gap-2" x-show="getActiveLimitsCount() > 0 || enableModuleItemizedPricing">
                 <template x-if="getActiveLimitsCount() > 0">
                     <span
                         class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-black text-amber-700 bg-amber-50 dark:bg-amber-500/20 dark:text-amber-300 px-2.5 py-1 rounded-lg border border-amber-200 dark:border-amber-500/30">
@@ -207,27 +187,6 @@
                     </span>
                 </template>
             </div>
-        </div>
-
-        <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-100 dark:border-gray-700/50 w-full sm:w-auto">
-            <button type="button" @click="mobileSectionOpen.invoiceDetails = !mobileSectionOpen.invoiceDetails"
-                    class="sm:hidden inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black bg-violet-50 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800 cursor-pointer">
-                <span x-text="mobileSectionOpen.invoiceDetails ? 'بستن اقلام' : 'مشاهده (' + faNum(invoiceItems.length) + ')'"></span>
-                <svg class="w-3.5 h-3.5 transition-transform duration-200" :class="mobileSectionOpen.invoiceDetails ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                </svg>
-            </button>
-            <button type="button" @click="addCustomInvoiceItem()"
-                    class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 active:scale-95 text-white text-xs font-bold shadow-sm transition-all cursor-pointer">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
-                </svg>
-                <span>افزودن ردیف</span>
-            </button>
-        </div>
-    </div>
-
-    <div :class="{'hidden sm:block': !mobileSectionOpen.invoiceDetails}">
     <div class="hidden sm:block overflow-x-auto" x-show="invoiceItems.length > 0">
         <table class="w-full text-sm min-w-[760px]">
             <thead>
@@ -474,7 +433,9 @@
                         <span class="text-xs text-gray-400">{{ $currencyLabel }}</span>
                     </td>
                     <td class="px-2 py-3 text-center">
-                        <x-ui.delete-button @confirmed="removeInvoiceItem(idx)" class="shrink-0" />
+                        <x-ui.action-button variant="rose" title="حذف ردیف" @click="rowToDelete = idx">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </x-ui.action-button>
                     </td>
                 </tr>
             </template>
@@ -483,7 +444,7 @@
     </div>
 
         {{-- Mobile Cards for Invoice Items --}}
-        <div class="sm:hidden p-3.5 space-y-3 bg-gray-50/60 dark:bg-gray-900/30 divide-y divide-gray-100 dark:divide-gray-800" x-show="invoiceItems.length > 0">
+        <div class="sm:hidden space-y-3 divide-y divide-gray-100 dark:divide-gray-800" x-show="invoiceItems.length > 0">
             <template x-for="(item, idx) in invoiceItems" :key="'mob-' + idx + '-' + (item.item_id || 'custom')">
                 <div class="pt-3 first:pt-0">
                     <div class="p-3.5 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/50 shadow-xs space-y-3">
@@ -524,7 +485,9 @@
                                 </div>
                             </div>
 
-                            <x-ui.delete-button @confirmed="removeInvoiceItem(idx)" class="shrink-0" />
+                            <x-ui.action-button variant="rose" title="حذف ردیف" @click="rowToDelete = idx">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </x-ui.action-button>
                         </div>
 
                         {{-- Limits if any --}}
@@ -644,15 +607,29 @@
             </template>
         </div>
 
-        <div x-show="invoiceItems.length === 0" class="p-8 text-center text-xs text-gray-400">
-        هنوز موردی به فاکتور اضافه نشده — ماژول‌ها و پکیج را در مراحل قبل انتخاب کنید یا ردیف دلخواه
-        بسازید.
+        <x-ui.modal show="rowToDelete !== null" close="rowToDelete = null" panel-class="text-center">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 flex items-center justify-center">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </div>
+            <div>
+                <h3 class="text-sm font-black text-gray-900 dark:text-white">حذف ردیف فاکتور</h3>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">این ردیف از اقلام فاکتور حذف می‌شود.</p>
+            </div>
+            <div class="flex items-center justify-center gap-2.5 pt-2">
+                <button type="button" @click="rowToDelete = null" class="px-5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-700/60 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-bold cursor-pointer">انصراف</button>
+                <button type="button" @click="removeInvoiceItem(rowToDelete); rowToDelete = null" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black cursor-pointer">بله، حذف شود</button>
+            </div>
+        </x-ui.modal>
+
+        <x-ui.empty-state x-show="invoiceItems.length === 0" class="py-8!"
+                          title="هنوز ردیفی به فاکتور اضافه نشده"
+                          description="ماژول‌ها و پکیج را در مراحل قبل انتخاب کنید یا ردیف دلخواه بسازید."/>
     </div>
-    </div>
-</x-resellerhub::card>
+    </x-ui.accordion-card>
+</div>
 
 <div class="grid grid-cols-1 lg:grid-cols-5 gap-6" x-show="issueInvoice" x-transition>
-    <x-resellerhub::card class="p-6 sm:p-7 space-y-5 lg:col-span-3">
+    <x-resellerhub::card x-bind:class="(invoiceItems.length > 0 && getInvoiceSubtotal() > 0) ? 'lg:col-span-3' : 'lg:col-span-5'" class="space-y-5 p-0! pt-6! rounded-none! border-x-0! border-b-0! shadow-none! bg-transparent!">
         <div class="flex flex-wrap gap-2 items-center justify-between">
             <h3 class="text-sm font-black text-gray-800 dark:text-gray-100 flex items-center gap-2">
                 <svg class="w-4.5 h-4.5 text-indigo-500" fill="none" viewBox="0 0 24 24"
@@ -661,13 +638,8 @@
                           d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                 </svg>
                 شرایط، قوانین و یادداشت فاکتور
+                <x-ui.info-tip title="شرایط و قوانین فاکتور" text="این متن از «تنظیمات / مالی و فاکتور» خوانده می‌شود."/>
             </h3>
-            <button type="button" @click="invoiceTermsLocked = !invoiceTermsLocked"
-                    class="text-xs font-black px-2.5 py-1 rounded-lg border transition-all cursor-pointer"
-                    :class="invoiceTermsLocked
-                                        ? 'bg-indigo-50 border-indigo-200 text-indigo-600 dark:bg-indigo-500/10 dark:border-indigo-500/30 dark:text-indigo-400'
-                                        : 'bg-gray-100 border-gray-200 text-gray-500 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-400'"
-                    x-text="invoiceTermsLocked ? 'از تنظیمات' : 'ویرایش'"></button>
         </div>
 
 
@@ -679,15 +651,15 @@
                                  placeholder="شرایط، قوانین و یادداشت فاکتور..."></x-resellerhub::textarea>
     </x-resellerhub::card>
 
-    <x-resellerhub::card
-        class="p-6 sm:p-7 space-y-4 lg:col-span-2 bg-gray-50 dark:bg-gray-800/80 flex flex-col justify-between"
+    <x-resellerhub::card x-show="invoiceItems.length > 0 && getInvoiceSubtotal() > 0" x-transition
+        class="p-6 sm:p-7 space-y-4 lg:col-span-2 bg-gray-50 dark:bg-gray-800/80 flex flex-col justify-between max-sm:p-0! max-sm:pt-6! max-sm:rounded-none! max-sm:border-x-0! max-sm:border-b-0! max-sm:shadow-none! max-sm:bg-transparent!"
     >
         <div>
             <div
-                class="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-700/50">
-                <h3 class="text-sm font-black text-gray-800 dark:text-gray-100 flex items-center gap-2">
+                class="flex items-center justify-between">
+                <h3 class="text-sm font-black text-gray-800 dark:text-gray-100 flex items-center gap-1">
                     <span
-                        class="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                        class="text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                                              stroke-width="2">
                                             <path stroke-linecap="round" stroke-linejoin="round"
@@ -766,23 +738,10 @@
                             <span
                                 class="ms-1 text-xs font-black text-amber-600 dark:text-amber-400 select-none">٪</span>
                         </div>
-                        <button type="button" @click="toggleTaxRateLock()"
-                                class="p-1.5 rounded-xl border-2 transition-all active:scale-95 cursor-pointer shrink-0"
-                                :class="!taxRateLocked
-                                                    ? 'border-amber-500 bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:border-amber-500/50 dark:text-amber-400 shadow-sm'
-                                                    : 'border-amber-200 text-amber-500 hover:text-amber-700 hover:border-amber-400 hover:bg-amber-50/50 dark:border-amber-700/50 dark:text-amber-500 dark:hover:bg-amber-900/30'"
-                                :title="taxRateLocked ? 'ویرایش دستی نرخ مالیات' : 'قفل کردن نرخ مالیات (طبق تنظیمات)'">
-                            <svg x-show="taxRateLocked" class="w-3.5 h-3.5" fill="none"
-                                 viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                      d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-                            </svg>
-                            <svg x-show="!taxRateLocked" class="w-3.5 h-3.5" x-cloak fill="none"
-                                 viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                      d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
-                            </svg>
-                        </button>
+                        {{-- نرخ مالیات فقط از تنظیمات نماینده خوانده می‌شود --}}
+                        <span title="از تنظیمات فاکتور نماینده" class="p-1.5 rounded-xl border-2 border-amber-200 text-amber-500 dark:border-amber-800 shrink-0 select-none">
+                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                        </span>
                     </div>
                 </div>
 
@@ -801,22 +760,13 @@
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 <span
                                     class="text-xs font-bold text-rose-900 dark:text-rose-200">{{ __('resellerhub::messages.wizard.step3.reseller_discount') }}</span>
-                                <template x-if="getActivePackage() && getActivePackageDiscount() > 0">
-                                    <span
-                                        class="text-[9px] px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 font-bold"
-                                        x-text="'(شامل تخفیف پکیج)'"></span>
-                                </template>
+                                <template x-if="getActivePackage() && getActivePackageDiscount() > 0"><x-ui.info-tip title="تخفیف پکیج" text="تخفیف پکیج انتخاب‌شده در این مبلغ لحاظ شده است."/></template>
                                 <template x-if="getInvoiceDiscount() > 0 && getInvoiceSubtotal() > 0">
                                     <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-black font-sans shadow-2xs">
                                         ٪<span x-text="faNum(Math.min(100, Math.round((getInvoiceDiscount() / getInvoiceSubtotal()) * 100)))"></span> تخفیف
                                     </span>
                                 </template>
                             </div>
-                            <template x-if="getInvoiceDiscount() > 0">
-                                <div
-                                    class="text-xs font-black text-rose-600 dark:text-rose-400 tabular-nums mt-0.5"
-                                    x-text="'− ' + formatAmount(getInvoiceDiscount()) + ' {{ $currencyLabel }}'"></div>
-                            </template>
                             <template x-if="!getInvoiceDiscount() || getInvoiceDiscount() === 0">
                                 <div class="text-xs text-rose-400/80 font-medium mt-0.5">بدون
                                     تخفیف
@@ -824,14 +774,10 @@
                             </template>
                         </div>
                     </div>
-                    <div class="flex items-center gap-1.5">
-                        <input type="text" inputmode="numeric" x-model="invoiceDiscountDisplay"
-                               @input="handleInvoiceDiscountInput($event)"
-                               @change="updateInvoiceDiscount()"
-                               class="w-28 sm:w-32 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-white dark:bg-gray-900/60 px-2 py-1.5 text-center text-xs font-black text-rose-900 dark:text-white focus:border-rose-500 focus:ring-2 focus:ring-rose-500/15 transition-all tabular-nums shadow-2xs"
-                               placeholder="۰">
-                        <span
-                            class="text-xs text-rose-400 font-bold shrink-0">{{ $currencyLabel }}</span>
+                    <div class="max-sm:basis-full sm:w-44 sm:ms-auto">
+                        <x-ui.price-input x-model="invoiceDiscountAmount" max-expr="getInvoiceSubtotal()" :show-words="true"
+                                          placeholder="۰" currency="{{ $currencyLabel }}"
+                                          @input="invoiceDiscountUserModified = true"/>
                     </div>
                 </div>
             </div>
@@ -839,10 +785,10 @@
 
         <div class="pt-3">
             <div
-                class="p-4 rounded-2xl bg-emerald-600 text-white shadow-md shadow-emerald-600/20 flex flex-wrap items-center justify-between gap-3">
+                class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-900 dark:text-emerald-100 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
                     <span
-                        class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-xs flex items-center justify-center text-white shrink-0">
+                        class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                              stroke-width="2.5">
                                             <path stroke-linecap="round" stroke-linejoin="round"
@@ -851,24 +797,24 @@
                                     </span>
                     <div>
                         <div
-                            class="text-xs font-bold text-emerald-100">{{ __('resellerhub::messages.wizard.step3.final_payable') }}</div>
-                        <div class="text-xs text-emerald-200/80 font-medium mt-0.5">شامل مالیات و
+                            class="text-xs font-bold text-emerald-900 dark:text-emerald-200">{{ __('resellerhub::messages.wizard.step3.final_payable') }}</div>
+                        <div class="text-xs text-emerald-600/80 dark:text-emerald-400/80 font-medium mt-0.5">شامل مالیات و
                             اعمال تخفیف
                         </div>
                     </div>
                 </div>
-                <div class="text-end">
-                                    <span class="text-xl sm:text-2xl font-black text-white tabular-nums tracking-tight"
+                <div class="text-end ms-auto">
+                                    <span class="text-xl sm:text-2xl font-black text-emerald-700 dark:text-emerald-300 tabular-nums tracking-tight"
                                           x-text="formatAmount(getInvoiceTotal())"></span>
-                    <span class="text-xs font-bold text-emerald-200 ms-1">{{ $currencyLabel }}</span>
+                    <span class="text-xs font-bold text-emerald-600/80 dark:text-emerald-400 ms-1">{{ $currencyLabel }}</span>
                 </div>
             </div>
         </div>
     </x-resellerhub::card>
 </div>
-<x-resellerhub::card class="p-4 sm:p-5 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+<x-resellerhub::card class="p-0! pt-6! rounded-none! border-x-0! border-b-0! shadow-none! bg-transparent! flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
     <button type="button" @click="prevStep()"
-            class="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-6 py-2.5 sm:py-3 rounded-xl bg-gray-100 dark:bg-gray-700/60 hover:bg-gray-200 dark:hover:bg-gray-700 text-xs sm:text-sm font-black text-gray-600 dark:text-gray-300 transition-all active:scale-95 cursor-pointer w-full sm:w-auto shrink-0">
+            class="h-10 inline-flex items-center justify-center gap-2 px-5 rounded-xl text-xs font-black transition-all active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap w-full sm:w-auto shrink-0 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700/60 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200">
         <svg class="w-4 h-4 rtl:rotate-180 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
@@ -877,7 +823,7 @@
     </button>
 
     <button type="submit" :disabled="submitting"
-            class="inline-flex items-center justify-center gap-2 sm:gap-2.5 px-4 sm:px-8 py-2.5 sm:py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-black shadow-md shadow-indigo-600/20 transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed w-full sm:w-auto shrink-0">
+            class="h-10 inline-flex items-center justify-center gap-2 px-5 rounded-xl text-xs font-black transition-all active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap w-full sm:w-auto shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-600/20">
         <svg x-show="!submitting" class="w-4 sm:w-5 h-4 sm:h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
         </svg>

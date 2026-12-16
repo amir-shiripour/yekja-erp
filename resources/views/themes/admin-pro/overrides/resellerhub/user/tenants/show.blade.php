@@ -93,7 +93,7 @@
     @include('resellerhub::user.packages.partials.icons-script')
 
     <div x-data="tenantDetails(window.tenantPageConfig)"
-         class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 pb-32 md:pb-8 relative">
+         class="max-w-screen-2xl mx-auto space-y-6 sm:space-y-8 relative">
 
         @include('resellerhub::partials.toast')
 

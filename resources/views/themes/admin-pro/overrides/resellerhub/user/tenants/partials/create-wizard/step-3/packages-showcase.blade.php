@@ -1,11 +1,10 @@
-<div
-    class="relative overflow-hidden rounded-2xl border border-gray-100 dark:border-gray-700/50 bg-white dark:bg-gray-800 shadow-xs">
-    <div class="relative p-5 sm:p-7 space-y-5">
+<div>
+    <div class="space-y-5">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div class="flex items-start gap-4">
+            <div class="flex items-center gap-2">
                 <span
-                    class="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 ring-1 ring-indigo-100 dark:ring-indigo-900/50">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    class="text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                               d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
                                     </svg>
@@ -23,15 +22,15 @@
                 <button type="button" @click="savePackageModalOpen = true"
                         class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-black shadow-sm shadow-indigo-600/20 transition-all active:scale-95 cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
-                              d="M12 4v16m8-8H4"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
                     </svg>
                     <span>{{ __('resellerhub::messages.wizard.step3.save_current_preset') }}</span>
                 </button>
                 <a href="{{ route('reseller.packages.index') }}" target="_blank"
-                   class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 text-xs font-bold border border-gray-200 dark:border-gray-700 hover:border-indigo-200 dark:hover:border-indigo-800 transition">
+                   class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 text-xs sm:text-sm font-bold border border-gray-200 dark:border-gray-700 hover:border-indigo-200 dark:hover:border-indigo-800 transition">
                     {{ __('resellerhub::messages.wizard.step3.manage_packages') }}
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                               d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
                     </svg>
@@ -39,26 +38,17 @@
             </div>
         </div>
 
-        {{-- Mobile Toggle for Packages Showcase --}}
-        <div class="sm:hidden flex items-center justify-between pt-3 border-t border-gray-100 dark:border-gray-700/50">
-            <div class="text-xs font-bold text-gray-600 dark:text-gray-300">
+
+        <x-ui.accordion-card title="پکیج انتخاب‌شده" body-class="p-0! border-none! space-y-4" header-class="px-0! sm:px-0! border-b-0! rounded-none! hover:bg-transparent!" class="border-0! shadow-none! bg-transparent! rounded-none!">
+            <x-slot:heading class="p-0 border-none!">
                 <template x-if="getActivePackage()">
-                    <span>پکیج: <strong class="text-indigo-600 dark:text-indigo-400" x-text="getActivePackage().name"></strong></span>
+                    <span>پکیج: <span class="text-indigo-600 dark:text-indigo-400" x-text="getActivePackage().name"></span></span>
                 </template>
                 <template x-if="!getActivePackage()">
-                    <span class="text-gray-400">بدون پکیج (سفارشی)</span>
+                    <span class="text-gray-500 dark:text-gray-400">بدون پکیج (سفارشی)</span>
                 </template>
-            </div>
-            <button type="button" @click="mobileSectionOpen.packages = !mobileSectionOpen.packages"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 cursor-pointer">
-                <span x-text="mobileSectionOpen.packages ? 'بستن پکیج‌ها' : 'مشاهده و انتخاب پکیج'"></span>
-                <svg class="w-3.5 h-3.5 transition-transform duration-200" :class="mobileSectionOpen.packages ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                </svg>
-            </button>
-        </div>
-
-        <div :class="{'hidden sm:block': !mobileSectionOpen.packages}" class="space-y-4">
+            </x-slot:heading>
+        <div class="space-y-4">
         <template x-if="packages.length === 0">
             <div
                 class="rounded-2xl bg-gray-50/80 dark:bg-gray-900/40 border border-dashed border-indigo-200 dark:border-indigo-900/50 p-6 sm:p-8 text-center">
@@ -95,34 +85,20 @@
             <div class="space-y-4">
                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
                     <template x-for="pkg in packages" :key="pkg.id">
-                        <button type="button" @click="togglePackage(pkg)"
-                                class="group relative text-start rounded-2xl p-4 transition-all duration-200 cursor-pointer select-none overflow-hidden border"
+                        <div role="checkbox" tabindex="0" :aria-checked="activePackageId === pkg.id ? 'true' : 'false'"
+                                @click="togglePackage(pkg)" @keydown.enter.prevent="togglePackage(pkg)" @keydown.space.prevent="togglePackage(pkg)"
+                                class="group relative focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 text-start rounded-2xl p-4 transition-all duration-200 cursor-pointer select-none overflow-hidden border"
                                 :class="activePackageId === pkg.id
                                                     ? 'shadow-sm scale-[1.01]'
                                                     : 'bg-gray-50/60 dark:bg-gray-900/40 border-gray-200 dark:border-gray-700 hover:border-indigo-300 dark:hover:border-indigo-700 hover:bg-white dark:hover:bg-gray-800 hover:shadow-md hover:scale-[1.01]'"
                                 :style="getPackageCardStyle(pkg)">
-
-                            <template x-if="activePackageId === pkg.id">
-                                <span
-                                    class="absolute top-0 left-0 px-3 py-1 rounded-br-xl text-white text-xs font-black flex items-center gap-1 shadow-xs"
-                                    :style="getPackageRibbonStyle(pkg)">
-                                                    <svg class="w-3 h-3" fill="none" stroke="currentColor"
-                                                         viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                              stroke-width="3" d="M5 13l4 4L19 7"/>
-                                                    </svg>
-                                                    {{ __('resellerhub::messages.wizard.step3.active_package_badge') }}
-                                                </span>
-                            </template>
+                            {{-- one package at a time: the card toggles, the checkbox only mirrors it --}}
+                            <div class="absolute top-3 left-3 pointer-events-none" aria-hidden="true">
+                                <x-ui.checkbox size="sm" checked-expr="activePackageId === pkg.id" tabindex="-1"/>
+                            </div>
 
                             <div class="flex items-start gap-3.5">
-                                <span
-                                    class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-colors"
-                                    :class="getPackageIconClass(pkg.color, activePackageId === pkg.id)"
-                                    :style="getPackageIconStyle(pkg.color, activePackageId === pkg.id)"
-                                    x-html="renderIcon(pkg.icon, 'w-5 h-5')"></span>
-
-                                <div class="min-w-0 flex-1 pt-0.5">
+                                <div class="min-w-0 flex-1 pt-0.5 pe-6">
                                     <h4 class="text-sm font-black truncate leading-6"
                                         :class="activePackageId === pkg.id ? 'text-indigo-900 dark:text-indigo-200' : 'text-gray-900 dark:text-white'"
                                         x-text="pkg.name"></h4>
@@ -173,6 +149,12 @@
                                                                     x-text="faNum(getPackageLimitsCount(pkg)) + ' سقف/لیمیت'"></span>
                                                             </span>
                                         </template>
+
+                                        <template x-if="activePackageId === pkg.id && isCustomPackage()">
+                                            <x-ui.badge variant="purple" dot pulse>
+                                                <span x-text="'پکیج سفارشی‌شده' + (getExtraModulesCount() > 0 ? ' (+ ' + faNum(getExtraModulesCount()) + ' ماژول مازاد)' : '')"></span>
+                                            </x-ui.badge>
+                                        </template>
                                     </div>
                                 </div>
                             </div>
@@ -219,93 +201,25 @@
                                     <span
                                         class="text-xs font-bold text-gray-400 dark:text-gray-500">بدون تعرفه ثابت</span>
                                 </template>
-
-                                <span
-                                    class="shrink-0 w-7 h-7 rounded-full flex items-center justify-center transition-all"
-                                    :class="activePackageId === pkg.id
-                                                          ? 'text-white shadow-sm'
-                                                          : 'bg-white dark:bg-gray-800 text-gray-400 dark:text-gray-500 border border-gray-200 dark:border-gray-700 group-hover:border-indigo-300 group-hover:text-indigo-600'"
-                                    :style="getPackageCheckStyle(pkg)">
-                                                    <svg x-show="activePackageId === pkg.id" class="w-3.5 h-3.5"
-                                                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                              stroke-width="2.5" d="M5 13l4 4L19 7"/>
-                                                    </svg>
-                                                    <svg x-show="activePackageId !== pkg.id" class="w-3.5 h-3.5"
-                                                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                              stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
-                                                    </svg>
-                                                </span>
                             </div>
-                        </button>
+                        </div>
                     </template>
                 </div>
 
-                <template x-if="activePackageId">
-                    <div
-                        class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 px-4 py-3">
-                        <div class="flex items-center gap-3 flex-wrap">
-                            <span
-                                class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-800 dark:text-indigo-200">
-                                                <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor"
-                                                     viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                          stroke-width="2.5" d="M5 13l4 4L19 7"/>
-                                                </svg>
-                                                پکیج اعمال شد — ماژول‌ها و قابلیت‌های پکیج انتخاب شدند (امکان سفارشی‌سازی وجود دارد)
-                                            </span>
-                            <template x-if="isCustomPackage()">
-                                <span
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200/60 dark:border-purple-800/40 text-xs font-black">
-                                    <span
-                                        class="w-1.5 h-1.5 rounded-full bg-purple-500 animate-pulse"></span>
-                                                    پکیج سفارشی‌شده
-                                                    <template x-if="getExtraModulesCount() > 0">
-                                                        <span
-                                                            x-text="'(+ ' + faNum(getExtraModulesCount()) + ' ماژول مازاد)'"></span>
-                                                    </template>
-                                                </span>
-                            </template>
-                            <template x-if="getPackageLimitsCount(getActivePackage()) > 0">
-                                <span
-                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/60 dark:border-amber-800/40 text-xs font-black">
-                                    <svg class="w-3.5 h-3.5 text-amber-600" fill="none"
-                                         stroke="currentColor" viewBox="0 0 24 24"><path
-                                            stroke-linecap="round" stroke-linejoin="round"
-                                            stroke-width="2"
-                                            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                                    <span
-                                                        x-text="'سقف/لیمیت‌های پکیج اعمال شد (' + faNum(getPackageLimitsCount(getActivePackage())) + ' مورد)'"></span>
-                                                </span>
-                            </template>
-                        </div>
-                        <button type="button"
-                                @click="activePackageId = null; syncInvoiceItemsFromModules(); showToast('انتخاب پکیج لغو شد.');"
-                                class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 border border-rose-200/80 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-xs font-bold transition-colors cursor-pointer shrink-0 whitespace-nowrap">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
-                                 viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M6 18L18 6M6 6l12 12"/>
-                            </svg>
-                            لغو انتخاب پکیج
-                        </button>
-                    </div>
-                </template>
             </div>
         </template>
         </div>
+        </x-ui.accordion-card>
     </div>
 </div>
 
 {{-- Package Duration & Pricing Selector --}}
-<div
-    class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-gray-800/90 border border-gray-100 dark:border-gray-700/50 shadow-xs space-y-3">
+<div class="pt-6 border-t border-gray-100 dark:border-gray-700/50 space-y-3">
     <div
-        class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-gray-100 dark:border-gray-700/50">
-        <div class="flex items-center gap-2.5">
+        class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
             <span
-                class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                class="text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path
                         stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -314,23 +228,15 @@
                 <h3 class="text-xs sm:text-sm font-black text-gray-900 dark:text-white">مدت زمان اعتبار سامانه</h3>
             </div>
         </div>
-        <div class="flex items-center w-full sm:hidden">
-            <button type="button" @click="mobileSectionOpen.duration = !mobileSectionOpen.duration"
-                    class="sm:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 cursor-pointer">
-                <span x-text="mobileSectionOpen.duration ? 'بستن دوره‌ها' : 'تغییر دوره (' + durationLabel + ')'"></span>
-                <svg class="w-3.5 h-3.5 transition-transform duration-200" :class="mobileSectionOpen.duration ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                </svg>
-            </button>
-        </div>
+
     </div>
 
-    <div :class="{'hidden sm:block': !mobileSectionOpen.duration}" class="space-y-3">
+    <div class="space-y-3">
     {{-- State 1: Package is One-Time (Lifetime) --}}
     <template x-if="getActivePackage() && getActivePackage().price_type === 'one_time'">
         <div
             class="p-4 rounded-xl bg-purple-50/80 dark:bg-purple-950/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
+            <div class="flex flex-col md:flex-row items-center gap-3">
                 <span
                     class="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-900/60 text-purple-600 dark:text-purple-300 flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -338,14 +244,14 @@
                               d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                     </svg>
                 </span>
-                <div>
+                <div class="text-center md:text-right">
                     <h4 class="text-xs sm:text-sm font-black text-purple-900 dark:text-purple-100">اعتبار دائمی (یک‌بار
                         پرداخت - مادام‌العمر)</h4>
-                    <p class="text-xs text-purple-700/80 dark:text-purple-300/80 mt-0.5">این سامانه به صورت نامحدود و
+                    <p class="text-xs text-purple-700/80 dark:text-purple-300/80 mt-2">این سامانه به صورت نامحدود و
                         بدون نیاز به تمدید سالانه یا ماهانه فعال می‌گردد.</p>
                 </div>
             </div>
-            <div class="text-left sm:text-right shrink-0">
+            <div class="flex md:flex-col items-center md:items-start justify-between shrink-0">
                 <div class="text-sm font-black tabular-nums text-purple-700 dark:text-purple-300">
                     <span x-text="formatAmount(getActivePackage().one_time_price || 0)"></span>
                     <span class="text-xs font-normal" x-text="currencyLabel"></span>
@@ -419,10 +325,17 @@
     {{-- State 4: Subscription options grid --}}
     <template
         x-if="availableDurationOptions.length > 0 && (!getActivePackage() || (getActivePackage().price_type !== 'one_time' && getActivePackage().price_type !== 'free'))">
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 pt-1">
+        <div>
+        <div class="sm:hidden">
+            <x-ui.searchable-select :searchable="false" :clearable="false" placeholder="انتخاب دوره"
+                         dynamic-options="availableDurationOptions.map(o => ({ value: String(o.value), label: o.label }))"
+                         dynamic-value="String(form.expires_in_months || '')"
+                         @option-selected="$event.detail && selectPackageDuration($event.detail.value)"/>
+        </div>
+        <div class="max-sm:hidden grid grid-cols-3 md:grid-cols-5 lg:grid-cols-8 gap-2 pt-1">
             <template x-for="opt in availableDurationOptions" :key="opt.value">
                 <label @click="selectPackageDuration(opt.value)"
-                       class="relative flex flex-col justify-between p-3.5 rounded-2xl border cursor-pointer transition-all select-none text-center group"
+                       class="relative flex flex-col justify-between p-2.5 rounded-xl border cursor-pointer transition-all select-none text-center group"
                        :class="String(form.expires_in_months) === String(opt.value)
                                           ? 'bg-indigo-50 dark:bg-indigo-950/40 border-transparent text-indigo-700 dark:text-indigo-300 shadow-xs'
                                           : 'bg-gray-50/60 dark:bg-gray-900/40 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:border-indigo-300 dark:hover:border-indigo-700 hover:bg-white'">
@@ -430,10 +343,7 @@
                            :checked="String(form.expires_in_months) === String(opt.value)" class="sr-only">
 
                     <template x-if="opt.value === '12'">
-                        <span
-                            class="absolute -top-2.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[9px] font-black shadow-xs">
-                            توصیه شده
-                        </span>
+                        <svg class="absolute top-1.5 right-1.5 size-3.5 text-amber-400" viewBox="0 0 24 24" fill="currentColor" aria-label="توصیه شده"><title>توصیه شده</title><path d="M11.48 3.5a.56.56 0 011.04 0l2.13 5.11a.56.56 0 00.47.35l5.52.44c.5.04.7.66.32.99l-4.2 3.6a.56.56 0 00-.18.56l1.28 5.38a.56.56 0 01-.84.61l-4.72-2.88a.56.56 0 00-.59 0l-4.72 2.88a.56.56 0 01-.84-.61l1.28-5.38a.56.56 0 00-.18-.56l-4.2-3.6a.56.56 0 01.32-.99l5.52-.44a.56.56 0 00.47-.35z"/></svg>
                     </template>
 
                     <div class="space-y-1">
@@ -458,7 +368,7 @@
                     </div>
 
                     <div
-                        class="mt-2 pt-2 border-t border-gray-100 dark:border-gray-700/50 flex items-center justify-center">
+                        class="mt-1.5 pt-1.5 border-t border-gray-100 dark:border-gray-700/50 flex items-center justify-center">
                         <span class="w-3.5 h-3.5 rounded-full border flex items-center justify-center"
                               :class="String(form.expires_in_months) === String(opt.value) ? 'border-indigo-600 bg-indigo-600' : 'border-gray-300 dark:border-gray-600'">
                             <span class="w-1.5 h-1.5 rounded-full bg-white"
@@ -468,41 +378,8 @@
                 </label>
             </template>
         </div>
+        </div>
     </template>
     </div>
 </div>
 
-{{-- Modules & Capabilities Section Header with Toggle --}}
-<div
-    class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white dark:bg-gray-800/90 border border-gray-100 dark:border-gray-700/50 shadow-xs">
-    <div class="flex items-center gap-3">
-                        <span
-                            class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
-                            </svg>
-                        </span>
-        <div>
-            <div class="flex items-center gap-2">
-                <h3 class="text-xs sm:text-sm font-black text-gray-900 dark:text-white">فهرست ماژول‌ها و دسترسی‌ها</h3>
-            </div>
-        </div>
-    </div>
-    <div class="flex items-center gap-2 shrink-0">
-        <button type="button" @click="showModulesGrid = !showModulesGrid"
-                class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-black transition-all cursor-pointer border"
-                :class="showModulesGrid
-                                    ? 'bg-gray-100 hover:bg-gray-200 text-gray-700 border-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-200 dark:border-gray-600'
-                                    : 'bg-indigo-600 hover:bg-indigo-700 text-white border-transparent shadow-sm shadow-indigo-500/20'">
-            <svg class="w-4 h-4 transition-transform duration-200"
-                 :class="showModulesGrid ? 'rotate-180' : ''" fill="none" stroke="currentColor"
-                 viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M19 9l-7 7-7-7"/>
-            </svg>
-            <span
-                x-text="showModulesGrid ? 'پنهان‌سازی بخش ماژول‌ها' : 'نمایش و ویرایش ماژول‌ها'"></span>
-        </button>
-    </div>
-</div>
