@@ -5,6 +5,8 @@
     if (empty($triggers)) {
         $triggers = [['type' => '', 'config' => []]];
     }
+    $currentModule = old('module', $workflow->module ?? \Modules\Workflows\Support\WorkflowModuleRegistry::GENERAL);
+    $moduleOptions = $moduleOptions ?? \Modules\Workflows\Support\WorkflowModuleRegistry::options([$currentModule]);
 @endphp
 
 <style>
@@ -89,6 +91,18 @@
                 <textarea name="description" rows="2.5"
                           class="block w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-indigo-500 focus:ring-indigo-500/20 focus:ring-4 transition-all py-3 px-4 shadow-sm"
                           placeholder="یادداشتی برای مدیران سیستم...">{{ old('description', $workflow->description ?? '') }}</textarea>
+            </div>
+
+            <!-- ماژول (دسته‌بندی) -->
+            <div class="col-span-1 md:col-span-2 space-y-2">
+                <label for="wf-module" class="block text-sm font-semibold text-gray-700 dark:text-gray-300">ماژول مالک گردش کار <span class="text-red-500">*</span></label>
+                <select name="module" id="wf-module"
+                        class="block w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:border-indigo-500 focus:ring-indigo-500/20 focus:ring-4 transition-all py-3 px-4 shadow-sm">
+                    @foreach($moduleOptions as $moduleSlug => $moduleLabel)
+                        <option value="{{ $moduleSlug }}" @selected($currentModule === $moduleSlug)>{{ $moduleLabel }}</option>
+                    @endforeach
+                </select>
+                <p class="text-xs text-gray-400">این گردش کار در دسته‌بندی همین ماژول قرار می‌گیرد و فقط در تنظیمات همان ماژول به‌صورت داینامیک نمایش داده می‌شود. اگر «عمومی» را انتخاب کنید، ماژول مالک به‌صورت خودکار از روی کلید، نوع تریگر و رویدادهای همین گردش کار تعیین می‌شود.</p>
             </div>
 
             <!-- وضعیت فعال -->

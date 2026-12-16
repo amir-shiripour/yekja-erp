@@ -94,6 +94,8 @@
             </x-ui.alert>
         @endif
 
+        @include('workflows::partials.settings-automation-tabs-open', ['module' => 'reminders'])
+
         <form action="{{ route('user.reminders.settings.update') }}" method="POST"
               x-data="{ submitting: false }"
               @submit="submitting = true"
@@ -250,6 +252,9 @@
                 alpine-loading="submitting"
             />
         </form>
+        @include('workflows::partials.settings-automation-tabs-close', ['module' => 'reminders'])
+
+
         <div class="h-28 md:hidden" style="height: 7rem;" aria-hidden="true"></div>
     </div>
 @endsection

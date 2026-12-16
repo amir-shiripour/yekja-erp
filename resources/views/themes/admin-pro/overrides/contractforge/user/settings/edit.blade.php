@@ -371,34 +371,7 @@
 
         @if($workflowsAvailable ?? false)
             <div x-show="activeTab === 'workflows'" x-cloak class="mt-6">
-                <x-ui.accordion-card title="گردش‌کارهای قرارداد" :open="true">
-                    <div class="space-y-2">
-                        @forelse($workflows as $wf)
-                            <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-gray-200/70 dark:border-gray-700/60 bg-gray-50/50 dark:bg-gray-900/30">
-                                <div class="min-w-0">
-                                    <div class="text-sm font-bold text-gray-800 dark:text-gray-100">{{ $wf->name }}</div>
-                                    <div class="text-[11px] text-gray-500 dark:text-gray-400 mt-1 space-x-2 space-x-reverse">
-                                        @forelse($wf->triggers as $trigger)
-                                            <span>{{ \Modules\ContractForge\Services\ContractWorkflowService::triggerLabel($trigger) }}</span>
-                                        @empty
-                                            <span>بدون تریگر</span>
-                                        @endforelse
-                                    </div>
-                                </div>
-                                <div class="flex items-center gap-2 shrink-0">
-                                    <x-ui.badge :variant="$wf->is_active ? 'emerald' : 'gray'" size="sm">
-                                        {{ $wf->is_active ? 'فعال' : 'غیرفعال' }}
-                                    </x-ui.badge>
-                                    <x-ui.action-button :href="route('user.workflows.index')" variant="neutral" size="sm" label="مدیریت گردش‌کار" />
-                                </div>
-                            </div>
-                        @empty
-                            <p class="text-xs text-gray-500 dark:text-gray-400">
-                                هنوز گردش‌کاری برای قرارداد تعریف نشده است. برای زمان‌بندی صدور قرارداد، یک گردش‌کار با تریگر زمان‌بندی در ماژول گردش کار بساز.
-                            </p>
-                        @endforelse
-                    </div>
-                </x-ui.accordion-card>
+                <livewire:workflows.module-panel module="contractforge" />
             </div>
         @endif
     </div>

@@ -45,6 +45,8 @@
                     <span>بازگشت به پروفایل</span>
                 </a>
 
+                @include('workflows::partials.automation-link', ['module' => 'clientcalls'])
+
                 @can('client-calls.create')
                     <a href="{{ route('user.clients.calls.create', $client) }}"
                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 hover:shadow-lg hover:shadow-emerald-500/30 transition-all duration-200">

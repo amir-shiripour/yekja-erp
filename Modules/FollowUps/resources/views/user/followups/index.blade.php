@@ -21,6 +21,8 @@
                 </p>
             </div>
 
+            @include('workflows::partials.automation-link', ['module' => 'followups'])
+
             @can('followups.create')
                 <a href="{{ route('user.followups.create') }}"
                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-amber-500 text-white hover:bg-amber-600 shadow-sm">

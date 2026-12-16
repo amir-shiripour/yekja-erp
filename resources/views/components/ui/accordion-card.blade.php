@@ -6,6 +6,7 @@
     'bodyClass' => 'p-4 sm:p-6',
     'headerClass' => '',
     'mobileSubtitle' => false,
+    'wrapTitle' => false,
 ])
 
 @php
@@ -45,7 +46,7 @@
 
             <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2 min-w-0">
-                    <h2 class="text-sm sm:text-base font-black text-gray-900 dark:text-white truncate">
+                    <h2 class="text-sm sm:text-base font-black text-gray-900 dark:text-white {{ $wrapTitle ? 'whitespace-normal line-clamp-2' : 'truncate' }}">
                         @isset($heading)
                             {{ $heading }}
                         @else

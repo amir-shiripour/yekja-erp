@@ -37,6 +37,11 @@ class WorkflowsServiceProvider extends ServiceProvider
         Event::listen(NodeReached::class, HandleNodeReached::class);
         Event::listen(WorkflowCompleted::class, HandleSubWorkflowCompletion::class);
 
+        // Dynamic per-module workflow panel embedded in module settings pages.
+        if (class_exists(\Livewire\Livewire::class)) {
+            \Livewire\Livewire::component('workflows.module-panel', \Modules\Workflows\Livewire\ModuleWorkflowsPanel::class);
+        }
+
         $this->publishes([
             __DIR__.'/../Config/config.php' => config_path('workflows.php'),
         ], 'workflows-config');

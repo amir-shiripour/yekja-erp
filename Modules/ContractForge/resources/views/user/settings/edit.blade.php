@@ -338,18 +338,9 @@
                 cancel-label="بازگشت"
             />
         </form>
-        @if($workflowsAvailable ?? false)
-            <div class="mt-6">
-                <x-ui.accordion-card title="گردش‌کارهای قرارداد" subtitle="زمان‌بندی و رویدادهای صدور قرارداد در ماژول «گردش کار» مدیریت می‌شود" :open="true">
-                    <div class="space-y-2">
-                        @forelse($workflows as $wf)
-                            <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-gray-200/70 dark:border-gray-700/60 bg-gray-50/50 dark:bg-gray-900/30">
-                                <div class="min-w-0">
-                                    <div class="text-sm font-bold text-gray-800 dark:text-gray-100">{{ $wf->name }}</div>
-                                    <div class="text-[11px] text-gray-500 dark:text-gray-400 mt-1 space-x-2 space-x-reverse">
-                                        @forelse($wf->triggers as $trigger)
-                                            <span>
-                                                {{ \Modules\ContractForge\Services\ContractWorkflowService::triggerLabel($trigger) }}
+        <div class="mt-6">
+            <livewire:workflows.module-panel module="contractforge" />
+        </div>
     </div>
 
     <script>

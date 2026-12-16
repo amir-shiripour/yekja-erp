@@ -14,13 +14,15 @@ return new class extends Migration
 
         Schema::create('workflow_short_links', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('tenant_id')->nullable()->constrained('tenants')->nullOnDelete();
+            $table->unsignedBigInteger('tenant_id')->nullable()->after('id')->index();
             $table->string('code', 16)->unique();
             $table->text('target_url');
             $table->string('target_hash', 64)->index();
             $table->unsignedBigInteger('clicks')->default(0);
             $table->timestamp('expires_at')->nullable()->index();
             $table->timestamps();
+
+            $table->foreign('tenant_id')->references('id')->on('tenants')->nullOnDelete();
         });
     }
 

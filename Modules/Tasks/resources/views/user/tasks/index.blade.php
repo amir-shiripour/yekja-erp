@@ -15,6 +15,8 @@
                 </p>
             </div>
 
+            @include('workflows::partials.automation-link', ['module' => 'tasks'])
+
             <a href="{{ route('user.tasks.create') }}"
                class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">

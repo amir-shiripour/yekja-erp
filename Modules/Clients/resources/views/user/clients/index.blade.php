@@ -64,6 +64,7 @@
 
                 {{-- دکمه‌های عملیات سریع --}}
                 <div class="flex items-center gap-2.5 flex-wrap">
+                    @include('workflows::partials.automation-link', ['module' => 'clients'])
                     @if(request('trashed') != '1')
                         {{-- ویجت ایجاد سریع (Livewire) --}}
                         @can('clients.create')

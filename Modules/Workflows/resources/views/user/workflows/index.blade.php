@@ -12,7 +12,7 @@
                     <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">خودکارسازی فرآیندهای کسب‌وکار، ارسال پیامک و ایجاد وظایف.</p>
                 </div>
                 @can('workflows.manage')
-                    <a href="{{ route('user.workflows.create') }}" class="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-indigo-600 border border-transparent rounded-lg shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+                    <a href="{{ route('user.workflows.create', $activeModule ? ['module' => $activeModule] : []) }}" class="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-indigo-600 border border-transparent rounded-lg shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                         </svg>
@@ -60,9 +60,29 @@
             </div>
         </div>
 
+        {{-- Module categories --}}
+        <div class="bg-white dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 rounded-2xl p-4 shadow-sm">
+            <div class="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar">
+                <a href="{{ route('user.workflows.index') }}"
+                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors
+                       {{ !$activeModule ? 'bg-indigo-600 text-white shadow-sm' : 'bg-gray-50 dark:bg-gray-900/40 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/50 border border-gray-200/70 dark:border-gray-700' }}">
+                    همه ماژول‌ها
+                    <span class="text-[10px] px-1.5 py-0.5 rounded-md {{ !$activeModule ? 'bg-white/20' : 'bg-gray-200/70 dark:bg-gray-700' }}">{{ $stats['total'] }}</span>
+                </a>
+                @foreach($modules as $moduleSlug => $moduleMeta)
+                    <a href="{{ route('user.workflows.index', ['module' => $moduleSlug]) }}"
+                       class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors
+                           {{ $activeModule === $moduleSlug ? 'bg-indigo-600 text-white shadow-sm' : 'bg-gray-50 dark:bg-gray-900/40 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/50 border border-gray-200/70 dark:border-gray-700' }}">
+                        {{ $moduleMeta['label'] }}
+                        <span class="text-[10px] px-1.5 py-0.5 rounded-md {{ $activeModule === $moduleSlug ? 'bg-white/20' : 'bg-gray-200/70 dark:bg-gray-700' }}">{{ (int) $moduleCounts->get($moduleSlug, 0) }}</span>
+                    </a>
+                @endforeach
+            </div>
+        </div>
+
         {{-- Filters --}}
         <div class="bg-white dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow duration-300">
-            <form method="get" action="{{ route('user.workflows.index') }}" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <form method="get" action="{{ route('user.workflows.index') }}" class="grid grid-cols-1 md:grid-cols-5 gap-4">
                 <div class="md:col-span-2">
                     <label for="q" class="sr-only">جستجو</label>
                     <div class="relative">
@@ -101,12 +121,23 @@
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                     </div>
                 </div>
-                <div class="md:col-span-4 flex justify-end items-center gap-3">
+                <div class="relative">
+                    <select name="module" class="block w-full h-11 pl-4 pr-10 appearance-none cursor-pointer rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-slate-900/40 text-sm text-gray-900 dark:text-gray-100 shadow-sm transition-all focus:bg-white dark:focus:bg-slate-900 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 hover:border-gray-300 dark:hover:border-gray-600">
+                        <option value="">همه ماژول‌ها</option>
+                        @foreach($modules as $moduleSlug => $moduleMeta)
+                            <option value="{{ $moduleSlug }}" @selected($activeModule === $moduleSlug)>{{ $moduleMeta['label'] }}</option>
+                        @endforeach
+                    </select>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                    </div>
+                </div>
+                <div class="md:col-span-5 flex justify-end items-center gap-3">
                     <button type="submit" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white text-sm font-medium shadow-sm transition-colors">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" /></svg>
                         اعمال فیلتر
                     </button>
-                    @if(request()->anyFilled(['q', 'status', 'trigger_type']))
+                    @if(request()->anyFilled(['q', 'status', 'trigger_type', 'module']))
                         <a href="{{ route('user.workflows.index') }}" class="inline-flex items-center justify-center p-2.5 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-400 dark:hover:bg-rose-500/20 transition-colors" title="پاک کردن فیلترها">
                             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                         </a>
@@ -122,6 +153,7 @@
                     <thead class="bg-gray-50 dark:bg-gray-700/50">
                     <tr>
                         <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">نام گردش کار</th>
+                        <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">ماژول</th>
                         <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">تریگر (شروع)</th>
                         <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">مراحل</th>
                         <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">وضعیت</th>
@@ -144,6 +176,13 @@
                                         <div class="text-xs text-gray-500 dark:text-gray-400 font-mono">{{ $workflow->key }}</div>
                                     </div>
                                 </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                @php $wfModule = $workflow->module ?: \Modules\Workflows\Support\WorkflowModuleRegistry::GENERAL; @endphp
+                                <a href="{{ route('user.workflows.index', ['module' => $wfModule]) }}"
+                                   class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-800/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors">
+                                    {{ $workflow->module_label }}
+                                </a>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 @if($workflow->triggers->isEmpty())
@@ -247,7 +286,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
+                            <td colspan="7" class="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
                                 <div class="flex flex-col items-center justify-center">
                                     <svg class="h-12 w-12 text-gray-300 dark:text-gray-600 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />

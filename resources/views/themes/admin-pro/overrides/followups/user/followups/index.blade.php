@@ -57,6 +57,7 @@
                         $followupsActiveFilters = count(array_filter(request()->only(['q', 'status', 'task_type', 'priority', 'assignee_id']), fn($v) => $v !== null && $v !== ''));
                     @endphp
                     <x-ui.filter-trigger target="followups-filter" :active-count="$followupsActiveFilters" />
+                    @include('workflows::partials.automation-link', ['module' => 'followups'])
                     @can('followups.create')
                         <a href="{{ route('user.followups.create') }}"
                            class="inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer shrink-0">

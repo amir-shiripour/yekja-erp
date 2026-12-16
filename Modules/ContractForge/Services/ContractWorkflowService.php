@@ -66,7 +66,8 @@ class ContractWorkflowService
         try {
             return \Modules\Workflows\Entities\Workflow::query()
                 ->where(function ($query) {
-                    $query->where('key', 'like', 'contractforge_%')
+                    $query->where('module', 'contractforge')
+                        ->orWhere('key', 'like', 'contractforge_%')
                         ->orWhereHas('stages.actions', function ($actionQuery) {
                             $actionQuery->where('action_type', self::ACTION_ISSUE_CONTRACT);
                         });
