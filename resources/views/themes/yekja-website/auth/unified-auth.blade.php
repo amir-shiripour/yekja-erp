@@ -1,0 +1,215 @@
+@php
+    $isSignupForm = $step === 'profile' || ($step === 'password' && $isNew);
+    // Bottom switch link: offer the other identifier, as sign-up or login.
+    $switchTo = $step === 'password' ? 'mobile' : 'email';
+    $switchAvailable = $switchTo === 'mobile' ? $smsAvailable : $passwordAvailable;
+    $switchLabel = ($isNew ? 'ثبت نام با ' : 'ورود با ') . ($switchTo === 'mobile' ? 'شماره' : 'ایمیل');
+    $cardTitle = match (true) {
+        $step === 'code' => 'تایید شماره موبایل',
+        $isSignupForm => 'ساخت حساب جدید',
+        default => 'ورود به حساب',
+    };
+@endphp
+
+<div class="auth-wrap">
+    <div class="auth-head">
+        <img class="auth-logo" src="{{ asset('themes/yekja-website/images/icon-512x512.webp') }}" alt="لوگوی یکجا" width="64" height="64" />
+        <h1 class="section-h2">ورود یا ثبت‌نام در یکجا</h1>
+    </div>
+
+    <div class="auth-card">
+
+        @if ($step !== 'identifier')
+            <div class="auth-card-top">
+                <button type="button" class="icon-btn" wire:click="backToIdentifier" aria-label="بازگشت">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </button>
+                <h2 class="title-md">{{ $cardTitle }}</h2>
+            </div>
+        @endif
+
+        {{-- Password-step errors sit under the password field instead --}}
+        @if ($error && $step !== 'password')
+            <div class="auth-alert auth-alert-danger">
+                <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span>{{ $error }}</span>
+            </div>
+        @endif
+
+        @if ($notice)
+            <div class="auth-alert auth-alert-success">{{ $notice }}</div>
+        @endif
+
+        @if ($devHint)
+            <div class="auth-alert auth-alert-warning">
+                کد تست (فقط محیط توسعه): <span class="en" style="font-weight:800;">{{ $devHint }}</span>
+            </div>
+        @endif
+
+        {{-- Step 1: identifier --}}
+        @if ($step === 'identifier')
+            <form wire:submit="submitIdentifier" class="yk-form-grid">
+                <div class="yk-field">
+                    <label for="identifier">{{ ['mobile' => 'شماره موبایل', 'email' => 'ایمیل'][$method] ?? 'شماره موبایل یا ایمیل' }}</label>
+                    <input id="identifier" class="yk-input" type="{{ $method === 'email' ? 'email' : 'text' }}" dir="ltr"
+                           inputmode="{{ $method === 'mobile' ? 'tel' : ($method === 'email' ? 'email' : 'text') }}"
+                           wire:model="identifier" autofocus autocomplete="username"
+                           placeholder="{{ ['mobile' => '09123456789', 'email' => 'you@example.com'][$method] ?? '09123456789 یا you@example.com' }}" />
+                    @error('identifier') <p class="auth-error">{{ $message }}</p> @enderror
+                </div>
+
+                <button type="submit" class="btn btn-gold auth-submit" wire:loading.attr="disabled">
+                    <span wire:loading.remove>ادامه</span>
+                    <span wire:loading>در حال بررسی...</span>
+                </button>
+            </form>
+        @endif
+
+        {{-- Step 2: OTP code --}}
+        @if ($step === 'code')
+            <form wire:submit="verifyCode" class="yk-form-grid">
+                <div class="auth-identity">
+                    <button type="button" class="auth-edit" wire:click="backToIdentifier" aria-label="ویرایش شماره">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    </button>
+                    <span class="en">{{ $identifier }}</span>
+                </div>
+
+                <div class="yk-field">
+                    <label for="code">کد تایید ۶ رقمی</label>
+                    {{-- One real input behind six slots (input-otp pattern): paste and SMS autofill keep working --}}
+                    <div class="auth-otp" dir="ltr"
+                         x-data="{ v: @js($code), focused: false }"
+                         @click="$refs.otp.focus()">
+                        <input id="code" x-ref="otp" type="text" inputmode="numeric" maxlength="6"
+                               autocomplete="one-time-code" autofocus spellcheck="false"
+                               :value="v"
+                               @focus="focused = true" @blur="focused = false"
+                               @input="v = $el.value = $el.value.replace(/\D/g, '').slice(0, 6); $wire.code = v" />
+                        @for ($i = 0; $i < 6; $i++)
+                            <div class="auth-otp-slot"
+                                 :class="{ 'is-active': focused && Math.min(v.length, 5) === {{ $i }}, 'is-filled': v.length > {{ $i }} }">
+                                <span x-text="v[{{ $i }}] ?? ''"></span>
+                                <i class="auth-otp-caret" x-show="focused && v.length === {{ $i }}"></i>
+                            </div>
+                        @endfor
+                    </div>
+                    @error('code') <p class="auth-error">{{ $message }}</p> @enderror
+                </div>
+
+                <button type="submit" class="btn btn-gold auth-submit" wire:loading.attr="disabled">
+                    <span wire:loading.remove>تایید و ادامه</span>
+                    <span wire:loading>در حال بررسی...</span>
+                </button>
+
+                {{-- Countdown from the OTP resend interval setting; the button returns when it ends --}}
+                <div class="auth-center auth-hint" wire:key="resend-{{ $sentCount }}"
+                     x-data="{ left: {{ (int) $resendIn }}, t: null,
+                               init() { this.t = setInterval(() => { if (--this.left <= 0) clearInterval(this.t) }, 1000) },
+                               destroy() { clearInterval(this.t) } }">
+                    <span x-show="left > 0">ارسال مجدد کد تا <b class="num" x-text="Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0')"></b> دیگر</span>
+                    <button type="button" class="auth-link" x-show="left <= 0" x-cloak wire:click="resend" wire:loading.attr="disabled">ارسال مجدد کد</button>
+                </div>
+            </form>
+        @endif
+
+        {{-- Step 3: new account profile (mobile sign-up) --}}
+        @if ($step === 'profile')
+            <form wire:submit="completeSignup" class="yk-form-grid">
+                <div class="yk-field">
+                    <label for="name">نام و نام خانوادگی</label>
+                    <input id="name" class="yk-input" type="text" wire:model="name" autofocus autocomplete="name" />
+                    @error('name') <p class="auth-error">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label class="auth-check">
+                        <input type="checkbox" wire:model="terms" />
+                        <span>قوانین و شرایط استفاده را خوانده‌ام و می‌پذیرم.</span>
+                    </label>
+                    @error('terms') <p class="auth-error">{{ $message }}</p> @enderror
+                </div>
+
+                <button type="submit" class="btn btn-gold auth-submit" wire:loading.attr="disabled">
+                    <span wire:loading.remove>ساخت حساب</span>
+                    <span wire:loading>در حال ساخت حساب...</span>
+                </button>
+            </form>
+        @endif
+
+        {{-- E-mail, existing account: password login (Fortify) --}}
+        @if ($step === 'password' && !$isNew)
+            <form method="POST" action="{{ route('login') }}" class="yk-form-grid"
+                  onsubmit="this.querySelector('[type=submit]').disabled = true">
+                @csrf
+                <div class="auth-identity">
+                    <button type="button" class="auth-edit" wire:click="backToIdentifier" aria-label="ویرایش ایمیل">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    </button>
+                    <span class="en">{{ $identifier }}</span>
+                </div>
+                <input type="hidden" name="email" value="{{ $identifier }}">
+
+                <div class="yk-field">
+                    <label for="password">رمز عبور</label>
+                    <input id="password" class="yk-input" type="password" name="password" dir="ltr"
+                           required autofocus autocomplete="current-password" />
+                    @if ($error) <p class="auth-error">{{ $error }}</p> @endif
+                </div>
+
+                <label for="remember" class="auth-check">
+                    <input id="remember" type="checkbox" name="remember" />
+                    <span>مرا به خاطر بسپار</span>
+                </label>
+
+                <button type="submit" class="btn btn-gold auth-submit">ورود به سیستم</button>
+            </form>
+        @endif
+
+        {{-- E-mail, no account yet: sign-up (posts to /register) --}}
+        @if ($step === 'password' && $isNew)
+            <form method="POST" action="{{ route('register') }}" class="yk-form-grid"
+                  onsubmit="this.querySelector('[type=submit]').disabled = true">
+                @csrf
+                <input type="hidden" name="_auth_signup" value="1">
+                <input type="hidden" name="role" value="{{ $signupRole }}">
+                <div class="auth-identity">
+                    <button type="button" class="auth-edit" wire:click="backToIdentifier" aria-label="ویرایش ایمیل">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    </button>
+                    <span class="en">{{ $identifier }}</span>
+                </div>
+                <input type="hidden" name="email" value="{{ $identifier }}">
+                @if ($signupErrors['email'] ?? $signupErrors['role'] ?? null)
+                    <p class="auth-error" style="margin-top:-6px;">{{ $signupErrors['email'] ?? $signupErrors['role'] }}</p>
+                @endif
+
+                <div class="yk-field">
+                    <label for="su-name">نام و نام خانوادگی</label>
+                    <input id="su-name" class="yk-input" type="text" name="name" value="{{ $name }}" required autofocus autocomplete="name" />
+                    @if ($signupErrors['name'] ?? null) <p class="auth-error">{{ $signupErrors['name'] }}</p> @endif
+                </div>
+
+                <div class="yk-field">
+                    <label for="su-password">رمز عبور</label>
+                    <input id="su-password" class="yk-input" type="password" name="password" dir="ltr" required autocomplete="new-password" />
+                    @if ($signupErrors['password'] ?? null) <p class="auth-error">{{ $signupErrors['password'] }}</p> @endif
+                </div>
+
+                <div class="yk-field">
+                    <label for="su-password2">تکرار رمز عبور</label>
+                    <input id="su-password2" class="yk-input" type="password" name="password_confirmation" dir="ltr" required autocomplete="new-password" />
+                </div>
+
+                <label class="auth-check">
+                    <input type="checkbox" required />
+                    <span>قوانین و شرایط استفاده را خوانده‌ام و می‌پذیرم.</span>
+                </label>
+
+                <button type="submit" class="btn btn-gold auth-submit">ساخت حساب</button>
+            </form>
+        @endif
+    </div>
+</div>
