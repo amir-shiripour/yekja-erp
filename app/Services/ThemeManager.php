@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Tenancy\PlatformOperatorContext;
 use App\Tenancy\TenantManager;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -89,14 +90,12 @@ final class ThemeManager
     {
         if (class_exists(TenantManager::class)) {
             try {
-                $tenant = app(TenantManager::class)->getTenant();
-                if (!$tenant && auth()->check() && !empty(auth()->user()->tenant_id)) {
-                    $tenant = auth()->user()->tenant;
-                }
+                $tenant = app(PlatformOperatorContext::class)->currentTenant();
 
                 if ($tenant) {
                     $tenantTheme = $tenant->branding['crm_theme_key']
                         ?? $tenant->branding['theme_key']
+                        ?? $tenant->settings['appearance']['crm_theme_key']
                         ?? $tenant->settings['crm_theme_key']
                         ?? null;
 
@@ -142,6 +141,19 @@ final class ThemeManager
     {
         if (!$this->isContentForgeActive()) {
             return false;
+        }
+
+        try {
+            $tenant = app(PlatformOperatorContext::class)->currentTenant();
+            if ($tenant) {
+                $settings = is_array($tenant->settings ?? null) ? $tenant->settings : [];
+                $appearance = is_array($settings['appearance'] ?? null) ? $settings['appearance'] : [];
+                $value = $appearance['crm_enable_overrides'] ?? null;
+                if ($value !== null && $value !== '') {
+                    return $value === true || $value === 'true' || $value === '1' || $value === 1;
+                }
+            }
+        } catch (Throwable) {
         }
 
         if (class_exists(ContentSetting::class)) {

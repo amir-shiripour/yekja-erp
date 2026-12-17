@@ -3,6 +3,8 @@
 namespace App\Services\Modules;
 
 use App\Models\Module;
+use App\Tenancy\PlatformModuleRegistry;
+use App\Tenancy\PlatformOperatorContext;
 use App\Tenancy\TenantManager;
 use Illuminate\Support\Str;
 use Log;
@@ -122,10 +124,17 @@ class ModuleMenuService
 
         $modules = Module::where('installed', true)->where('active', true)->get();
 
-        $tenantManager = app(TenantManager::class);
-        $tenant = $tenantManager->hasTenant() ? $tenantManager->getTenant() : null;
+        if (!$tenant) {
+            $tenantManager = app(TenantManager::class);
+            $tenant = $tenantManager->hasTenant() ? $tenantManager->getTenant() : null;
+        }
         if ($tenant) {
-            $modules = $modules->filter(function ($mod) use ($tenant) {
+            $isPlatformOperator = app(PlatformOperatorContext::class)->isImpersonatingOperator();
+            $modules = $modules->filter(function ($mod) use ($tenant, $isPlatformOperator) {
+                if (PlatformModuleRegistry::isPlatform((string) $mod->slug) && !$isPlatformOperator) {
+                    return false;
+                }
+
                 return !empty($mod->is_core)
                     || $tenant->hasModule($mod->slug)
                     || $tenant->hasModule($mod->name)
@@ -316,10 +325,17 @@ class ModuleMenuService
 
         $modules = Module::where('installed', true)->where('active', true)->get();
 
-        $tenantManager = app(TenantManager::class);
-        if ($tenantManager->hasTenant()) {
-            $tenant = $tenantManager->getTenant();
-            $modules = $modules->filter(function ($mod) use ($tenant) {
+        if (!$tenant) {
+            $tenantManager = app(TenantManager::class);
+            $tenant = $tenantManager->hasTenant() ? $tenantManager->getTenant() : null;
+        }
+        if ($tenant) {
+            $isPlatformOperator = app(PlatformOperatorContext::class)->isImpersonatingOperator();
+            $modules = $modules->filter(function ($mod) use ($tenant, $isPlatformOperator) {
+                if (PlatformModuleRegistry::isPlatform((string) $mod->slug) && !$isPlatformOperator) {
+                    return false;
+                }
+
                 return !empty($mod->is_core) || $tenant->hasModule($mod->slug) || $tenant->hasModule($mod->name);
             });
         }

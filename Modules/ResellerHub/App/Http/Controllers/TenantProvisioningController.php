@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Module;
 use App\Models\Tenant;
 use App\Models\TenantModule;
+use App\Tenancy\PlatformModuleRegistry;
+use App\Tenancy\PlatformTenantBootstrapper;
 use App\Tenancy\TenantManager;
 use Modules\ResellerHub\App\Exceptions\ResellerHubException;
 use Illuminate\Http\JsonResponse;
@@ -215,7 +217,8 @@ class TenantProvisioningController extends Controller
 
         $availableModules = $systemModules->map(function ($mod) use ($reseller) {
             $title = $this->titleResolver->resolve($mod->slug);
-            $isAllowed = $reseller->canSellModule($mod->slug) || $reseller->canSellModule($mod->name);
+            $isPlatform = PlatformModuleRegistry::isPlatform((string) $mod->slug);
+            $isAllowed = !$isPlatform && ($reseller->canSellModule($mod->slug) || $reseller->canSellModule($mod->name));
 
             return (object)[
                 'name' => $title,
@@ -224,6 +227,7 @@ class TenantProvisioningController extends Controller
                 'description' => $mod->description ?? null,
                 'is_allowed' => $isAllowed,
                 'is_default' => $isAllowed,
+                'is_platform' => $isPlatform,
             ];
         })->values();
 
@@ -250,6 +254,7 @@ class TenantProvisioningController extends Controller
                 'slug' => $m->slug,
                 'title' => $m->title,
                 'description' => $m->description ?? '',
+                'is_platform' => (bool) ($m->is_platform ?? false),
             ];
         })->values();
 
@@ -551,14 +556,16 @@ class TenantProvisioningController extends Controller
 
         $availableModules = $systemModules->map(function ($mod) use ($reseller, $activeModuleSlugs) {
             $title = $this->titleResolver->resolve($mod->slug);
+            $isPlatform = PlatformModuleRegistry::isPlatform((string) $mod->slug);
 
             return (object)[
                 'name' => $title,
                 'slug' => $mod->slug,
                 'title' => $title,
                 'description' => $mod->description ?? null,
-                'is_allowed' => $reseller->canSellModule($mod->slug) || $reseller->canSellModule($mod->name),
+                'is_allowed' => !$isPlatform && ($reseller->canSellModule($mod->slug) || $reseller->canSellModule($mod->name)),
                 'is_active' => in_array($mod->slug, $activeModuleSlugs, true),
+                'is_platform' => $isPlatform,
             ];
         })->values();
 
@@ -637,10 +644,14 @@ class TenantProvisioningController extends Controller
             $selectedModules = array_filter(array_map('trim', explode(',', $selectedModules)));
         }
         $selectedModules = is_array($selectedModules) ? $selectedModules : [];
+        $platformSlugs = PlatformModuleRegistry::all();
+        $selectedModules = array_values(array_filter($selectedModules, static function ($slug) use ($platformSlugs) {
+            return !in_array(strtolower(trim((string) $slug)), $platformSlugs, true);
+        }));
 
         $createdInvoice = null;
         try {
-            DB::transaction(function () use ($tenant, $data, $reseller, $selectedModules, $modulesProvided, $request, &$createdInvoice) {
+            DB::transaction(function () use ($tenant, $data, $reseller, $selectedModules, $modulesProvided, $request, $platformSlugs, &$createdInvoice) {
                 $tenantUpdate = [
                     'name' => trim($data['name']),
                     'subdomain' => strtolower(trim($data['subdomain'])),
@@ -819,11 +830,14 @@ class TenantProvisioningController extends Controller
 
                 if ($modulesProvided) {
                     TenantModule::where('tenant_id', $tenant->id)
-                        ->whereNotIn('module_slug', $selectedModules)
+                        ->whereNotIn('module_slug', array_merge($selectedModules, $platformSlugs))
                         ->delete();
 
                     foreach ($selectedModules as $modSlug) {
                         $slug = strtolower(trim($modSlug));
+                        if (PlatformModuleRegistry::isPlatform($slug)) {
+                            continue;
+                        }
                         if ($reseller->canSellModule($slug)) {
                             TenantModule::updateOrCreate(
                                 ['tenant_id' => $tenant->id, 'module_slug' => $slug],
@@ -835,6 +849,9 @@ class TenantProvisioningController extends Controller
                         }
                     }
                 }
+
+                // Infrastructure modules stay active regardless of tenant edits.
+                app(PlatformTenantBootstrapper::class)->ensurePlatformModules($tenant);
 
                 if ($request->boolean('issue_invoice')) {
                     $items = array_values(array_filter((array)$request->input('invoice_items', []), static function ($it) {

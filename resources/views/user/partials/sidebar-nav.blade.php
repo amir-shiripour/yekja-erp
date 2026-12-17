@@ -734,6 +734,7 @@ class="space-y-1.5">
         {{-- حالت ۲: منوی استاندارد سیستم (Default Mode)              --}}
         {{-- ======================================================== --}}
 
+        @if(empty($hideDashboard))
         {{-- پیشخوان --}}
         <div x-data="{
                 tooltipOpen: false,
@@ -787,6 +788,7 @@ class="space-y-1.5">
                 <span>پیشخوان</span>
             </div>
         </div>
+        @endif
 
         {{-- گروه اختصاصی مشتریان --}}
         @if(count($clientsItems) > 0)

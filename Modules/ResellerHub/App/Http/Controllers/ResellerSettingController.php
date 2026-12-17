@@ -4,7 +4,9 @@ namespace Modules\ResellerHub\App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\CustomUserField;
+use App\Models\Module;
 use App\Models\Tenant;
+use App\Tenancy\PlatformModuleRegistry;
 use App\Tenancy\TenancyModelRegistry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -141,9 +143,26 @@ class ResellerSettingController extends Controller
             $exportTenantsData = $exporter->getStatisticsForMultipleTenants($exportTenants->items());
         }
 
+        $platformModules = Module::where('installed', true)
+            ->where('active', true)
+            ->whereNotIn('slug', ['resellerhub', 'settings', 'admin', 'core'])
+            ->orderBy('name')
+            ->get()
+            ->map(static function ($mod) {
+                $slug = strtolower((string) $mod->slug);
+                return (object) [
+                    'slug' => $slug,
+                    'title' => ResellerHelper::getModuleTitle($slug),
+                    'is_platform' => PlatformModuleRegistry::isPlatform($slug),
+                ];
+            })->values();
+        $platformModuleSelection = PlatformModuleRegistry::all();
+
         return view('resellerhub::user.settings.index', compact(
             'reseller',
             'settings',
+            'platformModules',
+            'platformModuleSelection',
             'catalog',
             'currency',
             'currencyLabel',

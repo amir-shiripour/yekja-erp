@@ -10,7 +10,7 @@ use Modules\Settings\Http\Controllers\UserPaymentSettingsController;
 use Modules\Settings\Http\Controllers\GoogleCalendarController;
 use Modules\Settings\Http\Controllers\MobileDockSettingsController;
 
-Route::prefix('settings')->middleware(['auth'])->group(function () {
+Route::prefix('settings')->middleware(['auth', 'role:super-admin'])->group(function () {
     Route::get('/', [SettingsController::class, 'index'])->name('settings.index');
     Route::post('/', [SettingsController::class, 'update'])->name('settings.update');
     Route::post('/rebuild-theme-assets', [SettingsController::class, 'rebuildThemeAssets'])->name('settings.theme.rebuild');

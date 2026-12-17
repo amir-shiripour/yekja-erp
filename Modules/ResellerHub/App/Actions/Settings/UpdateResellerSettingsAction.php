@@ -2,6 +2,9 @@
 
 namespace Modules\ResellerHub\App\Actions\Settings;
 
+use App\Models\Module;
+use App\Tenancy\PlatformModuleRegistry;
+use App\Tenancy\TenantModuleActivator;
 use App\Traits\FileUploadTrait;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -25,6 +28,21 @@ class UpdateResellerSettingsAction
     {
         $settingsData = $this->extractSettingsData($request, $validated, $reseller);
         ResellerSetting::setMany($reseller->id, $settingsData);
+
+        // Platform (infrastructure) modules catalog is global and edited from the
+        // reseller settings general tab (super-admin or reseller operator).
+        if ($request->has('platform_modules_present')) {
+            $selected = (array) $request->input('platform_modules', []);
+            $validSlugs = Module::where('installed', true)
+                ->where('active', true)
+                ->whereNotIn('slug', ['resellerhub', 'settings', 'admin', 'core'])
+                ->pluck('slug')
+                ->map(static fn($s) => strtolower((string) $s))
+                ->all();
+            $clean = array_values(array_intersect($validSlugs, array_map('strtolower', array_map('trim', $selected))));
+            PlatformModuleRegistry::set($clean);
+            TenantModuleActivator::flushTenantCache();
+        }
 
         $brandingData = $this->extractBrandingData($request, $validated, $reseller);
         if (!empty($brandingData)) {

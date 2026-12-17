@@ -60,7 +60,16 @@
                                 </div>
                                 <span
                                     class="text-xs text-gray-400 block mt-0.5 dir-ltr text-right truncate">{{ $mod->slug }}</span>
-                                @if(!$mod->is_allowed)
+                                @if($mod->is_platform ?? false)
+                                    <span
+                                        class="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400 mt-1 font-bold">
+                                        <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor"
+                                             viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round"
+                                                                       stroke-width="2"
+                                                                       d="M12 15v2m0 0v2m0-2h2m-2 0H10m11-4a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                        ماژول زیرساخت پلتفرم (غیرقابل انتخاب)
+                                    </span>
+                                @elseif(!$mod->is_allowed)
                                     <span
                                         class="inline-flex items-center gap-1 text-xs text-red-500 dark:text-red-400 mt-1 font-bold">
                                         <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor"
@@ -83,11 +92,11 @@
                                        value="{{ $mod->slug }}"
                                        x-model="selectedModules"
                                        @change="if (selectedModules.includes('{{ $mod->slug }}') && (!selectedFeatures['{{ $mod->slug }}'] || selectedFeatures['{{ $mod->slug }}'].length === 0)) { selectAllFeatures('{{ $mod->slug }}'); } syncInvoiceItemsFromEditModules();"
-                                       {{ !$mod->is_allowed ? 'disabled' : '' }}
+                                       {{ (!$mod->is_allowed || ($mod->is_platform ?? false)) ? 'disabled' : '' }}
                                        class="sr-only">
                                 <div
                                     class="absolute top-1 right-1 w-4 h-4 bg-white rounded-full shadow-xs transition-transform duration-200 ease-in-out"
-                                    @if($mod->is_allowed)
+                                    @if($mod->is_allowed && !($mod->is_platform ?? false))
                                         :class="selectedModules.includes('{{ $mod->slug }}') ? '-translate-x-4' : 'translate-x-0'"
                                     @else
                                         class="translate-x-0"

@@ -56,6 +56,37 @@ class TenantRoleBoundary
     ];
 
     /**
+     * Permission prefixes owned by platform (infrastructure) modules.
+     *
+     * @return array<int, string>
+     */
+    public function platformModulePrefixes(): array
+    {
+        return PlatformModuleRegistry::permissionPrefixes();
+    }
+
+    /**
+     * Does this ability belong to a platform (infrastructure) module?
+     */
+    public function isPlatformModuleAbility(string $ability): bool
+    {
+        return PlatformModuleRegistry::isPlatformPermission($ability);
+    }
+
+    /**
+     * All prefixes that are forbidden inside a tenant workspace.
+     *
+     * @return array<int, string>
+     */
+    protected function allPlatformPrefixes(): array
+    {
+        return array_values(array_unique(array_merge(
+            $this->platformPermissionPrefixes,
+            $this->platformModulePrefixes()
+        )));
+    }
+
+    /**
      * Is this ability reserved for the platform operator?
      */
     public function isPlatformAbility(string $ability): bool
@@ -86,7 +117,7 @@ class TenantRoleBoundary
      */
     public function getAllowedRoles(?int $tenantId = null): Collection
     {
-        $prefixes = $this->platformPermissionPrefixes;
+        $prefixes = $this->allPlatformPrefixes();
 
         return Role::where('name', '!=', 'super-admin')
             ->where(function ($query) use ($prefixes, $tenantId) {
@@ -134,7 +165,7 @@ class TenantRoleBoundary
         }
 
         foreach ($role->permissions()->pluck('name') as $permission) {
-            foreach ($this->platformPermissionPrefixes as $prefix) {
+            foreach ($this->allPlatformPrefixes() as $prefix) {
                 if (str_starts_with($permission, $prefix)) {
                     return false;
                 }
@@ -196,11 +227,11 @@ class TenantRoleBoundary
      */
     public function getAllowedPermissions(?Tenant $tenant = null): Collection
     {
-        $prefixes = $this->platformPermissionPrefixes;
+        $prefixes = $this->allPlatformPrefixes();
 
         $query = Permission::query();
 
-        // Exclude platform prefixes
+        // Exclude platform prefixes and platform-module permissions
         foreach ($prefixes as $prefix) {
             $query->where('name', 'not like', $prefix . '%');
         }

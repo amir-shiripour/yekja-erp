@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\ContentForge\App\Livewire\Admin;
 
 use App\Services\ThemeManager;
+use App\Tenancy\PlatformOperatorContext;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -95,6 +96,11 @@ class ThemeStudio extends Component
         session()->flash('success', "مشخصات پوسته «{$meta['name']}» با موفقیت ویرایش شد.");
     }
 
+    public function booted(): void
+    {
+        app(PlatformOperatorContext::class)->ensureTenantOperator();
+    }
+
     public function mount(): void
     {
         $this->authorize('content.themes.manage');
@@ -103,9 +109,20 @@ class ThemeStudio extends Component
 
     protected function syncActiveStates(): void
     {
-        $this->activeCrmTheme = (string)ContentSetting::getValue('crm.theme_key', 'default');
-        $this->crmOverridesEnabled = ContentSetting::getValue('crm.enable_overrides', 'true') === 'true';
-        $this->activeWebTheme = (string)(Setting::where('key', 'app_theme')->value('value') ?? 'default');
+        $appearance = app(ThemeResolver::class)->tenantAppearance();
+        $tenantCrmTheme = $appearance['crm_theme_key'] ?? null;
+        $tenantWebTheme = $appearance['web_theme_key'] ?? null;
+
+        $this->activeCrmTheme = !empty($tenantCrmTheme)
+            ? strtolower((string)$tenantCrmTheme)
+            : (string)ContentSetting::getValue('crm.theme_key', 'default');
+        $tenantOverrides = $appearance['crm_enable_overrides'] ?? null;
+        $this->crmOverridesEnabled = ($tenantOverrides !== null && $tenantOverrides !== '')
+            ? !in_array($tenantOverrides, [false, 'false', '0', 0], true)
+            : ContentSetting::getValue('crm.enable_overrides', 'true') === 'true';
+        $this->activeWebTheme = !empty($tenantWebTheme)
+            ? strtolower((string)$tenantWebTheme)
+            : (string)(Setting::where('key', 'app_theme')->value('value') ?? 'default');
     }
 
     public function activateCrmTheme(string $themeKey): void
@@ -118,10 +135,15 @@ class ThemeStudio extends Component
             return;
         }
 
-        ContentSetting::setValue('crm.theme_key', $themeKey);
-        ContentSetting::setValue('crm.enable_overrides', 'true');
+        $resolver = app(ThemeResolver::class);
+        if ($resolver->currentTenant()) {
+            $resolver->saveTenantAppearance(['crm_theme_key' => $themeKey, 'crm_enable_overrides' => 'true']);
+        } else {
+            ContentSetting::setValue('crm.theme_key', $themeKey);
+            ContentSetting::setValue('crm.enable_overrides', 'true');
+        }
 
-        $result = app(ThemeManager::class)->syncAndBuildAssets(true);
+        $result = app(ThemeManager::class)->syncAndBuildAssets(!$resolver->currentTenant());
 
         $this->syncActiveStates();
         $msg = "پوسته «{$themes[$themeKey]['name']}» با موفقیت برای کل پنل مدیریت CRM فعال شد و کش ویوها پاک گردید.";
@@ -134,7 +156,12 @@ class ThemeStudio extends Component
     public function toggleCrmOverrides(): void
     {
         $newState = $this->crmOverridesEnabled ? 'false' : 'true';
-        ContentSetting::setValue('crm.enable_overrides', $newState);
+        $resolver = app(ThemeResolver::class);
+        if ($resolver->currentTenant()) {
+            $resolver->saveTenantAppearance(['crm_enable_overrides' => $newState]);
+        } else {
+            ContentSetting::setValue('crm.enable_overrides', $newState);
+        }
 
         app(ThemeManager::class)->syncAndBuildAssets(false);
 
@@ -154,7 +181,8 @@ class ThemeStudio extends Component
         } catch (\Throwable) {
         }
 
-        $result = app(ThemeManager::class)->syncAndBuildAssets(true);
+        $inTenant = (bool) app(ThemeResolver::class)->currentTenant();
+        $result = app(ThemeManager::class)->syncAndBuildAssets(!$inTenant);
 
         $this->syncActiveStates();
 
@@ -182,11 +210,16 @@ class ThemeStudio extends Component
             return;
         }
 
-        Setting::updateOrCreate(['key' => 'app_theme'], ['value' => $themeKey]);
-        ContentSetting::setValue('general.default_theme_key', $themeKey);
-        Cache::forget('app_theme');
+        $resolver = app(ThemeResolver::class);
+        if ($resolver->currentTenant()) {
+            $resolver->saveTenantAppearance(['web_theme_key' => $themeKey]);
+        } else {
+            Setting::updateOrCreate(['key' => 'app_theme'], ['value' => $themeKey]);
+            ContentSetting::setValue('general.default_theme_key', $themeKey);
+            Cache::forget('app_theme');
+        }
 
-        $result = app(ThemeManager::class)->syncAndBuildAssets(true);
+        $result = app(ThemeManager::class)->syncAndBuildAssets(!$resolver->currentTenant());
 
         $this->syncActiveStates();
         $msg = "پوسته «{$themes[$themeKey]['name']}» برای وب‌سایت عمومی (صفحه اول) فعال شد و کش ویوها پاکسازی گردید.";
@@ -280,6 +313,13 @@ class ThemeStudio extends Component
                     $copiedCount++;
                 }
             }
+        }
+
+        $resolver = app(ThemeResolver::class);
+        if ($resolver->currentTenant()) {
+            $resolver->saveTenantAppearance(['crm_theme_key' => $themeKey]);
+        } else {
+            ContentSetting::setValue('crm.theme_key', $themeKey);
         }
 
         $this->syncActiveStates();

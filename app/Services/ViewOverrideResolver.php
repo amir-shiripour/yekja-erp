@@ -6,12 +6,42 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\File;
 use Modules\ContentForge\Entities\ContentSetting;
+use Modules\Settings\Entities\Setting;
 use Throwable;
 
 final class ViewOverrideResolver
 {
     public function __construct(private ThemeManager $themeManager)
     {
+    }
+
+    private function currentTenant(): ?object
+    {
+        try {
+            $tenantManager = app(\App\Tenancy\TenantManager::class);
+            $tenant = $tenantManager->hasTenant() ? $tenantManager->getTenant() : null;
+            if (!$tenant && auth()->check() && !empty(auth()->user()->tenant_id)) {
+                $tenant = auth()->user()->tenant;
+            }
+
+            return $tenant;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    private function tenantAppearance(string $key): ?string
+    {
+        $tenant = $this->currentTenant();
+        if (!$tenant) {
+            return null;
+        }
+
+        $settings = is_array($tenant->settings ?? null) ? $tenant->settings : [];
+        $appearance = is_array($settings['appearance'] ?? null) ? $settings['appearance'] : [];
+        $value = $appearance[$key] ?? null;
+
+        return is_string($value) && $value !== '' ? strtolower($value) : null;
     }
 
 
@@ -86,6 +116,14 @@ final class ViewOverrideResolver
             }
         }
 
+        $tenantWebTheme = $this->tenantAppearance('web_theme_key');
+        if ($tenantWebTheme && !in_array($tenantWebTheme, ['content', 'default'], true)) {
+            $tenantWebOverridePath = resource_path("views/themes/{$tenantWebTheme}/overrides/{$relativePath}.blade.php");
+            if (File::exists($tenantWebOverridePath)) {
+                return $tenantWebOverridePath;
+            }
+        }
+
         if (class_exists(ContentSetting::class)) {
             try {
                 $defaultWebTheme = ContentSetting::getValue('general.default_theme_key');
@@ -101,15 +139,18 @@ final class ViewOverrideResolver
         }
 
         if ($this->isPortalView($relativePath)) {
-            $portalTheme = 'client-portal';
-            try {
-                if (class_exists(\Modules\Settings\Entities\Setting::class)) {
-                    $configured = \Modules\Settings\Entities\Setting::where('key', 'client_portal_theme_key')->value('value');
-                    if (!empty($configured)) {
-                        $portalTheme = strtolower((string) $configured);
+            $tenantPortalTheme = $this->tenantAppearance('portal_theme_key');
+            $portalTheme = $tenantPortalTheme ?: 'client-portal';
+            if (!$tenantPortalTheme) {
+                try {
+                    if (class_exists(Setting::class)) {
+                        $configured = Setting::where('key', 'client_portal_theme_key')->value('value');
+                        if (!empty($configured)) {
+                            $portalTheme = strtolower((string) $configured);
+                        }
                     }
+                } catch (Throwable) {
                 }
-            } catch (Throwable) {
             }
 
             if ($portalTheme !== 'default') {

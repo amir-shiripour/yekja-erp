@@ -2,6 +2,8 @@
 
 namespace Modules\ResellerHub\App\Services;
 
+use App\Tenancy\PlatformModuleRegistry;
+use App\Tenancy\PlatformTenantBootstrapper;
 use Modules\ResellerHub\App\Helpers\ResellerHelper;
 
 use App\Models\Module;
@@ -303,8 +305,13 @@ class TenantProvisioningService
                     $selectedModules = array_filter(array_map('trim', explode(',', $selectedModules)));
                 }
 
+                $platformSlugs = PlatformModuleRegistry::all();
                 foreach ($selectedModules as $modSlug) {
                     $slug = strtolower(trim($modSlug));
+
+                    if (in_array($slug, $platformSlugs, true)) {
+                        continue;
+                    }
 
                     $isActiveModule = $data['modules_active'] ?? true;
                     if ($reseller->canSellModule($slug)) {
@@ -319,6 +326,20 @@ class TenantProvisioningService
                             ]
                         );
                     }
+                }
+
+                // Platform infrastructure modules are never sold and never expire.
+                foreach ($platformSlugs as $platformSlug) {
+                    TenantModule::updateOrCreate(
+                        [
+                            'tenant_id' => $tenant->id,
+                            'module_slug' => $platformSlug,
+                        ],
+                        [
+                            'is_active' => true,
+                            'expires_at' => null,
+                        ]
+                    );
                 }
 
                 // Auto-mark onboarding complete_profile step completed
@@ -363,15 +384,20 @@ class TenantProvisioningService
                     if (!empty($tenantData['modules']) && is_array($tenantData['modules'])) {
                         $expiresInMonths = (int)($tenantData['expires_in_months'] ?? 12);
                         foreach ($tenantData['modules'] as $slug) {
+                            $normalized = strtolower(trim((string) $slug));
+                            if (PlatformModuleRegistry::isPlatform($normalized)) {
+                                continue;
+                            }
                             TenantModule::updateOrCreate([
                                 'tenant_id' => $tenant->id,
-                                'module_slug' => $slug,
+                                'module_slug' => $normalized,
                             ], [
                                 'is_active' => !$shouldIssueInvoice,
                                 'expires_at' => now()->addMonths($expiresInMonths),
                             ]);
                         }
                     }
+                    app(PlatformTenantBootstrapper::class)->ensurePlatformModules($tenant);
                 } else {
                     $lockedReseller = Reseller::where('id', $reseller->id)->lockForUpdate()->first();
                     if (!$lockedReseller) {
@@ -536,12 +562,16 @@ class TenantProvisioningService
                             ->filter()
                             ->all();
 
+                        $platformSlugs = PlatformModuleRegistry::all();
                         if (!empty($invoiceModuleSlugs)) {
                             TenantModule::where('tenant_id', $tenant->id)
                                 ->whereIn('module_slug', $invoiceModuleSlugs)
+                                ->whereNotIn('module_slug', $platformSlugs)
                                 ->update(['is_active' => false]);
                         } elseif (!$tenant->plan_expires_at) {
-                            TenantModule::where('tenant_id', $tenant->id)->update(['is_active' => false]);
+                            TenantModule::where('tenant_id', $tenant->id)
+                                ->whereNotIn('module_slug', $platformSlugs)
+                                ->update(['is_active' => false]);
                         }
                     }
                 } else {
@@ -563,7 +593,8 @@ class TenantProvisioningService
                         $contractValue = (int)$pkg->getPriceForMonths($maxDuration);
                     }
 
-                    $installedModules = TenantModule::where('tenant_id', $tenant->id)->get();
+                    $installedModules = TenantModule::where('tenant_id', $tenant->id)->get()
+                        ->reject(fn($tm) => PlatformModuleRegistry::isPlatform((string) $tm->module_slug));
                     foreach ($installedModules as $tm) {
                         $modulesSnapshot[] = [
                             'type' => 'module',

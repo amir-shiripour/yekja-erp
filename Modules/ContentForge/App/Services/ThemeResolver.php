@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\ContentForge\App\Services;
 
+use App\Models\Tenant;
 use App\Services\ThemeManager;
+use App\Tenancy\PlatformOperatorContext;
 use Illuminate\Support\Facades\File;
 use Modules\ContentForge\App\Models\ContentPost;
 use Modules\ContentForge\App\Models\ContentEntity;
@@ -12,9 +14,49 @@ use Modules\ContentForge\Entities\ContentSetting;
 
 final class ThemeResolver
 {
+    public function currentTenant(): ?Tenant
+    {
+        return app(PlatformOperatorContext::class)->currentTenant();
+    }
+
+    public function tenantAppearance(): array
+    {
+        $tenant = $this->currentTenant();
+        if (!$tenant) {
+            return [];
+        }
+        $settings = is_array($tenant->settings ?? null) ? $tenant->settings : [];
+
+        return is_array($settings['appearance'] ?? null) ? $settings['appearance'] : [];
+    }
+
+    public function saveTenantAppearance(array $values): void
+    {
+        $tenant = $this->currentTenant();
+        if (!$tenant) {
+            return;
+        }
+        $settings = is_array($tenant->settings ?? null) ? $tenant->settings : [];
+        $appearance = is_array($settings['appearance'] ?? null) ? $settings['appearance'] : [];
+        $settings['appearance'] = array_merge($appearance, $values);
+        $tenant->settings = $settings;
+        try {
+            $tenant->saveQuietly();
+        } catch (\Throwable) {
+        }
+    }
+
+    private function tenantWebTheme(): ?string
+    {
+        $value = $this->tenantAppearance()['web_theme_key'] ?? null;
+
+        return is_string($value) && $value !== '' ? strtolower($value) : null;
+    }
+
     public function resolveForPost(ContentPost $post, string $view): string
     {
         $chain = array_filter([
+            $this->tenantWebTheme(),
             $post->theme_key,
             $post->category?->theme_key,
             $post->entity?->theme_key,
@@ -36,6 +78,7 @@ final class ThemeResolver
     public function resolveForArchive(ContentEntity $entity, string $view = 'archive'): string
     {
         $chain = array_filter([
+            $this->tenantWebTheme(),
             $entity->theme_key,
             $entity->module_source,
             ContentSetting::getValue('general.default_theme_key', 'content'),

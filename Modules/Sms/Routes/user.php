@@ -5,7 +5,7 @@ use Modules\Sms\Http\Controllers\User\SmsSettingsController;
 use Modules\Sms\Http\Controllers\User\SmsLogController;
 use Modules\Sms\Http\Controllers\User\SmsSendController;
 
-Route::middleware(['can:sms.settings.view'])
+Route::middleware(['platform.module:sms', 'can:sms.settings.view'])
     ->prefix('sms')
     ->name('sms.')
     ->group(function () {

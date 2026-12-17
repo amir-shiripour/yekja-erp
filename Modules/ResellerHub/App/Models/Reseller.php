@@ -4,6 +4,7 @@ namespace Modules\ResellerHub\App\Models;
 
 use App\Models\Tenant;
 use App\Models\User;
+use App\Tenancy\PlatformModuleRegistry;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -141,6 +142,8 @@ class Reseller extends Model
         return $this->allowedModuleSlugsCache = $this->allowedModules()
             ->pluck('module_slug')
             ->map(fn($s) => strtolower((string)$s))
+            ->reject(fn($s) => PlatformModuleRegistry::isPlatform((string) $s))
+            ->values()
             ->all();
     }
 

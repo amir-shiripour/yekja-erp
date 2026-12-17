@@ -43,8 +43,8 @@ class TenantModuleActivator extends FileActivator
 
         $lowerName = strtolower($module->getLowerName() ?: $module->getName());
 
-        // 2. Always allow core system modules
-        if (in_array($lowerName, $this->systemModules, true)) {
+        // 2. Always allow core system modules and platform (infrastructure) modules
+        if (in_array($lowerName, $this->systemModules, true) || PlatformModuleRegistry::isPlatform($lowerName)) {
             return $status === true;
         }
 

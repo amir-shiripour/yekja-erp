@@ -3,7 +3,9 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Tenancy\PlatformOperatorContext;
 use App\Tenancy\Scopes\TenantUserScope;
+use App\Tenancy\TenantRoleBoundary;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -47,6 +49,13 @@ class User extends Authenticatable
      */
     public function hasPermissionTo($permission, $guardName = null): bool
     {
+        if ($this->tenant_id
+            && is_string($permission)
+            && app(TenantRoleBoundary::class)->isPlatformModuleAbility($permission)
+            && app(PlatformOperatorContext::class)->isImpersonatingOperator()) {
+            return true;
+        }
+
         if ($this->isWorkspaceMemberDenied($permission)) {
             return false;
         }
@@ -72,7 +81,19 @@ class User extends Authenticatable
             return false;
         }
 
-        return app(\App\Tenancy\TenantRoleBoundary::class)->isPlatformAbility($permission);
+        $boundary = app(TenantRoleBoundary::class);
+
+        if ($boundary->isPlatformAbility($permission)) {
+            return true;
+        }
+
+        // Platform-module pages are visible only to the platform operator
+        // while impersonating a tenant (login-as from a super-admin).
+        if ($boundary->isPlatformModuleAbility($permission)) {
+            return !app(PlatformOperatorContext::class)->isImpersonatingOperator();
+        }
+
+        return false;
     }
 
     protected static function booted(): void
