@@ -132,10 +132,10 @@
                          x-on:livewire-upload-start.window="$event.target.id === 'photo' && (photoBusy = true)"
                          x-on:livewire-upload-error.window="$event.target.id === 'photo' && (photoBusy = false)">
                     @if(Laravel\Jetstream\Jetstream::managesProfilePhotos() && $user->profile_photo_path)
-                        <img class="size-12 md:size-16 shrink-0 rounded-full object-cover ring-4 ring-white dark:ring-gray-800"
+                        <img class="size-9 md:size-12 shrink-0 rounded-full object-cover ring-4 ring-white dark:ring-gray-800"
                              src="{{ $user->profile_photo_url }}" alt="{{ $user->name }}"/>
                     @else
-                        <div class="flex size-12 md:size-16 shrink-0 items-center justify-center rounded-full
+                        <div class="flex size-9 md:size-12 shrink-0 items-center justify-center rounded-full
                         bg-indigo-100 text-indigo-600 dark:bg-indigo-900/50 dark:text-indigo-300
                         text-2xl font-bold ring-4 ring-white dark:ring-gray-800">
                             {{ mb_substr($user->name, 0, 1) }}
@@ -143,13 +143,13 @@
                     @endif
 
                     @if(Laravel\Jetstream\Jetstream::managesProfilePhotos())
-                        @php $photoBtnClass = "flex size-6 items-center justify-center rounded-full bg-white text-gray-600 shadow-sm ring-1 ring-gray-200 transition-colors hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700 dark:hover:text-indigo-400 cursor-pointer"; @endphp
+                        @php $photoBtnClass = "flex size-4 items-center justify-center rounded-full bg-white text-gray-600 shadow-sm ring-1 ring-gray-200 transition-colors hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700 dark:hover:text-indigo-400 cursor-pointer"; @endphp
                         <div class="absolute -bottom-1 -left-1">
                         @if($user->profile_photo_path)
                             <x-ui.dropdown placement="bottom-start" width="w-44" trigger-label="عکس پروفایل"
                                            trigger-class="{{ $photoBtnClass }}">
                                 <x-slot:trigger>
-                                    <svg x-show="!photoBusy" class="size-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <svg x-show="!photoBusy" class="size-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
                                     </svg>
                                     <svg x-show="photoBusy" x-cloak class="size-3.5 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
@@ -209,26 +209,12 @@
                     <div x-bind:class="!mobileHome && 'max-md:hidden'">
                         <div class="flex flex-wrap items-center gap-2">
                             <h1 class="text-lg md:text-xl font-bold text-gray-900 dark:text-white">{{ $user->name }}</h1>
-                            @if(count($userRolesDisplay))
-                                {{-- mobile: role badge beside the name --}}
-                                <x-ui.badge variant="emerald" dot class="sm:hidden">{{ implode('، ', $userRolesDisplay) }}</x-ui.badge>
-                            @endif
                         </div>
-                        <div class="mt-2 flex flex-wrap items-center gap-3 text-xs sm:text-sm">
-                            <div class="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 font-mono dir-ltr">
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                          d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-                                </svg>
-                                <span>{{ $user->email }}</span>
-                            </div>
-                            @if(count($userRolesDisplay))
-                                <x-ui.badge variant="emerald" dot class="max-sm:hidden">{{ implode('، ', $userRolesDisplay) }}</x-ui.badge>
-                            @endif
                             @php
                                 $profileTenant = app(TenantManager::class)->getTenant() ?? $user->tenant;
                             @endphp
                             @if($profileTenant && class_exists(KycGateService::class))
+                            <div class="mt-2 flex flex-wrap items-center gap-3 text-xs sm:text-sm">
                                 @php
                                     $profileKycGate = app(KycGateService::class);
                                     $profileKycLabel = $profileKycGate->currentTierLabel($profileTenant);
@@ -247,8 +233,9 @@
                                     </svg>
                                     <span>احراز هویت: {{ $profileKycLabel }}</span>
                                 </button>
+                            </div>
+
                             @endif
-                        </div>
                     </div>
                 </div>
 

@@ -1,0 +1,227 @@
+/* ==========================================================================
+   YEKJA.APP — AUTH (login / sign-up). Uses shared-design-system tokens only.
+   ========================================================================== */
+.auth-body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 74px;
+}
+
+.auth-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 18px 32px;
+}
+
+.auth-wrap {
+  width: 100%;
+  max-width: 440px;
+}
+
+.auth-head {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.auth-logo {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+}
+
+.auth-head .section-sub { margin-top: 6px; }
+
+.auth-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 28px;
+  box-shadow: var(--shadow-md);
+}
+
+.auth-submit { width: 100%; }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+[x-cloak] { display: none !important; }
+
+.auth-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+/* OTP: one transparent input over six slots */
+.auth-otp {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  cursor: text;
+}
+.auth-otp input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 16px; /* no iOS zoom on focus */
+  letter-spacing: 2em;
+}
+.auth-otp input::selection { background: transparent; }
+.auth-otp-slot {
+  flex: 1;
+  max-width: 56px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-heading);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  pointer-events: none;
+}
+.auth-otp-slot.is-active {
+  border-color: var(--teal-600);
+  box-shadow: 0 0 0 3px rgba(15, 157, 138, 0.15);
+}
+.auth-otp-caret {
+  width: 2px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--text-heading);
+  animation: auth-caret 1s steps(1) infinite;
+}
+@keyframes auth-caret { 50% { opacity: 0; } }
+
+.auth-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.7;
+}
+.auth-alert svg { flex-shrink: 0; margin-top: 2px; }
+.auth-alert-danger { background: var(--status-danger-bg); color: var(--status-danger-text); }
+.auth-alert-success { background: var(--status-success-bg); color: var(--status-success-text); }
+.auth-alert-warning { background: var(--status-warning-bg); color: var(--status-warning-text); font-size: 12.5px; }
+
+.auth-error {
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--status-danger-text);
+}
+
+.auth-hint {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.8;
+}
+
+.auth-center { text-align: center; }
+
+.auth-identity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  direction: rtl;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-heading);
+}
+
+.auth-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--status-success-text);
+  transition: color 0.15s ease;
+}
+.auth-link:hover { color: var(--text-heading); }
+.auth-link:disabled { opacity: 0.4; cursor: not-allowed; }
+.auth-edit {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-heading);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.auth-edit:hover { background: var(--bg-subtle); border-color: var(--border-strong); }
+
+.auth-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+.auth-check input {
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  flex-shrink: 0;
+  accent-color: var(--teal-600);
+}
+
+.auth-foot {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.auth-copy {
+  padding: 0 18px 24px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 640px) {
+  .auth-top { height: 64px; }
+  .auth-main { padding-top: 16px; }
+  .auth-card { padding: 20px; }
+  .auth-logo { width: 56px; height: 56px; }
+  .auth-otp { gap: 6px; }
+}

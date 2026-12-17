@@ -8,6 +8,7 @@ use App\Auth\RegistrationSettings;
 use App\Models\RegistrationRequest;
 use App\Models\User;
 use App\Support\MobileNumber;
+use App\Tenancy\Scopes\TenantUserScope;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -39,6 +40,11 @@ class UnifiedAuth extends Component
     public int $resendIn = 0;
     public bool $smsAvailable = false;
     public bool $passwordAvailable = true;
+    public bool $isNew = false;          // no account yet for this identifier → sign-up form
+    public string $method = '';          // '' | mobile | email: what the identifier field asks for
+    public string $signupRole = '';      // public role posted to /register for e-mail sign-up
+    public array $signupErrors = [];     // /register validation errors after its redirect back
+    public int $sentCount = 0;           // bumps on every OTP send so the resend timer restarts
 
     public function mount(): void
     {
@@ -63,6 +69,46 @@ class UnifiedAuth extends Component
         $this->mode = $this->preferredMode();
 
         $this->restoreFailedPasswordAttempt();
+        $this->restoreFailedSignup();
+    }
+
+    /**
+     * /register redirects back here on a validation error. Reopen the e-mail
+     * sign-up form with its errors; passwords are never kept.
+     */
+    protected function restoreFailedSignup(): void
+    {
+        if (!old('_auth_signup')) {
+            return;
+        }
+
+        $this->identifier = (string) old('email', '');
+        $this->name = (string) old('name', '');
+        $this->mode = 'password';
+        $this->step = 'password';
+        $this->isNew = true;
+        $this->signupRole = $this->publicRoleName();
+        $this->error = '';
+
+        $bag = session('errors');
+        $this->signupErrors = $bag ? collect($bag->getMessages())->map(fn ($m) => $m[0])->all() : [];
+    }
+
+    protected function publicRoleName(): string
+    {
+        $roles = app(RegistrationSettings::class)->enabledPublicRoles();
+        $requested = trim((string) request()->query('role', ''));
+
+        if ($requested !== '' && $roles->contains('name', $requested)) {
+            return $requested;
+        }
+
+        return (string) ($roles->first()->name ?? '');
+    }
+
+    protected function emailExists(string $email): bool
+    {
+        return User::withoutGlobalScope(TenantUserScope::class)->where('email', $email)->exists();
     }
 
     /**
@@ -96,7 +142,7 @@ class UnifiedAuth extends Component
 
         session()->forget(['auth.failed_login_email', 'auth.failed_login_message']);
 
-        $this->error = $message !== '' ? $message : 'ایمیل یا رمز عبور اشتباه است.';
+        $this->error = $message !== '' ? $message : 'رمز عبور وارد شده صحیح نیست.';
 
         // Never trap the visitor on an empty password form.
         if ($identifier === '') {
@@ -139,7 +185,24 @@ class UnifiedAuth extends Component
             return;
         }
 
-        if (filter_var($value, FILTER_VALIDATE_EMAIL)) {
+        if (str_contains($value, '@')) {
+            if (!filter_var($value, FILTER_VALIDATE_EMAIL)) {
+                $this->error = 'ایمیل معتبر نیست.';
+                return;
+            }
+
+            $value = Str::lower($value);
+            $this->isNew = !$this->emailExists($value);
+
+            if ($this->isNew) {
+                $this->signupRole = $this->publicRoleName();
+
+                if ($this->signupRole === '') {
+                    $this->error = 'حسابی با این ایمیل وجود ندارد و ثبت‌نام در حال حاضر غیرفعال است.';
+                    return;
+                }
+            }
+
             $this->identifier = $value;
             $this->mode = 'password';
             $this->step = 'password';
@@ -149,11 +212,12 @@ class UnifiedAuth extends Component
         $mobile = MobileNumber::normalize($value);
 
         if (!MobileNumber::isMobile($mobile)) {
-            $this->error = 'شماره موبایل یا ایمیل معتبر نیست.';
+            $this->error = 'شماره موبایل معتبر نیست.';
             return;
         }
 
         $this->identifier = $mobile;
+        $this->isNew = PostAuthRedirector::findUserByMobile($mobile) === null;
 
         if (!$this->smsAvailable) {
             if ($this->passwordAvailable) {
@@ -176,8 +240,9 @@ class UnifiedAuth extends Component
 
         $this->devHint = $result['dev_hint'] ?? null;
         $this->resendIn = (int) ($result['retry_after'] ?? 0);
+        $this->sentCount++;
         $this->step = 'code';
-        $this->notice = 'اگر این شماره در سامانه باشد، کد تایید برای شما پیامک شد.';
+        $this->notice = 'کد تایید برای شما پیامک شد.';
     }
 
     public function resend(OtpService $otp): void
@@ -194,7 +259,8 @@ class UnifiedAuth extends Component
 
         $this->devHint = $result['dev_hint'] ?? null;
         $this->resendIn = (int) ($result['retry_after'] ?? 0);
-        $this->notice = 'کد تایید دوباره ارسال شد.';
+        $this->sentCount++;
+        $this->notice = 'کد تایید ارسال شد.';
     }
 
     public function verifyCode(OtpService $otp, PostAuthRedirector $redirector)
@@ -381,12 +447,27 @@ class UnifiedAuth extends Component
         $this->resetFeedback();
         $this->step = 'identifier';
         $this->code = '';
+        $this->isNew = false;
+        $this->signupErrors = [];
         $this->mode = $this->preferredMode();
+    }
+
+    /**
+     * "ورود/ثبت نام با شماره|ایمیل": start over asking for the other identifier.
+     */
+    public function switchMethod(string $method): void
+    {
+        $this->backToIdentifier();
+        $this->identifier = '';
+        $this->method = in_array($method, ['mobile', 'email'], true) ? $method : '';
     }
 
     public function render()
     {
-        return view('livewire.auth.unified-auth');
+        // The active website theme may ship its own markup for this flow.
+        $theme = strtolower((string) (function_exists('get_setting') ? get_setting('app_theme', 'default') : 'default'));
+
+        return view(view()->exists("themes.{$theme}.auth.unified-auth") ? "themes.{$theme}.auth.unified-auth" : 'livewire.auth.unified-auth');
     }
 
     protected function login(User $user): void
