@@ -1,17 +1,17 @@
-<div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs p-6 sm:p-8 space-y-6">
-    <div class="flex items-center gap-3 pb-4 border-b border-gray-100 dark:border-gray-700/60">
-        <h2 class="text-base font-black text-gray-900 dark:text-white">{{ __('resellerhub::messages.packages.form.card_basic_title') }}</h2>
+<div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs p-4 sm:p-0 space-y-5 sm:space-y-0">
+    <div class="flex items-center gap-3 sm:px-6 sm:py-4 sm:border-b border-gray-100 dark:border-gray-700/50">
+        <h2 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">{{ __('resellerhub::messages.packages.form.card_basic_title') }}</h2>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:p-6">
         {{-- Package Name --}}
         <div class="md:col-span-2">
-            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
+            <label for="package_name" class="flex items-center gap-1 text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
                 {{ __('resellerhub::messages.packages.form.name_label') }} <span class="text-red-500 font-bold">*</span>
+                <x-ui.info-tip title="نام پکیج" text="{{ __('resellerhub::messages.packages.form.name_hint') }}"/>
             </label>
             <input type="text" name="name" x-model="packageName" id="package_name" placeholder="{{ __('resellerhub::messages.packages.form.name_placeholder') }}"
                    class="w-full h-11 px-3.5 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition">
-            <p class="text-xs text-gray-400 mt-1 ms-1">{{ __('resellerhub::messages.packages.form.name_hint') }}</p>
         </div>
 
         {{-- Status Switch (Active / Inactive) --}}
@@ -24,9 +24,7 @@
                             class="text-sm font-black text-gray-900 dark:text-white flex flex-wrap items-center gap-x-2 gap-y-1">
                             <span
                                 x-text="isActive ? '{{ __('resellerhub::messages.packages.form.status_active') }}' : '{{ __('resellerhub::messages.packages.form.status_inactive') }}'"></span>
-                            <span class="px-2 py-0.5 rounded-full text-xs font-bold whitespace-nowrap"
-                                  :class="isActive ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200' : 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200'"
-                                  x-text="isActive ? '{{ __('resellerhub::messages.packages.form.status_active_badge') }}' : '{{ __('resellerhub::messages.packages.form.status_inactive_badge') }}'"></span>
+                            <x-ui.info-tip title="وضعیت پکیج" text-expr="isActive ? 'این پکیج مستقیما در دسترس برای سفارش خواهد بود.' : 'این پکیج از دید کاربران جدید پنهان خواهد بود.'"/>
                         </div>
                     </div>
                 </div>
@@ -50,7 +48,7 @@
         {{-- Description --}}
         <div class="md:col-span-2">
             <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
-                {{ __('resellerhub::messages.packages.form.desc_label') }}
+                توضیحات کوتاه پکیج
             </label>
             <textarea class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition resize-none" name="description" rows="2" placeholder="{{ __('resellerhub::messages.packages.form.desc_placeholder') }}">{{ old('description') }}</textarea>
         </div>
