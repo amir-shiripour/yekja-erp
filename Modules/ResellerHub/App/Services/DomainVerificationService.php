@@ -6,6 +6,7 @@ namespace Modules\ResellerHub\App\Services;
 
 use App\Models\Tenant;
 use App\Tenancy\TenantManager;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 class DomainVerificationService
@@ -117,7 +118,11 @@ class DomainVerificationService
         }
 
         if (!empty($primaryHost) && !in_array($primaryHost, ['localhost', '127.0.0.1'], true)) {
-            $resolved = @gethostbyname($primaryHost);
+            // DNS can block for seconds (and render() calls this on every Livewire request), so cache it; failures cache as '' too.
+            $resolved = Cache::remember('resellerhub:central-host-ip:' . $primaryHost, now()->addHour(), function () use ($primaryHost) {
+                $ip = @gethostbyname($primaryHost);
+                return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '';
+            });
             if (!empty($resolved) && $resolved !== $primaryHost && filter_var($resolved, FILTER_VALIDATE_IP)) {
                 return $resolved;
             }

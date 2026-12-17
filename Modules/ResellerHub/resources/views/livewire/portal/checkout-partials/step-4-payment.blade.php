@@ -51,18 +51,6 @@
                                 </span>
                 </div>
 
-                @if($domainType === 'custom_domain' && !empty($customDomain))
-                    <div
-                        class="flex justify-between items-center pb-3 border-b border-gray-200/70 dark:border-gray-700/60">
-                                    <span
-                                        class="text-gray-500 dark:text-gray-400">{{ __('resellerhub::messages.domain_branding.custom_domain_label') }}</span>
-                        <span class="font-black text-emerald-600 dark:text-emerald-400 dir-ltr select-all"
-                              dir="ltr">
-                                        {{ $urlScheme }}{{ $customDomain }}
-                                    </span>
-                    </div>
-                @endif
-
                 <div
                     class="flex justify-between items-center pb-3 border-b border-gray-200/70 dark:border-gray-700/60">
                     <span class="text-gray-500 dark:text-gray-400">برندینگ و تم سامانه:</span>

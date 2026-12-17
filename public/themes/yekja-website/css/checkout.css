@@ -1,0 +1,64 @@
+/* ==========================================================================
+   YEKJA.APP — get-started checkout skin.
+   The checkout keeps the CRM's Tailwind/x-ui markup; Tailwind v4 colour
+   utilities read --color-* variables, so remapping indigo → Yekja navy and
+   gray → Yekja neutrals re-skins every component on this page only.
+   ========================================================================== */
+:root:has(.yk-checkout) {
+  /* guest layout pins the variable font at wght 400; let font-weight utilities work */
+  font-variation-settings: normal;
+
+  --color-indigo-50: #EEF2FA;
+  --color-indigo-100: #DCE4F5;
+  --color-indigo-200: #B9C8EA;
+  --color-indigo-300: #8FA6DA;
+  --color-indigo-400: #7C97D6;
+  --color-indigo-500: #3A5BAE;
+  --color-indigo-600: #224394;
+  --color-indigo-700: #173172;
+  --color-indigo-800: #0F2860;
+  --color-indigo-900: #0A1B42;
+  --color-indigo-950: #070D1F;
+
+  --color-gray-50: #F7F9FC;
+  --color-gray-100: #EFF3F9;
+  --color-gray-200: #E3E8F2;
+  --color-gray-300: #C7D2E5;
+  --color-gray-400: #90A0BE;
+  --color-gray-500: #4E5B73;
+  --color-gray-600: #33415C;
+  --color-gray-700: #1D2D5E;
+  --color-gray-800: #0D1633;
+  --color-gray-900: #0A1B42;
+  --color-gray-950: #070D1F;
+
+  --color-emerald-50: #E6F7F5;
+  --color-emerald-500: #0F9D8A;
+  --color-emerald-600: #0C7A6B;
+  --color-emerald-700: #0C7A6B;
+}
+
+/* Dark text on dark surfaces needs the lighter end of the neutral scale */
+:root.dark:has(.yk-checkout) {
+  --color-gray-400: #90A0BE;
+  --color-gray-500: #7F8FAE;
+  --color-emerald-400: #94DED2;
+}
+
+/* Yekja primary CTA: navy text on Zarin gold (same as .btn-gold on the site) */
+.yk-btn-gold {
+  background: #F0BB09;
+  color: #0A1B42;
+  box-shadow: 0 6px 18px rgba(240, 187, 9, 0.22);
+}
+.yk-btn-gold:hover:not(:disabled) {
+  background: #D4A104;
+  box-shadow: 0 10px 24px rgba(240, 187, 9, 0.3);
+}
+.dark .yk-btn-gold:hover:not(:disabled) { background: #F5CA3B; }
+
+.yk-dots {
+  background-image: radial-gradient(rgba(15, 40, 96, 0.08) 1.25px, transparent 1.25px);
+  background-size: 22px 22px;
+}
+.dark .yk-dots { background-image: radial-gradient(rgba(148, 222, 210, 0.1) 1.25px, transparent 1.25px); }

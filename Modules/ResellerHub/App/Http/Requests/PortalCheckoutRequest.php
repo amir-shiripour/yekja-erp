@@ -5,7 +5,6 @@ namespace Modules\ResellerHub\App\Http\Requests;
 use App\Tenancy\TenantManager;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Modules\ResellerHub\App\Services\DomainVerificationService;
 
 class PortalCheckoutRequest extends FormRequest
 {
@@ -50,49 +49,6 @@ class PortalCheckoutRequest extends FormRequest
             'subdomain.regex' => 'زیردامنه فقط می‌تواند شامل حروف کوچک انگلیسی، اعداد و خط تیره باشد.',
             'subdomain.unique' => 'این زیردامنه قبلاً ثبت شده است.',
             'subdomain.not_in' => 'این زیردامنه سیستمی و رزرو شده است.',
-        ];
-    }
-
-    /**
-     * Rules specifically for custom domain validation.
-     */
-    public static function customDomainRules(): array
-    {
-        $domainService = app(DomainVerificationService::class);
-        $reserved = app(TenantManager::class)->getReservedSubdomains();
-
-        return [
-            'custom_domain' => [
-                'required',
-                'string',
-                'max:100',
-                'regex:/^([a-z0-9]+(-[a-z0-9]+)*\.)+[a-z]{2,}$/i',
-                'unique:tenants,custom_domain',
-                Rule::notIn($reserved),
-                function ($attribute, $value, $fail) use ($domainService) {
-                    if (!$domainService->isValidDomain($value)) {
-                        $fail('فرمت دامنه نامعتبر است (مثال: company.com یا crm.company.ir).');
-                    } elseif ($domainService->isReservedDomain($value)) {
-                        $fail('این دامنه رزرو شده یا متعلق به سامانه اصلی است.');
-                    } elseif (!$domainService->isDomainAvailable($value)) {
-                        $fail('این دامنه قبلاً در سامانه ثبت شده است.');
-                    }
-                },
-            ],
-        ];
-    }
-
-    /**
-     * Messages specifically for custom domain validation.
-     */
-    public static function customDomainMessages(): array
-    {
-        return [
-            'custom_domain.required' => 'لطفاً آدرس دامنه اختصاصی خود را وارد کنید.',
-            'custom_domain.regex' => 'فرمت دامنه نامعتبر است (مثال: company.com یا crm.company.ir).',
-            'custom_domain.unique' => 'این دامنه قبلاً در سامانه ثبت شده است.',
-            'custom_domain.not_in' => 'این دامنه رزرو شده یا متعلق به سامانه اصلی است.',
-            'custom_domain.max' => 'طول نام دامنه نمی‌تواند بیش از ۱۰۰ کاراکتر باشد.',
         ];
     }
 
@@ -165,13 +121,7 @@ class PortalCheckoutRequest extends FormRequest
             self::packageRules(),
             [
                 'billingPeriod' => ['nullable', 'string'],
-                'domainType' => ['required', 'in:subdomain,custom_domain'],
                 'subdomain' => self::subdomainRules()['subdomain'],
-                'custom_domain' => [
-                    Rule::requiredIf(fn() => $this->input('domainType') === 'custom_domain'),
-                    'nullable',
-                    ...self::customDomainRules()['custom_domain'],
-                ],
                 'whiteLabelType' => ['required', 'in:default,custom'],
             ],
             self::brandingRules()
@@ -186,10 +136,8 @@ class PortalCheckoutRequest extends FormRequest
         return array_merge(
             self::packageMessages(),
             self::subdomainMessages(),
-            self::customDomainMessages(),
             self::brandingMessages(),
             [
-                'domainType.required' => 'نوع دامنه الزامی است.',
                 'whiteLabelType.required' => 'نوع برندسازی الزامی است.',
             ]
         );
