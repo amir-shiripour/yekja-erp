@@ -16,7 +16,7 @@ Route::middleware(['web'])
     ->where('code', '[A-Za-z0-9]{4,16}')
     ->name('workflows.short-link.redirect');
 
-Route::middleware(['web', 'auth'])
+Route::middleware(['web', 'auth', 'platform.module:workflows'])
     ->prefix('user/workflows')
     ->name('user.workflows.')
     ->group(function () {

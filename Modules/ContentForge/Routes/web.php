@@ -49,7 +49,7 @@ Route::middleware(['web'])->group(function () {
 });
 
 // --- Authenticated User Panel Routes (/user/content) ---
-Route::group(['prefix' => 'user', 'as' => 'user.', 'middleware' => ['web', 'auth']], function () {
+Route::group(['prefix' => 'user', 'as' => 'user.', 'middleware' => ['web', 'auth', 'platform.module:contentforge']], function () {
     Route::prefix('content')->name('content.')->group(function () {
 
         // Dashboard

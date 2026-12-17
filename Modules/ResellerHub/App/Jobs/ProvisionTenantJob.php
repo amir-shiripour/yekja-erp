@@ -5,6 +5,8 @@ namespace Modules\ResellerHub\App\Jobs;
 use App\Models\Tenant;
 use App\Models\TenantModule;
 use App\Models\User;
+use App\Tenancy\PlatformModuleRegistry;
+use App\Tenancy\PlatformTenantBootstrapper;
 use App\Tenancy\TenantManager;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -132,9 +134,13 @@ class ProvisionTenantJob implements ShouldQueue
         if ($package) {
             $modules = is_array($package->modules) ? $package->modules : [];
             foreach ($modules as $slug) {
+                $normalized = strtolower(trim($slug));
+                if (PlatformModuleRegistry::isPlatform($normalized)) {
+                    continue;
+                }
                 TenantModule::updateOrCreate([
                     'tenant_id' => $tenant->id,
-                    'module_slug' => strtolower(trim($slug)),
+                    'module_slug' => $normalized,
                 ], [
                     'is_active' => $shouldActivate,
                     'expires_at' => $tenant->plan_expires_at,
@@ -147,6 +153,9 @@ class ProvisionTenantJob implements ShouldQueue
             $tenant->settings = $currentSettings;
             $tenant->save();
         }
+
+        // Infrastructure modules are always active for every tenant.
+        app(PlatformTenantBootstrapper::class)->bootstrap($tenant);
 
         $reportProgress(90, 'workspace', 'در حال نهایی‌سازی تنظیمات و آماده‌سازی میزکار...');
 

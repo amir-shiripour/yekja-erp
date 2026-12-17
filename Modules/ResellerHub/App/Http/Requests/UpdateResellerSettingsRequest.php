@@ -295,6 +295,11 @@ class UpdateResellerSettingsRequest extends FormRequest
             'portal_value_items.*.title' => ['nullable', 'string', 'max:150'],
             'portal_value_items.*.text' => ['nullable', 'string', 'max:1000'],
 
+            // Platform (infrastructure) modules selection (super-admin only)
+            'platform_modules_present' => ['nullable'],
+            'platform_modules' => ['nullable', 'array'],
+            'platform_modules.*' => ['string', 'max:100'],
+
             // Branding fields
             'company_name' => ['nullable', 'string', 'max:150'],
             'brand_title' => ['nullable', 'string', 'max:150'],

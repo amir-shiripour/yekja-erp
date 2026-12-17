@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\ContentForge\App\Livewire\Admin;
 
 use App\Services\ThemeManager;
+use App\Tenancy\PlatformOperatorContext;
 use Illuminate\Support\Facades\File;
 use Livewire\Component;
 use Modules\ContentForge\App\Services\ThemeResolver;
@@ -98,8 +99,13 @@ class ContentSettings extends Component
 
         $this->settings['crm']['theme_key'] = $themeKey;
         $this->settings['crm']['enable_overrides'] = 'true';
-        ContentSetting::setValue('crm.theme_key', $themeKey);
-        ContentSetting::setValue('crm.enable_overrides', 'true');
+        $resolver = app(ThemeResolver::class);
+        if ($resolver->currentTenant()) {
+            $resolver->saveTenantAppearance(['crm_theme_key' => $themeKey, 'crm_enable_overrides' => 'true']);
+        } else {
+            ContentSetting::setValue('crm.theme_key', $themeKey);
+            ContentSetting::setValue('crm.enable_overrides', 'true');
+        }
 
         if (app()->bound(ThemeManager::class)) {
             app(ThemeManager::class)->clearCache();
@@ -140,6 +146,11 @@ class ContentSettings extends Component
         'settings.short_link.prefix' => 'پیشوند لینک کوتاه',
     ];
 
+    public function booted(): void
+    {
+        app(PlatformOperatorContext::class)->ensureTenantOperator();
+    }
+
     public function mount(): void
     {
         $this->authorize('content.settings.manage');
@@ -148,6 +159,15 @@ class ContentSettings extends Component
             foreach ($keys as $key => $default) {
                 $this->settings[$section][$key] = ContentSetting::getValue("{$section}.{$key}", $default);
             }
+        }
+
+        $appearance = app(ThemeResolver::class)->tenantAppearance();
+        if (!empty($appearance['crm_theme_key'])) {
+            $this->settings['crm']['theme_key'] = strtolower((string)$appearance['crm_theme_key']);
+        }
+        $tenantOverrides = $appearance['crm_enable_overrides'] ?? null;
+        if ($tenantOverrides !== null && $tenantOverrides !== '') {
+            $this->settings['crm']['enable_overrides'] = in_array($tenantOverrides, [false, 'false', '0', 0], true) ? 'false' : 'true';
         }
     }
 
@@ -158,12 +178,26 @@ class ContentSettings extends Component
         $originalPrefix = ContentSetting::getValue('short_link.prefix', 's');
         $newPrefix = $this->settings['short_link']['prefix'];
 
+        $resolver = app(ThemeResolver::class);
+        $inTenant = (bool) $resolver->currentTenant();
+
         foreach ($this->settings as $section => $keys) {
             foreach ($keys as $key => $value) {
+                // Tenant theme choice is stored per tenant, not in global settings.
+                if ($inTenant && $section === 'crm') {
+                    continue;
+                }
                 // Ensure value is converted to string for storage compatibility
                 $stringValue = is_bool($value) ? ($value ? 'true' : 'false') : (string)$value;
                 ContentSetting::setValue("{$section}.{$key}", $stringValue);
             }
+        }
+
+        if ($inTenant) {
+            $resolver->saveTenantAppearance([
+                'crm_theme_key' => $this->settings['crm']['theme_key'],
+                'crm_enable_overrides' => $this->settings['crm']['enable_overrides'],
+            ]);
         }
 
         session()->flash('success', 'تنظیمات با موفقیت ذخیره شد.');

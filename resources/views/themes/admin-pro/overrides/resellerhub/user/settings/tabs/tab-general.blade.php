@@ -478,5 +478,47 @@
                 </button>
             </div>
         </div>
+
     </x-resellerhub::card>
+
+    @if(isset($platformModules))
+        <x-ui.accordion-card title="ماژول‌های زیرساخت پلتفرم" variant="amber">
+            <x-slot:icon>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                </svg>
+            </x-slot:icon>
+            <x-slot:badge>
+                <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200/70 dark:border-amber-800/50">
+                        {{ count($platformModuleSelection ?? []) }} ماژول فعال
+                    </span>
+                    <x-ui.info-tip title="ماژول‌های زیرساخت پلتفرم"
+                                   text="این ماژول‌ها برای همه زیرمجموعه‌ها همیشه فعال‌اند، در پکیج‌ها و فرم ساخت/ویرایش سامانه غیرقابل انتخاب می‌شوند و کاربران زیرمجموعه به صفحات آن‌ها دسترسی ندارند. فقط سوپرادمین یا نماینده فروش هنگام ورود با login-as می‌تواند آن‌ها را ببیند."/>
+                </div>
+            </x-slot:badge>
+            <input type="hidden" name="platform_modules_present" value="1">
+            <div class="space-y-3">
+                <p class="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                    ماژول‌های زیرساخت را برای فعال‌سازی همیشگی روی همه زیرمجموعه‌ها انتخاب کنید. تغییر این فهرست روی کل پلتفرم اعمال می‌شود.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    @foreach($platformModules as $pMod)
+                        <x-ui.checkbox name="platform_modules[]"
+                                       value="{{ $pMod->slug }}"
+                                       :checked="in_array($pMod->slug, $platformModuleSelection ?? [], true)"
+                                       size="sm"
+                                       :card="true"
+                                       label="{{ $pMod->title }}">
+                            <span class="block text-[10px] text-gray-400 dir-ltr text-right font-mono">{{ $pMod->slug }}</span>
+                        </x-ui.checkbox>
+                    @endforeach
+                </div>
+                <p class="text-[11px] text-amber-600 dark:text-amber-400">
+                    توجه: تغییر این فهرست روی کل پلتفرم و همه زیرمجموعه‌ها اعمال می‌شود.
+                </p>
+            </div>
+        </x-ui.accordion-card>
+    @endif
 </div>

@@ -45,7 +45,13 @@
                     <span
                         class="text-xs text-gray-400 block mt-0.5 dir-ltr text-right truncate"
                         x-text="mod.slug"></span>
-                    <template x-if="!isModuleAllowed(mod.slug)">
+                    <template x-if="mod.is_platform">
+                        <span
+                            class="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400 mt-1 font-bold">
+                                        ماژول زیرساخت پلتفرم (غیرقابل انتخاب)
+                                    </span>
+                    </template>
+                    <template x-if="!mod.is_platform && !isModuleAllowed(mod.slug)">
                         <span
                             class="inline-flex items-center gap-1 text-xs text-red-500 dark:text-red-400 mt-1 font-bold">
                                         <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor"

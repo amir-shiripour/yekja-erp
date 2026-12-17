@@ -1,5 +1,5 @@
 @php
-    use App\Tenancy\TenantManager;use Modules\ResellerHub\App\Services\Kyc\KycGateService;$currentTenant = $currentTenant ?? app(TenantManager::class)->getTenant() ?? auth()->user()?->tenant;
+    use App\Tenancy\PlatformModuleRegistry;use App\Tenancy\PlatformOperatorContext;use Modules\ResellerHub\App\Services\Kyc\KycGateService;$currentTenant = $currentTenant ?? app(PlatformOperatorContext::class)->currentTenant();
     $menuService = app(App\Services\Modules\ModuleMenuService::class);
     $menuData = $menuService->getAllForUser(auth()->user());
     $menuItems = $menuData['items'] ?? [];
@@ -35,6 +35,19 @@
     }
     $menuItems = array_values($menuItems);
     $menuGroups = array_values($menuGroups);
+
+    $isPlatformOperator = app(PlatformOperatorContext::class)->isImpersonatingOperator();
+
+    // اپراتور در login-as فقط ماژول‌های زیرساخت (خارج از پکیج) را در حالت قفل ببیند
+    $platformItems = [];
+    $platformGroups = [];
+    $platformSettings = [];
+    if ($isPlatformOperator) {
+        $isPlatformMenuItem = static fn($item) => PlatformModuleRegistry::isPlatform((string)($item['module'] ?? ''));
+        $platformItems = array_values(array_filter($menuItems, $isPlatformMenuItem));
+        $platformGroups = array_values(array_filter($menuGroups, static fn($group) => PlatformModuleRegistry::isPlatform((string)($group['module'] ?? ''))));
+        $platformSettings = array_values(array_filter($settingsItems, $isPlatformMenuItem));
+    }
 @endphp
 
 {{-- Header section of the sidebar --}}
@@ -159,32 +172,49 @@
             </div>
         </a>
 
-        {{-- Locked Notice (Expanded) --}}
-        <div x-show="!sidebarCollapsed" x-cloak
-             class="p-3.5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 mt-4 text-right space-y-2">
-            <div class="flex items-center gap-2 text-amber-800 dark:text-amber-300">
-                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-                </svg>
-                <span class="text-xs font-bold">منوها در انتظار فعال‌سازی پکیج</span>
-            </div>
-            <p class="text-[11px] text-gray-600 dark:text-gray-400 leading-relaxed">
-                پس از تکمیل مراحل راه‌اندازی و انتخاب و پرداخت پکیج، دسترسی به تمام ماژول‌ها باز خواهد شد.
-            </p>
-        </div>
+        @if($isPlatformOperator && (!empty($platformItems) || !empty($platformGroups) || !empty($platformSettings)))
+            @include('user.partials.sidebar-nav', [
+                'menuItems' => $platformItems,
+                'menuGroups' => $platformGroups,
+                'clientsItems' => [],
+                'settingsItems' => $platformSettings,
+                'clientsGroupMeta' => null,
+                'settingsGroupMeta' => null,
+                'isCustomEnabled' => false,
+                'isTwoStepEnabled' => $isTwoStepEnabled,
+                'menuBlocks' => [],
+                'hideDashboard' => true,
+            ])
+        @endif
 
-        {{-- Locked Notice (Collapsed - Icon with Tooltip) --}}
-        <div x-show="sidebarCollapsed" x-cloak class="mt-3 flex justify-center">
-            <div
-                class="w-10 h-10 rounded-xl bg-amber-50/90 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 text-amber-600 dark:text-amber-400 flex items-center justify-center cursor-help transition-all hover:scale-105"
-                title="منوها در انتظار فعال‌سازی پکیج (دسترسی به ماژول‌ها پس از پرداخت پکیج فعال می‌شود)">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-                </svg>
+        @if(!$isPlatformOperator)
+            {{-- Locked Notice (Expanded) --}}
+            <div x-show="!sidebarCollapsed" x-cloak
+                 class="p-3.5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 mt-4 text-right space-y-2">
+                <div class="flex items-center gap-2 text-amber-800 dark:text-amber-300">
+                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                    </svg>
+                    <span class="text-xs font-bold">منوها در انتظار فعال‌سازی پکیج</span>
+                </div>
+                <p class="text-[11px] text-gray-600 dark:text-gray-400 leading-relaxed">
+                    پس از تکمیل مراحل راه‌اندازی و انتخاب و پرداخت پکیج، دسترسی به تمام ماژول‌ها باز خواهد شد.
+                </p>
             </div>
-        </div>
+
+            {{-- Locked Notice (Collapsed - Icon with Tooltip) --}}
+            <div x-show="sidebarCollapsed" x-cloak class="mt-3 flex justify-center">
+                <div
+                    class="w-10 h-10 rounded-xl bg-amber-50/90 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 text-amber-600 dark:text-amber-400 flex items-center justify-center cursor-help transition-all hover:scale-105"
+                    title="منوها در انتظار فعال‌سازی پکیج (دسترسی به ماژول‌ها پس از پرداخت پکیج فعال می‌شود)">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                    </svg>
+                </div>
+            </div>
+        @endif
     @else
         @include('user.partials.sidebar-nav', [
             'menuItems' => $menuItems,

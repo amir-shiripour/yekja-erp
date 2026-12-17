@@ -22,6 +22,8 @@ use Modules\ResellerHub\App\Models\ResellerOrder;
 use Modules\ResellerHub\App\Models\ResellerPackage;
 use Modules\ResellerHub\App\Models\ResellerSetting;
 use Modules\ResellerHub\App\Models\ResellerSubAccount;
+use App\Tenancy\PlatformModuleRegistry;
+use App\Tenancy\PlatformTenantBootstrapper;
 use Morilog\Jalali\Jalalian;
 use Throwable;
 
@@ -80,6 +82,16 @@ class Tenant extends Model
         'settings' => 'array',
     ];
 
+    protected static function booted(): void
+    {
+        static::created(static function (Tenant $tenant): void {
+            try {
+                app(PlatformTenantBootstrapper::class)->bootstrap($tenant);
+            } catch (Throwable) {
+                // Never block tenant creation on infrastructure bootstrap.
+            }
+        });
+    }
 
     public function reseller(): BelongsTo
     {
@@ -258,6 +270,10 @@ class Tenant extends Model
     {
         $normalized = strtolower(trim($moduleSlug));
 
+        if (PlatformModuleRegistry::isPlatform($normalized)) {
+            return true;
+        }
+
         if ($this->isSuspended() || $this->isExpired() || $this->isPendingPayment()) {
             return false;
         }
@@ -278,12 +294,14 @@ class Tenant extends Model
 
     public function activeModuleSlugs(): array
     {
+        $platformSlugs = PlatformModuleRegistry::all();
+
         if ($this->isSuspended() || $this->isExpired() || $this->isPendingPayment()) {
-            return [];
+            return $platformSlugs;
         }
 
         if (!$this->hasActiveOrder()) {
-            return [];
+            return $platformSlugs;
         }
 
         $slugs = $this->modules()
@@ -300,7 +318,9 @@ class Tenant extends Model
             $slugs = array_values(array_map('strtolower', array_map('trim', $this->package->modules)));
         }
 
-        return array_values(array_unique($slugs));
+        $slugs = array_values(array_unique(array_merge($slugs, $platformSlugs)));
+
+        return $slugs;
     }
 
     public function getBranding(string $key, $default = null)

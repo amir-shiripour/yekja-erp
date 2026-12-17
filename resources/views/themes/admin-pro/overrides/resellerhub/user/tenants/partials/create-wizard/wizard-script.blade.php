@@ -1328,11 +1328,15 @@
                 const r = this.currentReseller;
                 const pkgModules = Array.isArray(pkg.modules) ? pkg.modules : [];
 
+                const nonPlatformPkgModules = pkgModules.filter(slug => {
+                    const mod = this.allModules.find(m => (m.slug || '').toLowerCase() === String(slug).toLowerCase());
+                    return !(mod && mod.is_platform);
+                });
                 if (!r || !r.allowed_slugs || r.allowed_slugs.length === 0) {
-                    this.selectedModules = [...pkgModules];
+                    this.selectedModules = [...nonPlatformPkgModules];
                 } else {
                     const allowedSet = r.allowed_slugs.map(s => s.toLowerCase());
-                    this.selectedModules = pkgModules.filter(slug => allowedSet.includes(slug.toLowerCase()));
+                    this.selectedModules = nonPlatformPkgModules.filter(slug => allowedSet.includes(slug.toLowerCase()));
                 }
 
                 // Apply bundled features defined in the package
@@ -1438,6 +1442,8 @@
             },
 
             isModuleAllowed(slug) {
+                const mod = this.allModules.find(m => (m.slug || '').toLowerCase() === String(slug).toLowerCase());
+                if (mod && mod.is_platform) return false;
                 const r = this.currentReseller;
                 if (!r) return true;
                 if (!r.allowed_slugs || r.allowed_slugs.length === 0) {
@@ -1448,20 +1454,22 @@
 
             allowedModulesCount() {
                 const r = this.currentReseller;
-                if (!r) return this.allModules.length;
+                const selectable = this.allModules.filter(m => !m.is_platform);
+                if (!r) return selectable.length;
                 if (!r.allowed_slugs || r.allowed_slugs.length === 0) {
-                    return this.allModules.length;
+                    return selectable.length;
                 }
-                return r.allowed_slugs.length;
+                const allowedSet = r.allowed_slugs.map(s => s.toLowerCase());
+                return selectable.filter(m => allowedSet.includes(m.slug.toLowerCase())).length;
             },
 
             syncModulesForReseller(r) {
                 if (!r || !r.allowed_slugs || r.allowed_slugs.length === 0) {
-                    this.selectedModules = this.allModules.map(m => m.slug);
+                    this.selectedModules = this.allModules.filter(m => !m.is_platform).map(m => m.slug);
                 } else {
                     const allowedSet = r.allowed_slugs.map(s => s.toLowerCase());
                     this.selectedModules = this.allModules
-                        .filter(m => allowedSet.includes(m.slug.toLowerCase()))
+                        .filter(m => !m.is_platform && allowedSet.includes(m.slug.toLowerCase()))
                         .map(m => m.slug);
                 }
             },
@@ -1469,11 +1477,11 @@
             selectAllAllowedModules() {
                 const r = this.currentReseller;
                 if (!r || !r.allowed_slugs || r.allowed_slugs.length === 0) {
-                    this.selectedModules = this.allModules.map(m => m.slug);
+                    this.selectedModules = this.allModules.filter(m => !m.is_platform).map(m => m.slug);
                 } else {
                     const allowedSet = r.allowed_slugs.map(s => s.toLowerCase());
                     this.selectedModules = this.allModules
-                        .filter(m => allowedSet.includes(m.slug.toLowerCase()))
+                        .filter(m => !m.is_platform && allowedSet.includes(m.slug.toLowerCase()))
                         .map(m => m.slug);
                 }
                 this.syncInvoiceItemsFromModules();

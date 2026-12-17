@@ -2,10 +2,11 @@
     use Modules\ResellerHub\App\Enums\PackagePriceType;
 @endphp
 
-<div class="space-y-6">
-    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-gray-100 dark:border-gray-700/60">
+<div class="space-y-4 sm:space-y-6">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs p-4 sm:p-0 space-y-5 sm:space-y-0">
+    <div class="flex flex-wrap items-center justify-between gap-3 sm:px-6 sm:py-4 sm:border-b border-gray-100 dark:border-gray-700/50">
         <div class="flex items-center gap-3 min-w-0">
-            <h2 class="text-base font-black text-gray-900 dark:text-white">{{ __('resellerhub::messages.packages.form.card_pricing_title') }}</h2>
+            <h2 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">{{ __('resellerhub::messages.packages.form.card_pricing_title') }}</h2>
         </div>
         <x-ui.segmented-button model="pricing.price_type" size="sm"
                                :options="[
@@ -14,23 +15,17 @@
                                ]" />
     </div>
 
-    {{-- Auto-detected Free Package Banner --}}
-    <div x-show="isFreePackage" x-cloak
-         class="p-4 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-gray-200 dark:border-gray-700 flex flex-col md:flex-row items-center gap-3 text-emerald-800 dark:text-emerald-200 transition-all">
-        <div
-            class="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0">
-            <svg class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-            </svg>
+    <div class="max-sm:mt-5 sm:p-6 flex flex-col gap-6">
+    {{-- Free package toggle --}}
+    <div class="p-4 rounded-2xl bg-gray-50 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-700/60 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-1.5 min-w-0">
+            <span class="text-sm font-black text-gray-900 dark:text-white">پکیج رایگان</span>
+            <x-ui.info-tip title="پکیج رایگان" text="با فعال‌سازی، پکیج بدون هزینه دوره‌ای یا یک‌باره ثبت می‌شود و بخش تعرفه‌گذاری پنهان خواهد شد."/>
         </div>
-        <div class="text-center md:text-right">
-                        <span
-                            class="text-xs font-black block">{{ __('resellerhub::messages.packages.form.free_banner_title') }}</span>
-            <span
-                class="text-xs opacity-80 block mt-0.5">{{ __('resellerhub::messages.packages.form.free_banner_desc') }}</span>
-        </div>
+        <x-ui.toggle x-model="freeMode" color="emerald" aria-label="پکیج رایگان" />
     </div>
 
+    <div x-show="!freeMode" class="flex flex-col gap-6">
     {{-- Subscription: Dynamic Period Rows (Grid of Cards with Vertical Fields & Custom Month Support) --}}
     <template x-if="pricing.price_type === 'subscription'">
         <div class="space-y-4 pt-2">
@@ -42,21 +37,21 @@
                         {{ __('resellerhub::messages.packages.form.periods_label') }}
                     </label>
                 </div>
-                <div class="flex items-center gap-2 flex-wrap">
-                    <button type="button" @click="autoCalcPackagePeriods()"
+                <div class="flex items-center max-sm:justify-end gap-2 flex-wrap">
+                    <button type="button" @click="autoCalcPackagePeriods()" x-show="periodRows.some(r => Number(r.months) === 1) && getPeriodPrice(1) > 0"
                             title="{{ __('resellerhub::messages.packages.form.autocalc_tooltip') }}"
-                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 text-xs font-bold transition cursor-pointer">
+                            class="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-xl text-xs font-black transition-all active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap bg-gray-100 hover:bg-gray-200 dark:bg-gray-700/60 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200">
                         <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor"
                              viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                   d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                         </svg>
-                        <span>{{ __('resellerhub::messages.packages.form.autocalc_from_1m') }}</span>
+                        <span>محاسبه خودکار</span>
                     </button>
 
                     <button type="button" @click="addPeriodRow()"
                             :disabled="periodRows.length >= 30"
-                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-black shadow-md shadow-indigo-500/20 transition cursor-pointer">
+                            class="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-xl text-xs font-black transition-all active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-600/20">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
                                   d="M12 4v16m8-8H4"/>
@@ -99,7 +94,7 @@
             </template>
 
             {{-- Period Cards Grid (Multiple items per row, Vertical dropdown + price) --}}
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div x-show="periodRows.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-start">
                 <template x-for="(row, idx) in periodRows" :key="row.id">
                     <div
                         class="p-4 rounded-2xl border border-gray-200/90 dark:border-gray-700/80 bg-white dark:bg-gray-800/80 shadow-xs hover:shadow-md transition-all flex flex-col justify-between relative group">
@@ -119,68 +114,39 @@
 
                         {{-- Card Body: Vertical Stack (Period Selection + Price Input) --}}
                         <div class="space-y-3 flex-1 flex flex-col justify-between">
-                            {{-- 1. Period Selector (Dropdown or Custom Month Input) --}}
-                            <div>
-                                <div class="flex items-center justify-between mb-1.5">
-                                    <label
-                                        class="block text-xs font-bold text-gray-500 dark:text-gray-400">
-                                        {{ __('resellerhub::messages.packages.form.period_time_label') }}
-                                    </label>
-                                    <button type="button" @click="toggleCustomMode(row)"
-                                            class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition cursor-pointer flex items-center gap-0.5">
-                                                    <span
-                                                        x-text="row.isCustom ? '{{ __('resellerhub::messages.packages.form.choose_from_list') }}' : '{{ __('resellerhub::messages.packages.form.custom_months_manual') }}'"></span>
-                                    </button>
+                            {{-- 1. Period Selector: number input + preset list --}}
+                            <div x-data="{
+                                    open: false,
+                                    select(opt) {
+                                        if (isMonthTakenElsewhere(opt.months, row.id)) return;
+                                        row.months = opt.months;
+                                        handleRowMonthChange(row);
+                                        this.open = false;
+                                    }
+                                }" @click.outside="open = false" class="relative" :class="{ 'z-50': open }">
+                                <label class="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1.5">
+                                    {{ __('resellerhub::messages.packages.form.period_time_label') }}
+                                </label>
+                                <div class="relative flex items-center rounded-xl border border-gray-200 dark:border-gray-700 bg-indigo-50/20 dark:bg-indigo-950/20 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 transition overflow-hidden">
+                                    <input type="number" min="1" max="1200"
+                                           :value="row.months"
+                                           @focus="open = true" @click="open = true"
+                                           @keydown.escape="open = false"
+                                           @change="setRowCustomMonths(row, $event.target.value); handleRowMonthChange(row)"
+                                           placeholder="مثلاً ۱۷"
+                                           class="w-full text-xs font-bold py-2 px-2.5 border-0 bg-transparent pl-4 text-left tabular-nums focus:ring-0 text-gray-900 dark:text-white cursor-pointer [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                           dir="ltr">
+                                    <span class="px-2.5 py-2 text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-100/50 dark:bg-indigo-900/50 border-r border-gray-200 dark:border-gray-700 select-none shrink-0">ماهه</span>
                                 </div>
-
-                                {{-- Dropdown Mode (Preset periods) --}}
-                                <div x-show="!row.isCustom" x-data="{
-                                                open: false,
-                                                getSelected() {
-                                                    return allPeriodOptions.find(o => o.months === row.months) || { months: row.months, label: row.months + ' ماهه', badge: '', badgeClass: '' };
-                                                },
-                                                select(opt) {
-                                                    if (opt.isCustomTrigger) {
-                                                        row.isCustom = true;
-                                                        this.open = false;
-                                                        return;
-                                                    }
-                                                    if (isMonthTakenElsewhere(opt.months, row.id)) return;
-                                                    row.months = opt.months;
-                                                    handleRowMonthChange(row);
-                                                    this.open = false;
-                                                }
-                                            }" class="relative" :class="{ 'z-50': open }">
-                                    <button type="button" @click="open = !open"
-                                            class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 transition-all shadow-xs dark:border-gray-700 dark:bg-gray-900/50 dark:text-white flex items-center justify-between cursor-pointer text-start select-none">
-                                        <div class="flex items-center gap-1.5 truncate">
-                                                        <span class="w-2 h-2 rounded-full shrink-0"
-                                                              :class="getSelected().months === 12 ? 'bg-indigo-500' : (getSelected().months === 1 ? 'bg-blue-500' : 'bg-emerald-500')"></span>
-                                            <span x-text="getSelected().label"
-                                                  class="truncate font-bold text-gray-800 dark:text-gray-100 text-xs"></span>
-                                            <span x-show="getSelected().badge"
-                                                  class="text-[9px] px-1 py-0.2 rounded border shrink-0 font-medium"
-                                                  :class="getSelected().badgeClass"
-                                                  x-text="getSelected().badge"></span>
-                                        </div>
-                                        <svg
-                                            class="w-3.5 h-3.5 text-gray-400 shrink-0 ms-1 transition-transform duration-200"
-                                            :class="open ? 'rotate-180 text-indigo-600' : ''"
-                                            fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                  stroke-width="2" d="M19 9l-7 7-7-7"/>
-                                        </svg>
-                                    </button>
-
                                     {{-- Floating Menu --}}
-                                    <div x-show="open" @click.outside="open = false" x-cloak
+                                    <div x-show="open" x-cloak
                                          x-transition:enter="transition ease-out duration-150"
                                          x-transition:enter-start="opacity-0 translate-y-1 scale-98"
                                          x-transition:enter-end="opacity-100 translate-y-0 scale-100"
                                          x-transition:leave="transition ease-in duration-100"
                                          x-transition:leave-start="opacity-100 translate-y-0 scale-100"
                                          x-transition:leave-end="opacity-0 translate-y-1 scale-98"
-                                         class="absolute z-[100] top-full mt-1 start-0 w-full min-w-[200px] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-2xl p-1 max-h-56 overflow-y-auto ring-1 ring-black/5 dark:ring-white/10 space-y-0.5">
+                                         class="absolute z-[100] top-full mt-1 start-0 w-full min-w-[200px] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-2xl p-1 max-h-56 overflow-y-auto scrollbar-thin ring-1 ring-black/5 dark:ring-white/10 space-y-0.5">
                                         <template x-for="opt in allPeriodOptions" :key="opt.months">
                                             <div @click="select(opt)"
                                                  class="px-2.5 py-1.5 text-xs rounded-xl transition-colors flex items-center justify-between gap-1.5 select-none"
@@ -210,36 +176,9 @@
                                                 </div>
                                             </div>
                                         </template>
-                                        {{-- Special Trigger for Custom Month --}}
-                                        <div @click="select({isCustomTrigger: true})"
-                                             class="px-2.5 py-2 text-xs rounded-xl text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 font-black cursor-pointer border-t border-gray-100 dark:border-gray-700/60 mt-1 flex items-center justify-between">
-                                            <span>{{ __('resellerhub::messages.packages.form.custom_months_trigger') }}</span>
-                                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24"
-                                                 stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round"
-                                                      stroke-width="2" d="M12 4v16m8-8H4"/>
-                                            </svg>
-                                        </div>
                                     </div>
-                                </div>
-
-                                {{-- Custom Month Input Mode --}}
-                                <div x-show="row.isCustom"
-                                     class="relative flex items-center rounded-xl border border-gray-200 dark:border-gray-700 bg-indigo-50/20 dark:bg-indigo-950/20 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 transition overflow-hidden">
-                                    <input type="number"
-                                           min="1"
-                                           max="1200"
-                                           :value="row.months"
-                                           @input="setRowCustomMonths(row, $event.target.value)"
-                                           placeholder="مثلاً ۱۷"
-                                           class="w-full text-xs font-bold py-2 px-2.5 border-0 bg-transparent pl-4 text-left tabular-nums focus:ring-0 text-gray-900 dark:text-white"
-                                           dir="ltr">
-                                    <span
-                                        class="px-2 py-2 text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-100/50 dark:bg-indigo-900/50 border-r border-gray-200 dark:border-gray-700 select-none shrink-0">
-                                                    {{ __('resellerhub::messages.packages.form.custom_months_badge') }}
-                                                </span>
-                                </div>
                             </div>
+
 
                             {{-- 2. Price Input Field (Vertically Below Period Selector) --}}
                             <div>
@@ -248,6 +187,11 @@
                                         class="block text-xs font-bold text-gray-500 dark:text-gray-400">
                                         {{ __('resellerhub::messages.packages.form.period_pricing_label') }}
                                     </label>
+                                    <button type="button" x-show="row.months !== 1 && periodRows.some(r => Number(r.months) === 1) && getPeriodPrice(1) > 0" @click="setPeriodPrice(row.months, getPeriodPrice(1) * row.months)"
+                                            class="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 cursor-pointer">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                                        <span>محاسبه خودکار</span>
+                                    </button>
                                 </div>
                                 <x-ui.price-input :show-words="false" currency="{{ $currencyLabel }}" placeholder="۰"
                                    x-init="raw = Number(getPeriodPrice(row.months) || 0) ? String(getPeriodPrice(row.months)) : ''; $watch('raw', v => { if (Number(v || 0) !== Number(getPeriodPrice(row.months) || 0)) setPeriodPrice(row.months, v); }); $watch(() => Number(getPeriodPrice(row.months) || 0), v => { if (Number(raw || 0) !== v) raw = v ? String(v) : ''; })" />
@@ -290,7 +234,7 @@
                                      x-transition:leave="transition-all ease-in duration-200"
                                      x-transition:leave-start="opacity-100 max-h-96 translate-y-0 scale-100"
                                      x-transition:leave-end="opacity-0 max-h-0 -translate-y-2 scale-98"
-                                     class="overflow-hidden space-y-2 pt-1">
+                                     class="overflow-hidden space-y-4 pt-1">
 
                                     {{-- Discount Amount Input with Inline Error & Unified Status Bar --}}
                                     <div class="space-y-1.5">
@@ -298,7 +242,7 @@
                                             class="block text-xs font-bold text-gray-600 dark:text-gray-300">
                                             {{ __('resellerhub::messages.packages.form.custom_discount_amount_label') }}
                                         </label>
-                                        <x-ui.price-input :show-words="false" currency="{{ $currencyLabel }}" placeholder="مبلغ تخفیف این دوره ({{ $currencyLabel }})"
+                                        <x-ui.price-input :show-words="true" currency="{{ $currencyLabel }}" placeholder="مبلغ تخفیف این دوره ({{ $currencyLabel }})"
                                    x-init="raw = Number(getPeriodDiscount(row.months).discount_value || 0) ? String(getPeriodDiscount(row.months).discount_value) : ''; $watch('raw', v => { if (Number(v || 0) !== Number(getPeriodDiscount(row.months).discount_value || 0)) setPeriodDiscountValue(row.months, v); }); $watch(() => Number(getPeriodDiscount(row.months).discount_value || 0), v => { if (Number(raw || 0) !== v) raw = v ? String(v) : ''; })" />
 
                                         {{-- Inline Validation Error Feedback (Forms & Feedback / Accessibility) --}}
@@ -395,8 +339,6 @@
                         </div>
                         <span
                             class="text-xs font-black">{{ __('resellerhub::messages.packages.form.add_new_period_dashed') }}</span>
-                        <span
-                            class="text-xs text-gray-400">{{ __('resellerhub::messages.packages.form.add_new_period_dashed_hint') }}</span>
                     </button>
                 </template>
             </div>
@@ -453,10 +395,14 @@
             </div>
         </div>
     </template>
+    </div>
+
+    </div>
+    </div>
 
     {{-- SECTION: Setup Fee & Discount side-by-side (Balanced Grid, Purely Amount-based Discount & Timed Discount) --}}
-    <div class="pt-6 border-t border-gray-100 dark:border-gray-700/60 space-y-4">
-        <div class="flex items-center justify-between">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs p-4 sm:p-0 space-y-5 sm:space-y-0">
+        <div class="flex items-center justify-between sm:px-6 sm:py-4 sm:border-b border-gray-100 dark:border-gray-700/50">
             <div>
                 <h3 class="text-xs sm:text-sm font-black text-gray-900 dark:text-white flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
@@ -465,7 +411,7 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch sm:p-6">
             {{-- CARD 1: Setup Fee (One-time) --}}
             <div
                 class="p-5 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-gray-200 dark:border-gray-700 flex flex-col space-y-3 transition-all">
@@ -486,8 +432,7 @@
                             <span
                                 class="text-xs sm:text-sm font-black text-amber-900 dark:text-amber-200">{{ __('resellerhub::messages.packages.form.setup_fee_title') }}</span>
                         </div>
-                        <span
-                            class="px-2 py-0.5 rounded-lg bg-amber-100/80 dark:bg-amber-900/80 text-amber-700 dark:text-amber-300 text-xs font-bold">{{ __('resellerhub::messages.packages.form.setup_fee_badge') }}</span>
+                        <x-ui.badge variant="amber" class="max-sm:text-[10px]!">{{ __('resellerhub::messages.packages.form.setup_fee_badge') }}</x-ui.badge>
                     </div>
                 </div>
 
@@ -512,9 +457,9 @@
                             </div>
                             <span
                                 class="text-xs sm:text-sm font-black text-emerald-900 dark:text-emerald-200">{{ __('resellerhub::messages.packages.form.discount_title') }}</span>
+                            <x-ui.info-tip title="تاریخ اعتبار تخفیف" text="در صورت تعیین تاریخ، تخفیف تنها تا پایان آن روز معتبر خواهد بود و پس از آن به صورت خودکار لغو می‌شود."/>
                         </div>
-                        <span
-                            class="px-2 py-0.5 rounded-lg bg-emerald-100/80 dark:bg-emerald-900/80 text-emerald-700 dark:text-emerald-300 text-xs font-bold">{{ __('resellerhub::messages.packages.form.discount_badge') }}</span>
+                        <x-ui.badge variant="emerald" class="max-sm:text-[10px]!">{{ __('resellerhub::messages.packages.form.discount_badge') }}</x-ui.badge>
                     </div>
                 </div>
 
@@ -539,7 +484,7 @@
                                 </span>
                             </template>
                         </div>
-                        <x-ui.price-input :show-words="false" currency="{{ $currencyLabel }}" placeholder="۰"
+                        <x-ui.price-input :show-words="true" currency="{{ $currencyLabel }}" placeholder="۰"
                                    x-init="raw = Number(pricing.discount_value || 0) ? String(pricing.discount_value) : ''; $watch('raw', v => { if (Number(v || 0) !== Number(pricing.discount_value || 0)) setPricingField('discount_value', v); }); $watch(() => Number(pricing.discount_value || 0), v => { if (Number(raw || 0) !== v) raw = v ? String(v) : ''; })" />
                         <template x-if="getGlobalDiscountError()">
                             <p class="mt-1.5 text-[11px] font-bold text-red-600 dark:text-red-400 flex items-center gap-1 leading-snug">
@@ -561,13 +506,8 @@
                                 <div class="flex items-center justify-between">
                                     <label
                                         class="block text-xs font-bold text-emerald-900 dark:text-emerald-200">
-                                        {{ __('resellerhub::messages.packages.form.discount_start_label') }}
+                                        شروع تخفیف از تاریخ:
                                     </label>
-                                    <button type="button" x-show="pricing.discount_starts_at"
-                                            @click="pricing.discount_starts_at = ''"
-                                            class="text-xs text-red-500 hover:text-red-700 cursor-pointer">
-                                        {{ __('resellerhub::messages.packages.form.clear_date') }}
-                                    </button>
                                 </div>
                                 <div
                                     class="relative flex items-center rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 transition shadow-2xs">
@@ -587,6 +527,8 @@
                                            placeholder="مثال: ۱۴۰۵/۰۲/۱۵"
                                            autocomplete="off"
                                            class="w-full text-xs font-bold py-2 px-2 border-0 bg-transparent text-gray-900 dark:text-white placeholder-gray-400 focus:ring-0">
+                                    <button type="button" x-show="pricing.discount_starts_at" @click="pricing.discount_starts_at = ''" aria-label="پاک کردن تاریخ" title="پاک کردن تاریخ"
+                                            class="px-2.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer shrink-0"><svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
                                 </div>
                             </div>
 
@@ -595,13 +537,8 @@
                                 <div class="flex items-center justify-between">
                                     <label
                                         class="block text-xs font-bold text-emerald-900 dark:text-emerald-200">
-                                        {{ __('resellerhub::messages.packages.form.discount_end_label') }}
+                                        اعتبار تخفیف تا تاریخ:
                                     </label>
-                                    <button type="button" x-show="pricing.discount_expires_at"
-                                            @click="pricing.discount_expires_at = ''"
-                                            class="text-xs text-red-500 hover:text-red-700 cursor-pointer">
-                                        {{ __('resellerhub::messages.packages.form.clear_date') }}
-                                    </button>
                                 </div>
                                 <div
                                     class="relative flex items-center rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 transition shadow-2xs">
@@ -621,13 +558,11 @@
                                            placeholder="مثال: ۱۴۰۵/۰۲/۱۵"
                                            autocomplete="off"
                                            class="w-full text-xs font-bold py-2 px-2 border-0 bg-transparent text-gray-900 dark:text-white placeholder-gray-400 focus:ring-0">
+                                    <button type="button" x-show="pricing.discount_expires_at" @click="pricing.discount_expires_at = ''" aria-label="پاک کردن تاریخ" title="پاک کردن تاریخ"
+                                            class="px-2.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer shrink-0"><svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
                                 </div>
                             </div>
                         </div>
-                        <p class="text-xs text-emerald-700/70 dark:text-emerald-400/70">
-                            در صورت تعیین تاریخ، تخفیف تنها تا پایان آن روز معتبر خواهد بود و پس از آن به
-                            صورت خودکار لغو می‌شود.
-                        </p>
                     </div>
                 </div>
             </div>

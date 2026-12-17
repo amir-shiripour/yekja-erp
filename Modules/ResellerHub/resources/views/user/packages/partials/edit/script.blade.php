@@ -65,7 +65,7 @@
         return {
             allModules: config.allModules || [],
             catalog: config.catalog || [],
-            selectedModules: Array.isArray(config.oldModules) ? [...config.oldModules] : [],
+            selectedModules: Array.isArray(config.oldModules) ? config.oldModules.filter(slug => { const found = (config.allModules || []).find(m => m.slug === slug); return !found || !found.is_platform; }) : [],
             selectedFeatures: Array.isArray(config.oldFeatures) ? [...config.oldFeatures] : [],
             moduleLimits: config.oldLimits && typeof config.oldLimits === 'object' ? {...config.oldLimits} : {},
             expandedModules: [],
@@ -196,7 +196,7 @@
 
             isModuleAllowed(slug) {
                 const found = this.allModules.find(m => m.slug === slug);
-                return Boolean(found && found.is_allowed);
+                return Boolean(found && found.is_allowed && !found.is_platform);
             },
 
             isModuleSelected(slug) {
@@ -204,6 +204,7 @@
             },
 
             toggleModule(slug) {
+                if (!this.isModuleAllowed(slug)) return;
                 const idx = this.selectedModules.indexOf(slug);
                 if (idx > -1) {
                     this.selectedModules.splice(idx, 1);
@@ -216,7 +217,7 @@
             },
 
             selectAllAllowed() {
-                this.selectedModules = this.allModules.filter(m => m.is_allowed).map(m => m.slug);
+                this.selectedModules = this.allModules.filter(m => m.is_allowed && !m.is_platform).map(m => m.slug);
                 this.selectedModules.forEach(slug => {
                     this.selectAllModuleFeatures(slug);
                 });

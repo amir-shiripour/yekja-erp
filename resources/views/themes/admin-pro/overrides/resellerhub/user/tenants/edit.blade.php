@@ -63,7 +63,7 @@
         <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs space-y-4">
             <div class="flex max-sm:flex-col sm:items-center justify-between gap-3 sm:gap-6">
                 <div class="flex items-center gap-2 min-w-0">
-                    <a href="{{ route('reseller.tenants.show', $tenant->id) }}" title="بازگشت به جزییات سامانه" aria-label="بازگشت به جزییات سامانه"
+                    <a href="{{ route('reseller.tenants.show', $tenant->id) }}" @click.prevent="$dispatch('confirm-leave', { url: $el.href, force: updatedTenant !== null })" title="بازگشت به جزییات سامانه" aria-label="بازگشت به جزییات سامانه"
                        class="ml-2 inline-flex items-center justify-center shrink-0 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors">
                         <svg class="w-4 h-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
@@ -80,7 +80,7 @@
                 </div>
 
                 <div class="flex items-center gap-2 shrink-0 max-sm:self-end">
-                    <a href="{{ route('reseller.tenants.show', $tenant->id) }}"
+                    <a href="{{ route('reseller.tenants.show', $tenant->id) }}" @click.prevent="$dispatch('confirm-leave', { url: $el.href, force: updatedTenant !== null })"
                        class="inline-flex items-center justify-center gap-2 w-9 h-9 sm:w-auto sm:h-auto sm:px-3.5 sm:py-2.5 rounded-xl bg-gray-100 dark:bg-gray-700/60 hover:bg-gray-200 dark:hover:bg-gray-700 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 transition-colors"
                        title="مشاهده جزییات" aria-label="مشاهده جزییات">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
@@ -110,7 +110,9 @@
         @include('resellerhub::user.tenants.partials.edit-wizard.success-screen')
 
         {{-- Main 3-Step Edit Form --}}
-        <form x-show="updatedTenant === null"
+        <x-ui.leave-confirm />
+
+        <form data-leave-guard x-show="updatedTenant === null"
               @submit.prevent="submitForm($el)"
               method="POST"
               action="{{ route('reseller.tenants.update', $tenant->id) }}"

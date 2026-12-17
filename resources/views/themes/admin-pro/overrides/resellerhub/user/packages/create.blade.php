@@ -88,12 +88,9 @@
          class="max-sm:[&_input::placeholder]:text-xs max-sm:[&_textarea::placeholder]:text-xs max-w-screen-2xl mx-auto space-y-6 sm:space-y-8 pb-32 md:pb-8 relative">
         @include('resellerhub::user.packages.partials.create.header')
 
-        {{-- Stepper Progress Indicator --}}
-        <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs p-3 sm:p-4 [&_nav>div]:px-3 [&_nav>div]:overflow-visible">
-            @include('resellerhub::user.packages.partials.stepper')
-        </div>
+        <x-ui.leave-confirm />
 
-        <form action="{{ route('reseller.packages.store') }}" method="POST"
+        <form data-leave-guard x-data="{ freeMode: false }" x-init="freeMode = false" action="{{ route('reseller.packages.store') }}" method="POST"
               novalidate
               @submit="
                   if (!packageName.trim()) {
@@ -111,7 +108,7 @@
                       if (window.showToast) window.showToast('warning', 'لطفاً حداقل یک ماژول برای این پکیج انتخاب کنید.');
                       return false;
                   }
-                  if (hasPricingErrors()) {
+                  if (!freeMode && hasPricingErrors()) {
                       $event.preventDefault();
                       submitting = false;
                       currentStep = 3;
@@ -120,7 +117,7 @@
                   }
                   submitting = true;
               "
-              class="space-y-6 sm:space-y-8">
+              class="space-y-4 sm:space-y-6">
             @csrf
             {{-- Hidden Inputs --}}
             <input type="hidden" name="color" :value="selectedColor">
@@ -133,10 +130,10 @@
             </template>
             <template x-for="r in periodRows" :key="'hidden-prc-' + r.id">
                 <input type="hidden" :name="'period_prices[' + r.months + ']'"
-                       :value="pricing.price_type === 'subscription' ? getPeriodPrice(r.months) : 0">
+                       :value="!freeMode && pricing.price_type === 'subscription' ? getPeriodPrice(r.months) : 0">
             </template>
             <template x-for="r in periodRows" :key="'hidden-dsc-' + r.id">
-                <template x-if="pricing.price_type === 'subscription'">
+                <template x-if="!freeMode && pricing.price_type === 'subscription'">
                     <div>
                         <input type="hidden" :name="'period_discounts[' + r.months + '][has_custom]'"
                                :value="getPeriodDiscount(r.months).has_custom ? '1' : '0'">
@@ -158,15 +155,15 @@
             {{-- Legacy Fields Compatibility for 1, 3, 6, 12 --}}
             <template x-for="m in [1, 3, 6, 12]" :key="'legacy-field-' + m">
                 <input type="hidden" :name="resolvePeriodKey(m)"
-                       :value="(pricing.price_type === 'subscription' && isMonthActive(m)) ? getPeriodPrice(m) : 0">
+                       :value="(!freeMode && pricing.price_type === 'subscription' && isMonthActive(m)) ? getPeriodPrice(m) : 0">
             </template>
 
             <input type="hidden" name="one_time_price"
-                   :value="pricing.price_type === 'one_time' ? pricing.one_time_price : 0">
+                   :value="!freeMode && pricing.price_type === 'one_time' ? pricing.one_time_price : 0">
             <input type="hidden" name="setup_fee" :value="pricing.setup_fee">
             <input type="hidden" name="discount_type" value="{{ $defaultDiscountType }}">
             <input type="hidden" name="discount_value"
-                   :value="pricing.price_type !== 'free' ? pricing.discount_value : 0">
+                   :value="!freeMode && pricing.price_type !== 'free' ? pricing.discount_value : 0">
 
             <template x-for="feat in selectedFeatures" :key="feat">
                 <input type="hidden" name="features[]" :value="feat">
@@ -178,7 +175,7 @@
                  x-transition:enter="transition ease-out duration-300"
                  x-transition:enter-start="opacity-0 translate-y-2"
                  x-transition:enter-end="opacity-100 translate-y-0"
-                 x-cloak class="space-y-6">
+                 x-cloak class="space-y-4 sm:space-y-6">
                 @include('resellerhub::user.packages.partials.create.card-basic')
             </div>
 
@@ -187,7 +184,7 @@
                  x-transition:enter="transition ease-out duration-300"
                  x-transition:enter-start="opacity-0 translate-y-2"
                  x-transition:enter-end="opacity-100 translate-y-0"
-                 x-cloak class="space-y-6">
+                 x-cloak class="space-y-4 sm:space-y-6">
                 @include('resellerhub::user.packages.partials.create.card-modules')
             </div>
 
@@ -196,7 +193,7 @@
                  x-transition:enter="transition ease-out duration-300"
                  x-transition:enter-start="opacity-0 translate-y-2"
                  x-transition:enter-end="opacity-100 translate-y-0"
-                 x-cloak class="space-y-6">
+                 x-cloak class="space-y-4 sm:space-y-6">
                 @include('resellerhub::user.packages.partials.create.card-pricing')
             </div>
 

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Module;
 use App\Models\Tenant;
 use App\Services\Modules\ModuleMenuService;
+use App\Tenancy\PlatformModuleRegistry;
 use App\Tenancy\TenantManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -39,12 +40,14 @@ class ResellerPackageController extends Controller
 
         return $systemModules->map(static function ($mod) use ($reseller) {
             $title = ResellerHelper::getModuleTitle($mod->slug);
+            $isPlatform = PlatformModuleRegistry::isPlatform((string) $mod->slug);
             return (object)[
                 'name' => $title,
                 'slug' => $mod->slug,
                 'title' => $title,
                 'description' => $mod->description ?? null,
-                'is_allowed' => $reseller->canSellModule($mod->slug) || $reseller->canSellModule($mod->name),
+                'is_allowed' => !$isPlatform && ($reseller->canSellModule($mod->slug) || $reseller->canSellModule($mod->name)),
+                'is_platform' => $isPlatform,
             ];
         })->values();
     }
@@ -147,14 +150,7 @@ class ResellerPackageController extends Controller
         $isSuperAdmin = method_exists($user, 'hasRole') && $user->hasRole('super-admin');
 
         $packageQuery = ResellerPackage::query()->withCount('tenants');
-        if ($isSuperAdmin) {
-            $selectedResellerId = $request->input('reseller_id') ?: session('active_reseller_id');
-            if ($selectedResellerId && $selectedResellerId !== 'all') {
-                $packageQuery->forReseller($selectedResellerId);
-            }
-        } else {
-            $packageQuery->forReseller($reseller->id);
-        }
+        $packageQuery->forReseller($reseller->id);
 
         if ($search = trim((string)$request->input('search', ''))) {
             $packageQuery->where(static function ($q) use ($search) {
@@ -190,9 +186,7 @@ class ResellerPackageController extends Controller
         $perPage = $this->resolvePerPage($request, 12, [6, 9, 12, 15, 24, 30]);
         $packages = $packageQuery->paginate($perPage)->withQueryString();
 
-        $targetResellerId = ($isSuperAdmin && !empty($selectedResellerId) && $selectedResellerId !== 'all')
-            ? (int)$selectedResellerId
-            : $reseller->id;
+        $targetResellerId = $reseller->id;
 
         $totalCount = ResellerPackage::forReseller($targetResellerId)->count();
         $activeCount = ResellerPackage::forReseller($targetResellerId)->active()->count();
@@ -295,7 +289,7 @@ class ResellerPackageController extends Controller
         $validated = $request->validated();
 
         $allowedModules = array_values(array_filter($validated['modules'], static function ($slug) use ($reseller) {
-            return $reseller->canSellModule($slug);
+            return !PlatformModuleRegistry::isPlatform((string) $slug) && $reseller->canSellModule($slug);
         }));
 
         if (empty($allowedModules)) {
@@ -470,7 +464,7 @@ class ResellerPackageController extends Controller
         $validated = $request->validated();
 
         $allowedModules = array_values(array_filter($validated['modules'], static function ($slug) use ($reseller) {
-            return $reseller->canSellModule($slug);
+            return !PlatformModuleRegistry::isPlatform((string) $slug) && $reseller->canSellModule($slug);
         }));
 
         if (empty($allowedModules)) {

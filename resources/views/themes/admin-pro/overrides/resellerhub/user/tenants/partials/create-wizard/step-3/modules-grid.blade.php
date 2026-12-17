@@ -44,7 +44,17 @@
                     <span
                         class="text-xs text-gray-400 block mt-0.5 dir-ltr text-right truncate"
                         x-text="mod.slug"></span>
-                    <template x-if="!isModuleAllowed(mod.slug)">
+                    <template x-if="mod.is_platform">
+                        <span
+                            class="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400 mt-1 font-bold">
+                            <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor"
+                                 viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round"
+                                           stroke-width="2"
+                                           d="M12 15v2m0 0v2m0-2h2m-2 0H10m11-4a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            ماژول زیرساخت پلتفرم (غیرقابل انتخاب)
+                        </span>
+                    </template>
+                    <template x-if="!mod.is_platform && !isModuleAllowed(mod.slug)">
                         <span
                             class="inline-flex items-center gap-1 text-xs text-red-500 dark:text-red-400 mt-1 font-bold">
                                         <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor"
