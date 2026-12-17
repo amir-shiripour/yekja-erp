@@ -14,12 +14,10 @@ use Modules\ResellerHub\App\Services\Portal\CheckoutPricingService;
 use Modules\ResellerHub\App\Services\Pricing\PriceRoundingService;
 use Modules\ResellerHub\App\Services\Payment\GatewayAmountResolver;
 use Modules\ResellerHub\App\Services\ResellerBillingService;
-use Modules\ResellerHub\App\Services\DomainVerificationService;
 use Modules\ResellerHub\App\Helpers\ResellerHelper;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use App\Models\Tenant;
-use App\Tenancy\TenantManager;
 use App\Services\PaymentService;
 use Modules\ResellerHub\App\Enums\InvoiceType;
 use Modules\ResellerHub\App\Enums\InvoiceStatus;
@@ -28,7 +26,6 @@ use Modules\ResellerHub\App\Services\Onboarding\OnboardingStateService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 use Modules\ResellerHub\App\Http\Requests\PortalCheckoutRequest;
 use Modules\ResellerHub\App\Services\Checkout\PendingCheckoutService;
 use Throwable;
@@ -53,13 +50,9 @@ class Checkout extends Component
     public bool $showPackageSelector = false;
 
     // Step 1: Domain Selection
-    public string $domainType = 'subdomain'; // 'subdomain' or 'custom_domain'
     public string $subdomain = '';
-    public string $customDomain = '';
     public string $domainError = '';
     public string $domainSuccess = '';
-    public string $customDomainError = '';
-    public string $customDomainSuccess = '';
 
     // Step 1: White-Label Branding
     public string $whiteLabelType = 'default'; // 'default' or 'custom'
@@ -225,17 +218,7 @@ class Checkout extends Component
             return false;
         }
 
-        if ($this->domainType === 'custom_domain') {
-            if (!$this->validateCustomDomain()) {
-                $this->addError('payment', $this->customDomainError);
-                return false;
-            }
-
-            if (!$this->validateSubdomain()) {
-                $this->addError('payment', $this->domainError);
-                return false;
-            }
-        } elseif (!$this->validateSubdomain()) {
+        if (!$this->validateSubdomain()) {
             $this->addError('payment', $this->domainError);
             return false;
         }
@@ -318,13 +301,6 @@ class Checkout extends Component
         $this->showPackageSelector = false;
     }
 
-    public function setDomainType(string $type)
-    {
-        $this->domainType = in_array($type, ['subdomain', 'custom_domain'], true) ? $type : 'subdomain';
-        $this->domainError = '';
-        $this->customDomainError = '';
-    }
-
     public function updatedSubdomain()
     {
         $this->validateSubdomain();
@@ -376,54 +352,6 @@ class Checkout extends Component
         return $query->exists();
     }
 
-    public function updatedCustomDomain()
-    {
-        $this->validateCustomDomain();
-    }
-
-    public function validateCustomDomain(): bool
-    {
-        $domainService = app(DomainVerificationService::class);
-        $cleaned = $domainService->sanitizeDomain($this->customDomain);
-        $this->customDomain = $cleaned ?? trim($this->customDomain);
-        $this->customDomainError = '';
-        $this->customDomainSuccess = '';
-
-        $validator = Validator::make(
-            ['custom_domain' => $this->customDomain],
-            PortalCheckoutRequest::customDomainRules(),
-            PortalCheckoutRequest::customDomainMessages()
-        );
-
-        if ($validator->fails()) {
-            $this->customDomainError = $validator->errors()->first('custom_domain');
-            return false;
-        }
-
-        if (empty($this->subdomain)) {
-            $this->subdomain = $this->generateSubdomainFromCustomDomain($this->customDomain);
-        }
-
-        $this->customDomainSuccess = 'دامنه معتبر و قابل اتصال است.';
-        return true;
-    }
-
-    protected function generateSubdomainFromCustomDomain(string $customDomain): string
-    {
-        $base = Str::slug(Str::before($customDomain, '.'));
-        $base = preg_replace('/[^a-z0-9\-]/', '', $base);
-        if (strlen($base) < 3) {
-            $base = 'crm-' . ($base ?: 'app');
-        }
-        $candidate = $base;
-        $counter = 1;
-        $reserved = app(TenantManager::class)->getReservedSubdomains();
-        while (Tenant::where('subdomain', $candidate)->exists() || in_array($candidate, $reserved, true)) {
-            $candidate = $base . $counter++;
-        }
-        return $candidate;
-    }
-
     public function nextStep()
     {
         $this->resetErrorBag();
@@ -441,17 +369,8 @@ class Checkout extends Component
             return;
         }
 
-        if ($this->domainType === 'custom_domain') {
-            if (!$this->validateCustomDomain()) {
-                return;
-            }
-            if (!$this->validateSubdomain()) {
-                return;
-            }
-        } else {
-            if (!$this->validateSubdomain()) {
-                return;
-            }
+        if (!$this->validateSubdomain()) {
+            return;
         }
 
         if ($this->whiteLabelType === 'custom') {
@@ -686,7 +605,7 @@ class Checkout extends Component
                     'sub_account_id' => $subAccount->id,
                     'name' => $tenantName,
                     'subdomain' => $this->subdomain,
-                    'custom_domain' => ($this->domainType === 'custom_domain' && !empty($this->customDomain)) ? $this->customDomain : null,
+                    'custom_domain' => null,
                     'branding' => $branding,
                     'settings' => array_merge(
                         is_array($tenant?->settings) ? $tenant->settings : [],
@@ -735,7 +654,7 @@ class Checkout extends Component
                         'package_id' => $package->id,
                         'package_name' => $package->name,
                         'billing_period' => $this->billingPeriod,
-                        'domain_type' => $this->domainType,
+                        'domain_type' => 'subdomain',
                         'subdomain' => $this->subdomain,
                         'white_label_type' => $this->whiteLabelType,
                         'brand_title' => $branding['brand_title'] ?? null,
@@ -880,7 +799,7 @@ class Checkout extends Component
                     'sub_account_id' => $subAccount->id,
                     'name' => $tenantName,
                     'subdomain' => $this->subdomain,
-                    'custom_domain' => ($this->domainType === 'custom_domain' && !empty($this->customDomain)) ? $this->customDomain : null,
+                    'custom_domain' => null,
                     'branding' => $branding,
                     'settings' => array_merge(
                         is_array($tenant?->settings) ? $tenant->settings : [],
@@ -941,7 +860,7 @@ class Checkout extends Component
                         'package_id' => $package->id,
                         'package_name' => $package->name,
                         'billing_period' => $this->billingPeriod,
-                        'domain_type' => $this->domainType,
+                        'domain_type' => 'subdomain',
                         'subdomain' => $this->subdomain,
                         'white_label_type' => $this->whiteLabelType,
                         'brand_title' => $branding['brand_title'] ?? null,
@@ -1006,10 +925,6 @@ class Checkout extends Component
 
         $baseDomain = $this->resolveBaseDomain();
 
-        $domainService = app(DomainVerificationService::class);
-        $serverIp = $domainService->getTargetServerIp() ?? (request()?->server('SERVER_ADDR') ?: '127.0.0.1');
-        $targetCname = $domainService->getTargetCname();
-
         $availableGateways = ResellerHelper::getAvailableGateways();
         if (empty($this->selectedGateway) || !isset($availableGateways[$this->selectedGateway])) {
             $this->selectedGateway = ResellerHelper::getDefaultGateway();
@@ -1049,8 +964,6 @@ class Checkout extends Component
             'availableGateways' => $availableGateways,
             'selectedGateway' => $this->selectedGateway,
             'baseDomain' => $baseDomain,
-            'serverIp' => $serverIp,
-            'targetCname' => $targetCname,
             'selectedPackage' => $selectedPackage,
             'reseller' => $reseller,
             'currency' => $currency,

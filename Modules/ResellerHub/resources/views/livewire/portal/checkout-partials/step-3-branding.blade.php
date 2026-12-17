@@ -421,11 +421,7 @@
                                       style="background-color: {{ $brandPrimaryColor }}"></span>
                             @endif
                             <span class="truncate">
-                                @if($domainType === 'custom_domain' && !empty($customDomain))
-                                    {{ $urlScheme }}{{ $customDomain }}
-                                @else
-                                    {{ $urlScheme }}{{ $baseDomain }}/{{ $subdomain ?: 'portal' }}
-                                @endif
+                                {{ $urlScheme }}{{ $baseDomain }}/{{ $subdomain ?: 'portal' }}
                             </span>
                         </div>
                         <span class="text-[10px] font-bold text-gray-400 shrink-0">پیش‌نمایش</span>

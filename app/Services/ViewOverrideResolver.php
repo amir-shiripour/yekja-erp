@@ -45,6 +45,19 @@ final class ViewOverrideResolver
     }
 
 
+    private ?string $siteTheme = null;
+
+    /** Website theme key from Settings › app_theme, read once per request (every view lookup passes here). */
+    private function siteTheme(): string
+    {
+        if ($this->siteTheme === null) {
+            $theme = function_exists('get_setting') ? strtolower((string) get_setting('app_theme', '')) : '';
+            $this->siteTheme = ($theme !== 'default' && preg_match('/^[a-z0-9_-]+$/', $theme)) ? $theme : '';
+        }
+
+        return $this->siteTheme;
+    }
+
     public function isCrmView(string $viewName): bool
     {
         if (str_starts_with($viewName, 'user.') || str_starts_with($viewName, 'admin.') || str_starts_with($viewName, 'layouts.user') || str_starts_with($viewName, 'layouts.auth')) {
@@ -135,6 +148,15 @@ final class ViewOverrideResolver
                     }
                 }
             } catch (Throwable) {
+            }
+        }
+
+        // The public website theme (Settings › app_theme) may restyle shared guest views, e.g. the get-started checkout.
+        $siteTheme = $this->siteTheme();
+        if ($siteTheme !== '') {
+            $siteOverridePath = resource_path("views/themes/{$siteTheme}/overrides/{$relativePath}.blade.php");
+            if (File::exists($siteOverridePath)) {
+                return $siteOverridePath;
             }
         }
 
