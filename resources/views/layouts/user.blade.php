@@ -211,7 +211,8 @@
     @endphp
     x-on:notify.window="notify($event)"
     x-init="
-        const initialMsgs = @json($initialFlashMessages, JSON_THROW_ON_ERROR);
+        {{-- @js() emits JSON.parse('...') so no raw " can terminate this x-init attribute when a flash message (e.g. the login-as success message) is present. --}}
+        const initialMsgs = @js($initialFlashMessages, JSON_INVALID_UTF8_SUBSTITUTE);
         if (Array.isArray(initialMsgs)) {
             initialMsgs.forEach(m => notify(m));
         }

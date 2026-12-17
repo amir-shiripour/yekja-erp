@@ -51,7 +51,7 @@
             @method('PUT')
 
             {{-- بخش اول: مدیریت رفتارهای تعویق --}}
-            <div class="{{ $cardClass }}" x-data="{ snoozeEnabled: @json($snoozeEnabled), inProgressEnabled: @json($inProgressEnabled) }">
+            <div class="{{ $cardClass }}" x-data="{ snoozeEnabled: @js($snoozeEnabled), inProgressEnabled: @js($inProgressEnabled) }">
                 <div class="{{ $headerClass }}">
                     <div class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-900/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

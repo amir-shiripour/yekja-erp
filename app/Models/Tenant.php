@@ -87,8 +87,16 @@ class Tenant extends Model
         static::created(static function (Tenant $tenant): void {
             try {
                 app(PlatformTenantBootstrapper::class)->bootstrap($tenant);
-            } catch (Throwable) {
-                // Never block tenant creation on infrastructure bootstrap.
+            } catch (Throwable $e) {
+                // Never block tenant creation on infrastructure bootstrap,
+                // but leave a trace so a broken server deployment is visible.
+                try {
+                    \Illuminate\Support\Facades\Log::warning('[Tenant] Platform bootstrap failed: ' . $e->getMessage(), [
+                        'tenant_id' => $tenant->id,
+                        'subdomain' => $tenant->subdomain,
+                    ]);
+                } catch (Throwable) {
+                }
             }
         });
     }

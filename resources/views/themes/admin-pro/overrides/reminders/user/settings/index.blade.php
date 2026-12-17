@@ -105,7 +105,7 @@
 
             {{-- بخش ۱: قوانین و رفتارهای تعویق (Snooze Policies) --}}
             <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs relative z-20"
-                 x-data="{ snoozeEnabled: @json($snoozeEnabled), inProgressEnabled: @json($inProgressEnabled) }">
+                 x-data="{ snoozeEnabled: @js($snoozeEnabled), inProgressEnabled: @js($inProgressEnabled) }">
 
                 {{-- هدر کارت --}}
                 <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700/50 flex items-center gap-3 bg-gray-50/50 dark:bg-gray-900/30 rounded-t-2xl">
