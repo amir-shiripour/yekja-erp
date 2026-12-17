@@ -146,11 +146,15 @@ class TenantManager
     {
         $domains = [];
 
-        $customCentral = env('CENTRAL_DOMAINS');
-        if (!empty($customCentral)) {
-            $parts = explode(',', $customCentral);
-            foreach ($parts as $p) {
-                $trimmed = strtolower(trim($p));
+        // Read from config (config/tenancy.php) — env() returns null once the
+        // configuration is cached on a production server.
+        $customCentral = config('tenancy.central_domains', []);
+        if (is_string($customCentral) && $customCentral !== '') {
+            $customCentral = explode(',', $customCentral);
+        }
+        if (is_array($customCentral)) {
+            foreach ($customCentral as $p) {
+                $trimmed = strtolower(trim((string) $p));
                 if (!empty($trimmed) && !filter_var($trimmed, FILTER_VALIDATE_IP) && $trimmed !== 'localhost') {
                     $domains[] = $trimmed;
                 }

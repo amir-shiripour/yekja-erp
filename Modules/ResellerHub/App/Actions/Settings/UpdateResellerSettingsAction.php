@@ -32,16 +32,36 @@ class UpdateResellerSettingsAction
         // Platform (infrastructure) modules catalog is global and edited from the
         // reseller settings general tab (super-admin or reseller operator).
         if ($request->has('platform_modules_present')) {
-            $selected = (array) $request->input('platform_modules', []);
-            $validSlugs = Module::where('installed', true)
+            $selected = array_values(array_filter(array_map(
+                static fn($s) => strtolower(trim((string) $s)),
+                (array) $request->input('platform_modules', [])
+            )));
+
+            $dbSlugs = Module::where('installed', true)
                 ->where('active', true)
-                ->whereNotIn('slug', ['resellerhub', 'settings', 'admin', 'core'])
                 ->pluck('slug')
                 ->map(static fn($s) => strtolower((string) $s))
                 ->all();
-            $clean = array_values(array_intersect($validSlugs, array_map('strtolower', array_map('trim', $selected))));
-            PlatformModuleRegistry::set($clean);
-            TenantModuleActivator::flushTenantCache();
+
+            $current = PlatformModuleRegistry::all();
+
+            // The checkbox catalog comes from the `modules` table. On another
+            // server that table can be incomplete, so the catalog must also
+            // include the modules already selected plus the platform defaults
+            // — otherwise saving the form silently drops e.g. contentforge.
+            $validSlugs = array_values(array_unique(array_filter(
+                array_merge($dbSlugs, $current, PlatformModuleRegistry::defaults()),
+                static fn($s) => $s !== '' && !in_array($s, ['resellerhub', 'settings', 'admin', 'core'], true)
+            )));
+
+            $clean = array_values(array_intersect($validSlugs, $selected));
+
+            if (!empty($clean) || empty($current)) {
+                PlatformModuleRegistry::set($clean);
+                TenantModuleActivator::flushTenantCache();
+            }
+            // else: nothing selected while platform modules are configured →
+            // ignore the accidental empty submit instead of wiping the registry.
         }
 
         $brandingData = $this->extractBrandingData($request, $validated, $reseller);

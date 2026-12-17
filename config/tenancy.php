@@ -5,6 +5,20 @@ declare(strict_types=1);
 return [
     /*
     |--------------------------------------------------------------------------
+    | Central Domains
+    |--------------------------------------------------------------------------
+    |
+    | Comma separated list of additional central (platform) domains. Read from
+    | config (not env()) so it keeps working after `php artisan config:cache`.
+    |
+    */
+    'central_domains' => array_values(array_filter(array_map(
+        static fn($domain) => strtolower(trim($domain)),
+        explode(',', (string) env('CENTRAL_DOMAINS', ''))
+    ))),
+
+    /*
+    |--------------------------------------------------------------------------
     | Dynamically Scoped Tenant Models (Enterprise Multi-Tenancy)
     |--------------------------------------------------------------------------
     |

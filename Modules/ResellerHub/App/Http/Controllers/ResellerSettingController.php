@@ -143,6 +143,8 @@ class ResellerSettingController extends Controller
             $exportTenantsData = $exporter->getStatisticsForMultipleTenants($exportTenants->items());
         }
 
+        $platformModuleSelection = PlatformModuleRegistry::all();
+
         $platformModules = Module::where('installed', true)
             ->where('active', true)
             ->whereNotIn('slug', ['resellerhub', 'settings', 'admin', 'core'])
@@ -155,8 +157,23 @@ class ResellerSettingController extends Controller
                     'title' => ResellerHelper::getModuleTitle($slug),
                     'is_platform' => PlatformModuleRegistry::isPlatform($slug),
                 ];
-            })->values();
-        $platformModuleSelection = PlatformModuleRegistry::all();
+            })
+            ->keyBy('slug');
+
+        // Keep the catalog complete even when the `modules` table on a server is
+        // missing a row: every selected platform module (and the defaults) must
+        // still be rendered so saving the form never drops it.
+        foreach (array_unique(array_merge($platformModuleSelection, PlatformModuleRegistry::defaults())) as $slug) {
+            if (!$platformModules->has($slug)) {
+                $platformModules->put($slug, (object) [
+                    'slug' => $slug,
+                    'title' => ResellerHelper::getModuleTitle($slug),
+                    'is_platform' => true,
+                ]);
+            }
+        }
+
+        $platformModules = $platformModules->values();
 
         return view('resellerhub::user.settings.index', compact(
             'reseller',

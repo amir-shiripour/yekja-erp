@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Tenancy;
 
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -41,20 +41,23 @@ final class PlatformModuleRegistry
         $slugs = null;
 
         try {
-            if (Schema::hasTable('settings')) {
-                $raw = DB::table('settings')->where('key', self::SETTING_KEY)->value('value');
-                if (is_string($raw) && $raw !== '') {
-                    $decoded = json_decode($raw, true);
-                    if (is_array($decoded)) {
-                        $slugs = $decoded;
-                    }
+            // Single primary-key/unique lookup; the try/catch already covers a
+            // missing settings table, so no extra Schema::hasTable() query.
+            $raw = DB::table('settings')->where('key', self::SETTING_KEY)->value('value');
+            if (is_string($raw) && $raw !== '') {
+                $decoded = json_decode($raw, true);
+                if (is_array($decoded)) {
+                    $slugs = $decoded;
                 }
             }
         } catch (Throwable) {
             $slugs = null;
         }
 
-        if ($slugs === null) {
+        // An empty/blank stored value means "never configured" (or a broken save
+        // on another environment) — fall back to the platform defaults so
+        // infrastructure modules such as ContentForge never silently disappear.
+        if ($slugs === null || $slugs === []) {
             $slugs = self::DEFAULT_MODULES;
         }
 
@@ -97,25 +100,25 @@ final class PlatformModuleRegistry
         $normalized = self::normalize($slugs);
 
         try {
-            if (Schema::hasTable('settings')) {
-                $now = now();
-                $exists = DB::table('settings')->where('key', self::SETTING_KEY)->exists();
-                if ($exists) {
-                    DB::table('settings')->where('key', self::SETTING_KEY)->update([
-                        'value' => json_encode($normalized, JSON_UNESCAPED_UNICODE),
-                        'updated_at' => $now,
-                    ]);
-                } else {
-                    DB::table('settings')->insert([
-                        'key' => self::SETTING_KEY,
-                        'value' => json_encode($normalized, JSON_UNESCAPED_UNICODE),
-                        'created_at' => $now,
-                        'updated_at' => $now,
-                    ]);
-                }
+            $now = now();
+            // One atomic upsert (ON DUPLICATE KEY UPDATE) instead of exists + update/insert.
+            DB::table('settings')->upsert(
+                [[
+                    'key' => self::SETTING_KEY,
+                    'value' => json_encode($normalized, JSON_UNESCAPED_UNICODE),
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]],
+                ['key'],
+                ['value', 'updated_at']
+            );
+        } catch (Throwable $e) {
+            // Keep in-memory value for this request even if persistence fails,
+            // but leave a trace so a broken settings table on a server is visible.
+            try {
+                Log::warning('[PlatformModuleRegistry] Failed to persist platform_modules: ' . $e->getMessage());
+            } catch (Throwable) {
             }
-        } catch (Throwable) {
-            // Keep in-memory value for this request even if persistence fails.
         }
 
         self::$cache = $normalized;

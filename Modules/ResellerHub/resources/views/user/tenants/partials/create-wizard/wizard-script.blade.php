@@ -25,6 +25,16 @@
             availableColors: window.resellerPackageColors || [],
             availableIcons: window.industryIcons || [],
             savingPackage: false,
+            newPackagePriceType: 'subscription',
+            newPackageFreeMode: false,
+            newPackagePeriodMonths: [],
+            newPackagePeriodPrices: {},
+            newPackagePeriodToAdd: '',
+            newPackageOneTimePrice: '',
+            newPackageSetupFee: '',
+            newPackageDiscountValue: '',
+            newPackageDiscountStartsAt: '',
+            newPackageDiscountExpiresAt: '',
             subAccounts: (config && config.subAccounts) ? config.subAccounts : [],
             selectedSubAccount: null,
             subAccountSearchQuery: '',
@@ -1282,6 +1292,16 @@
             },
 
             init() {
+                this.$watch('savePackageModalOpen', (open) => {
+                    if (open) {
+                        this.initNewPackagePeriods();
+                    }
+                });
+                this.$watch('newPackagePeriodToAdd', (val) => {
+                    if (val !== '' && val !== null && val !== undefined) {
+                        this.addNewPackagePeriod(val);
+                    }
+                });
                 if (this.whiteLabelYearlyPrice > 0) {
                     this.whiteLabelYearlyPriceDisplay = this.formatPriceInput(this.whiteLabelYearlyPrice);
                 }
@@ -1389,6 +1409,104 @@
                 this.showToast(`پکیج «${pkg.name}» اعمال شد (${this.faNum(this.selectedModules.length)} ماژول، ${this.faNum(totalFeats)} قابلیت)`);
             },
 
+            getNewPackagePeriodLabel(months) {
+                const m = parseInt(months, 10);
+                const options = (this.durationOptions && this.durationOptions.length)
+                    ? this.durationOptions
+                    : (window.resellerDurationOptions || []);
+                const opt = options.find(o => Number(o.months) === m || Number(o.value) === m);
+                if (opt && opt.label) return opt.label;
+                return this.faNum(m) + ' ماهه';
+            },
+
+            getNewPackageSelectedDuration() {
+                const raw = this.form ? this.form.expires_in_months : null;
+                const m = parseInt(raw, 10);
+                return (m > 0 && m < 1200) ? m : 0;
+            },
+
+            get newPackageAvailablePeriodOptions() {
+                const used = (this.newPackagePeriodMonths || []).map(m => Number(m));
+                const options = (this.durationOptions && this.durationOptions.length)
+                    ? this.durationOptions
+                    : (window.resellerDurationOptions || []);
+                return options
+                    .filter(o => {
+                        const m = Number(o.months ?? o.value);
+                        return m >= 1 && m < 1200 && !used.includes(m);
+                    })
+                    .map(o => {
+                        const m = Number(o.months ?? o.value);
+                        return {value: m, label: o.label || (this.faNum(m) + ' ماهه')};
+                    });
+            },
+
+            initNewPackagePeriods() {
+                const selected = this.getNewPackageSelectedDuration();
+                // Common periods stay available, and the duration selected in the
+                // wizard is always included even when it is not a common preset (e.g. 18 months).
+                const months = [1, 3, 6, 12];
+                if (selected > 0 && !months.includes(selected)) {
+                    months.push(selected);
+                }
+                months.sort((a, b) => a - b);
+                this.newPackagePeriodMonths = months;
+
+                const prices = {};
+                months.forEach(m => {
+                    prices[String(m)] = (this.newPackagePeriodPrices && this.newPackagePeriodPrices[String(m)] !== undefined)
+                        ? this.newPackagePeriodPrices[String(m)]
+                        : '';
+                });
+                this.newPackagePeriodPrices = prices;
+                this.newPackagePeriodToAdd = '';
+            },
+
+            addNewPackagePeriod(rawMonths) {
+                const m = parseInt(rawMonths, 10);
+                if (m < 1 || m >= 1200) {
+                    this.newPackagePeriodToAdd = '';
+                    return;
+                }
+                if (!this.newPackagePeriodMonths.map(x => Number(x)).includes(m)) {
+                    this.newPackagePeriodMonths = [...this.newPackagePeriodMonths, m].sort((a, b) => a - b);
+                    if (this.newPackagePeriodPrices[String(m)] === undefined) {
+                        this.newPackagePeriodPrices[String(m)] = '';
+                    }
+                }
+                this.newPackagePeriodToAdd = '';
+            },
+
+            removeNewPackagePeriod(rawMonths) {
+                const m = Number(rawMonths);
+                this.newPackagePeriodMonths = this.newPackagePeriodMonths.filter(x => Number(x) !== m);
+                const prices = {...this.newPackagePeriodPrices};
+                delete prices[String(m)];
+                this.newPackagePeriodPrices = prices;
+            },
+
+            getModuleTitle(slug) {
+                if (!slug) return '';
+                const key = String(slug).toLowerCase();
+                const mod = (this.allModules || []).find(m => String(m.slug || '').toLowerCase() === key);
+                return (mod && (mod.title || mod.name)) ? (mod.title || mod.name) : String(slug);
+            },
+
+            resetNewPackageForm() {
+                this.newPackageName = '';
+                this.newPackageDescription = '';
+                this.newPackagePriceType = 'subscription';
+                this.newPackageFreeMode = false;
+                this.newPackagePeriodMonths = [];
+                this.newPackagePeriodPrices = {};
+                this.newPackagePeriodToAdd = '';
+                this.newPackageOneTimePrice = '';
+                this.newPackageSetupFee = '';
+                this.newPackageDiscountValue = '';
+                this.newPackageDiscountStartsAt = '';
+                this.newPackageDiscountExpiresAt = '';
+            },
+
             async saveCurrentAsPackage() {
                 if (!this.newPackageName.trim()) {
                     this.showToast('لطفاً نام پکیج را وارد نمایید.', 'error');
@@ -1408,7 +1526,22 @@
                         }
                     });
 
-                    const res = await axios.post(config.packageStoreUrl, {
+                    const priceType = this.newPackageFreeMode ? 'free' : this.newPackagePriceType;
+                    const activePeriods = [];
+                    const periodPrices = {};
+                    if (priceType === 'subscription') {
+                        const months = Array.isArray(this.newPackagePeriodMonths) ? this.newPackagePeriodMonths : [];
+                        months.forEach(m => {
+                            const month = parseInt(m, 10);
+                            const val = this.parsePriceInput(this.newPackagePeriodPrices[String(month)] ?? this.newPackagePeriodPrices[m]);
+                            if (month > 0 && val > 0) {
+                                activePeriods.push(window.resolvePeriodKey ? window.resolvePeriodKey(month) : ('period_' + month + '_price'));
+                                periodPrices[String(month)] = val;
+                            }
+                        });
+                    }
+
+                    const payload = {
                         name: this.newPackageName.trim(),
                         description: this.newPackageDescription.trim(),
                         color: this.newPackageColor,
@@ -1416,7 +1549,17 @@
                         modules: this.selectedModules,
                         features: allSelectedFeatures,
                         limits: this.moduleLimits,
-                    }, {
+                        price_type: priceType,
+                        active_periods: activePeriods,
+                        period_prices: periodPrices,
+                        one_time_price: (priceType === 'one_time') ? this.parsePriceInput(this.newPackageOneTimePrice) : 0,
+                        setup_fee: this.parsePriceInput(this.newPackageSetupFee),
+                        discount_value: (priceType === 'free') ? 0 : this.parsePriceInput(this.newPackageDiscountValue),
+                        discount_starts_at: (priceType === 'free') ? '' : (this.newPackageDiscountStartsAt || ''),
+                        discount_expires_at: (priceType === 'free') ? '' : (this.newPackageDiscountExpiresAt || ''),
+                    };
+
+                    const res = await axios.post(config.packageStoreUrl, payload, {
                         headers: {
                             'Accept': 'application/json',
                             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content
@@ -1427,8 +1570,7 @@
                         this.packages.push(res.data.package);
                         this.activePackageId = res.data.package.id;
                         this.savePackageModalOpen = false;
-                        this.newPackageName = '';
-                        this.newPackageDescription = '';
+                        this.resetNewPackageForm();
                         this.showToast(res.data.message || 'پکیج جدید با موفقیت ذخیره شد.', 'success');
                     }
                 } catch (e) {

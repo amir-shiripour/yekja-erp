@@ -107,7 +107,7 @@
                         </div>
 
                         {{-- Changelog Dynamic List --}}
-                        <div x-data="{ items: {{ json_encode(old('changelog', $version->changelog ?? [''])) }} }" class="bg-white/70 dark:bg-slate-900/50 backdrop-blur-xl border border-white dark:border-slate-800 shadow-2xl shadow-slate-200/50 dark:shadow-none rounded-[2.5rem] p-8 transition-all">
+                        <div x-data="{ items: @js(old('changelog', $version->changelog ?? [''])) }" class="bg-white/70 dark:bg-slate-900/50 backdrop-blur-xl border border-white dark:border-slate-800 shadow-2xl shadow-slate-200/50 dark:shadow-none rounded-[2.5rem] p-8 transition-all">
                             <div class="flex items-center justify-between mb-8">
                                 <div>
                                     <h3 class="text-lg font-black text-slate-900 dark:text-white">لیست جزئیات تغییرات (Changelog)</h3>

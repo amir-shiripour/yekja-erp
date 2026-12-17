@@ -33,7 +33,8 @@
 
             window.showToast = (type, message, title = '') => dispatchToast(type, message, title);
 
-            const initialMsgs = @json($initialMessages, JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
+            {{-- @js() (Js::from) emits JSON.parse('...'): no raw " can ever close this x-data attribute early and dump the JS into the page. --}}
+            const initialMsgs = @js($initialMessages, JSON_INVALID_UTF8_SUBSTITUTE);
             if (Array.isArray(initialMsgs)) {
                 initialMsgs.forEach((m) => this.add(m));
             }

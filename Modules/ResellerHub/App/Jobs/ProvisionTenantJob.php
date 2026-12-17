@@ -39,6 +39,11 @@ class ProvisionTenantJob implements ShouldQueue
 
     public function handle(): void
     {
+        // Long-running queue workers keep static caches between jobs; resolve the
+        // platform registry and tenant module cache fresh for every provisioning.
+        PlatformModuleRegistry::clearCache();
+        \App\Tenancy\TenantModuleActivator::flushTenantCache();
+
         $tenant = Tenant::find($this->tenantId);
         if (!$tenant) {
             return;
