@@ -1,5 +1,5 @@
 <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs p-4 sm:p-6 space-y-4">
-    <h1 class="text-2xl sm:text-[34px] leading-snug font-black text-gray-900 dark:text-white text-center">
+    <h1 class="text-2xl sm:text-[28px] leading-snug font-black text-gray-900 dark:text-white text-right">
         {{ __('resellerhub::messages.portal.checkout.title') }}
     </h1>
 
