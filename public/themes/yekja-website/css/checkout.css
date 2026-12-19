@@ -62,3 +62,19 @@
   background-size: 22px 22px;
 }
 .dark .yk-dots { background-image: radial-gradient(rgba(148, 222, 210, 0.1) 1.25px, transparent 1.25px); }
+
+/* Discount corner ribbon (same look as .pkg-chip.off on /pricing) */
+.yk-checkout .yk-ribbon { position: absolute; left: -5px; top: -10px; z-index: 1; overflow: hidden; width: 75px; height: 75px; pointer-events: none; }
+.yk-checkout .yk-ribbon span {
+    position: absolute; top: 19px; left: -21px; display: block; width: 100px;
+    transform: rotate(-45deg); text-align: center; line-height: 20px;
+    font-size: 13px; font-weight: 800; color: #B91C1C; background: #FEE2E2;
+    box-shadow: 0 3px 10px -5px rgba(0, 0, 0, 1);
+}
+.yk-checkout .yk-ribbon span::before,
+.yk-checkout .yk-ribbon span::after { content: ""; position: absolute; top: 100%; z-index: -1; border: 3px solid transparent; border-top-color: #B91C1C; }
+.yk-checkout .yk-ribbon span::before { left: 0; border-left-color: #B91C1C; }
+.yk-checkout .yk-ribbon span::after { right: 0; border-right-color: #B91C1C; }
+.dark .yk-checkout .yk-ribbon span { background: #7F1D1D; color: #FEE2E2; }
+.dark .yk-checkout .yk-ribbon span::before { border-top-color: #450A0A; border-left-color: #450A0A; }
+.dark .yk-checkout .yk-ribbon span::after { border-top-color: #450A0A; border-right-color: #450A0A; }

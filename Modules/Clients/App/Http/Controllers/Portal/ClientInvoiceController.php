@@ -664,9 +664,7 @@ class ClientInvoiceController extends Controller
 
         if ($status === 'NOK' || $status === 'CANCELED') {
             $payment?->update(['status' => 'canceled']);
-            return redirect()
-                ->route('client.invoices.show', $invoice->id)
-                ->with('error', 'پرداخت آنلاین توسط کاربر لغو شد یا انجام نشد.');
+            return $this->paymentFailed($invoice, 'پرداخت آنلاین توسط کاربر لغو شد یا انجام نشد.');
         }
 
         try {
@@ -795,15 +793,20 @@ class ClientInvoiceController extends Controller
             } else {
                 $payment?->update(['status' => 'canceled']);
                 $errorMsg = $verifyResult['message'] ?? 'تراکنش توسط درگاه تایید نشد.';
-                return redirect()
-                    ->route('client.invoices.show', $invoice->id)
-                    ->with('error', 'خطا در تایید تراکنش بانکی: ' . $errorMsg);
+                return $this->paymentFailed($invoice, 'خطا در تایید تراکنش بانکی: ' . $errorMsg);
             }
         } catch (\Throwable $e) {
             Log::error('Invoice online payment verify error: ' . $e->getMessage());
-            return redirect()
-                ->route('client.invoices.show', $invoice->id)
-                ->with('error', 'خطا در پردازش بازگشت از درگاه: ' . $e->getMessage());
+            return $this->paymentFailed($invoice, 'خطا در پردازش بازگشت از درگاه. لطفاً دوباره تلاش کنید.');
         }
+    }
+
+    // failed-payment page; its button goes back to the invoice the payment started from
+    private function paymentFailed(Invoice $invoice, string $message)
+    {
+        return response()->view('errors.payment-failed', [
+            'message' => $message,
+            'redirect' => route('client.invoices.show', $invoice->id),
+        ]);
     }
 }
