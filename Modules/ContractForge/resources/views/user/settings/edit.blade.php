@@ -338,9 +338,6 @@
                 cancel-label="بازگشت"
             />
         </form>
-        <div class="mt-6">
-            <livewire:workflows.module-panel module="contractforge" />
-        </div>
     </div>
 
     <script>

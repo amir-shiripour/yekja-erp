@@ -18,6 +18,7 @@ use Modules\Projects\App\Http\Controllers\{
     ProjectsTaskSseController,
     ProjectsRoleController,
     ProjectsTemplateController,
+    AutomationController,
 };
 
 /*
@@ -177,6 +178,9 @@ Route::middleware(['auth', 'verified'])
                     ->parameters(['' => 'status'])
                     ->only(['index', 'store', 'update', 'destroy']);
             });
+
+        // Module-owned automation list page (formerly the settings automation tab)
+        Route::get('projects/automation', AutomationController::class)->name('projects.automation.index');
 
         // Settings
         Route::prefix('projects/settings')

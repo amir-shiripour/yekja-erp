@@ -12,6 +12,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -512,7 +513,7 @@ class ResellerInvoiceController extends Controller
             ->with('success', __('resellerhub::messages.invoices.payment_cancelled_success'));
     }
 
-    public function verifyOnlinePayment(Request $request, ResellerInvoice $invoice, ?string $gateway = null): RedirectResponse
+    public function verifyOnlinePayment(Request $request, ResellerInvoice $invoice, ?string $gateway = null): RedirectResponse|Response
     {
         $result = $this->invoicePaymentService->verifyOnlinePayment($invoice, $request->all(), $gateway);
 
@@ -524,11 +525,11 @@ class ResellerInvoiceController extends Controller
             return $dest->with('success', $result['message']);
         }
 
-        if (Auth::check()) {
-            return redirect()->route('reseller.invoices.payment', $invoice->id)->with('error', $result['message']);
-        }
-
-        return redirect()->route('login')->with('error', $result['message']);
+        // failed-payment page; its button goes back to this invoice's payment page (login first when signed out)
+        return response()->view('errors.payment-failed', [
+            'message' => $result['message'],
+            'redirect' => route(Auth::check() ? 'reseller.invoices.payment' : 'login', Auth::check() ? $invoice->id : []),
+        ]);
     }
 
     public function markAsPaid(MarkAsPaidRequest $request, ResellerInvoice $invoice): JsonResponse|RedirectResponse

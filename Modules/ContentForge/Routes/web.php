@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\ContentForge\App\Http\Controllers\ContentFrontController;
 use Modules\ContentForge\App\Http\Controllers\ShortLinkController;
 use Modules\ContentForge\App\Http\Controllers\User\ContentPanelController;
+use Modules\ContentForge\App\Http\Controllers\User\AutomationController;
 use Modules\ContentForge\Entities\ContentSetting;
 
 /*
@@ -108,6 +109,9 @@ Route::group(['prefix' => 'user', 'as' => 'user.', 'middleware' => ['web', 'auth
         Route::get('/entities', [ContentPanelController::class, 'entities'])
             ->middleware('can:content.entities.manage')
             ->name('entities.index');
+
+        // Module-owned automation list page (formerly the settings automation tab)
+        Route::get('/automation', AutomationController::class)->name('automation.index');
 
         // Module Settings
         Route::get('/settings', [ContentPanelController::class, 'settings'])

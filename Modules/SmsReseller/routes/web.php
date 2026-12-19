@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\SmsReseller\App\Http\Controllers\SmsResellerController;
+use Modules\SmsReseller\App\Http\Controllers\AutomationController;
 
 /*
 |--------------------------------------------------------------------------
@@ -70,6 +71,9 @@ Route::middleware(['web', 'auth'])->prefix('user/smsreseller')->name('user.smsre
     Route::post('/reconciliation/cumulative', [SmsResellerController::class, 'recordCumulativeReconciliation'])
         ->middleware('permission:smsreseller.reconciliation.manage|smsreseller.manage')
         ->name('reconciliation.cumulative');
+
+    // Module-owned automation list page (formerly the settings automation tab)
+    Route::get('/automation', AutomationController::class)->name('automation.index');
 
     Route::get('/settings', [SmsResellerController::class, 'settings'])
         ->middleware('permission:smsreseller.settings.manage|smsreseller.manage')

@@ -11,6 +11,7 @@ use Modules\Market\App\Http\Controllers\Admin\VendorController;
 use Modules\Market\App\Http\Controllers\User\MarketDashboardController;
 use Modules\Market\App\Http\Controllers\Admin\MasterProductController;
 use Modules\Market\App\Livewire\Admin\CheckoutFormManager;
+use Modules\Market\App\Http\Controllers\AutomationController;
 
 /*
 |--------------------------------------------------------------------------
@@ -61,6 +62,9 @@ Route::middleware(['web'])->group(function() {
 Route::group(['prefix' => 'user', 'as' => 'user.', 'middleware' => ['web', 'auth']], function () {
 
     Route::prefix('market')->name('market.')->group(function () {
+
+        // Module-owned automation list page (formerly the settings automation tab)
+        Route::get('automation', AutomationController::class)->name('automation.index');
 
         Route::get('dashboard', [MarketDashboardController::class, 'index'])->name('dashboard')->middleware('permission:market.dashboard.view');
 

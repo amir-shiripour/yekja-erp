@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Tenancy\TenantManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -36,14 +37,13 @@ class PortalCheckoutController extends Controller
     /**
      * Handle payment verification callback from online gateways.
      */
-    public function verify(Request $request): ?RedirectResponse
+    public function verify(Request $request): RedirectResponse|Response
     {
         $invoiceId = $request->route('invoice') ?: $request->query('invoice') ?: $request->input('invoice');
 
         if (!$invoiceId) {
             Log::error('[PortalCheckoutController] Verify callback received without invoice ID.', $request->all());
-            return redirect()->route('portal.checkout.index')
-                ->with('error', __('resellerhub::messages.portal.missing_invoice'));
+            return $this->paymentFailed(null, __('resellerhub::messages.portal.missing_invoice'));
         }
 
         /** @var ResellerInvoice|null $invoice */
@@ -51,8 +51,7 @@ class PortalCheckoutController extends Controller
 
         if (!$invoice) {
             Log::error("[PortalCheckoutController] Invoice #$invoiceId not found during gateway verification.");
-            return redirect()->route('portal.checkout.index')
-                ->with('error', __('resellerhub::messages.portal.invoice_not_found'));
+            return $this->paymentFailed($invoice, __('resellerhub::messages.portal.invoice_not_found'));
         }
 
         Log::info(json_encode([
@@ -83,8 +82,7 @@ class PortalCheckoutController extends Controller
                 'requested_gateway' => $request->input('gateway'),
             ]);
 
-            return redirect()->route('portal.checkout.index')
-                ->with('error', __('resellerhub::messages.portal.no_gateway'));
+            return $this->paymentFailed($invoice, __('resellerhub::messages.portal.no_gateway'));
         }
 
         // If invoice is already paid (e.g. user refreshed the page or duplicate callback)
@@ -106,8 +104,7 @@ class PortalCheckoutController extends Controller
         if ($invoice->isCancelled()) {
             Log::warning("[PortalCheckoutController] Invoice #$invoiceId is cancelled; rejecting gateway verification.");
 
-            return redirect()->route('portal.checkout.index')
-                ->with('error', __('resellerhub::messages.invoices.cannot_pay_cancelled'));
+            return $this->paymentFailed($invoice, __('resellerhub::messages.invoices.cannot_pay_cancelled'));
         }
 
         $dataToVerify = array_merge($request->all(), [
@@ -128,30 +125,26 @@ class PortalCheckoutController extends Controller
                 if ($refId === '') {
                     Log::error("[PortalCheckoutController] Gateway {$gateway} reported success without a transaction reference for invoice #{$invoiceId}.");
 
-                    return redirect()->route('portal.checkout.index')
-                        ->with('error', __('resellerhub::messages.portal.payment_verify_error'));
+                    return $this->paymentFailed($invoice, __('resellerhub::messages.portal.payment_verify_error'));
                 }
 
                 if (ResellerInvoicePayment::isTransactionSettledElsewhere($gateway, $refId, $invoice->id)) {
                     Log::critical("[PortalCheckoutController] Security Alert: Transaction {$refId} on gateway {$gateway} is already settled on another invoice. Blocked replay attempt on invoice #{$invoiceId}.");
 
-                    return redirect()->route('portal.checkout.index')
-                        ->with('error', __('resellerhub::messages.portal.payment_verify_error'));
+                    return $this->paymentFailed($invoice, __('resellerhub::messages.portal.payment_verify_error'));
                 }
 
                 if (!empty($result['is_duplicate']) && !ResellerInvoicePayment::forInvoiceAndTransaction($invoice->id, $refId)->exists()) {
                     Log::warning("[PortalCheckoutController] Gateway reported transaction {$refId} as already verified, but it is not registered for invoice #{$invoiceId}. Settlement refused.");
 
-                    return redirect()->route('portal.checkout.index')
-                        ->with('error', __('resellerhub::messages.portal.payment_verify_error'));
+                    return $this->paymentFailed($invoice, __('resellerhub::messages.portal.payment_verify_error'));
                 }
 
                 $reportedAmount = $result['amount'] ?? $result['Amount'] ?? null;
                 if (!is_numeric($reportedAmount)) {
                     Log::critical("[PortalCheckoutController] Security Alert: Gateway {$gateway} did not report verified amount for invoice #{$invoiceId}. Verification rejected.");
 
-                    return redirect()->route('portal.checkout.index')
-                        ->with('error', __('resellerhub::messages.portal.payment_verify_error'));
+                    return $this->paymentFailed($invoice, __('resellerhub::messages.portal.payment_verify_error'));
                 }
 
                 $reported = (int)round((float)$reportedAmount);
@@ -160,8 +153,7 @@ class PortalCheckoutController extends Controller
                 if (abs($reported - $expected) > 1) {
                     Log::critical("[PortalCheckoutController] Security Alert: Amount mismatch on invoice #{$invoiceId}: gateway={$reported}, expected={$expected}.");
 
-                    return redirect()->route('portal.checkout.index')
-                        ->with('error', __('resellerhub::messages.portal.payment_verify_error'));
+                    return $this->paymentFailed($invoice, __('resellerhub::messages.portal.payment_verify_error'));
                 }
 
                 $gatewayLabel = ResellerHelper::getGatewayName($gateway);
@@ -228,7 +220,8 @@ class PortalCheckoutController extends Controller
                         $tenantManager = app(TenantManager::class);
                         $targetUrl = $tenantManager->getTenantUrl($tenantModel, 'user/dashboard');
 
-                        return redirect()->away($targetUrl)
+                        // always show the success splash; it hands off to the dashboard
+                        return redirect()->route('splash.registered', ['redirect_url' => $targetUrl])
                             ->with('success', __('resellerhub::messages.portal.payment_success'));
                     }
 
@@ -253,7 +246,7 @@ class PortalCheckoutController extends Controller
                 'result' => $result,
             ]);
 
-            return redirect()->route('portal.checkout.index')->with('error', $errorMessage);
+            return $this->paymentFailed($invoice, $errorMessage);
 
         } catch (Throwable $e) {
             Log::error("[PortalCheckoutController] Exception verifying payment for invoice #{$invoiceId}: " . $e->getMessage(), [
@@ -261,9 +254,24 @@ class PortalCheckoutController extends Controller
                 'trace' => $e->getTraceAsString(),
             ]);
 
-            return redirect()->route('portal.checkout.index')
-                ->with('error', __('resellerhub::messages.portal.payment_verify_error'));
+            return $this->paymentFailed($invoice, __('resellerhub::messages.portal.payment_verify_error'));
         }
+    }
+
+    /**
+     * Failed-payment page; its button goes back to step 1 of the checkout with the same package and period.
+     */
+    private function paymentFailed(?ResellerInvoice $invoice, string $message): Response
+    {
+        $meta = is_array($invoice?->meta) ? $invoice->meta : [];
+
+        return response()->view('errors.payment-failed', [
+            'message' => $message,
+            'redirect' => route('portal.checkout.index', array_filter([
+                'package' => $meta['package_id'] ?? null,
+                'period' => $meta['billing_period'] ?? null,
+            ])),
+        ]);
     }
 
     /**

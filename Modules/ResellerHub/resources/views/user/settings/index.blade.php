@@ -36,7 +36,6 @@
         'finance'       => ['label' => 'مالی و فاکتور', 'icon' => 'coin'],
         'portal'        => ['label' => 'پرتال و تعرفه‌ها', 'icon' => 'globe'],
         'kyc'           => ['label' => 'احراز هویت', 'icon' => 'identification'],
-        'automation'    => ['label' => 'اتوماسیون', 'icon' => 'bolt'],
         'tenancy'       => ['label' => 'چندمستاجری', 'icon' => 'shield-check'],
     ];
 
@@ -307,12 +306,11 @@
             @include('resellerhub::user.settings.tabs.tab-portal')
 
             {{-- Tab 5: Automation & Workflows --}}
-            @include('resellerhub::user.settings.tabs.tab-automation')
 
             {{-- Sticky Save Action Bar --}}
             <div class="sticky bottom-3 sm:bottom-4 mt-6 max-w-full min-w-0 transition-all duration-200"
                  :class="{ 'z-10': defaultPackageDropdownOpen, 'z-30': !defaultPackageDropdownOpen }"
-                 x-show="activeTab !== 'automation' && activeTab !== 'kyc' && activeTab !== 'tenancy' && activeTab !== 'database'">
+                 x-show="activeTab !== 'kyc' && activeTab !== 'tenancy' && activeTab !== 'database'">
                 <div
                     class="bg-white/95 dark:bg-gray-800/95 backdrop-blur-md p-2.5 sm:p-3.5 rounded-2xl border border-gray-200/80 dark:border-gray-700/60 shadow-lg shadow-gray-200/40 dark:shadow-black/20 flex flex-row-reverse items-center justify-between gap-2.5 sm:gap-4 max-w-full min-w-0">
                     <button type="submit"

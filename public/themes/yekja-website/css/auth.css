@@ -224,4 +224,6 @@
   .auth-card { padding: 20px; }
   .auth-logo { width: 56px; height: 56px; }
   .auth-otp { gap: 6px; }
+  body.auth-body {padding-bottom: 0;}
+
 }

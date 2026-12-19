@@ -463,6 +463,23 @@ class PermissionCatalog
             'workflows.delete' => 'حذف گردش کار',
             'workflows.run' => 'اجرای گردش کار',
 
+            // Dedicated automation list pages (one per module)
+            'workflows.accounting.view' => 'مشاهده گردش کارهای حسابداری',
+            'workflows.booking.view' => 'مشاهده گردش کارهای نوبتدهی و درمان',
+            'workflows.contentforge.view' => 'مشاهده گردش کارهای مدیریت محتوا',
+            'workflows.contractforge.view' => 'مشاهده گردش کارهای قراردادساز',
+            'workflows.directadmin.view' => 'مشاهده گردش کارهای دایرکتادمین',
+            'workflows.domainmanager.view' => 'مشاهده گردش کارهای مدیریت دامنه',
+            'workflows.market.view' => 'مشاهده گردش کارهای فروشگاه',
+            'workflows.notifications.view' => 'مشاهده گردش کارهای اعلانها',
+            'workflows.projects.view' => 'مشاهده گردش کارهای پروژهها',
+            'workflows.reminders.view' => 'مشاهده گردش کارهای یادآوریها',
+            'workflows.resellerhub.view' => 'مشاهده گردش کارهای نمایندگی فروش',
+            'workflows.sales.view' => 'مشاهده گردش کارهای فروش و سرنخها',
+            'workflows.services.view' => 'مشاهده گردش کارهای خدمات، فاکتور و سفارش',
+            'workflows.sms.view' => 'مشاهده گردش کارهای پیامک',
+            'workflows.smsreseller.view' => 'مشاهده گردش کارهای ریسیلر پیامک',
+
             // Modules
             'modules.manage' => 'مدیریت ماژول‌ها (نصب/حذف)',
 

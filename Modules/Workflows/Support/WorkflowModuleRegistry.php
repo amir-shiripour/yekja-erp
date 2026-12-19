@@ -198,8 +198,32 @@ class WorkflowModuleRegistry
     }
 
     /**
-     * Viewing a module's workflows: workflow viewers/managers or managers of
-     * that module's settings (the panel is embedded inside module settings).
+     * Permission guarding the dedicated automation list page of a module.
+     * Registered in PermissionCatalog and in the Workflows module installer.
+     */
+    public static function pagePermission(string $module): string
+    {
+        return 'workflows.' . strtolower($module) . '.view';
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function pagePermissions(): array
+    {
+        return array_values(array_map(
+            static fn (string $slug): string => static::pagePermission($slug),
+            array_keys(array_filter(
+                static::discover(),
+                static fn (array $meta, string $slug): bool => $slug !== self::GENERAL && ! empty($meta['automation_view']),
+                ARRAY_FILTER_USE_BOTH
+            ))
+        ));
+    }
+
+    /**
+     * Viewing a module's workflows: dedicated page permission, global workflow
+     * viewers/managers, or managers of that module's settings.
      */
     public static function canView(string $module, ?Authenticatable $user): bool
     {
@@ -211,7 +235,9 @@ class WorkflowModuleRegistry
             return true;
         }
 
-        if (static::userCan($user, 'workflows.view') || static::userCan($user, 'workflows.manage')) {
+        if (static::userCan($user, static::pagePermission($module))
+            || static::userCan($user, 'workflows.view')
+            || static::userCan($user, 'workflows.manage')) {
             return true;
         }
 
@@ -630,6 +656,15 @@ class WorkflowModuleRegistry
             'slug' => $slug,
             'settings_permission' => static::resolveSettingsPermission($slug, $alias, $nameLower, $config),
             'settings_route' => static::resolveSettingsRoute($slug, $alias, $config),
+            // Dedicated, module-owned automation list page. Each module ships
+            // its own view under resources/views/user/automation/index.blade.php
+            // and optionally an admin-pro theme override.
+            'automation_view' => isset($config['automation_view']) && is_string($config['automation_view'])
+                ? $config['automation_view']
+                : null,
+            'automation_route' => isset($config['automation_route']) && is_string($config['automation_route'])
+                ? $config['automation_route']
+                : null,
             'defaults' => static::resolveDefaultsProvider($name, $config),
             'order' => (int) $order,
             'url_prefixes' => $urlPrefixes,

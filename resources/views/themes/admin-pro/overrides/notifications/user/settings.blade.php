@@ -60,8 +60,6 @@
             </x-ui.alert>
         @endif
 
-        @include('workflows::partials.settings-automation-tabs-open', ['module' => 'notifications'])
-
         <form action="{{ route('user.notifications.settings.update') }}"
               method="POST"
               x-data="{ submitting: false }"
@@ -226,8 +224,6 @@
             />
 
         </form>
-        @include('workflows::partials.settings-automation-tabs-close', ['module' => 'notifications'])
-
 
 
     </div>

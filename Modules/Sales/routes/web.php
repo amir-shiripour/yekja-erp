@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Sales\App\Http\Controllers\AutomationController;
 
 Route::prefix('user')->name('user.')->middleware(['web', 'auth'])->group(function () {
     Route::prefix('sales')->name('sales.')->group(function () {
@@ -30,6 +31,9 @@ Route::prefix('user')->name('user.')->middleware(['web', 'auth'])->group(functio
         
         // Reports
         Route::get('reports', [\Modules\Sales\App\Http\Controllers\CampaignReportController::class, 'index'])->name('reports.index')->middleware('can:sales.reports.view');
+
+        // Module-owned automation list page (formerly the embedded settings panel)
+        Route::get('automation', AutomationController::class)->name('automation.index');
 
         // Settings
         Route::get('settings', [\Modules\Sales\App\Http\Controllers\SalesSettingsController::class, 'index'])->name('settings.index')->middleware('can:sales.manage');

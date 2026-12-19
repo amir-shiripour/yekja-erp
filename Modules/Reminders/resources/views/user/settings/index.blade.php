@@ -44,8 +44,6 @@
             </div>
         @endif
 
-        @include('workflows::partials.settings-automation-tabs-open', ['module' => 'reminders'])
-
         <form action="{{ route('user.reminders.settings.update') }}" method="POST" class="space-y-6">
             @csrf
             @method('PUT')
@@ -231,8 +229,6 @@
                 </button>
             </div>
         </form>
-        @include('workflows::partials.settings-automation-tabs-close', ['module' => 'reminders'])
-
 
 @endsection
 

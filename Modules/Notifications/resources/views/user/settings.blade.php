@@ -42,8 +42,6 @@
         </div>
     @endif
 
-        @include('workflows::partials.settings-automation-tabs-open', ['module' => 'notifications'])
-
     <form action="{{ route('user.notifications.settings.update') }}" method="POST" class="space-y-6">
         @csrf
 
@@ -167,8 +165,6 @@
         </div>
 
     </form>
-        @include('workflows::partials.settings-automation-tabs-close', ['module' => 'notifications'])
-
 
 </div>
 @endsection

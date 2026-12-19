@@ -7,6 +7,8 @@ return [
     'description' => 'گردش‌کارهای فروش از شناسایی نیاز مشتری تا بستن قرارداد',
     'settings_permission' => 'sales.manage',
     'settings_route' => 'user.sales.settings.index',
+    'automation_view' => 'sales::user.automation.index',
+    'automation_route' => 'user.sales.automation.index',
     'defaults' => SalesWorkflowDefaults::class,
     'url_prefixes' => ['user/sales', 'sales'],
     'order' => 90,

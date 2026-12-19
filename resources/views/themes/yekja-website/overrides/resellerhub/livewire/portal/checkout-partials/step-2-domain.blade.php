@@ -9,8 +9,7 @@
                 </svg>
             </div>
             <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-                <h3 class="text-sm font-black text-gray-900 dark:text-white">آدرس و دامنه دسترسی به سامانه <span class="text-red-500">*</span></h3>
-                <x-ui.info-tip title="آدرس ورود" text="سامانه بدون نیاز به تنظیمات DNS، بلافاصله آماده استفاده خواهد بود."/>
+                <h3 class="text-sm font-black text-gray-900 dark:text-white">آدرس و دامنه سامانه</h3>
             </div>
         </div>
     </div>
@@ -18,11 +17,8 @@
 <div class="sm:p-6">
         <div class="space-y-4">
             <div>
-                <div class="flex items-center gap-1.5 mb-2">
-                    <x-resellerhub::label class="!mb-0">شناسه و مسیر اختصاصی سامانه <span class="text-red-500 font-bold">*</span></x-resellerhub::label>
-                    <x-ui.info-tip title="شناسه و مسیر اختصاصی" text="این آدرس مستقیم ورود شما و همکارانتان به سامانه است."/>
-                </div>
-                <div dir="ltr" @class([
+                <x-resellerhub::label class="!text-xs">شناسه <span class="text-red-500 font-bold">*</span></x-resellerhub::label>
+                <div dir="ltr" @if($domainError) data-invalid @endif @class([
                     'flex items-center rounded-xl bg-gray-50/80 dark:bg-gray-900/60 border focus-within:ring-4 focus-within:ring-indigo-500/15 focus-within:border-indigo-500 transition overflow-hidden',
                     'border-emerald-500 ring-1 ring-emerald-500/30' => $domainSuccess && !$domainError,
                     'border-red-500 ring-1 ring-red-500/30' => $domainError,
@@ -33,7 +29,7 @@
                     </span>
                     <input type="text" wire:model.live.debounce.400ms="subdomain" placeholder="company"
                            aria-invalid="{{ $domainError ? 'true' : 'false' }}"
-                           class="flex-1 min-w-0 px-4 py-3 bg-transparent border-0 text-xs sm:text-sm text-left focus:ring-0 text-gray-900 dark:text-white placeholder-gray-400">
+                           class="flex-1 min-w-0 px-4 py-3 bg-transparent border-0 text-xs sm:text-sm text-left focus:ring-0 text-gray-900 dark:text-white placeholder-gray-400 placeholder:text-xs">
                     <span id="checkout-subdomain-url" class="hidden">{{ $urlScheme }}{{ $baseDomain }}/{{ $subdomain }}</span>
                     @if($subdomain)
                         <div class="pe-2 shrink-0">
@@ -59,7 +55,7 @@
                                 {{ $domainSuccess }}
                             </span>
                         @else
-                            <span class="text-gray-400">حروف کوچک انگلیسی، اعداد و خط تیره مجاز است (مثال: <span class="text-indigo-500 font-bold">company</span>)</span>
+                            <span class="text-gray-400 max-sm:text-[11px]">حروف کوچک انگلیسی، اعداد و خط تیره مجاز است<br class="sm:hidden"> (مثال: <span class="text-indigo-500 font-bold">company</span>)</span>
                         @endif
                     </span>
                 </div>

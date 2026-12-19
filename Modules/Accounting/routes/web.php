@@ -13,6 +13,7 @@ use Modules\Accounting\App\Http\Controllers\TransactionController;
 use Modules\Accounting\App\Http\Controllers\DocumentController;
 use Modules\Accounting\App\Http\Controllers\CategoryController;
 use Modules\Accounting\App\Http\Controllers\AccountingSettingController;
+use Modules\Accounting\App\Http\Controllers\AutomationController;
 
 /*
 |--------------------------------------------------------------------------
@@ -72,6 +73,9 @@ Route::resource('transactions', TransactionController::class);
 Route::post('documents/{document}/cancel', [DocumentController::class, 'cancel'])->name('documents.cancel');
 Route::resource('documents', DocumentController::class);
 Route::resource('categories', CategoryController::class)->except(['show']);
+
+// Module-owned automation list page (formerly the settings automation tab)
+Route::get('automation', AutomationController::class)->middleware('auth')->name('automation.index');
 
 // Settings
 Route::get('settings', [AccountingSettingController::class, 'edit'])->name('settings.edit');

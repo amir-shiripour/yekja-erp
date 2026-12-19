@@ -125,8 +125,6 @@
             </div>
         @endif
 
-        @include('workflows::partials.settings-automation-tabs-open', ['module' => 'accounting'])
-
         <form action="{{ route('admin.accounting.settings.update') }}" method="POST" enctype="multipart/form-data"
               @submit="isSubmitting = true">
             @csrf
@@ -1921,7 +1919,6 @@
                 </div>
             </div>
         </form>
-        @include('workflows::partials.settings-automation-tabs-close', ['module' => 'accounting'])
 
 
     </div>

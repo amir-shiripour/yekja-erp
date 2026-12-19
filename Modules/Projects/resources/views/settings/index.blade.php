@@ -80,8 +80,6 @@
             </div>
         @endif
 
-        @include('workflows::partials.settings-automation-tabs-open', ['module' => 'projects'])
-
         <form method="POST" action="{{ route('projects.settings.update') }}" novalidate
               x-data="projectsSettingsForm(
                   '{{ $initialTab }}',
@@ -862,8 +860,6 @@
                 </div>
             </div>
         </form>
-        @include('workflows::partials.settings-automation-tabs-close', ['module' => 'projects'])
-
 
 
         <form id="seedStatusesForm" action="{{ route('projects.settings.seed-statuses') }}" method="POST"

@@ -3,11 +3,16 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Reminders\Http\Controllers\User\ReminderController;
 use Modules\Reminders\Http\Controllers\User\ReminderSettingsController;
+use Modules\Reminders\Http\Controllers\User\AutomationController;
 
 Route::prefix('user')
     ->as('user.')
     ->middleware(['web', 'auth'])
     ->group(function () {
+
+        // Module-owned automation list page (formerly the settings automation tab)
+        Route::get('reminders/automation', AutomationController::class)
+            ->name('reminders.automation.index');
 
         // تنظیمات یادآوری و تعویق
         Route::get('reminders/settings', [ReminderSettingsController::class, 'index'])

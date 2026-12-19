@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Log;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
+use Modules\Workflows\Support\WorkflowModuleRegistry;
 
 class Installer extends BaseModuleInstaller
 {
@@ -65,14 +66,14 @@ class Installer extends BaseModuleInstaller
 
         $guard = config('auth.defaults.guard', 'web');
 
-        $perms = [
+        $perms = array_values(array_unique(array_merge([
             'workflows.view',
             'workflows.manage',
             'workflows.run',
             'workflows.create',
             'workflows.edit',
             'workflows.delete',
-        ];
+        ], WorkflowModuleRegistry::pagePermissions())));
 
         $tracker = $this->loadTracker();
 

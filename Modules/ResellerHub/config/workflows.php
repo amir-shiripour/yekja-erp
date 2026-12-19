@@ -8,6 +8,8 @@ return [
     'description' => 'گردش‌کارهای فاکتور، پرداخت، تمدید و پیامک‌های نمایندگی',
     'settings_permission' => 'resellerhub.settings.manage',
     'settings_route' => 'reseller.settings.index',
+    'automation_view' => 'resellerhub::user.automation.index',
+    'automation_route' => 'reseller.automation.index',
     'defaults' => ResellerWorkflowDefaults::class,
     'url_prefixes' => ['user/reseller', 'reseller'],
     'order' => 70,

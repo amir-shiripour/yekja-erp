@@ -58,8 +58,6 @@
             </x-ui.alert>
         @endif
 
-        @include('workflows::partials.settings-automation-tabs-open', ['module' => 'sms'])
-
         <form method="POST"
               action="{{ route('user.sms.settings.update') }}"
               x-data="{ submitting: false }"
@@ -203,8 +201,6 @@
             </x-ui.submit-bar>
 
         </form>
-        @include('workflows::partials.settings-automation-tabs-close', ['module' => 'sms'])
-
 
     </div>
 @endsection

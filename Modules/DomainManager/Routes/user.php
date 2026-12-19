@@ -5,6 +5,7 @@ use Modules\DomainManager\Http\Controllers\User\ConnectionController;
 use Modules\DomainManager\Http\Controllers\User\DashboardController;
 use Modules\DomainManager\Http\Controllers\User\SearchController;
 use Modules\DomainManager\Http\Controllers\User\DomainController;
+use Modules\DomainManager\Http\Controllers\User\AutomationController;
 
 Route::prefix('domainmanager')
     ->name('domainmanager.')
@@ -142,6 +143,10 @@ Route::prefix('domainmanager')
         Route::get('/transactions', [DomainController::class, 'transactions'])
             ->name('transactions.index')
             ->middleware('can:domainmanager.view');
+
+        // Module-owned automation list page (formerly the settings automation tab)
+        Route::get('/automation', AutomationController::class)
+            ->name('automation.index');
 
         Route::get('/settings', [\Modules\DomainManager\Http\Controllers\User\SettingController::class, 'index'])
             ->name('settings.index')

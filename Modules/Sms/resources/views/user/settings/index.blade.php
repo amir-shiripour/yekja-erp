@@ -62,8 +62,6 @@
             </div>
         @endif
 
-        @include('workflows::partials.settings-automation-tabs-open', ['module' => 'sms'])
-
         <form method="POST" action="{{ route('user.sms.settings.update') }}" class="space-y-8 pb-24">
             @csrf
             @method('PUT')
@@ -184,7 +182,5 @@
                 </button>
             </div>
         </form>
-        @include('workflows::partials.settings-automation-tabs-close', ['module' => 'sms'])
-
 
 @endsection

@@ -63,8 +63,6 @@
         @endif
 
         {{-- Main Settings Form --}}
-        @include('workflows::partials.settings-automation-tabs-open', ['module' => 'directadmin'])
-
         <form method="POST" action="{{ route('user.directadmin.settings.update') }}">
             @csrf
 
@@ -401,8 +399,6 @@
                 </div>
             </div>
         </form>
-        @include('workflows::partials.settings-automation-tabs-close', ['module' => 'directadmin'])
-
 
 
     @push('scripts')
