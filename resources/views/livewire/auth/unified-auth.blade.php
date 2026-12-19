@@ -1,3 +1,6 @@
+@php
+    $codeLengthDigits = str_replace(array_map('strval', range(0, 9)), ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'], (string) $codeLength);
+@endphp
 <div class="flex min-h-screen flex-col items-center justify-center bg-gray-50 p-6 dark:bg-gray-950 font-sans" dir="rtl">
     <div class="mb-8 text-center">
         <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-600/20">
@@ -72,7 +75,7 @@
 
         {{-- Step 2: OTP code --}}
         @if ($step === 'code')
-            <form wire:submit="verifyCode" class="space-y-5">
+            <form wire:submit="verifyCode" class="space-y-5" x-data="{ sent: false }">
                 <div class="rounded-xl bg-gray-50 dark:bg-gray-800/60 p-3 border border-gray-100 dark:border-gray-700/60 flex items-center justify-between">
                     <div class="text-sm font-bold text-gray-900 dark:text-white dir-ltr font-sans">{{ $identifier }}</div>
                     <button type="button" wire:click="backToIdentifier"
@@ -83,16 +86,17 @@
 
                 <div>
                     <label for="code" class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5">
-                        کد تایید ۶ رقمی
+                        کد تایید {{ $codeLengthDigits }} رقمی
                     </label>
                     <input id="code"
                            type="text"
                            inputmode="numeric"
-                           maxlength="6"
+                           maxlength="{{ $codeLength }}"
                            wire:model="code"
+                           x-on:input="const v = $el.value = $el.value.replace(/\D/g, '').slice(0, {{ $codeLength }}); $wire.code = v; if (v.length === {{ $codeLength }} && !sent) { sent = true; $wire.verifyCode().then(() => { if ($wire.step === 'code') { sent = false; $el.value = ''; $wire.code = ''; $el.focus(); } }); } else if (v.length < {{ $codeLength }}) { sent = false; }"
                            autofocus
                            autocomplete="one-time-code"
-                           placeholder="••••••"
+                           placeholder="{{ str_repeat('•', $codeLength) }}"
                            class="block w-full rounded-xl border-gray-200 bg-gray-50 px-4 py-3 text-center text-lg font-bold tracking-[0.4em] text-gray-900 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all dark:border-gray-700 dark:bg-gray-800 dark:text-white dir-ltr font-sans"/>
                     @error('code')
                         <p class="mt-2 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
@@ -112,7 +116,7 @@
                         ارسال مجدد کد
                     </button>
                     @if ($resendIn > 0)
-                        <span class="mr-1">(هر ۶۰ ثانیه یک بار)</span>
+                        <span class="mr-1">(هر {{ $resendIn }} ثانیه یک بار)</span>
                     @endif
                 </div>
             </form>
@@ -156,8 +160,57 @@
             </form>
         @endif
 
+        {{-- E-mail, no account yet: sign-up posts to /register --}}
+        @if ($step === 'password' && $isNew)
+            <form method="POST" action="{{ route('register') }}" class="space-y-5">
+                @csrf
+                <input type="hidden" name="_auth_signup" value="1">
+                <input type="hidden" name="role" value="{{ $signupRole }}">
+                <input type="hidden" name="email" value="{{ $identifier }}">
+
+                @if ($signupErrors['email'] ?? $signupErrors['role'] ?? null)
+                    <p class="text-xs text-red-600 dark:text-red-400">{{ $signupErrors['email'] ?? $signupErrors['role'] }}</p>
+                @endif
+
+                <div>
+                    <label for="su-name" class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5">نام و نام خانوادگی</label>
+                    <input id="su-name" type="text" name="name" value="{{ $name }}" required autofocus autocomplete="name"
+                           class="block w-full rounded-xl border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all dark:border-gray-700 dark:bg-gray-800 dark:text-white"/>
+                    @if ($signupErrors['name'] ?? null)
+                        <p class="mt-2 text-xs text-red-600 dark:text-red-400">{{ $signupErrors['name'] }}</p>
+                    @endif
+                </div>
+
+                <div>
+                    <label for="su-password" class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5">رمز عبور</label>
+                    <input id="su-password" type="password" name="password" required autocomplete="new-password" dir="ltr"
+                           class="block w-full rounded-xl border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all dark:border-gray-700 dark:bg-gray-800 dark:text-white"/>
+                    @if ($signupErrors['password'] ?? null)
+                        <p class="mt-2 text-xs text-red-600 dark:text-red-400">{{ $signupErrors['password'] }}</p>
+                    @endif
+                </div>
+
+                <div>
+                    <label for="su-password2" class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5">تکرار رمز عبور</label>
+                    <input id="su-password2" type="password" name="password_confirmation" required autocomplete="new-password" dir="ltr"
+                           class="block w-full rounded-xl border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all dark:border-gray-700 dark:bg-gray-800 dark:text-white"/>
+                </div>
+
+                <label class="flex items-start gap-2 cursor-pointer">
+                    <input type="checkbox" required class="mt-1 h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700"/>
+                    <span class="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">قوانین و شرایط استفاده را خوانده‌ام و می‌پذیرم.</span>
+                </label>
+
+                <button type="submit"
+                        wire:loading.attr="disabled"
+                        class="w-full rounded-xl bg-indigo-600 py-3 px-4 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 hover:bg-indigo-500 transition-all disabled:opacity-50">
+                    ساخت حساب
+                </button>
+            </form>
+        @endif
+
         {{-- Email: password form (Fortify) --}}
-        @if ($step === 'password')
+        @if ($step === 'password' && !$isNew)
             <form method="POST" action="{{ route('login') }}" class="space-y-5">
                 @csrf
                 <input type="hidden" name="email" value="{{ $identifier }}">

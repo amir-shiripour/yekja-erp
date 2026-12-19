@@ -1087,7 +1087,7 @@
                                     <div>
                                         <label for="auth_otp_ttl" class="{{ $labelClass }}">اعتبار کد یکبار مصرف
                                             (دقیقه)</label>
-                                        <input type="number" min="1" max="15" name="auth_otp_ttl" id="auth_otp_ttl"
+                                        <input type="number" min="1" max="30" name="auth_otp_ttl" id="auth_otp_ttl"
                                                value="{{ $settings['auth_otp_ttl'] ?? '5' }}"
                                                class="{{ $inputClass }} dir-ltr text-left">
                                         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5">مدت زمانی که کد پیامک
@@ -1150,6 +1150,32 @@
                                             به تلفن همراه کاربر.</p>
                                     </div>
                                 </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div>
+                                        <label for="auth_otp_max_attempts" class="{{ $labelClass }}">حداکثر تلاش غلط برای هر کد</label>
+                                        <input type="number" min="1" max="10" name="auth_otp_max_attempts" id="auth_otp_max_attempts"
+                                               value="{{ $settings['auth_otp_max_attempts'] ?? '5' }}"
+                                               class="{{ $inputClass }} dir-ltr text-left">
+                                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5">بعد از این تعداد تلاش غلط، کد باطل می‌شود (پیش‌فرض: ۵).</p>
+                                    </div>
+
+                                    <div>
+                                        <label for="auth_otp_max_per_phone_hour" class="{{ $labelClass }}">سقف ارسال کد برای هر شماره در ساعت</label>
+                                        <input type="number" min="1" max="50" name="auth_otp_max_per_phone_hour" id="auth_otp_max_per_phone_hour"
+                                               value="{{ $settings['auth_otp_max_per_phone_hour'] ?? '5' }}"
+                                               class="{{ $inputClass }} dir-ltr text-left">
+                                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5">حداکثر تعداد پیامک به یک شماره در هر ساعت (پیش‌فرض: ۵).</p>
+                                    </div>
+
+                                    <div>
+                                        <label for="auth_otp_max_per_ip_hour" class="{{ $labelClass }}">سقف ارسال کد برای هر IP در ساعت</label>
+                                        <input type="number" min="1" max="500" name="auth_otp_max_per_ip_hour" id="auth_otp_max_per_ip_hour"
+                                               value="{{ $settings['auth_otp_max_per_ip_hour'] ?? '30' }}"
+                                               class="{{ $inputClass }} dir-ltr text-left">
+                                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5">حداکثر تعداد پیامک از یک IP در هر ساعت (پیش‌فرض: ۳۰).</p>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -1174,13 +1200,37 @@
                             @php
                                 $roles = $allRoles;
                                 $registrationSettings = $settings['registration'] ?? [];
+                                $directWorkspaceEnabled = ($settings['registration_direct_workspace'] ?? '0') === '1';
                             @endphp
-                            @if($publicRegistrationRoles->isEmpty())
+
+                            <div class="p-4 rounded-xl border border-sky-100 dark:border-sky-900/40 bg-sky-50/50 dark:bg-sky-900/10">
+                                <h3 class="font-bold text-gray-800 dark:text-gray-200 mb-1">ثبت‌نام مستقیم سرویس چندمستاجری (OTP)</h3>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">
+                                    وقتی فعال باشد، کاربر جدید با شماره موبایل و کد تایید ثبت‌نام می‌کند، سامانه اختصاصی او ساخته می‌شود و در همان سامانه نقش «ادمین» می‌گیرد. هیچ نقش دیگری لازم نیست.
+                                </p>
+                                <div class="max-w-xs">
+                                    <label for="registration_direct_workspace" class="{{ $labelClass }}">وضعیت</label>
+                                    <div class="select-wrapper relative">
+                                        <select name="registration_direct_workspace" id="registration_direct_workspace"
+                                                class="{{ $selectClass }} !pl-10">
+                                            <option value="0" @if(!$directWorkspaceEnabled) selected @endif>غیرفعال</option>
+                                            <option value="1" @if($directWorkspaceEnabled) selected @endif>فعال</option>
+                                        </select>
+                                        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center px-3 text-gray-500 dark:text-gray-400">
+                                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4"/>
+                                            </svg>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            @if($publicRoles->isEmpty())
                                 <p class="text-sm text-gray-500 dark:text-gray-400">
-                                    هیچ نقش قابل ثبتنام عمومی وجود ندارد. ابتدا باید مجوز ثبتنام را برای نقش‌های غیر سیستمی از طریق seeder یا مدیریت نقشها فعال کنید.
+                                    هیچ نقش قابل ثبت‌نام عمومی تعریف نشده است. برای ثبت‌نام مستقیم چندمستاجری به نقشی نیاز نیست و فقط کلید بالا کافی است.
                                 </p>
                             @endif
-                            @foreach($publicRegistrationRoles as $role)
+                            @foreach($publicRoles as $role)
                                 <div
                                     class="p-4 rounded-xl border border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50">
                                     <h3 class="font-bold text-gray-800 dark:text-gray-200 mb-4">{{ $role->name }}</h3>
@@ -1194,11 +1244,11 @@
                                                         id="registration_{{ $role->id }}_enabled"
                                                         class="{{ $selectClass }} !pl-10">
                                                     <option value="0"
-                                                            @if(!($registrationSettings[$role->id]['enabled'] ?? false)) selected @endif>
+                                                            @if(($registrationSettings[$role->id]['enabled'] ?? '0') !== '1') selected @endif>
                                                         غیرفعال
                                                     </option>
                                                     <option value="1"
-                                                            @if($registrationSettings[$role->id]['enabled'] ?? false) selected @endif>
+                                                            @if(($registrationSettings[$role->id]['enabled'] ?? '0') === '1') selected @endif>
                                                         فعال
                                                     </option>
                                                 </select>

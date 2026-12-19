@@ -5,17 +5,18 @@ namespace App\Livewire\Auth;
 use App\Auth\OtpService;
 use App\Auth\PostAuthRedirector;
 use App\Auth\RegistrationSettings;
+use App\Auth\SignupService;
 use App\Models\RegistrationRequest;
 use App\Models\User;
 use App\Support\MobileNumber;
 use App\Tenancy\Scopes\TenantUserScope;
+use App\Tenancy\TenantManager;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Livewire\Component;
-use Modules\ResellerHub\App\Services\Portal\WorkspaceRegistrationService;
 use Throwable;
 
 /**
@@ -45,11 +46,20 @@ class UnifiedAuth extends Component
     public string $signupRole = '';      // public role posted to /register for e-mail sign-up
     public array $signupErrors = [];     // /register validation errors after its redirect back
     public int $sentCount = 0;           // bumps on every OTP send so the resend timer restarts
+    public string $requestedRole = '';    // ?role= from the landing URL, kept for Livewire requests
+    public int $codeLength = 6;          // digits shown in the OTP step, mirrors auth_otp_length
 
     public function mount(): void
     {
         $this->smsAvailable = $this->smsEnabled();
         $this->passwordAvailable = $this->passwordEnabled();
+        $this->requestedRole = trim((string) request()->query('role', ''));
+        $this->codeLength = app(OtpService::class)->codeLength();
+
+        $flashStatus = session('status');
+        if (is_string($flashStatus) && trim($flashStatus) !== '') {
+            $this->notice = trim($flashStatus);
+        }
 
         $prefill = trim((string) (request()->query('identifier') ?? request()->query('phone') ?? ''));
         if ($prefill !== '') {
@@ -82,11 +92,17 @@ class UnifiedAuth extends Component
             return;
         }
 
-        $this->identifier = (string) old('email', '');
+        $this->identifier = Str::lower((string) old('email', ''));
         $this->name = (string) old('name', '');
         $this->mode = 'password';
         $this->step = 'password';
         $this->isNew = true;
+
+        $postedRole = trim((string) old('role', ''));
+        if ($postedRole !== '') {
+            $this->requestedRole = $postedRole;
+        }
+
         $this->signupRole = $this->publicRoleName();
         $this->error = '';
 
@@ -96,19 +112,14 @@ class UnifiedAuth extends Component
 
     protected function publicRoleName(): string
     {
-        $roles = app(RegistrationSettings::class)->enabledPublicRoles();
-        $requested = trim((string) request()->query('role', ''));
-
-        if ($requested !== '' && $roles->contains('name', $requested)) {
-            return $requested;
-        }
-
-        return (string) ($roles->first()->name ?? '');
+        return (string) (app(RegistrationSettings::class)->resolvePublicRole($this->requestedRole)?->name ?? '');
     }
 
     protected function emailExists(string $email): bool
     {
-        return User::withoutGlobalScope(TenantUserScope::class)->where('email', $email)->exists();
+        return User::withoutGlobalScope(TenantUserScope::class)
+            ->whereRaw('LOWER(email) = ?', [Str::lower($email)])
+            ->exists();
     }
 
     /**
@@ -198,7 +209,7 @@ class UnifiedAuth extends Component
                 $this->signupRole = $this->publicRoleName();
 
                 if ($this->signupRole === '') {
-                    $this->error = 'حسابی با این ایمیل وجود ندارد و ثبت‌نام در حال حاضر غیرفعال است.';
+                    $this->error = 'ورود یا ثبت‌نام با ایمیل در حال حاضر امکان‌پذیر نیست. لطفاً با شماره موبایل وارد شوید.';
                     return;
                 }
             }
@@ -271,6 +282,7 @@ class UnifiedAuth extends Component
 
         if (!$result['ok']) {
             $this->error = $result['message'];
+            $this->code = '';
             return null;
         }
 
@@ -282,8 +294,19 @@ class UnifiedAuth extends Component
             return redirect()->to($redirector->for($user));
         }
 
+        // A workspace login page only signs in its own members; new accounts
+        // are created from the central site, never from a tenant's login page.
+        if (app(TenantManager::class)->hasTenant()) {
+            session()->forget(['auth.verified_mobile', 'auth.verified_at']);
+            $this->step = 'identifier';
+            $this->code = '';
+            $this->error = 'حسابی با این شماره وجود ندارد.';
+
+            return null;
+        }
+
         // No account and sign-up closed from /settings#registration: stop here.
-        if (!app(RegistrationSettings::class)->isEnabled()) {
+        if (!$this->signupOpen()) {
             session()->forget(['auth.verified_mobile', 'auth.verified_at']);
             $this->step = 'identifier';
             $this->code = '';
@@ -306,17 +329,18 @@ class UnifiedAuth extends Component
         return null;
     }
 
-    public function completeSignup(PostAuthRedirector $redirector)
+    public function completeSignup(PostAuthRedirector $redirector, SignupService $signup)
     {
         $this->resetFeedback();
 
+        $this->name = trim($this->name);
         $this->validateOnly('name');
         $this->validateOnly('terms');
 
         $mobile = (string) session('auth.verified_mobile', '');
         $verifiedAt = (int) session('auth.verified_at', 0);
 
-        if (!MobileNumber::isMobile($mobile) || (time() - $verifiedAt) > 600) {
+        if (!MobileNumber::isMobile($mobile) || (time() - $verifiedAt) > app(OtpService::class)->verificationWindowSeconds()) {
             session()->forget(['auth.verified_mobile', 'auth.verified_at']);
             $this->step = 'identifier';
             $this->error = 'زمان تایید شماره به پایان رسید. دوباره تلاش کنید.';
@@ -324,15 +348,20 @@ class UnifiedAuth extends Component
         }
 
         if (PostAuthRedirector::findUserByMobile($mobile)) {
+            session()->forget(['auth.verified_mobile', 'auth.verified_at']);
             $this->step = 'identifier';
             $this->error = 'حسابی با این شماره وجود دارد. وارد شوید.';
             return null;
         }
 
         $settings = app(RegistrationSettings::class);
-        $roles = $settings->enabledPublicRoles();
 
-        if ($roles->isEmpty()) {
+        // Direct multi-tenant sign-up: no sign-up role. The workspace
+        // provisioning gives the new user the "admin" role in that workspace.
+        $directWorkspace = $settings->directWorkspaceEnabled() && $signup->workspaceAvailable();
+        $role = $directWorkspace ? null : $settings->resolvePublicRole($this->requestedRole);
+
+        if (!$directWorkspace && !$role) {
             session()->forget(['auth.verified_mobile', 'auth.verified_at']);
             $this->step = 'identifier';
             $this->error = 'ثبتنام در حال حاضر غیرفعال است.';
@@ -340,18 +369,12 @@ class UnifiedAuth extends Component
             return null;
         }
 
-        $role = $roles->first();
-        $requestedRole = trim((string) request()->query('role', ''));
-        if ($requestedRole !== '' && $roles->contains('name', $requestedRole)) {
-            $role = $roles->firstWhere('name', $requestedRole);
-        }
-
-        $name = trim($this->name);
-        $email = $mobile . '@users.local';
+        $name = $this->name;
+        $email = $signup->placeholderEmail($mobile);
         $password = Hash::make(Str::random(40));
 
         // Manual approval: no account and no login until a reviewer approves.
-        if ($settings->approvalFor($role) === 'manual') {
+        if ($role && $settings->approvalFor($role) === 'manual') {
             $payload = [
                 'role_id' => $role->id,
                 'name' => $name,
@@ -381,32 +404,50 @@ class UnifiedAuth extends Component
             return null;
         }
 
-        $user = User::create([
-            'name' => $name,
-            'mobile' => $mobile,
-            'email' => $email,
-            'password' => $password,
-        ]);
-        $user->assignRole($role);
+        try {
+            $user = $signup->createAccount([
+                'name' => $name,
+                'mobile' => $mobile,
+                'email' => $email,
+                'password' => $password,
+            ], $role);
+        } catch (Throwable $e) {
+            Log::error('[auth] Account creation failed: ' . $e->getMessage(), [
+                'mobile' => MobileNumber::mask($mobile),
+            ]);
+            $this->error = 'ساخت حساب ناموفق بود. لطفاً چند لحظه بعد دوباره تلاش کنید.';
 
-        session()->forget(['auth.verified_mobile', 'auth.verified_at']);
-
-        $this->login($user);
+            return null;
+        }
 
         // A plan chosen before login: the checkout owns provisioning.
         $intent = session('auth.checkout_intent');
-        if (!empty($intent['package'])) {
-            session()->forget('auth.checkout_intent');
+        if (!empty($intent['package']) && Route::has('portal.checkout.index')) {
+            session()->forget(['auth.verified_mobile', 'auth.verified_at', 'auth.checkout_intent']);
+            $this->login($user);
 
-            if (Route::has('portal.checkout.index')) {
-                return redirect()->route('portal.checkout.index', array_filter($intent));
-            }
+            return redirect()->route('portal.checkout.index', array_filter($intent));
         }
 
-        $url = $this->provisionWorkspace($user);
-        if ($url) {
+        // Direct workspace sign-up: create the tenant now and make this user its admin.
+        if ($directWorkspace) {
+            $url = $signup->provisionWorkspace($user);
+
+            if (!$url) {
+                $signup->deleteAccount($user);
+                $this->error = 'ساخت سامانه شما با خطا مواجه شد. لطفاً دوباره تلاش کنید یا با پشتیبانی تماس بگیرید.';
+
+                return null;
+            }
+
+            session()->forget(['auth.verified_mobile', 'auth.verified_at']);
+            $this->login($user);
+
             return redirect()->to($url);
         }
+
+        session()->forget(['auth.verified_mobile', 'auth.verified_at']);
+        $this->login($user);
 
         return redirect()->to($redirector->for($user));
     }
@@ -481,23 +522,7 @@ class UnifiedAuth extends Component
             'auth_via_mobile' => true,
             'auth_login_method' => 'mobile',
         ]);
-    }
 
-    protected function provisionWorkspace(User $user): ?string
-    {
-        $class = WorkspaceRegistrationService::class;
-
-        if (!class_exists($class)) {
-            return null;
-        }
-
-        try {
-            return app($class)->register($user);
-        } catch (Throwable $e) {
-            Log::error('[auth] Workspace signup failed: ' . $e->getMessage());
-
-            return null;
-        }
     }
 
     protected function rememberCheckoutIntent(): void
@@ -519,6 +544,21 @@ class UnifiedAuth extends Component
             'package' => $package,
             'period' => in_array($period, $periods, true) ? $period : null,
         ])]);
+    }
+
+    /**
+     * Sign-up is open when the direct workspace switch is on (multi-tenant
+     * install) or when at least one public sign-up role is enabled.
+     */
+    protected function signupOpen(): bool
+    {
+        $settings = app(RegistrationSettings::class);
+
+        if ($settings->directWorkspaceEnabled() && app(SignupService::class)->workspaceAvailable()) {
+            return true;
+        }
+
+        return $settings->enabledPublicRoles()->isNotEmpty();
     }
 
     protected function resetFeedback(): void

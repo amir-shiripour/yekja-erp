@@ -61,9 +61,12 @@ class SettingsController extends Controller
             $settings['installment_due_days'] = [];
         }
 
-        // Role rows on the registration tab must match what the signup code
-        // really accepts. Platform roles are hidden here as well.
-        $publicRegistrationRoles = app(RegistrationSettings::class)->enabledPublicRoles();
+        // Role rows on the registration tab show every role the signup code
+        // accepts, whether it is enabled or not, so the admin can turn it on.
+        // Platform roles are hidden here as well.
+        $registrationSettingsService = app(RegistrationSettings::class);
+        $publicRoles = $registrationSettingsService->publicRoles();
+        $publicRegistrationRoles = $registrationSettingsService->enabledPublicRoles();
         $allRoles = Role::all();
 
         $isAccountingActive = NModule::has('Accounting') && NModule::isEnabled('Accounting');
@@ -201,6 +204,7 @@ class SettingsController extends Controller
 
         return view('settings::index', compact(
             'settings',
+            'publicRoles',
             'publicRegistrationRoles',
             'allRoles',
             'banks',
@@ -288,6 +292,24 @@ class SettingsController extends Controller
         }
 
         if ($activeTab === 'registration') {
+            $data['registration_direct_workspace'] = ((string) $request->input('registration_direct_workspace', '0') === '1') ? '1' : '0';
+
+            // Keep OTP numbers inside the ranges OtpService accepts.
+            $otpBounds = [
+                'auth_otp_ttl' => [1, 30],
+                'auth_otp_resend_interval' => [15, 300],
+                'auth_otp_length' => [4, 6],
+                'auth_otp_max_attempts' => [1, 10],
+                'auth_otp_max_per_phone_hour' => [1, 50],
+                'auth_otp_max_per_ip_hour' => [1, 500],
+            ];
+            foreach ($otpBounds as $key => [$min, $max]) {
+                if (array_key_exists($key, $data)) {
+                    $value = (int) $data[$key];
+                    $data[$key] = (string) max($min, min($max, $value));
+                }
+            }
+
             if (!$request->has('auth_sms_enabled')) {
                 $data['auth_sms_enabled'] = '0';
             }
@@ -295,6 +317,33 @@ class SettingsController extends Controller
                 // اگر ورود پیامکی غیرفعال باشد، ورود با رمز عبور اجباراً فعال باقی می‌ماند
                 $data['auth_password_enabled'] = ($data['auth_sms_enabled'] === '1') ? '0' : '1';
             }
+        }
+
+        // Registration settings come from the settings form as a nested array.
+        // Accept only real public roles, known approval values and real role IDs.
+        if ($request->has('registration')) {
+            $eligibleRoleIds = app(RegistrationSettings::class)->publicRoles()
+                ->pluck('id')->map(static fn ($id) => (int) $id)->all();
+            $allRoleIds = Role::query()->pluck('id')->map(static fn ($id) => (int) $id)->all();
+            $cleanRegistration = [];
+
+            foreach ((array) $request->input('registration', []) as $roleId => $config) {
+                $roleId = (int) $roleId;
+
+                if (!in_array($roleId, $eligibleRoleIds, true) || !is_array($config)) {
+                    continue;
+                }
+
+                $approvers = array_map('intval', (array) ($config['approvers'] ?? []));
+
+                $cleanRegistration[(string) $roleId] = [
+                    'enabled' => (($config['enabled'] ?? '0') === '1') ? '1' : '0',
+                    'approval' => (($config['approval'] ?? 'manual') === 'automatic') ? 'automatic' : 'manual',
+                    'approvers' => array_values(array_intersect($approvers, $allRoleIds)),
+                ];
+            }
+
+            $data['registration'] = $cleanRegistration;
         }
 
         // Validate installment types before processing
