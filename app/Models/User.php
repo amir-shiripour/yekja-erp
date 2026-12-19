@@ -3,8 +3,10 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Support\MobileNumber;
 use App\Tenancy\PlatformOperatorContext;
 use App\Tenancy\Scopes\TenantUserScope;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use App\Tenancy\TenantRoleBoundary;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -99,6 +101,25 @@ class User extends Authenticatable
     protected static function booted(): void
     {
         static::addGlobalScope(new TenantUserScope());
+    }
+
+    /**
+     * Stored mobile numbers always use the 09XXXXXXXXX form, so a login or
+     * sign-up never misses an account because of spaces, +98 or Persian digits.
+     */
+    protected function mobile(): Attribute
+    {
+        return Attribute::make(
+            set: static function ($value) {
+                if ($value === null || trim((string) $value) === '') {
+                    return null;
+                }
+
+                $normalized = MobileNumber::normalize((string) $value);
+
+                return $normalized !== '' ? $normalized : $value;
+            }
+        );
     }
 
     /**

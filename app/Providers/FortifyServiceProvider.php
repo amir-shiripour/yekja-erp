@@ -5,8 +5,14 @@ namespace App\Providers;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
+use App\Auth\CentralSessionCleaner;
 use App\Auth\PostAuthRedirector;
 use App\Models\User;
+use App\Tenancy\TenantManager;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
+use Illuminate\Support\Facades\Event;
+use App\Support\MobileNumber;
 use App\Tenancy\Scopes\TenantUserScope;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -47,26 +53,31 @@ class FortifyServiceProvider extends ServiceProvider
 
             // اگر ورود پیامکی فعال بوده و ورود با رمز عبور توسط مدیریت غیرفعال شده باشد
             if ($smsEnabled && !$passwordEnabled) {
+                session()->flash('auth.failed_login_email', trim((string) $request->email));
+                session()->flash('auth.failed_login_message', 'ورود با رمز عبور غیرفعال است. لطفاً با کد پیامکی وارد شوید.');
+
                 return null;
             }
 
             $input = trim((string) $request->email);
-            $digitsOnly = preg_replace('/\D/', '', $input);
-            $isMobile = (strlen($digitsOnly) === 11 && str_starts_with($digitsOnly, '09'))
-                || (strlen($digitsOnly) === 10 && str_starts_with($digitsOnly, '9'))
-                || (strlen($digitsOnly) === 12 && str_starts_with($digitsOnly, '989'));
+            $email = Str::lower($input);
+            $mobile = MobileNumber::normalize($input);
+            $isMobile = MobileNumber::isMobile($mobile);
 
             $user = User::withoutGlobalScope(TenantUserScope::class)
-                ->where(function ($q) use ($input) {
-                    $q->where('email', $input)
-                        ->orWhere('mobile', 'like', '%' . $input);
+                ->where(function ($query) use ($email, $isMobile, $mobile) {
+                    $query->whereRaw('LOWER(email) = ?', [$email]);
+
+                    if ($isMobile) {
+                        $query->orWhereIn('mobile', MobileNumber::storageVariants($mobile));
+                    }
                 })
                 ->first();
 
             if ($user && Hash::check($request->password, $user->password)) {
                 session()->forget(['auth.failed_login_email', 'auth.failed_login_message']);
 
-                if ($isMobile || ($user->mobile && ($input === $user->mobile || $digitsOnly === preg_replace('/\D/', '', $user->mobile)))) {
+                if ($isMobile) {
                     session([
                         'login_method' => 'mobile',
                         'auth_via_mobile' => true,
@@ -121,6 +132,18 @@ class FortifyServiceProvider extends ServiceProvider
                 }
             };
         });
+
+        // A workspace sign-in and sign-out end a leftover central session of
+        // the same user; otherwise central URLs keep redirecting back to the
+        // workspace even after logout.
+        $endCentralSession = function (Login|Logout $event) {
+            if ($event->user instanceof User && app(TenantManager::class)->hasTenant()) {
+                app(CentralSessionCleaner::class)->endForUser(request(), (int) $event->user->id);
+            }
+        };
+
+        Event::listen(Login::class, $endCentralSession);
+        Event::listen(Logout::class, $endCentralSession);
 
         // همه روش‌های ورود از یک مسیر عبور میکنند: PostAuthRedirector
         $this->app->singleton(LoginResponse::class, function () {

@@ -19,6 +19,23 @@ class ResolveTenantPath
     protected static ?string $centralSessionCookie = null;
 
     /**
+     * Name of the browser-wide central session cookie (before any tenant
+     * override). Used to clear a stale central sign-in on workspace logout.
+     */
+    public static function centralCookieName(): string
+    {
+        return (string) (self::$centralSessionCookie ?? config('session.cookie', 'laravel_session'));
+    }
+
+    /**
+     * Session cookie name for one workspace (tenant).
+     */
+    public static function tenantCookieName(int $tenantId): string
+    {
+        return 'crm_sess_' . substr(md5('tenant_' . $tenantId), 0, 10);
+    }
+
+    /**
      * Handle an incoming request before routing.
      * Rewrites baseUrl and pathInfo if the first URL segment matches a registered tenant.
      */
@@ -206,7 +223,7 @@ class ResolveTenantPath
      */
     protected function configureTenantSession(Tenant $tenant): void
     {
-        $tenantCookie = 'crm_sess_' . substr(md5('tenant_' . $tenant->id), 0, 10);
+        $tenantCookie = self::tenantCookieName((int) $tenant->id);
         $this->applySessionCookie($tenantCookie);
     }
 

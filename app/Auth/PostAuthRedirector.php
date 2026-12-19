@@ -4,6 +4,7 @@ namespace App\Auth;
 
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\MobileNumber;
 use App\Tenancy\Scopes\TenantUserScope;
 use App\Tenancy\TenantManager;
 use Illuminate\Http\Request;
@@ -191,9 +192,16 @@ class PostAuthRedirector
         }
 
         try {
+            $mobileVariants = MobileNumber::storageVariants($user->mobile);
+
             $subAccount = $class::query()
-                ->where('user_id', $user->id)
-                ->orWhere('mobile', $user->mobile)
+                ->where(function ($query) use ($user, $mobileVariants) {
+                    $query->where('user_id', $user->id);
+
+                    if (!empty($mobileVariants)) {
+                        $query->orWhereIn('mobile', $mobileVariants);
+                    }
+                })
                 ->first();
 
             if (!$subAccount || empty($subAccount->tenant_id)) {
@@ -214,14 +222,14 @@ class PostAuthRedirector
 
     public static function findUserByMobile(string $mobile): ?User
     {
-        $mobile = \App\Support\MobileNumber::normalize($mobile);
+        $variants = MobileNumber::storageVariants($mobile);
 
-        if (!\App\Support\MobileNumber::isMobile($mobile)) {
+        if (empty($variants)) {
             return null;
         }
 
         return User::withoutGlobalScope(TenantUserScope::class)
-            ->where('mobile', $mobile)
+            ->whereIn('mobile', $variants)
             ->first();
     }
 }

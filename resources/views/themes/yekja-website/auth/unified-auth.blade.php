@@ -9,6 +9,7 @@
         $isSignupForm => 'ساخت حساب جدید',
         default => 'ورود به حساب',
     };
+    $codeLengthDigits = str_replace(array_map('strval', range(0, 9)), ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'], (string) $codeLength);
 @endphp
 
 <div class="auth-wrap">
@@ -78,19 +79,19 @@
                 </div>
 
                 <div class="yk-field">
-                    <label for="code">کد تایید ۶ رقمی</label>
+                    <label for="code">کد تایید {{ $codeLengthDigits }} رقمی</label>
                     {{-- One real input behind six slots (input-otp pattern): paste and SMS autofill keep working --}}
                     <div class="auth-otp" dir="ltr"
-                         x-data="{ v: @js($code), focused: false }"
+                         x-data="{ v: @js($code), focused: false, sent: false }"
                          @click="$refs.otp.focus()">
-                        <input id="code" x-ref="otp" type="text" inputmode="numeric" maxlength="6"
+                        <input id="code" x-ref="otp" type="text" inputmode="numeric" maxlength="{{ $codeLength }}"
                                autocomplete="one-time-code" autofocus spellcheck="false"
                                :value="v"
                                @focus="focused = true" @blur="focused = false"
-                               @input="v = $el.value = $el.value.replace(/\D/g, '').slice(0, 6); $wire.code = v" />
-                        @for ($i = 0; $i < 6; $i++)
+                               @input="v = $el.value = $el.value.replace(/\D/g, '').slice(0, {{ $codeLength }}); $wire.code = v; if (v.length === {{ $codeLength }} && !sent) { sent = true; $wire.verifyCode().then(() => { if ($wire.step === 'code') { sent = false; v = ''; $el.value = ''; $el.focus(); } }); } else if (v.length < {{ $codeLength }}) { sent = false; }" />
+                        @for ($i = 0; $i < $codeLength; $i++)
                             <div class="auth-otp-slot"
-                                 :class="{ 'is-active': focused && Math.min(v.length, 5) === {{ $i }}, 'is-filled': v.length > {{ $i }} }">
+                                 :class="{ 'is-active': focused && Math.min(v.length, {{ $codeLength - 1 }}) === {{ $i }}, 'is-filled': v.length > {{ $i }} }">
                                 <span x-text="v[{{ $i }}] ?? ''"></span>
                                 <i class="auth-otp-caret" x-show="focused && v.length === {{ $i }}"></i>
                             </div>

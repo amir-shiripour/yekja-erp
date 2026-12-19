@@ -2,17 +2,23 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Auth\PostAuthRedirector;
 use App\Auth\RegistrationSettings;
+use App\Auth\SignupService;
 use App\Http\Controllers\Controller;
-use App\Models\User;
-use App\Models\RegistrationRequest;
 use App\Models\CustomUserField;
+use App\Models\RegistrationRequest;
+use App\Models\User;
+use App\Support\MobileNumber;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
-use Spatie\Permission\Models\Role;
 use Modules\Settings\Entities\Setting;
+use Spatie\Permission\Models\Role;
 
 class RegisteredUserController extends Controller
 {
@@ -31,9 +37,6 @@ class RegisteredUserController extends Controller
      */
     public function create(Request $request)
     {
-        $settings = $this->getRegistrationSettings();
-
-        // Only roles that are both enabled and safe for public signup.
         $roles = $this->registrationSettings()->enabledPublicRoles();
 
         if ($roles->isEmpty()) {
@@ -43,7 +46,7 @@ class RegisteredUserController extends Controller
         // اگر نقشی در URL مشخص شده باشد و ثبت‌نام برای آن فعال باشد
         $selectedRole = null;
         if ($request->has('role') && $roles->contains('name', $request->role)) {
-            $selectedRole = Role::where('name', $request->role)->first();
+            $selectedRole = $roles->firstWhere('name', $request->role);
         } elseif ($roles->count() == 1) {
             $selectedRole = $roles->first();
         }
@@ -63,7 +66,13 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request)
     {
-        $settings = $this->getRegistrationSettings();
+        $rawMobile = trim((string) $request->input('mobile', ''));
+        $normalizedMobile = MobileNumber::normalize($rawMobile);
+
+        $request->merge([
+            'email' => $request->filled('email') ? Str::lower(trim((string) $request->email)) : null,
+            'mobile' => $rawMobile === '' ? null : ($normalizedMobile !== '' ? $normalizedMobile : $rawMobile),
+        ]);
 
         $request->validate([
             'role' => ['required', 'string', 'exists:roles,name'],
@@ -81,6 +90,11 @@ class RegisteredUserController extends Controller
             ],
             'mobile' => [
                 'nullable', 'string', 'max:20',
+                function ($attribute, $value, $fail) {
+                    if ($value !== null && $value !== '' && !MobileNumber::isMobile((string) $value)) {
+                        $fail('شماره موبایل معتبر نیست.');
+                    }
+                },
                 'unique:' . User::class,
                 // ولیدیشن کاستوم: بررسی تکراری بودن موبایل در درخواست‌های در انتظار بررسی
                 function ($attribute, $value, $fail) {
@@ -109,14 +123,10 @@ class RegisteredUserController extends Controller
 
         $role = Role::where('name', $request->role)->first();
 
-        // Guard against a tampered role field: never create a platform admin.
+        // Guard against a tampered role field: never create a platform admin
+        // and never accept a role whose public sign-up is off.
         if (!$role || !$this->registrationSettings()->enabledPublicRoles()->contains('id', $role->id)) {
             abort(403, 'ثبت‌نام با این نقش کاربری مجاز نیست.');
-        }
-
-        // بررسی اینکه آیا ثبت‌نام برای این نقش فعال است
-        if (!$this->registrationSettings()->enabledPublicRoles()->contains('id', $role->id)) {
-            abort(403, 'ثبت‌نام برای این نقش کاربری غیرفعال است.');
         }
 
         // اعتبارسنجی فیلدهای سفارشی
@@ -170,62 +180,69 @@ class RegisteredUserController extends Controller
         $approvalType = $this->registrationSettings()->approvalFor($role);
 
         if ($approvalType === 'automatic') {
-            // ثبت‌نام مستقیم
-            $user = User::create([
-                'name' => $request->name,
-                'email' => $request->email,
-                'mobile' => $request->mobile,
-                'password' => Hash::make($request->password),
-            ]);
+            $signup = app(SignupService::class);
 
-            $user->assignRole($role);
-
-            // ذخیره مقادیر فیلدهای سفارشی (از آرایه پردازش شده استفاده میکنیم)
-            if (!empty($processedCustomFields)) {
-                foreach ($processedCustomFields as $fieldName => $value) {
-                    $user->customValues()->create([
-                        'field_name' => $fieldName,
-                        'field_value' => is_array($value) ? json_encode($value) : $value,
-                    ]);
-                }
-            }
-
-            Auth::login($user);
-            return redirect('/dashboard')->with('success', 'ثبت‌نام شما با موفقیت انجام شد.');
-        } else {
-            // ثبت درخواست برای تایید دستی (بررسی همزمان ایمیل و موبایل)
-            $existingRequest = RegistrationRequest::where(function ($query) use ($request) {
-                $query->where('email', $request->email);
-                if ($request->filled('mobile')) {
-                    $query->orWhere('mobile', $request->mobile);
-                }
-            })->first();
-
-            // برای جلوگیری از ارور دیتابیس (SQL 1062) اگر رکوردی از قبل رد شده بود، همان را آپدیت می‌کنیم
-            if ($existingRequest) {
-                $existingRequest->update([
-                    'role_id' => $role->id,
-                    'name' => $request->name,
-                    'mobile' => $request->mobile,
-                    'password' => Hash::make($request->password),
-                    'custom_fields' => $processedCustomFields, // استفاده از دیتای حاوی مسیر فایل
-                    'status' => 'pending',
-                    'rejection_reason' => null, // ریست کردن دلیل رد قبلی
-                ]);
-            } else {
-                RegistrationRequest::create([
-                    'role_id' => $role->id,
+            try {
+                $user = $signup->createAccount([
                     'name' => $request->name,
                     'email' => $request->email,
-                    'mobile' => $request->mobile,
+                    'mobile' => $request->mobile ?: null,
                     'password' => Hash::make($request->password),
-                    'custom_fields' => $processedCustomFields, // استفاده از دیتای حاوی مسیر فایل
-                    'status' => 'pending',
-                ]);
+                ], $role, $processedCustomFields);
+            } catch (\Throwable $e) {
+                Log::error('[register] Account creation failed: ' . $e->getMessage());
+
+                return back()
+                    ->withInput($request->except(['password', 'password_confirmation']))
+                    ->withErrors(['email' => 'ثبت‌نام با خطا مواجه شد. لطفاً دوباره تلاش کنید.']);
             }
 
-            // پیام فارسی به کاربر نمایش داده می‌شود (متن‌های Flash Session نیازی به فایل زبان ندارند مگر اینکه چندزبانه باشید)
-            return redirect('/login')->with('status', 'درخواست ثبت‌نام شما با موفقیت ارسال شد و در انتظار بررسی مدیریت است.');
+            $this->loginAfterRegister($user);
+
+            return redirect()
+                ->to(app(PostAuthRedirector::class)->for($user, $request))
+                ->with('success', 'ثبت‌نام شما با موفقیت انجام شد.');
         }
+
+        // ثبت درخواست برای تایید دستی (بررسی همزمان ایمیل و موبایل)
+        $existingRequest = RegistrationRequest::where(function ($query) use ($request) {
+            $query->where('email', $request->email);
+            if ($request->filled('mobile')) {
+                $query->orWhere('mobile', $request->mobile);
+            }
+        })->first();
+
+        $requestPayload = [
+            'role_id' => $role->id,
+            'name' => $request->name,
+            'mobile' => $request->mobile,
+            'password' => Hash::make($request->password),
+            'custom_fields' => $processedCustomFields, // استفاده از دیتای حاوی مسیر فایل
+            'status' => 'pending',
+            'rejection_reason' => null, // ریست کردن دلیل رد قبلی
+        ];
+
+        if ($existingRequest) {
+            $existingRequest->update($requestPayload);
+        } else {
+            RegistrationRequest::create(array_merge($requestPayload, ['email' => $request->email]));
+        }
+
+        $loginRoute = Route::has('login') ? route('login') : url('/login');
+
+        return redirect($loginRoute)->with('status', 'درخواست ثبت‌نام شما با موفقیت ارسال شد و در انتظار بررسی مدیریت است.');
+    }
+
+    protected function loginAfterRegister(User $user): void
+    {
+        Auth::login($user);
+
+        session()->regenerate();
+
+        session([
+            'login_method' => 'email',
+            'auth_via_mobile' => false,
+            'auth_login_method' => 'email',
+        ]);
     }
 }

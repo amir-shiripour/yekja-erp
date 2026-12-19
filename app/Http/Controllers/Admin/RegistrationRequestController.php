@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Auth\SignupService;
 use App\Http\Controllers\Controller;
+use App\Models\CustomUserField;
 use App\Models\RegistrationRequest;
 use App\Models\User;
-use App\Models\CustomUserField; // مدل اضافه شد
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class RegistrationRequestController extends Controller
 {
@@ -21,25 +24,33 @@ class RegistrationRequestController extends Controller
         return view('admin.registration_requests.index', compact('requests', 'customFields'));
     }
 
-    public function approve(RegistrationRequest $registrationRequest)
+    public function approve(RegistrationRequest $registrationRequest, SignupService $signup)
     {
-        $user = User::create([
-            'name' => $registrationRequest->name,
-            'email' => $registrationRequest->email,
-            'mobile' => $registrationRequest->mobile,
-            'password' => $registrationRequest->password,
-        ]);
+        $role = $registrationRequest->role;
 
-        $user->assignRole($registrationRequest->role);
+        if (!$role) {
+            return redirect()->route('admin.registration-requests.index')
+                ->with('error', 'نقش کاربری این درخواست معتبر نیست.');
+        }
 
-        // ذخیره فیلدهای سفارشی
-        if (!empty($registrationRequest->custom_fields)) {
-            foreach ($registrationRequest->custom_fields as $fieldName => $value) {
-                $user->customValues()->create([
-                    'field_name' => $fieldName,
-                    'field_value' => is_array($value) ? json_encode($value) : $value,
-                ]);
-            }
+        $customFields = is_array($registrationRequest->custom_fields)
+            ? $registrationRequest->custom_fields
+            : [];
+
+        try {
+            $user = $signup->createAccount([
+                'name' => $registrationRequest->name,
+                'email' => $registrationRequest->email,
+                'mobile' => $registrationRequest->mobile,
+                'password' => $registrationRequest->password,
+            ], $role, $customFields);
+        } catch (Throwable $e) {
+            Log::error('[registration-requests] Account creation failed: ' . $e->getMessage(), [
+                'request_id' => $registrationRequest->id,
+            ]);
+
+            return redirect()->route('admin.registration-requests.index')
+                ->with('error', 'ایجاد حساب کاربر با خطا مواجه شد.');
         }
 
         $registrationRequest->update([
@@ -48,7 +59,8 @@ class RegistrationRequestController extends Controller
             'reviewed_at' => now(),
         ]);
 
-        return redirect()->route('admin.registration-requests.index')->with('success', 'درخواست ثبت‌نام با موفقیت تایید شد و کاربر ایجاد گردید.');
+        return redirect()->route('admin.registration-requests.index')
+            ->with('success', 'درخواست ثبت‌نام با موفقیت تایید شد و کاربر ایجاد گردید.');
     }
 
     public function reject(Request $request, RegistrationRequest $registrationRequest)
@@ -64,6 +76,7 @@ class RegistrationRequestController extends Controller
             'reviewed_at' => now(),
         ]);
 
-        return redirect()->route('admin.registration-requests.index')->with('success', 'درخواست ثبت‌نام با موفقیت رد شد.');
+        return redirect()->route('admin.registration-requests.index')
+            ->with('success', 'درخواست ثبت‌نام با موفقیت رد شد.');
     }
 }

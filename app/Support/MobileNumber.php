@@ -49,6 +49,30 @@ class MobileNumber
         return (bool) preg_match('/^09\d{9}$/', self::normalize($value));
     }
 
+    /**
+     * Common ways a stored number may look when it was written by older code.
+     * Used to find a legacy row without rewriting the whole table.
+     *
+     * @return array<int, string>
+     */
+    public static function storageVariants(?string $value): array
+    {
+        $mobile = self::normalize($value);
+
+        if (!self::isMobile($mobile)) {
+            return [];
+        }
+
+        $withoutZero = substr($mobile, 1);
+
+        return array_values(array_unique([
+            $mobile,
+            '+98' . $withoutZero,
+            '98' . $withoutZero,
+            $withoutZero,
+        ]));
+    }
+
     public static function mask(?string $value): string
     {
         $mobile = self::normalize($value);

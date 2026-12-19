@@ -180,7 +180,7 @@ class TenantSsoController extends Controller
         }
 
         if ($tenantId > 0) {
-            $tenantCookie = 'crm_sess_' . substr(md5('tenant_' . $tenantId), 0, 10);
+            $tenantCookie = \App\Http\Middleware\ResolveTenantPath::tenantCookieName($tenantId);
             $response->headers->setCookie(cookie()->forget($tenantCookie));
         }
 

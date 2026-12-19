@@ -1,0 +1,154 @@
+<?php
+
+namespace App\Auth;
+
+use App\Models\User;
+use App\Support\MobileNumber;
+use App\Tenancy\Scopes\TenantUserScope;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Modules\ResellerHub\App\Services\Portal\WorkspaceRegistrationService;
+use Spatie\Permission\Models\Role;
+use Throwable;
+
+/**
+ * One place that creates a self-service account and its workspace.
+ *
+ * Both the unified OTP sign-up and the classic /register form call this
+ * service. Without ResellerHub (single tenant install) the account is still
+ * created and the caller decides where to redirect. With ResellerHub the
+ * workspace is created before the user is logged in, so a failed provisioning
+ * never leaves a half-made account behind.
+ */
+class SignupService
+{
+    public function workspaceAvailable(): bool
+    {
+        $class = WorkspaceRegistrationService::class;
+
+        if (!class_exists($class)) {
+            return false;
+        }
+
+        try {
+            return app($class)->isAvailable();
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Create the user, assign the signup role and store custom fields in one
+     * database transaction.
+     *
+     * @param  array{name: string, mobile?: ?string, email: string, password?: ?string, tenant_id?: ?int}  $attributes
+     * @param  array<string, mixed>  $customFields
+     */
+    public function createAccount(array $attributes, ?Role $role = null, array $customFields = []): User
+    {
+        return DB::transaction(function () use ($attributes, $role, $customFields) {
+            $user = User::create([
+                'name' => trim((string) $attributes['name']),
+                'mobile' => $attributes['mobile'] ?? null,
+                'email' => $attributes['email'],
+                'password' => $attributes['password'] ?? Hash::make(Str::random(40)),
+                'tenant_id' => $attributes['tenant_id'] ?? null,
+            ]);
+
+            // Direct workspace sign-up starts with no role: provisioning then
+            // gives the user the "admin" role inside the new workspace.
+            if ($role) {
+                $user->assignRole($role);
+            }
+
+            foreach ($customFields as $fieldName => $value) {
+                $user->customValues()->create([
+                    'field_name' => $fieldName,
+                    'field_value' => is_array($value) ? json_encode($value) : $value,
+                ]);
+            }
+
+            return $user;
+        });
+    }
+
+    /**
+     * Create the tenant/sub-account for a fresh account. Returns the URL to
+     * continue the journey, or null when provisioning failed or is unavailable.
+     */
+    public function provisionWorkspace(User $user): ?string
+    {
+        if (!$this->workspaceAvailable()) {
+            return null;
+        }
+
+        try {
+            return app(WorkspaceRegistrationService::class)->register($user);
+        } catch (Throwable $e) {
+            Log::error('[signup] Workspace provisioning failed: ' . $e->getMessage(), [
+                'user_id' => $user->id,
+            ]);
+
+            return null;
+        }
+    }
+
+    /**
+     * Remove an account when workspace provisioning failed, so the visitor can
+     * retry the same phone number without a half-made user blocking it.
+     */
+    public function deleteAccount(User $user): void
+    {
+        try {
+            DB::transaction(function () use ($user) {
+                if (method_exists($user, 'syncRoles')) {
+                    $user->syncRoles([]);
+                }
+
+                if (method_exists($user, 'customValues')) {
+                    $user->customValues()->delete();
+                }
+
+                $user->delete();
+            });
+        } catch (Throwable $e) {
+            Log::error('[signup] Account rollback failed: ' . $e->getMessage(), [
+                'user_id' => $user->id,
+            ]);
+        }
+    }
+
+    /**
+     * A deterministic placeholder e-mail for OTP-only accounts. If the plain
+     * address is already taken by an unrelated record, a random suffix keeps
+     * the unique index safe.
+     */
+    public function placeholderEmail(string $mobile): string
+    {
+        $mobile = MobileNumber::normalize($mobile);
+        $base = $mobile . '@users.local';
+
+        if (!$this->emailTaken($base)) {
+            return $base;
+        }
+
+        for ($i = 0; $i < 5; $i++) {
+            $candidate = $mobile . '.' . Str::lower(Str::random(6)) . '@users.local';
+
+            if (!$this->emailTaken($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return $mobile . '.' . Str::lower(Str::random(12)) . '@users.local';
+    }
+
+    protected function emailTaken(string $email): bool
+    {
+        return User::withoutGlobalScope(TenantUserScope::class)
+            ->whereRaw('LOWER(email) = ?', [Str::lower($email)])
+            ->exists();
+    }
+}

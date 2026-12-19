@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Middleware\ResolveTenantPath;
 use App\Models\Tenant;
 use App\Tenancy\TenantManager;
 use Closure;
@@ -167,6 +168,25 @@ class IdentifyTenant
                                 app()->instance('currentTenant', $userTenant);
                                 view()->share('currentTenant', $userTenant);
                             } else {
+                                // A central session whose workspace session is gone
+                                // (for example after workspace logout) is stale.
+                                // End it here so central URLs stay reachable instead
+                                // of bouncing back to the workspace login forever.
+                                $tenantCookie = ResolveTenantPath::tenantCookieName((int) $userTenant->id);
+                                $workspaceSessionId = (string) $request->cookie($tenantCookie, '');
+                                $workspaceSignedIn = \App\Auth\CentralSessionCleaner::sessionHasUser($workspaceSessionId, (int) $user->id);
+
+                                if (!$workspaceSignedIn) {
+                                    Auth::guard('web')->logout();
+
+                                    if ($request->hasSession()) {
+                                        $request->session()->invalidate();
+                                        $request->session()->regenerateToken();
+                                    }
+
+                                    return $next($request);
+                                }
+
                                 $targetUrl = $tenantManager->getTenantUrl($userTenant, 'user/dashboard');
                                 return redirect()->away($targetUrl);
                             }
