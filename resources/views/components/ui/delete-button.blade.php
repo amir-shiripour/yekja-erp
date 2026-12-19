@@ -58,8 +58,6 @@
             clearTimeout(this.timer);
             this.phase = 'pending';
 
-            // Dispatch authentic VibeFarsi toast
-            window.toast?.warning('در حال پردازش درخواست حذف...', 'حذف داده');
 
             const form = $el.closest('form');
             const hasWireClick = $el.getAttribute('wire:click') || $el.closest('[wire\\:click]');
