@@ -16,10 +16,8 @@ class UpdateKycTierRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'level' => ['required', 'integer', 'min:1', 'max:20'],
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:1000'],
-            'color' => ['nullable', 'string', 'in:indigo,emerald,sky,amber,purple,rose'],
             'requires_manual_review' => ['nullable', 'boolean'],
             'required_contract_template_id' => ['nullable', 'integer', 'min:1'],
             'is_active' => ['nullable', 'boolean'],
