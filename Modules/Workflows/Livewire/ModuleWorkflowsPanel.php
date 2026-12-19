@@ -13,13 +13,16 @@ use Modules\Workflows\Support\WorkflowModuleRegistry;
 /**
  * Dynamic workflow list for a single module.
  *
- * Embedded inside module settings pages (Booking, Services, ResellerHub,
- * ContractForge, Sales, Clients) and in the dedicated module workflow page.
- * It only ever exposes workflows belonging to the given module and the
- * current tenant (via the Workflow model's TenantScope).
+ * Rendered only inside the module's dedicated automation list page. It only
+ * ever exposes workflows belonging to the given module and the current tenant
+ * (via the Workflow model's TenantScope). Filtering, sorting and pagination
+ * are applied server-side; workflow actions remain untouched.
  */
 class ModuleWorkflowsPanel extends Component
 {
+    /** Internal/default workflows that must stay out of the module list UI. */
+    protected const HIDDEN_KEYS = ['contractforge_user_contracts_daily'];
+
     public string $module = WorkflowModuleRegistry::GENERAL;
 
     public ?string $statusMessage = null;
@@ -35,6 +38,38 @@ class ModuleWorkflowsPanel extends Component
     public ?int $pendingDeactivateId = null;
 
     public bool $deactivateModalOpen = false;
+
+    /** Server-side list filters. */
+    public string $search = '';
+
+    public string $statusFilter = '';
+
+    public string $sortFilter = 'default';
+
+    public int $page = 1;
+
+    public int $perPage = 15;
+
+    public function updatingSearch(): void
+    {
+        $this->page = 1;
+    }
+
+    public function updatingStatusFilter(): void
+    {
+        $this->page = 1;
+    }
+
+    public function updatingSortFilter(): void
+    {
+        $this->page = 1;
+    }
+
+    public function resetFilters(): void
+    {
+        $this->reset(['search', 'statusFilter', 'sortFilter', 'page']);
+        $this->perPage = 15;
+    }
 
     /**
      * Open the confirmation modal for a single workflow reset.
@@ -217,26 +252,89 @@ class ModuleWorkflowsPanel extends Component
     {
         $user = auth()->user();
         $canView = WorkflowModuleRegistry::canView($this->module, $user);
+        // Keep hidden/internal defaults out of the visible list, KPI counts and
+        // reset confirmation list as well (not just out of the query rows).
+        $defaultKeys = array_values(array_filter(
+            app(WorkflowDefinitionManager::class)->defaultKeys($this->module),
+            static fn (string $key): bool => ! in_array($key, self::HIDDEN_KEYS, true)
+        ));
 
         $workflows = collect();
+        $stats = ['total' => 0, 'active' => 0, 'inactive' => 0];
+        $modalWorkflows = collect();
+
         if ($canView) {
-            $workflows = Workflow::query()
+            $baseQuery = fn () => Workflow::query()
                 ->where('module', $this->module)
-                ->with(['triggers'])
-                ->withCount(['stages', 'triggers', 'activeInstances'])
-                ->orderByDesc('is_active')
-                ->orderBy('name')
-                ->get();
+                ->whereNotIn('key', self::HIDDEN_KEYS);
+
+            // One lightweight query feeds the KPI cards (no relations loaded).
+            $allRows = (clone $baseQuery())->get(['is_active']);
+            $stats = [
+                'total' => $allRows->count(),
+                'active' => $allRows->where('is_active', true)->count(),
+                'inactive' => $allRows->where('is_active', false)->count(),
+            ];
+
+            $query = $baseQuery()
+                ->with(['triggers', 'stages.actions'])
+                ->withCount(['stages', 'triggers', 'activeInstances', 'instances']);
+
+            if ($this->search !== '') {
+                $needle = '%' . $this->search . '%';
+                $query->where(function ($q) use ($needle) {
+                    $q->where('name', 'like', $needle)
+                        ->orWhere('key', 'like', $needle)
+                        ->orWhere('description', 'like', $needle);
+                });
+            }
+
+            if ($this->statusFilter === 'active') {
+                $query->where('is_active', true);
+            } elseif ($this->statusFilter === 'inactive') {
+                $query->where('is_active', false);
+            }
+
+            match ($this->sortFilter) {
+                'name_asc' => $query->orderBy('name'),
+                'name_desc' => $query->orderByDesc('name'),
+                'newest' => $query->orderByDesc('created_at'),
+                'oldest' => $query->orderBy('created_at'),
+                default => $query->orderByDesc('is_active')->orderBy('name'),
+            };
+
+            $perPage = in_array($this->perPage, [10, 15, 25, 50, 100], true) ? $this->perPage : 15;
+            $this->perPage = $perPage;
+            $workflows = $query->paginate($perPage, ['*'], 'page', max(1, $this->page));
+
+            // Confirmation modals must see the target workflow even when it is
+            // not on the current page of the list.
+            $modalIds = array_values(array_filter([$this->pendingResetId, $this->pendingDeactivateId]));
+            if ($this->resetAllPending && $defaultKeys !== []) {
+                $modalWorkflows = $baseQuery()
+                    ->whereIn('key', $defaultKeys)
+                    ->with(['triggers'])
+                    ->withCount(['stages', 'triggers', 'activeInstances'])
+                    ->get();
+            } elseif ($modalIds !== []) {
+                $modalWorkflows = $baseQuery()
+                    ->whereIn('id', $modalIds)
+                    ->with(['triggers'])
+                    ->withCount(['stages', 'triggers', 'activeInstances'])
+                    ->get();
+            }
         }
 
         return view('workflows::livewire.module-workflows-panel', [
             'module' => $this->module,
             'meta' => WorkflowModuleRegistry::get($this->module) ?? [],
             'workflows' => $workflows,
+            'stats' => $stats,
+            'modalWorkflows' => $modalWorkflows,
             'canView' => $canView,
             'canToggle' => WorkflowModuleRegistry::canToggle($this->module, $user),
             'canReset' => WorkflowModuleRegistry::canReset($this->module, $user),
-            'defaultKeys' => app(WorkflowDefinitionManager::class)->defaultKeys($this->module),
+            'defaultKeys' => $defaultKeys,
             'settingsUrl' => WorkflowModuleRegistry::settingsUrl($this->module),
         ]);
     }

@@ -50,8 +50,8 @@
                 {{ session('success') }}
                 @if(request('tab'))
                     <span class="text-xs bg-emerald-100 dark:bg-emerald-800/40 px-2 py-0.5 rounded-lg">
-                @if(request('tab') === 'cure')طرح درمان@elseif(request('tab') === 'schedule')برنامه زمانی@elseif(request('tab') === 'appearance')تنظیمات ظاهری@elseif(request('tab') === 'ads')تبلیغات و بنرها@elseif(request('tab') === 'laboratory')لابراتوار@elseif(request('tab') === 'workflows')گردش کارها@elseعمومی@endif
-            </span>
+                        @if(request('tab') === 'cure')طرح درمان@elseif(request('tab') === 'schedule')برنامه زمانی@elseif(request('tab') === 'appearance')تنظیمات ظاهری@elseif(request('tab') === 'ads')تبلیغات و بنرها@elseif(request('tab') === 'laboratory')لابراتوار@elseعمومی@endif
+                    </span>
                 @endif
             </div>
         @endif
@@ -148,14 +148,6 @@
                         تنظیمات لابراتوار
                     </button>
 
-                    <button type="button" @click="activeTab = 'workflows'"
-                            :class="activeTab === 'workflows'
-                                ? 'border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400'
-                                : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 border-b-2 border-transparent'"
-                            class="pb-4 px-5 transition-all whitespace-nowrap flex items-center gap-2">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
-                        گردش کارها
-                    </button>
                 </div>
             </div>
 
@@ -2813,11 +2805,6 @@
                 </div>
             </div>
 
-            {{-- ══════════════════════════════════════════════════════════ --}}
-            {{--                  WORKFLOWS TAB (Dynamic)                  --}}
-            {{-- ══════════════════════════════════════════════════════════ --}}
-            <div x-show="activeTab === 'workflows'" x-cloak class="space-y-6">
-                <livewire:workflows.module-panel module="booking" />
             </div>
         </form>
     </div>

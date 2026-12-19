@@ -8,8 +8,6 @@
 
 @section('content')
 <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8" x-data="domainSettingsForm()">
-        @include('workflows::partials.settings-automation-tabs-open', ['module' => 'domainmanager'])
-
 
     {{-- Reusable Real-time Toast Notifications --}}
     @include('domainmanager::partials.toast')
@@ -142,8 +140,6 @@
     </div>
 
 </div>
-        @include('workflows::partials.settings-automation-tabs-close', ['module' => 'domainmanager'])
-
 
 @push('scripts')
 <script>

@@ -7,6 +7,8 @@ return [
     'description' => 'گردش‌کارهای نوبت، طرح درمان، صورت‌وضعیت و لابراتوار',
     'settings_permission' => 'booking.settings.manage',
     'settings_route' => 'user.booking.settings.edit',
+    'automation_view' => 'booking::user.automation.index',
+    'automation_route' => 'user.booking.automation.index',
     'url_prefixes' => ['user/booking', 'booking'],
     'order' => 10,
     'classifiers' => [

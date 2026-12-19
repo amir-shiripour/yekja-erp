@@ -19,6 +19,7 @@ use Modules\ResellerHub\App\Http\Controllers\TenantSubscriptionController;
 use Modules\ResellerHub\App\Http\Controllers\TenantDomainBrandingController;
 use Modules\ResellerHub\App\Http\Controllers\SplashController;
 use Modules\ResellerHub\App\Http\Controllers\PortalCheckoutController;
+use Modules\ResellerHub\App\Http\Controllers\AutomationController;
 use Modules\ResellerHub\App\Livewire\Portal\TenantProvisioningLoader;
 use Modules\ResellerHub\App\Livewire\Portal\Checkout;
 
@@ -67,6 +68,12 @@ Route::middleware(['web'])->group(function () {
         ->name('reseller.invoices.verify');
     Route::match(['get', 'post'], '/reseller/invoices/{invoice}/verify/{gateway?}', [ResellerInvoiceController::class, 'verifyOnlinePayment'])
         ->middleware('throttle:10,1');
+});
+
+// Module-owned automation list page (formerly the settings automation tab).
+// Access is resolved through WorkflowModuleRegistry inside the controller.
+Route::middleware(['web', 'auth'])->prefix('user/reseller')->name('reseller.')->group(function () {
+    Route::get('/automation', AutomationController::class)->name('automation.index');
 });
 
 Route::middleware(['web', 'auth', 'role_or_permission:super-admin|resellerhub.view'])->prefix('user/reseller')->name('reseller.')->group(function () {

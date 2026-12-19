@@ -8,6 +8,8 @@ return [
     'description' => 'گردش‌کارهای زمان‌بندی و رویدادهای صدور و لغو قرارداد',
     'settings_permission' => 'contractforge.settings.manage',
     'settings_route' => 'user.contracts.settings.edit',
+    'automation_view' => 'contractforge::user.automation.index',
+    'automation_route' => 'user.contracts.automation.index',
     'defaults' => ContractWorkflowDefaults::class,
     'url_prefixes' => ['user/contracts', 'contracts'],
     'order' => 80,

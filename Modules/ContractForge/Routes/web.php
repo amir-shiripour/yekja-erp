@@ -6,6 +6,7 @@ use Modules\ContractForge\App\Http\Controllers\ContractController;
 use Modules\ContractForge\App\Http\Controllers\ContractTemplateController;
 use Modules\ContractForge\App\Http\Controllers\ContractRuleController;
 use Modules\ContractForge\App\Http\Controllers\ContractSettingController;
+use Modules\ContractForge\App\Http\Controllers\AutomationController;
 
 Route::prefix('user')->name('user.')->middleware(['web', 'auth'])->group(function () {
     Route::prefix('contracts')->name('contracts.')->group(function () {
@@ -40,6 +41,9 @@ Route::prefix('user')->name('user.')->middleware(['web', 'auth'])->group(functio
         // Rule Management Routes
         Route::get('/rules/search-clients', [ContractRuleController::class, 'searchClients'])->name('rules.search_clients')->middleware('can:contractforge.manage');
         Route::resource('rules', ContractRuleController::class)->names('rules')->middleware('can:contractforge.manage');
+
+        // Module-owned automation list page (formerly the settings automation tab)
+        Route::get('/automation', AutomationController::class)->name('automation.index');
 
         // Settings Route
         Route::get('/settings', [ContractSettingController::class, 'edit'])->name('settings.edit')->middleware('can:contractforge.settings.manage');

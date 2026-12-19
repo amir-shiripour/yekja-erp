@@ -139,8 +139,6 @@
             </div>
         @endif
 
-        @include('workflows::partials.settings-automation-tabs-open', ['module' => 'smsreseller'])
-
         <form action="{{ route('user.smsreseller.settings.save') }}" method="POST" class="space-y-8">
             @csrf
 
@@ -768,8 +766,6 @@
                 </button>
             </div>
         </form>
-        @include('workflows::partials.settings-automation-tabs-close', ['module' => 'smsreseller'])
-
 
     </div>
 

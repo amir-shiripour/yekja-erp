@@ -36,7 +36,6 @@
         'finance'       => ['label' => 'مالی و فاکتور', 'icon' => 'coin'],
         'portal'        => ['label' => 'پرتال و تعرفه‌ها', 'icon' => 'globe'],
         'kyc'           => ['label' => 'احراز هویت', 'icon' => 'identification'],
-        'automation'    => ['label' => 'اتوماسیون', 'icon' => 'bolt'],
     ];
 
     $isSuperAdmin = $isSuperAdmin ?? (auth()->user() && method_exists(auth()->user(), 'hasRole') && auth()->user()->hasRole('super-admin'));
@@ -150,12 +149,11 @@
             @include('resellerhub::user.settings.tabs.tab-portal')
 
             {{-- Tab 5: Automation & Workflows --}}
-            @include('resellerhub::user.settings.tabs.tab-automation')
 
             {{-- Sticky Save Action Bar --}}
             <div class="sticky bottom-24 md:bottom-4 mt-6 max-w-full min-w-0 transition-all duration-200"
                  :class="{ 'z-10': defaultPackageDropdownOpen, 'z-30': !defaultPackageDropdownOpen }"
-                 x-show="activeTab !== 'automation' && activeTab !== 'kyc' && activeTab !== 'tenancy' && activeTab !== 'database'">
+                 x-show="activeTab !== 'kyc' && activeTab !== 'tenancy' && activeTab !== 'database'">
                 <x-ui.submit-bar :sticky="false" :show-cancel="false" alpine-loading="saving"
                                  submit-label="ذخیره تنظیمات" loading-label="در حال ذخیره‌سازی..."
                                  class="max-w-full min-w-0" />

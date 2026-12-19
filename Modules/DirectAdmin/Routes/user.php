@@ -7,6 +7,7 @@ use Modules\DirectAdmin\Http\Controllers\User\AccountController;
 use Modules\DirectAdmin\Http\Controllers\User\AccountDetailController;
 use Modules\DirectAdmin\Http\Controllers\User\WordPressController;
 use Modules\DirectAdmin\Http\Controllers\User\SettingController;
+use Modules\DirectAdmin\Http\Controllers\User\AutomationController;
 
 Route::prefix('directadmin')
     ->name('directadmin.')
@@ -105,7 +106,10 @@ Route::prefix('directadmin')
             ->name('accounts.login-history')
             ->middleware('can:directadmin.login-history.view');
 
-        // 6. DirectAdmin Module Settings
+        // 6. Module-owned automation list page (formerly the settings automation tab)
+        Route::get('/automation', AutomationController::class)->name('automation.index');
+
+        // 7. DirectAdmin Module Settings
         Route::get('/settings', [SettingController::class, 'index'])
             ->name('settings.index')
             ->middleware('can:directadmin.settings.manage');

@@ -6,6 +6,7 @@ use Modules\Booking\Http\Controllers\User\BookingDashboardController;
 use Modules\Booking\Http\Controllers\User\ServiceController as UserServiceController;
 use Modules\Booking\Http\Controllers\User\AppointmentController as UserAppointmentController;
 use Modules\Booking\Http\Controllers\User\SettingsController as UserSettingsController;
+use Modules\Booking\Http\Controllers\User\AutomationController;
 use Modules\Booking\Http\Controllers\User\ServiceAvailabilityController as UserServiceAvailabilityController;
 use Modules\Booking\Http\Controllers\User\ProviderAvailabilityController;
 use Modules\Booking\Http\Controllers\User\ServiceExceptionController;
@@ -233,6 +234,9 @@ Route::prefix('user')->name('user.')->middleware(['web', 'auth'])->group(functio
         Route::delete('appointments/{appointment}/payments/{payment}', [UserAppointmentController::class, 'destroyPayment'])
             ->name('appointments.payments.destroy')
             ->middleware('can:booking.payments.manage');
+
+        // Module-owned automation list page (formerly the settings workflows tab)
+        Route::get('automation', AutomationController::class)->name('automation.index');
 
         Route::get('settings', [UserSettingsController::class, 'edit'])->name('settings.edit')->middleware('can:booking.settings.manage');
         Route::post('settings', [UserSettingsController::class, 'update'])->name('settings.update')->middleware('can:booking.settings.manage');

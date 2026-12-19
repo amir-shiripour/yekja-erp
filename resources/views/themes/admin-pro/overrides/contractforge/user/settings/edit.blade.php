@@ -14,7 +14,6 @@
     $settingsTabs = [
         ['key' => 'numbering', 'label' => 'شماره‌گذاری', 'short' => 'شماره', 'icon' => '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/></svg>'],
         ['key' => 'signing', 'label' => 'امضا و تأیید', 'short' => 'امضا', 'icon' => '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>'],
-        ['key' => 'workflows', 'label' => 'گردش‌کارها', 'short' => 'گردش‌کار', 'badge' => isset($workflows) ? $workflows->count() : null, 'icon' => '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h10M4 18h7"/></svg>'],
     ];
 
     $quickAccessItems = [
@@ -362,18 +361,12 @@
             </div>
 
             <x-ui.submit-bar
-                x-show="activeTab !== 'workflows'"
                 submit-label="ذخیره تنظیمات"
                 :cancel-href="route('user.contracts.index')"
                 cancel-label="بازگشت"
             />
         </form>
 
-        @if($workflowsAvailable ?? false)
-            <div x-show="activeTab === 'workflows'" x-cloak class="mt-6">
-                <livewire:workflows.module-panel module="contractforge" />
-            </div>
-        @endif
     </div>
 
     <script>

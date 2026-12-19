@@ -8,6 +8,8 @@ return [
     'description' => 'گردش‌کارهای فاکتور، پرداخت، سفارش و تمدید خودکار خدمات',
     'settings_permission' => 'services.settings.manage',
     'settings_route' => 'services.settings.index',
+    'automation_view' => 'services::user.automation.index',
+    'automation_route' => 'services.automation.index',
     'defaults' => ServiceWorkflowDefaults::class,
     'url_prefixes' => ['user/services', 'services'],
     'order' => 60,

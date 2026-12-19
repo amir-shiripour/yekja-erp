@@ -9,6 +9,7 @@ use Modules\Services\App\Http\Controllers\{
     ServiceCategoryController,
     OrderController,
     ServicePackageController,
+    AutomationController,
 };
 
 Route::middleware(['auth', 'verified'])
@@ -93,6 +94,9 @@ Route::middleware(['auth', 'verified'])
                 ->only(['index', 'store', 'update', 'destroy']);
             Route::post('/reorder', [StatusBuilderController::class, 'reorder'])->name('reorder');
         });
+
+    // Module-owned automation list page (formerly the settings automation tab)
+    Route::get('services/automation', AutomationController::class)->name('services.automation.index');
 
     Route::prefix('services/settings')
         ->name('services.settings.')

@@ -21,7 +21,6 @@
         'numbering'   => ['label' => 'شماره‌گذاری', 'icon' => 'hash'],
         'finance'     => ['label' => 'مالی', 'icon' => 'coin'],
         'print'       => ['label' => 'چاپ و فاکتور', 'icon' => 'printer'],
-        'automation'  => ['label' => 'مدیریت گردش کارها', 'icon' => 'bolt'],
     ];
 @endphp
 
@@ -1271,7 +1270,7 @@
                 </div>
             </div>
 
-            <div x-show="activeTab === 'automation'" x-cloak class="space-y-6">
+            <div x-show="activeTab === 'finance'" x-cloak class="space-y-6">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {{-- Auto Merge Concurrent Invoices Card --}}
                     <div class="{{ $cardClass }} md:col-span-2">
@@ -1309,10 +1308,6 @@
                                 </div>
                             </label>
                         </div>
-                    </div>
-
-                    <div class="md:col-span-2">
-                        <livewire:workflows.module-panel module="services" />
                     </div>
 
                 </div>

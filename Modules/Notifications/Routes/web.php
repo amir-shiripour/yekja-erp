@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Notifications\Http\Controllers\Admin\BroadcastNotificationController;
 use Modules\Notifications\Http\Controllers\User\NotificationController;
 use Modules\Notifications\Http\Controllers\User\NotificationPreferenceController;
+use Modules\Notifications\Http\Controllers\User\AutomationController;
 
 /*
 |--------------------------------------------------------------------------
@@ -48,6 +49,10 @@ Route::prefix('user')
         Route::get('notifications/api/latest', [NotificationController::class, 'latest'])
             ->name('notifications.latest')
             ->middleware('can:notifications.view');
+
+        // Module-owned automation list page (formerly the settings automation tab)
+        Route::get('notifications/automation', AutomationController::class)
+            ->name('notifications.automation.index');
 
         // تنظیمات و ترجیحات اعلان‌های کاربر
         Route::get('notifications/preferences/settings', [NotificationPreferenceController::class, 'index'])
