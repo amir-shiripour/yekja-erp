@@ -14,12 +14,22 @@
             ->where('status', KycSubmissionStatus::Pending->value)
             ->count()
         : 0;
-    $nextLevel = max(2, ($kycTiers->max('level') ?? 1) + 1);
+    $nextLevel = ResellerKycTier::nextLevelForReseller($reseller->id ?? null);
     $tierNameMap = $kycTiers->pluck('name', 'level')->all();
+    $contractTemplateNames = $kycContractTemplates->pluck('name', 'id')->all();
     $fieldIdsByTier = $subAccountCustomFields
         ->filter(fn($f) => $f->kyc_tier !== null)
         ->groupBy(fn($f) => (int) $f->kyc_tier)
         ->map(fn($g) => $g->pluck('id')->map(fn($id) => (int) $id)->values()->all())
+        ->all();
+    $fieldTierById = $subAccountCustomFields
+        ->filter(fn($f) => $f->kyc_tier !== null)
+        ->mapWithKeys(fn($f) => [(int) $f->id => (int) $f->kyc_tier])
+        ->all();
+    $contractTierByTemplateId = $kycTiers
+        ->filter(fn($t) => $t->required_contract_template_id !== null)
+        ->groupBy(fn($t) => (int) $t->required_contract_template_id)
+        ->map(fn($g) => (int) $g->min('level'))
         ->all();
     $fieldTypePersian = [
         'text' => 'متن کوتاه',
@@ -47,28 +57,24 @@
         [
             'name' => 'احراز هویت پایه (کدملی)',
             'description' => 'ثبت کدملی و مشخصات هویتی مالک سامانه.',
-            'color' => 'sky',
             'requires_manual_review' => false,
             'unlocked_capabilities' => [],
         ],
         [
             'name' => 'احراز بانکی (کارت‌به‌کارت)',
             'description' => 'تایید حساب بانکی و کارت به نام مالک جهت فعال‌سازی کارت‌به‌کارت.',
-            'color' => 'indigo',
             'requires_manual_review' => true,
             'unlocked_capabilities' => ['payment.card_to_card'],
         ],
         [
             'name' => 'احراز کسب‌وکار (درگاه آنلاین)',
             'description' => 'بارگذاری مدارک هویتی و شغلی جهت فعال‌سازی درگاه اینترنتی و اقساط.',
-            'color' => 'emerald',
             'requires_manual_review' => true,
             'unlocked_capabilities' => ['payment.online_gateway', 'payment.installment'],
         ],
         [
             'name' => 'احراز حقوقی / پیشرفته',
             'description' => 'مدارک رسمی و حقوقی جهت دامنه اختصاصی، پیامک انبوه و کیف پول.',
-            'color' => 'purple',
             'requires_manual_review' => true,
             'unlocked_capabilities' => ['tenant.custom_domain'],
         ],
@@ -82,9 +88,6 @@
         'purple' => ['label' => 'ارغوانی', 'dot' => 'bg-purple-600', 'ring' => 'ring-purple-500'],
         'rose' => ['label' => 'قرمز', 'dot' => 'bg-rose-500', 'ring' => 'ring-rose-500'],
     ];
-    $colorOptions = collect($colorSwatches)
-        ->map(fn($sw) => ['label' => $sw['label'], 'icon' => '<span class="block w-2.5 h-2.5 rounded-full ' . $sw['dot'] . '"></span>'])
-        ->all();
 @endphp
 
 <div role="tabpanel" id="tabpanel-kyc" aria-labelledby="tab-kyc" x-show="activeTab === 'kyc'" x-cloak
@@ -99,7 +102,6 @@
             level: {{ $nextLevel }},
             name: '',
             description: '',
-            color: 'indigo',
             requires_manual_review: true,
             required_contract_template_id: '',
             is_active: true,
@@ -108,6 +110,16 @@
             selected_field_ids: []
         },
         fieldIdsByTier: {{ \Illuminate\Support\Js::from($fieldIdsByTier) }},
+        fieldTierById: {{ \Illuminate\Support\Js::from($fieldTierById) }},
+        contractTierByTemplateId: {{ \Illuminate\Support\Js::from($contractTierByTemplateId) }},
+        isFieldLocked(id) {
+            const tier = this.fieldTierById[String(id)];
+            return tier !== undefined && Number(tier) !== Number(this.form.level);
+        },
+        isContractLocked(id) {
+            const tier = this.contractTierByTemplateId[String(id)];
+            return tier !== undefined && Number(tier) !== Number(this.form.level);
+        },
         openCreate(preset = null) {
             this.isEdit = false;
             this.formAction = '{{ route('reseller.kyc.tiers.store') }}';
@@ -115,7 +127,6 @@
                 level: {{ $nextLevel }},
                 name: preset ? preset.name : '',
                 description: preset ? preset.description : '',
-                color: preset ? preset.color : 'indigo',
                 requires_manual_review: preset ? !!preset.requires_manual_review : true,
                 required_contract_template_id: '',
                 is_active: true,
@@ -133,7 +144,6 @@
                 level: tier.level,
                 name: tier.name,
                 description: tier.description || '',
-                color: tier.color || 'indigo',
                 requires_manual_review: !!tier.requires_manual_review,
                 required_contract_template_id: tier.required_contract_template_id ? String(tier.required_contract_template_id) : '',
                 is_active: tier.is_active !== false,
@@ -144,10 +154,16 @@
             this.modalOpen = true;
         },
         toggleFieldId(id) {
+            if (this.isFieldLocked(id)) return;
             const num = parseInt(id, 10);
             const idx = this.form.selected_field_ids.indexOf(num);
             if (idx > -1) this.form.selected_field_ids.splice(idx, 1);
             else this.form.selected_field_ids.push(num);
+        },
+        toggleContract(id) {
+            if (this.isContractLocked(id)) return;
+            const value = String(id);
+            this.form.required_contract_template_id = this.form.required_contract_template_id === value ? '' : value;
         },
         addCustomCap() {
             const k = (this.form.custom_cap || '').trim();
@@ -298,11 +314,9 @@
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
                 @foreach($kycPresets as $preset)
-                    @php $sw = $colorSwatches[$preset['color']] ?? $colorSwatches['indigo']; @endphp
                     <button type="button"
                             @click="openCreate({{ \Illuminate\Support\Js::from($preset) }})"
                             class="group text-right p-3.5 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 hover:border-indigo-400 dark:hover:border-indigo-500 bg-gray-50/50 dark:bg-gray-800/40 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30 transition-all cursor-pointer flex items-start gap-3">
-                        <span class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0 {{ $sw['dot'] }}"></span>
                         <div class="min-w-0 flex-1">
                             <p class="text-xs font-black text-gray-800 dark:text-gray-100 group-hover:text-indigo-700 dark:group-hover:text-indigo-300 truncate">{{ $preset['name'] }}</p>
                             <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 line-clamp-2">{{ $preset['description'] }}</p>
@@ -323,7 +337,6 @@
                         'level' => $tier->level,
                         'name' => $tier->name,
                         'description' => $tier->description,
-                        'color' => $tier->color,
                         'requires_manual_review' => $tier->requires_manual_review,
                         'required_contract_template_id' => $tier->required_contract_template_id,
                         'is_active' => $tier->is_active,
@@ -368,7 +381,7 @@
                                         {{ $tier->requires_manual_review ? 'تایید دستی مدیر' : 'تایید خودکار' }}
                                     </x-ui.badge>
                                     @if($tier->required_contract_template_id)
-                                        <x-ui.badge variant="sky">قرارداد: {{ $kycContractTemplates->firstWhere('id', $tier->required_contract_template_id)?->name ?? ('#' . $tier->required_contract_template_id) }}</x-ui.badge>
+                                        <x-ui.badge variant="sky">قرارداد: {{ $contractTemplateNames[$tier->required_contract_template_id] ?? ('#' . $tier->required_contract_template_id) }}</x-ui.badge>
                                     @endif
                                     @if(!$tier->is_active)
                                         <x-ui.badge variant="gray">غیرفعال</x-ui.badge>
@@ -466,7 +479,6 @@
                     <tr>
                         <th class="px-4 py-3">عنوان فیلد</th>
                         <th class="px-4 py-3">شناسه سیستمی</th>
-                        <th class="px-4 py-3 text-center">مرحله</th>
                         <th class="px-4 py-3 text-center">نوع ورودی</th>
                         <th class="px-4 py-3 text-center">الزام</th>
                         <th class="px-4 py-3 text-left">عملیات</th>
@@ -474,13 +486,9 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-800 bg-white dark:bg-gray-900/40">
                     @foreach($subAccountCustomFields as $field)
-                        @php $fieldTier = (int) ($field->kyc_tier ?? 1); @endphp
                         <tr class="hover:bg-gray-50/80 dark:hover:bg-gray-800/40">
                             <td class="px-4 py-3 font-bold text-gray-900 dark:text-white">{{ $field->label }}</td>
                             <td class="px-4 py-3 text-gray-500 dir-ltr text-right">{{ $field->field_name }}</td>
-                            <td class="px-4 py-3 text-center">
-                                    <x-ui.badge>{{ $tierNameMap[$fieldTier] ?? ('مرحله ' . reseller_fa_num($fieldTier)) }}</x-ui.badge>
-                            </td>
                             <td class="px-4 py-3 text-center font-bold text-gray-600 dark:text-gray-300">{{ $fieldTypePersian[$field->field_type] ?? $field->field_type }}</td>
                             <td class="px-4 py-3 text-center">
                                     <x-ui.badge :variant="$field->is_required ? 'rose' : 'gray'">
@@ -524,15 +532,6 @@
                         <div class="flex items-center gap-2.5 min-w-0">
                             <span
                                 class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs font-black text-gray-800 dark:text-gray-100 shrink-0">
-                                <span class="w-2.5 h-2.5 rounded-full"
-                                      :class="{
-                                          'bg-indigo-600': form.color === 'indigo',
-                                          'bg-sky-500': form.color === 'sky',
-                                          'bg-emerald-500': form.color === 'emerald',
-                                          'bg-amber-500': form.color === 'amber',
-                                          'bg-purple-600': form.color === 'purple',
-                                          'bg-rose-500': form.color === 'rose'
-                                      }"></span>
                                 <span>مرحله <span x-text="form.level || 1"></span></span>
                             </span>
                             <span class="text-xs sm:text-sm font-black text-gray-900 dark:text-white truncate"
@@ -540,6 +539,10 @@
                         </div>
                         <div
                             class="flex items-center gap-2 text-[11px] font-bold text-gray-500 dark:text-gray-400 shrink-0">
+                            <span x-show="form.required_contract_template_id"
+                                  class="px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
+                                قرارداد
+                            </span>
                             <span
                                 class="px-2 py-0.5 rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
                                 <span x-text="form.unlocked_capabilities.length"></span> مجوز
@@ -551,21 +554,12 @@
                         </div>
                     </div>
 
-                    <div class="flex flex-col sm:flex-row gap-4">
-                        <div class="w-full sm:w-32 shrink-0">
-                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">شماره مرحله
-                                *</label>
-                            <input type="number" name="level" :min="(isEdit && Number(form.level) === 1) ? 1 : 2"
-                                   max="20" x-model="form.level" :readonly="isEdit && Number(form.level) === 1" required
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs font-black text-center read-only:opacity-60">
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">عنوان مرحله
-                                *</label>
-                            <input type="text" name="name" x-model="form.name" required
-                                   placeholder="مثلاً: مرحله ۱ — آپلود کارت ملی"
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs font-bold">
-                        </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">عنوان مرحله
+                            *</label>
+                        <input type="text" name="name" x-model="form.name" required
+                               placeholder="مثلاً: مرحله ۱ — آپلود کارت ملی"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs font-bold">
                     </div>
 
                     <div>
@@ -573,35 +567,6 @@
                             برای زیرمجموعه</label>
                         <textarea name="description" rows="2" x-model="form.description"
                                   class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs"></textarea>
-                    </div>
-
-
-                    {{-- Optional ContractForge contract that must be signed before approval --}}
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">قرارداد الزامی این مرحله (اختیاری)</label>
-                        <x-ui.searchable-select
-                            name="required_contract_template_id"
-                            x-model="form.required_contract_template_id"
-                            dynamic-value="form.required_contract_template_id"
-                            :options="$kycContractTemplates->mapWithKeys(fn($t) => [(string) $t->id => $t->name])"
-                            placeholder="بدون قرارداد"
-                            :searchable="false"
-                            size="lg"
-                        />
-                        <p class="text-[11px] text-gray-400 mt-1">با انتخاب قرارداد، کاربر باید پیش از تایید این مرحله آن را امضا کند و تایید خودکار غیرفعال می‌شود.</p>
-                    </div>
-
-                    {{-- Color Swatches --}}
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2">رنگ نشان
-                            مرحله</label>
-                        <input type="hidden" name="color" :value="form.color">
-                        <x-ui.segmented-button model="form.color" class="max-sm:hidden!"
-                                               :options="$colorOptions"/>
-                        <div class="sm:hidden [&_.truncate]:text-[11px]!">
-                            <x-ui.select x-model="form.color" size="sm" :searchable="false" :clearable="false" value="indigo"
-                                         :options="collect($colorSwatches)->map(fn($sw) => $sw['label'])->all()"/>
-                        </div>
                     </div>
 
                     {{-- Permissions / Capabilities Grid + Custom Permission Input --}}
@@ -645,41 +610,114 @@
                         </template>
                     </div>
 
-                    {{-- Pick Existing Sub-Account Custom Fields for This Stage --}}
+                    {{-- Pick Existing Sub-Account Custom Fields and Contract for This Stage --}}
                     <div class="space-y-3 pt-3 border-t border-gray-100 dark:border-gray-700">
                         <input type="hidden" name="sync_stage_fields" value="1">
-                        <div class="flex items-center justify-between gap-2">
+                        <input type="hidden" name="required_contract_template_id" :value="form.required_contract_template_id">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
-                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">انتخاب فیلدها و مدارک
-                                    این مرحله</label>
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">انتخاب فیلدها، مدارک و
+                                    قرارداد این مرحله</label>
                                 <x-ui.badge variant="emerald" x-show="form.selected_field_ids.length > 0">
                                     <span x-text="form.selected_field_ids.length"></span> انتخاب شده
                                 </x-ui.badge>
                             </div>
-                            <a href="{{ route('admin.custom-fields.create', ['entity_type' => 'sub_account']) }}"
-                               target="_blank"
-                               class="text-xs font-black text-indigo-600 hover:underline">+ تعریف فیلد جدید</a>
+                            <div class="flex items-center gap-3">
+                                <a href="{{ route('admin.custom-fields.create', ['entity_type' => 'sub_account']) }}"
+                                   target="_blank"
+                                   class="text-xs font-black text-indigo-600 hover:underline">+ تعریف فیلد جدید</a>
+                                @if(\Illuminate\Support\Facades\Route::has('user.contracts.templates.create'))
+                                    <a href="{{ route('user.contracts.templates.create', ['entity_type' => 'user', 'purpose' => 'kyc']) }}"
+                                       target="_blank" rel="noopener"
+                                       class="text-xs font-black text-sky-600 hover:underline">+ تعریف قرارداد جدید</a>
+                                @endif
+                            </div>
                         </div>
 
-                        @if($subAccountCustomFields->isEmpty())
-                            <x-ui.empty-state class="!py-6" title="هنوز فیلد احراز هویتی تعریف نشده است."
-                                               description="ابتدا از دکمه «+ تعریف فیلد جدید» فیلدهای خود (مثل کدملی، عکس کارت ملی، ویدیو سلفی) را بسازید." />
-                        @else
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                @foreach($subAccountCustomFields as $cf)
-                                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30">
-                                        <div class="flex items-center gap-1.5 min-w-0">
-                                            <label for="kyc_field_{{ (int) $cf->id }}" class="text-xs font-bold text-gray-700 dark:text-gray-300 cursor-pointer truncate">{{ $cf->label }}</label>
-                                            <x-ui.info-tip :title="$cf->label"
-                                                           :text="($fieldTypePersian[$cf->field_type] ?? $cf->field_type) . ($cf->is_required ? ' · اجباری' : '')"/>
-                                        </div>
-                                        <x-ui.toggle id="kyc_field_{{ (int) $cf->id }}" color="emerald"
-                                                     x-bind:checked="form.selected_field_ids.includes({{ (int) $cf->id }})"
-                                                     @change="toggleFieldId({{ (int) $cf->id }})" />
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            {{-- Contract is a selectable requirement alongside fields/docs, so it can be the only item of a stage --}}
+                            @forelse($kycContractTemplates as $tpl)
+                                @php $contractTier = $contractTierByTemplateId[(int) $tpl->id] ?? null; @endphp
+                                <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30 transition-all"
+                                     :class="isContractLocked({{ (int) $tpl->id }}) ? 'opacity-70 bg-gray-100/70 dark:bg-gray-900/40 border-gray-200 dark:border-gray-700' : ''">
+                                    <div class="flex items-center gap-1.5 min-w-0">
+                                        <label for="kyc_contract_{{ (int) $tpl->id }}"
+                                               class="text-xs font-bold truncate"
+                                               :class="isContractLocked({{ (int) $tpl->id }}) ? 'cursor-not-allowed text-gray-400 dark:text-gray-500' : 'cursor-pointer text-gray-700 dark:text-gray-300'">قرارداد: {{ $tpl->name }}</label>
+                                        @if($contractTier !== null)
+                                            <span x-show="isContractLocked({{ (int) $tpl->id }})"
+                                                  title="{{ $tierNameMap[$contractTier] ?? '' }}"
+                                                  class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 text-[10px] font-black shrink-0">
+                                                <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                                مرحله {{ reseller_fa_num($contractTier) }}
+                                            </span>
+                                        @endif
+                                        <x-ui.info-tip title="قرارداد الزامی این مرحله"
+                                                       text="با انتخاب قرارداد، کاربر باید پیش از تایید این مرحله آن را امضا کند و تایید خودکار غیرفعال می‌شود."/>
                                     </div>
-                                @endforeach
-                            </div>
-                        @endif
+                                    <x-ui.toggle id="kyc_contract_{{ (int) $tpl->id }}"
+                                                 x-bind:checked="!isContractLocked({{ (int) $tpl->id }}) && form.required_contract_template_id === '{{ (int) $tpl->id }}'"
+                                                 x-bind:disabled="isContractLocked({{ (int) $tpl->id }})"
+                                                 @change="toggleContract({{ (int) $tpl->id }})" />
+                                </div>
+                            @empty
+                                <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-dashed border-sky-200 dark:border-sky-800/70 bg-sky-50/40 dark:bg-sky-950/20">
+                                    <div class="flex items-center gap-1.5 min-w-0">
+                                        <label class="text-xs font-bold text-gray-700 dark:text-gray-300 truncate">قرارداد</label>
+                                        <x-ui.info-tip title="قرارداد الزامی این مرحله"
+                                                       text="هنوز قالب قرارداد فعالی با هدف احراز هویت تعریف نشده است. برای ساخت قالب، روی دکمه «ساخت قرارداد» بزنید."/>
+                                    </div>
+                                    @if(\Illuminate\Support\Facades\Route::has('user.contracts.templates.create'))
+                                        <a href="{{ route('user.contracts.templates.create', ['entity_type' => 'user', 'purpose' => 'kyc']) }}"
+                                           target="_blank" rel="noopener"
+                                           class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition-colors">
+                                            + ساخت قرارداد
+                                        </a>
+                                    @else
+                                        <span class="text-[11px] text-gray-400 shrink-0">غیرفعال</span>
+                                    @endif
+                                </div>
+                            @endforelse
+
+                            @forelse($subAccountCustomFields as $cf)
+                                @php $assignedTier = $fieldTierById[(int) $cf->id] ?? null; @endphp
+                                <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30 transition-all"
+                                     :class="isFieldLocked({{ (int) $cf->id }}) ? 'opacity-70 bg-gray-100/70 dark:bg-gray-900/40 border-gray-200 dark:border-gray-700' : ''">
+                                    <div class="flex items-center gap-1.5 min-w-0">
+                                        <label for="kyc_field_{{ (int) $cf->id }}"
+                                               class="text-xs font-bold truncate"
+                                               :class="isFieldLocked({{ (int) $cf->id }}) ? 'cursor-not-allowed text-gray-400 dark:text-gray-500' : 'cursor-pointer text-gray-700 dark:text-gray-300'">{{ $cf->label }}</label>
+                                        @if($assignedTier !== null)
+                                            <span x-show="isFieldLocked({{ (int) $cf->id }})"
+                                                  title="{{ $tierNameMap[$assignedTier] ?? '' }}"
+                                                  class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 text-[10px] font-black shrink-0">
+                                                <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                                مرحله {{ reseller_fa_num($assignedTier) }}
+                                            </span>
+                                        @endif
+                                        <x-ui.info-tip :title="$cf->label"
+                                                       :text="($fieldTypePersian[$cf->field_type] ?? $cf->field_type) . ($cf->is_required ? ' · اجباری' : '')"/>
+                                    </div>
+                                    <x-ui.toggle id="kyc_field_{{ (int) $cf->id }}" color="emerald"
+                                                 x-bind:checked="!isFieldLocked({{ (int) $cf->id }}) && form.selected_field_ids.includes({{ (int) $cf->id }})"
+                                                 x-bind:disabled="isFieldLocked({{ (int) $cf->id }})"
+                                                 @change="toggleFieldId({{ (int) $cf->id }})" />
+                                </div>
+                            @empty
+                                <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-dashed border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30">
+                                    <div class="flex items-center gap-1.5 min-w-0">
+                                        <label class="text-xs font-bold text-gray-500 dark:text-gray-400 truncate">فیلد / مدرک</label>
+                                        <x-ui.info-tip title="فیلد یا مدرک احراز هویت"
+                                                       text="هنوز فیلد احراز هویتی تعریف نشده است."/>
+                                    </div>
+                                    <a href="{{ route('admin.custom-fields.create', ['entity_type' => 'sub_account']) }}"
+                                       target="_blank" rel="noopener"
+                                       class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 text-[11px] font-bold transition-colors">
+                                        + تعریف فیلد
+                                    </a>
+                                </div>
+                            @endforelse
+                        </div>
 
                         <template x-for="fid in form.selected_field_ids" :key="fid">
                             <input type="hidden" name="selected_field_ids[]" :value="fid">

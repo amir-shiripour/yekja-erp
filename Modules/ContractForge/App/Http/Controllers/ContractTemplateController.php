@@ -46,6 +46,13 @@ class ContractTemplateController extends Controller
     {
         $entityTypes = ContractModuleHelper::getAvailableEntityTypes();
         $defaultEntityType = old('entity_type', $request->query('entity_type', array_key_first($entityTypes) ?? 'treatment_plan'));
+        if (!array_key_exists((string) $defaultEntityType, $entityTypes)) {
+            $defaultEntityType = array_key_first($entityTypes) ?? 'treatment_plan';
+        }
+        $defaultPurpose = old('purpose', $request->query('purpose', 'general'));
+        if (!in_array($defaultPurpose, ['general', 'kyc'], true)) {
+            $defaultPurpose = 'general';
+        }
         $tokens = $this->getAvailableTokens($defaultEntityType);
         $tokensByEntityType = [];
         foreach (array_keys($entityTypes) as $et) {
@@ -80,7 +87,9 @@ class ContractTemplateController extends Controller
             'bookingActive',
             'technicianPresetBlocks',
             'technicianTermsPresetBlocks',
-            'attachments'
+            'attachments',
+            'defaultEntityType',
+            'defaultPurpose'
         ));
     }
 

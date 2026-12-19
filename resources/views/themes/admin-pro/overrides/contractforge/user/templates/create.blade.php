@@ -6,7 +6,18 @@
         'label' => $label,
     ])->values()->all();
 
-    $selectedEntityType = old('entity_type', isset($sourceTemplate) ? $sourceTemplate->entity_type : ($entityOptions[0]['value'] ?? ''));
+    $selectedEntityType = old('entity_type', isset($sourceTemplate)
+        ? $sourceTemplate->entity_type
+        : (request('entity_type') ?: ($defaultEntityType ?? ($entityOptions[0]['value'] ?? ''))));
+    if (!collect($entityOptions)->pluck('value')->contains($selectedEntityType)) {
+        $selectedEntityType = $entityOptions[0]['value'] ?? '';
+    }
+
+    $selectedPurpose = old('purpose', isset($sourceTemplate)
+        ? ($sourceTemplate->purpose ?? 'general')
+        : (in_array(request('purpose', $defaultPurpose ?? 'general'), ['general', 'kyc'], true)
+            ? request('purpose', $defaultPurpose ?? 'general')
+            : 'general'));
 
     $skinOptions = collect($skins ?? [])->map(fn ($s) => [
         'value' => (string) $s->id,
@@ -112,7 +123,7 @@
                                     ['value' => 'general', 'label' => 'عمومی (قراردادهای عادی)'],
                                     ['value' => 'kyc', 'label' => 'احراز هویت (فقط در مراحل KYC)'],
                                 ]"
-                                :value="old('purpose', isset($sourceTemplate) ? ($sourceTemplate->purpose ?? 'general') : 'general')"
+                                :value="$selectedPurpose"
                                 placeholder="انتخاب دسته‌بندی..."
                                 :searchable="false"
                                 size="lg"
