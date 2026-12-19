@@ -17,7 +17,7 @@
      x-data="{ whiteLabelType: @js($whiteLabelType), brandColor: $wire.entangle('brandPrimaryColor').live, dragLogo: false, dragFavicon: false }"
      x-init="$watch('whiteLabelType', v => $wire.setWhiteLabelType(v))">
     {{-- Section Header + Mode Switcher --}}
-    <div @class(['flex flex-wrap items-center justify-between gap-3 sm:px-6 sm:py-4 border-gray-100 dark:border-gray-700/50', 'sm:border-b' => $whiteLabelType === 'custom'])>
+    <div class="flex flex-wrap items-center justify-between gap-3 sm:px-6 sm:py-4 border-gray-100 dark:border-gray-700/50 transition-[border-color]" :class="whiteLabelType === 'custom' ? 'sm:border-b' : ''">
         <div class="flex items-start gap-1 min-w-0">
             <div class="text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 mt-0.5">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -26,55 +26,56 @@
                 </svg>
             </div>
             <div class="flex items-center gap-2 min-w-0 flex-wrap">
-                <h3 class="text-sm font-black text-gray-900 dark:text-white">ظاهر اختصاصی سامانه</h3>
+                <h3 class="text-sm font-black text-gray-900 dark:text-white">ظاهر سامانه</h3>
                 <x-ui.info-tip title="ظاهر اختصاصی" text="مشخص کنید پورتال با برند پیش‌فرض راه‌اندازی شود یا دارای لوگو، نام تجاری و تم کاملاً اختصاصی شما باشد."/>
                 @if($whiteLabelType === 'custom' && $wlFeeTotal > 0)
-                    <x-ui.badge variant="emerald">+{{ ResellerHelper::formatPrice($wlFeeTotal, $currencyLabel) }}</x-ui.badge>
+                    <x-ui.badge variant="emerald">+{{ $money($wlFeeTotal) }}</x-ui.badge>
                 @endif
             </div>
         </div>
 
-        <x-ui.segmented-button
-            model="whiteLabelType"
-            size="xs"
-            class="shrink-0"
-            :options="[
-                ['value' => 'default', 'label' => 'ظاهر پیش‌فرض سامانه'],
-                ['value' => 'custom', 'label' => 'ظاهر اختصاصی'],
-            ]"
-        />
+        <div class="shrink-0 w-full sm:w-auto" wire:ignore>
+            <x-ui.segmented-button
+                model="whiteLabelType"
+                size="xs"
+                :options="[
+                    ['value' => 'default', 'label' => 'پیش‌فرض'],
+                    ['value' => 'custom', 'label' => 'ظاهر اختصاصی'],
+                ]"
+            />
+        </div>
     </div>
 
-    @if($whiteLabelType === 'custom')
-        <div class="max-sm:mt-5 sm:p-6 space-y-6">
+    <div x-show="whiteLabelType === 'custom'" x-collapse x-cloak wire:ignore.self>
+        <div class="max-sm:pt-5 sm:p-6 space-y-6">
             {{-- Brand identity text fields --}}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
                     <div class="flex items-center gap-1.5 mb-2">
-                        <x-resellerhub::label class="!mb-0">عنوان برند یا نام تجاری اختصاصی سامانه</x-resellerhub::label>
+                        <x-resellerhub::label class="!mb-0 !text-xs">عنوان برند یا نام تجاری اختصاصی سامانه</x-resellerhub::label>
                         <x-ui.info-tip title="عنوان برند" text="این عنوان در عنوان تب مرورگر، هدر پرتال و ایمیل‌های ارسالی درج می‌گردد."/>
                     </div>
-                    <x-resellerhub::input type="text" wire:model.live.debounce.300ms="brandTitle" placeholder="مثال: سامانه اختصاصی کلینیک پارسا"/>
-                    @error('brandTitle') <p class="text-xs text-red-500 mt-1.5">{{ $message }}</p> @enderror
+                    <x-resellerhub::input class="placeholder:text-xs" type="text" wire:model.live.debounce.300ms="brandTitle" placeholder="مثال: سامانه اختصاصی کلینیک پارسا"/>
+                    @error('brandTitle') <p data-invalid class="text-xs text-red-500 mt-1.5">{{ $message }}</p> @enderror
                 </div>
 
                 <div>
-                    <x-resellerhub::label>متن کپی‌رایت پاورقی (Footer Copyright)</x-resellerhub::label>
-                    <x-resellerhub::input type="text" wire:model.live.debounce.300ms="brandFooterText"
+                    <x-resellerhub::label class="!text-xs">متن کپی‌رایت پاورقی (Footer Copyright)</x-resellerhub::label>
+                    <x-resellerhub::input class="placeholder:text-xs" type="text" wire:model.live.debounce.300ms="brandFooterText"
                                           placeholder="{{ $brandTitle ? ('تمامی حقوق برای ' . $brandTitle . ' محفوظ است.') : 'مثال: تمامی حقوق این سامانه متعلق به کلینیک پارسا می‌باشد.' }}"/>
-                    @error('brandFooterText') <p class="text-xs text-red-500 mt-1.5">{{ $message }}</p> @enderror
+                    @error('brandFooterText') <p data-invalid class="text-xs text-red-500 mt-1.5">{{ $message }}</p> @enderror
                 </div>
 
                 <div>
-                    <x-resellerhub::label>تلفن پشتیبانی مشتریان (پاورقی / تیکت‌ها)</x-resellerhub::label>
-                    <x-resellerhub::input class="text-left" dir="ltr" type="text" wire:model.live.debounce.300ms="supportPhone" placeholder="مثال: ۰۲۱-۸۸۸۸۸۸۸۸"/>
-                    @error('supportPhone') <p class="text-xs text-red-500 mt-1.5">{{ $message }}</p> @enderror
+                    <x-resellerhub::label class="!text-xs">تلفن پشتیبانی مشتریان (پاورقی / تیکت‌ها)</x-resellerhub::label>
+                    <x-resellerhub::input class="text-left placeholder:text-right placeholder:text-xs" type="tel" wire:model.live.debounce.300ms="supportPhone" :placeholder="'مثال: ' . html_entity_decode('&#x2066;۰۲۱-۸۸۸۸۸۸۸۸&#x2069;')"/>
+                    @error('supportPhone') <p data-invalid class="text-xs text-red-500 mt-1.5">{{ $message }}</p> @enderror
                 </div>
 
                 <div>
-                    <x-resellerhub::label>ایمیل پشتیبانی مشتریان</x-resellerhub::label>
-                    <x-resellerhub::input class="text-left" dir="ltr" type="email" wire:model.live.debounce.300ms="supportEmail" placeholder="مثال: support@myclinic.com"/>
-                    @error('supportEmail') <p class="text-xs text-red-500 mt-1.5">{{ $message }}</p> @enderror
+                    <x-resellerhub::label class="!text-xs">ایمیل پشتیبانی مشتریان</x-resellerhub::label>
+                    <x-resellerhub::input class="text-left placeholder:text-xs" dir="ltr" type="email" wire:model.live.debounce.300ms="supportEmail" placeholder="مثال: support@myclinic.com"/>
+                    @error('supportEmail') <p data-invalid class="text-xs text-red-500 mt-1.5">{{ $message }}</p> @enderror
                 </div>
             </div>
 
@@ -86,7 +87,7 @@
                 ] as $up)
                     <div>
                         <div class="flex items-center gap-1.5 mb-2">
-                            <label for="checkout-{{ $up['key'] }}" class="text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 ms-1">{{ $up['label'] }}</label>
+                            <label for="checkout-{{ $up['key'] }}" class="text-xs font-bold text-gray-700 dark:text-gray-200 ms-1">{{ $up['label'] }}</label>
                             <x-ui.info-tip :title="$up['label']" :text="$up['tip']"/>
                         </div>
 
@@ -129,7 +130,7 @@
                                 @endif
                             </div>
                         </div>
-                        @error($up['key']) <p class="text-xs text-red-500 mt-1.5">{{ $message }}</p> @enderror
+                        @error($up['key']) <p data-invalid class="text-xs text-red-500 mt-1.5">{{ $message }}</p> @enderror
                     </div>
                 @endforeach
             </div>
@@ -144,7 +145,7 @@
                         </div>
                         <x-ui.color-picker x-model="brandColor" :value="$brandPrimaryColor"
                             :swatches="collect(ResellerHelper::whiteLabelColorPresets())->pluck('hex')->filter()->values()->all()"/>
-                        @error('brandPrimaryColor') <p class="text-xs text-red-500 mt-1.5">{{ $message }}</p> @enderror
+                        @error('brandPrimaryColor') <p data-invalid class="text-xs text-red-500 mt-1.5">{{ $message }}</p> @enderror
                     </div>
 
                     <div class="space-y-2 pt-2">
@@ -248,16 +249,15 @@
                 </div>
             </div>
         </div>
-    @endif
+    </div>
 </div>
 
 @error('package')
-    <div class="rounded-xl bg-red-50 dark:bg-red-950/40 p-3 text-xs font-bold text-red-600 dark:text-red-400 border border-red-200/80 dark:border-red-800/60">{{ $message }}</div>
+    <div data-invalid class="rounded-xl bg-red-50 dark:bg-red-950/40 p-3 text-xs font-bold text-red-600 dark:text-red-400 border border-red-200/80 dark:border-red-800/60">{{ $message }}</div>
 @enderror
 
 {{-- Bottom nav (flat, CRM wizard style) --}}
-<div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
-    <span class="text-xs text-gray-400 text-center sm:text-right">مرحله ۱ از ۲: {{ __('resellerhub::messages.portal.checkout.step1_title') }}</span>
+<div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3">
     <button wire:click="nextStep" type="button" wire:loading.attr="disabled"
             class="yk-btn-gold h-11 inline-flex items-center justify-center gap-2 px-6 rounded-xl text-sm font-black transition-all active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap w-full sm:w-auto shrink-0">
         <span wire:loading.remove wire:target="nextStep">مرحله بعد: فاکتور و پرداخت</span>

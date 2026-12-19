@@ -54,7 +54,7 @@
         <span class="text-xs font-bold text-gray-400 dark:text-gray-400 block leading-snug max-sm:order-2 max-sm:mt-1">{{ $label }}</span>
 
         <div class="mt-1.5 flex flex-wrap items-baseline gap-1.5 max-sm:order-1 max-sm:mt-0 max-sm:justify-center">
-            <p class="text-xl sm:text-2xl font-black {{ $valClass }} tabular-nums leading-tight">{{ $value }}</p>
+            <p class="text-lg sm:text-2xl font-black {{ $valClass }} tabular-nums leading-tight">{{ $value }}</p>
             @if($unit)
                 <span class="text-[11px] font-bold text-gray-400 dark:text-gray-500">{{ $unit }}</span>
             @endif

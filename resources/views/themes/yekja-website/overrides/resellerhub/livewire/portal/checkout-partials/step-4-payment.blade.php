@@ -17,7 +17,7 @@
 
     $card = 'bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs';
     $cardHead = 'flex items-center gap-2 sm:px-6 sm:py-4 sm:border-b border-gray-100 dark:border-gray-700/50';
-    $row = 'flex justify-between items-center gap-3 py-3 border-b border-gray-100 dark:border-gray-700/50 last:border-0';
+    $row = 'flex flex-wrap justify-between items-center gap-x-3 gap-y-1 py-3 border-b border-gray-100 dark:border-gray-700/50 last:border-0';
     $choice = 'relative flex cursor-pointer rounded-xl border p-3.5 transition-all';
     $choiceOn = 'border-indigo-500 ring-2 ring-indigo-500/20 bg-indigo-50/40 dark:bg-indigo-950/30';
     $choiceOff = 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:border-indigo-300 dark:hover:border-indigo-700';
@@ -38,7 +38,7 @@
                 <div class="{{ $row }}">
                     <span class="text-gray-500 dark:text-gray-400">برندینگ و تم سامانه:</span>
                     @if($whiteLabelType === 'custom')
-                        <span class="flex items-center gap-2 font-bold text-gray-900 dark:text-white min-w-0">
+                        <span class="flex items-center gap-2 font-bold text-gray-900 dark:text-white min-w-0 max-w-full">
                             <span class="w-3.5 h-3.5 rounded-full shrink-0 shadow-2xs" style="background-color: {{ $brandPrimaryColor }}"></span>
                             <span class="truncate">ظاهر اختصاصی ({{ $brandTitle ?: 'شخصی‌سازی شده' }})</span>
                         </span>
@@ -64,8 +64,25 @@
                         <x-ui.badge>{{ ResellerHelper::toPersianDigits(count($pkgPeriods)) }} دوره در دسترس</x-ui.badge>
                     @endif
                 </div>
-                <div class="sm:p-6">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 {{ count($pkgPeriods) > 4 ? 'lg:grid-cols-3' : '' }} gap-3 {{ count($pkgPeriods) > 6 ? 'max-h-[380px] overflow-y-auto pe-1 scrollbar-thin' : '' }} select-none">
+                @php
+                    $periodKeys = array_keys($pkgPeriods);
+                    $periodCount = count($periodKeys);
+                    $selectedIdx = array_search($billingPeriod, $periodKeys, true);
+                @endphp
+                {{-- first 3 shown; the rest join the same grid (animated height) --}}
+                <div class="sm:p-6 group/periods" wire:ignore.self data-all="{{ $selectedIdx !== false && $selectedIdx >= 3 ? 'true' : 'false' }}" :data-all="allPeriods ? 'true' : 'false'" x-data="{
+                        allPeriods: {{ $selectedIdx !== false && $selectedIdx >= 3 ? 'true' : 'false' }},
+                        togglePeriods() {
+                            const el = this.$refs.periodGrid, from = el.offsetHeight;
+                            this.allPeriods = !this.allPeriods;
+                            this.$nextTick(() => {
+                                el.style.overflow = 'hidden';
+                                el.animate([{ height: from + 'px' }, { height: el.offsetHeight + 'px' }], { duration: 300, easing: 'ease-in-out' })
+                                  .onfinish = () => el.style.overflow = '';
+                            });
+                        }
+                     }">
+                    <div x-ref="periodGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 select-none">
                         @foreach($pkgPeriods as $pKey => $pData)
                             @php
                                 $periodMonths = (int)($pData['months'] ?? ResellerPackage::resolveMonthFromPeriodKey($pKey));
@@ -77,25 +94,32 @@
                                 $periodCombined = ResellerHelper::roundPrice($finalPkgPriceForPeriod + $periodSetupFee + $wlForPeriod['total'], $resellerId);
                                 $periodDiscountPercent = (int)($pData['discount_percent'] ?? ($rawPkgPriceForPeriod > 0 ? round((($rawPkgPriceForPeriod - $finalPkgPriceForPeriod) / $rawPkgPriceForPeriod) * 100) : 0));
                             @endphp
-                            <label class="{{ $choice }} {{ $billingPeriod === $pKey ? $choiceOn : $choiceOff }}">
+                            <label class="{{ $choice }} {{ $loop->index >= 3 ? 'group-data-[all=false]/periods:hidden' : '' }} {{ $billingPeriod === $pKey ? $choiceOn : $choiceOff }}">
                                 <input type="radio" wire:model.live="billingPeriod" value="{{ $pKey }}" class="sr-only">
                                 <div class="flex flex-col items-center text-center w-full gap-0.5">
                                     <span class="text-xs font-bold text-gray-900 dark:text-white">{{ $pData['label'] ?? ResellerHelper::durationLabel($periodMonths, true) }}</span>
                                     @if($hasPeriodDiscount)
                                         <div class="flex items-center justify-center gap-1.5">
-                                            <span class="text-[11px] text-gray-400 line-through tabular-nums">{{ ResellerHelper::formatPrice($rawPkgPriceForPeriod + $wlForPeriod['total'], $currencyLabel) }}</span>
+                                            <span class="text-[11px] text-gray-400 line-through tabular-nums">{{ $money($rawPkgPriceForPeriod + $wlForPeriod['total']) }}</span>
                                             @if($periodDiscountPercent > 0)
                                                 <x-ui.badge variant="rose" size="sm">{{ ResellerHelper::toPersianDigits($periodDiscountPercent) }}٪ تخفیف</x-ui.badge>
                                             @endif
                                         </div>
-                                        <span class="text-xs font-black text-rose-600 dark:text-rose-400">{{ ResellerHelper::formatPrice($periodCombined, $currencyLabel) }}</span>
+                                        <span class="text-xs font-black text-rose-600 dark:text-rose-400">{{ $money($periodCombined) }}</span>
                                     @else
-                                        <span class="mt-1 text-xs font-black text-indigo-600 dark:text-indigo-400">{{ ResellerHelper::formatPrice($periodCombined, $currencyLabel) }}</span>
+                                        <span class="mt-1 text-xs font-black text-indigo-600 dark:text-indigo-400">{{ $money($periodCombined) }}</span>
                                     @endif
                                 </div>
                             </label>
                         @endforeach
                     </div>
+                    @if($periodCount > 3)
+                        <button type="button" @click="togglePeriods()" :aria-expanded="allPeriods"
+                                class="mt-3 w-full h-9 inline-flex items-center justify-center gap-1.5 rounded-xl text-xs font-bold bg-gray-50 hover:bg-gray-100 text-gray-600 dark:bg-gray-900/40 dark:hover:bg-gray-900/70 dark:text-gray-300 transition-colors cursor-pointer">
+                            <span x-text="allPeriods ? 'نمایش کمتر' : 'نمایش بیشتر'">نمایش بیشتر</span>
+                            <svg class="w-3.5 h-3.5 transition-transform duration-300" :class="allPeriods && 'rotate-180'" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </button>
+                    @endif
                 </div>
             </div>
         @endif
@@ -115,7 +139,7 @@
                             @foreach($availableGateways as $gKey => $gData)
                                 <label class="{{ $choice }} items-center justify-between gap-3 {{ $selectedGateway === $gKey ? $choiceOn : $choiceOff }}">
                                     <input type="radio" wire:model.live="selectedGateway" value="{{ $gKey }}" class="sr-only">
-                                    <div class="flex flex-col text-right min-w-0">
+                                    <div class="flex flex-col gap-1 text-right min-w-0">
                                         <span class="text-xs font-bold text-gray-900 dark:text-white">{{ $gData['name'] }}</span>
                                         <span class="text-xs text-gray-400 dark:text-gray-500">{{ $gData['description'] }}</span>
                                     </div>
@@ -140,33 +164,33 @@
             @if($hasPkgDiscount)
                 <div class="flex justify-between items-center text-gray-500 dark:text-gray-400">
                     <span>تعرفه مصوب پکیج:</span>
-                    <span class="line-through text-gray-400 tabular-nums">{{ ResellerHelper::formatPrice($rawPackagePrice, $currencyLabel) }}</span>
+                    <span class="line-through text-gray-400 tabular-nums">{{ $money($rawPackagePrice) }}</span>
                 </div>
                 <div class="flex justify-between items-center text-rose-600 dark:text-rose-400 font-bold">
                     <span>تخفیف ویژه پکیج:</span>
-                    <span>{{ ResellerHelper::toPersianDigits(number_format($rawPackagePrice - $packagePrice)) }}- {{ $currencyLabel }}</span>
+                    <span>{{ ResellerHelper::toPersianDigits(number_format($rawPackagePrice - $packagePrice)) }}- <span class="text-[0.75em] font-medium">{{ $currencyLabel }}</span></span>
                 </div>
             @endif
             @if($packageSetupFee > 0)
                 <div class="flex justify-between items-center text-amber-600 dark:text-amber-400">
                     <span>هزینه راه‌اندازی اولیه پکیج:</span>
-                    <span class="font-bold">{{ ResellerHelper::formatPrice($packageSetupFee, $currencyLabel) }}</span>
+                    <span class="font-bold">{{ $money($packageSetupFee) }}</span>
                 </div>
             @endif
             @if($whiteLabelType === 'custom' && ($wlFee['total'] ?? 0) > 0)
                 <div class="flex justify-between items-center text-gray-500 dark:text-gray-400">
                     <span>هزینه نهایی پکیج نرم‌افزاری:</span>
-                    <span class="font-bold text-gray-800 dark:text-gray-200">{{ $isPackageFree ? 'رایگان' : ResellerHelper::formatPrice($packagePrice, $currencyLabel) }}</span>
+                    <span class="font-bold text-gray-800 dark:text-gray-200">{{ $isPackageFree ? 'رایگان' : $money($packagePrice) }}</span>
                 </div>
                 <div class="flex justify-between items-center text-gray-500 dark:text-gray-400">
                     <span>هزینه ظاهر اختصاصی:</span>
-                    <span class="font-bold text-gray-800 dark:text-gray-200">{{ ResellerHelper::formatPrice($wlFee['total'], $currencyLabel) }}</span>
+                    <span class="font-bold text-gray-800 dark:text-gray-200">{{ $money($wlFee['total']) }}</span>
                 </div>
             @endif
             <div @class(['flex justify-between items-center', 'pt-3 border-t border-gray-100 dark:border-gray-700/50' => $hasPkgDiscount || $packageSetupFee > 0 || ($whiteLabelType === 'custom' && ($wlFee['total'] ?? 0) > 0)])>
                 <span class="text-xs sm:text-sm font-bold text-gray-900 dark:text-white">مبلغ کل قابل پرداخت:</span>
                 <span class="text-xl sm:text-2xl font-black text-gray-900 dark:text-white">
-                    {{ $isPackageFree && $totalPrice <= 0 ? 'رایگان' : ResellerHelper::formatPrice($totalPrice, $currencyLabel) }}
+                    {{ $isPackageFree && $totalPrice <= 0 ? 'رایگان' : $money($totalPrice) }}
                 </span>
             </div>
         </div>

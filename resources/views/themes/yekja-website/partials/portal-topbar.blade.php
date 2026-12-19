@@ -4,7 +4,7 @@
 {{-- Follow the website's saved light/dark choice (shared-shell.js stores it as yekja_theme) --}}
 <script>document.documentElement.classList.toggle('dark', localStorage.getItem('yekja_theme') === 'dark');</script>
 
-<header class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-[74px] flex items-center justify-between">
+<header class="w-full max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-[74px] flex items-center justify-between">
     <a href="{{ url('/') }}" class="inline-flex items-center gap-2.5"
        @if($leaveGuard ?? false) @click.prevent="$dispatch('confirm-leave', { url: $el.href })" @endif>
         <img src="{{ asset('themes/yekja-website/images/icon-512x512.webp') }}" alt="لوگوی یکجا" width="38" height="38"

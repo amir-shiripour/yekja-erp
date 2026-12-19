@@ -38,3 +38,8 @@ playwright-report/
 blob-report/
 /compose.yaml
 /.env.pre-sail.bak
+
+# local dev aids (not committed)
+/routes/dev-preview.php
+/resources/views/themes/yekja-website/partials/dev-preview-bar.blade.php
+/CLAUDE.md

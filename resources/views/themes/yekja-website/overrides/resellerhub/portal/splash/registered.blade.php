@@ -1,9 +1,10 @@
+@php($hold = app()->isLocal() && request()->boolean('hold')) {{-- local design aid: ?hold=1 freezes the redirect --}}
 <!DOCTYPE html>
 <html lang="fa" dir="rtl" class="antialiased">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="refresh" content="10;url={{ $redirectUrl }}">
+    @unless($hold)<meta http-equiv="refresh" content="10;url={{ $redirectUrl }}">@endunless
     <title>سامانه شما آماده شد - {{ $brandTitle }}</title>
 
     @if(function_exists('is_panel_indexing_blocked') && is_panel_indexing_blocked())
@@ -12,10 +13,10 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="yk-checkout yk-dots min-h-screen bg-gray-50 dark:bg-gray-950 font-sans text-gray-800 dark:text-gray-100">
+<body class="yk-checkout yk-dots min-h-screen flex flex-col bg-gray-50 dark:bg-gray-950 font-sans text-gray-800 dark:text-gray-100">
     @include('themes.yekja-website.partials.portal-topbar')
 
-    <main class="max-w-lg mx-auto px-4 sm:px-6 pb-10 pt-2 sm:pt-8">
+    <main class="w-full my-auto max-w-lg mx-auto px-4 sm:px-6 pb-10 pt-2 sm:pt-8">
         <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs">
             {{-- Brand row --}}
             <div class="flex items-center justify-between gap-3 px-5 sm:px-7 py-4 border-b border-gray-100 dark:border-gray-700/50">
@@ -33,7 +34,8 @@
                     <svg class="size-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
                 </div>
                 <h1 class="text-xl sm:text-2xl font-black text-gray-900 dark:text-white">
-                    سامانه شما با موفقیت آماده شد{{ $userName ? '، ' . $userName : '' }}
+                    {{ $userName ? '' . $userName : '، ' }} <br>
+                    سامانه شما با موفقیت آماده شد
                 </h1>
                 <p class="mt-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
                     پایگاه داده اختصاصی، ماژول‌ها و میزکار شما پیکربندی و فعال شدند.
@@ -103,6 +105,7 @@
                 if (targetUrl) window.location.replace(targetUrl);
             }
 
+            if (@json($hold)) return;
             var timer = setInterval(function () {
                 remaining--;
                 if (numEl) numEl.textContent = toPersianDigits(Math.max(0, remaining));

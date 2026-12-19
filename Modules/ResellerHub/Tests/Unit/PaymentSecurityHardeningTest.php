@@ -196,7 +196,7 @@ class PaymentSecurityHardeningTest extends TestCase
         // Invoice must remain unpaid
         $invoice->refresh();
         $this->assertSame('unpaid', $invoice->status);
-        $this->assertTrue($response->isRedirection());
+        $this->assertSame('errors.payment-failed', $response->original->name());
     }
 
     /**
@@ -337,8 +337,8 @@ class PaymentSecurityHardeningTest extends TestCase
         ]);
 
         $response = $controller->verify($request, (string)$invoice->id, 'zarinpal');
-        $this->assertTrue($response->isRedirect());
-        $this->assertSame(route('portal.checkout.index'), $response->headers->get('Location'));
+        $this->assertSame('errors.payment-failed', $response->original->name());
+        $this->assertStringStartsWith(route('portal.checkout.index'), $response->original->getData()['redirect']);
     }
 
     public function test_invoice_payment_service_rejects_cancelled_invoice(): void
