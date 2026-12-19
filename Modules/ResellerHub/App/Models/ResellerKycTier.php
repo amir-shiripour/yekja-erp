@@ -69,6 +69,30 @@ class ResellerKycTier extends Model
     }
 
     /**
+     * The next available stage level for a reseller.
+     *
+     * Stage 1 is always mandatory, so a new stage starts at 2. Subsequent
+     * stages always take max(level) + 1 (e.g. existing stage 2 => new stage 3).
+     * Pass $lockForUpdate inside a write transaction to serialise concurrent
+     * inserts; the unique (reseller_id, level) index remains the final guard.
+     */
+    public static function nextLevelForReseller(?int $resellerId, bool $lockForUpdate = false): int
+    {
+        if (!Schema::hasTable('reseller_kyc_tiers')) {
+            return 2;
+        }
+
+        $query = static::query()->forReseller($resellerId);
+        if ($lockForUpdate) {
+            $query->lockForUpdate();
+        }
+
+        $maxLevel = (int) ($query->pluck('level')->max() ?? 1);
+
+        return max(2, $maxLevel + 1);
+    }
+
+    /**
      * Load all tiers for a reseller, auto-seeding clean editable defaults if none exist yet.
      *
      * @return Collection<int, self>

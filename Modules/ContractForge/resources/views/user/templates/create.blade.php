@@ -49,7 +49,7 @@
                                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">موجودیت مرتبط</label>
                                 <select name="entity_type" class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-4 py-2.5 text-sm focus:border-indigo-500 focus:ring-indigo-500">
                                     @foreach($entityTypes as $val => $lbl)
-                                        <option value="{{ $val }}" {{ old('entity_type', isset($sourceTemplate) ? $sourceTemplate->entity_type : '') === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                                        <option value="{{ $val }}" {{ old('entity_type', isset($sourceTemplate) ? $sourceTemplate->entity_type : ($defaultEntityType ?? '')) === $val ? 'selected' : '' }}>{{ $lbl }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -58,8 +58,8 @@
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">دسته‌بندی قالب</label>
                             <select name="purpose" class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-4 py-2.5 text-sm focus:border-indigo-500 focus:ring-indigo-500">
-                                <option value="general" {{ old('purpose', isset($sourceTemplate) ? ($sourceTemplate->purpose ?? 'general') : 'general') === 'general' ? 'selected' : '' }}>عمومی (قراردادهای عادی)</option>
-                                <option value="kyc" {{ old('purpose', isset($sourceTemplate) ? ($sourceTemplate->purpose ?? 'general') : 'general') === 'kyc' ? 'selected' : '' }}>احراز هویت (فقط در مراحل KYC)</option>
+                                <option value="general" {{ old('purpose', isset($sourceTemplate) ? ($sourceTemplate->purpose ?? 'general') : ($defaultPurpose ?? 'general')) === 'general' ? 'selected' : '' }}>عمومی (قراردادهای عادی)</option>
+                                <option value="kyc" {{ old('purpose', isset($sourceTemplate) ? ($sourceTemplate->purpose ?? 'general') : ($defaultPurpose ?? 'general')) === 'kyc' ? 'selected' : '' }}>احراز هویت (فقط در مراحل KYC)</option>
                             </select>
                             <p class="text-xs text-gray-400 mt-1">قالب‌های «احراز هویت» فقط در انتخاب قرارداد مرحله KYC نمایش داده می‌شوند.</p>
                         </div>

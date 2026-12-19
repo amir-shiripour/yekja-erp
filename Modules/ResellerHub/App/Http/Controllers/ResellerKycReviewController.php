@@ -9,8 +9,10 @@ use App\Models\CustomUserField;
 use App\Tenancy\TenantStorage;
 use Illuminate\Support\Str;
 use DomainException;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -272,25 +274,74 @@ class ResellerKycReviewController extends Controller
         $contractTemplateId = $this->resolveContractTemplateId($validated);
 
         $caps = array_values(array_unique(array_filter(array_map('trim', $validated['unlocked_capabilities'] ?? []))));
+        $selectedFieldIds = $request->has('sync_stage_fields')
+            ? ($validated['selected_field_ids'] ?? [])
+            : null;
 
-        $tier = ResellerKycTier::updateOrCreate(
-            ['reseller_id' => $reseller->id, 'level' => (int) $validated['level']],
-            [
-                'name' => trim($validated['name']),
-                'description' => $validated['description'] ?? null,
-                'color' => $validated['color'] ?? 'indigo',
-                'requires_manual_review' => (bool) ($validated['requires_manual_review'] ?? false),
-                'required_contract_template_id' => $contractTemplateId,
-                'unlocked_capabilities' => $caps,
-                'is_active' => true,
-            ]
-        );
-
-        if ($request->has('sync_stage_fields')) {
-            $this->assignStageFields((int) $tier->level, $validated['selected_field_ids'] ?? []);
-        }
+        $this->createTierWithAutoLevel($reseller->id, [
+            'name' => trim($validated['name']),
+            'description' => $validated['description'] ?? null,
+            'requires_manual_review' => (bool) ($validated['requires_manual_review'] ?? false),
+            'required_contract_template_id' => $contractTemplateId,
+            'unlocked_capabilities' => $caps,
+            'is_active' => true,
+        ], $selectedFieldIds);
 
         return back()->with('active_tab', 'kyc')->with('success', 'مرحله احراز هویت با موفقیت ثبت شد.');
+    }
+
+    /**
+     * Create a stage at the next free level, computed server-side.
+     *
+     * The level is never trusted from the request: stage numbers are derived
+     * from persisted rows inside a transaction, and a duplicate-key race
+     * (two concurrent creates) is retried safely thanks to the unique index.
+     *
+     * @param array<string, mixed> $attributes
+     * @param array<int, mixed>|null $selectedFieldIds
+     */
+    protected function createTierWithAutoLevel(int $resellerId, array $attributes, ?array $selectedFieldIds = null): ResellerKycTier
+    {
+        $attempts = 0;
+
+        while (true) {
+            $attempts++;
+
+            try {
+                return DB::transaction(function () use ($resellerId, $attributes, $selectedFieldIds): ResellerKycTier {
+                    $level = ResellerKycTier::nextLevelForReseller($resellerId, true);
+
+                    if ($level > 20) {
+                        throw ValidationException::withMessages([
+                            'level' => 'حداکثر تعداد مراحل احراز هویت ۲۰ مرحله است.',
+                        ]);
+                    }
+
+                    $tier = ResellerKycTier::create(array_merge($attributes, [
+                        'reseller_id' => $resellerId,
+                        'level' => $level,
+                    ]));
+
+                    if ($selectedFieldIds !== null) {
+                        $this->assignStageFields($level, $selectedFieldIds);
+                    }
+
+                    return $tier;
+                });
+            } catch (QueryException $e) {
+                if ($attempts >= 3 || !$this->isUniqueConstraintViolation($e)) {
+                    throw $e;
+                }
+            }
+        }
+    }
+
+    protected function isUniqueConstraintViolation(QueryException $e): bool
+    {
+        $sqlState = (string) ($e->errorInfo[0] ?? $e->getCode());
+
+        return in_array($sqlState, ['23000', '23505'], true)
+            || str_contains(strtolower($e->getMessage()), 'unique constraint');
     }
 
     public function updateTier(UpdateKycTierRequest $request, ResellerKycTier $tier): RedirectResponse
@@ -301,23 +352,26 @@ class ResellerKycReviewController extends Controller
 
         $validated = $request->validated();
         $contractTemplateId = $this->resolveContractTemplateId($validated);
-
         $caps = array_values(array_unique(array_filter(array_map('trim', $validated['unlocked_capabilities'] ?? []))));
+        $isBaseStage = (int) $tier->level === 1;
 
-        $tier->update([
-            'level' => (int) $tier->level === 1 ? 1 : max(2, (int) $validated['level']),
-            'name' => trim($validated['name']),
-            'description' => $validated['description'] ?? null,
-            'color' => $validated['color'] ?? 'indigo',
-            'requires_manual_review' => (bool) ($validated['requires_manual_review'] ?? false),
-            'required_contract_template_id' => $contractTemplateId,
-            'is_active' => (int) $tier->level === 1 ? true : (bool) ($validated['is_active'] ?? true),
-            'unlocked_capabilities' => $caps,
-        ]);
+        DB::transaction(function () use ($tier, $validated, $contractTemplateId, $caps, $isBaseStage, $request): void {
+            // Level and colour are no longer editable from the modal: the level
+            // only changes through drag-and-drop reordering and legacy colours
+            // are preserved instead of being reset on every edit.
+            $tier->update([
+                'name' => trim($validated['name']),
+                'description' => $validated['description'] ?? null,
+                'requires_manual_review' => (bool) ($validated['requires_manual_review'] ?? false),
+                'required_contract_template_id' => $contractTemplateId,
+                'is_active' => $isBaseStage ? true : (bool) ($validated['is_active'] ?? true),
+                'unlocked_capabilities' => $caps,
+            ]);
 
-        if ($request->has('sync_stage_fields')) {
-            $this->assignStageFields((int) $tier->level, $validated['selected_field_ids'] ?? []);
-        }
+            if ($request->has('sync_stage_fields')) {
+                $this->assignStageFields((int) $tier->level, $validated['selected_field_ids'] ?? []);
+            }
+        });
 
         return back()->with('active_tab', 'kyc')->with('success', "مرحله «{$tier->name}» بروزرسانی شد.");
     }
