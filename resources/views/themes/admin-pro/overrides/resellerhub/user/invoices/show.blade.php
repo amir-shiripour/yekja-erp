@@ -118,18 +118,18 @@
     $banners = [];
     if ($isItemAddition) {
         $link = $orderModel
-            ? [route('reseller.orders.show', $orderModel->id), 'مشاهده سفارش مرتبط #' . $faNum($orderModel->order_number)]
-            : ($invoice->parentInvoice ? [route('reseller.invoices.show', $invoice->parentInvoice->id), 'مشاهده فاکتور پایه #' . $faNum($invoice->parentInvoice->invoice_number)] : null);
+            ? [route('reseller.orders.show', $orderModel->id), 'مشاهده سفارش مرتبط']
+            : ($invoice->parentInvoice ? [route('reseller.invoices.show', $invoice->parentInvoice->id), 'مشاهده فاکتور پایه'] : null);
         $banners[] = ['tone' => 'emerald', 'icon' => $icon['plus'], 'title' => 'این صورتحساب جهت افزودن ماژول / قابلیت به سفارش صادر گردیده است',
             'tip' => 'این سند بابت افزودن ماژول‌ها و دسترسی‌های جدید به سامانه CRM می‌باشد.', 'links' => $link ? [$link] : []];
     } elseif ($invoice->parentInvoice) {
         $banners[] = $invoice->isUpgrade()
             ? ['tone' => 'emerald', 'icon' => $icon['up'], 'title' => 'این صورتحساب جهت ارتقای پکیج صادر گردیده است',
                'tip' => 'این سند بابت مابه‌التفاوت ارتقای پکیج سامانه CRM نسبت به فاکتور قبلی می‌باشد.',
-               'links' => [[route('reseller.invoices.show', $invoice->parentInvoice->id), 'مشاهده فاکتور قبلی #' . $faNum($invoice->parentInvoice->invoice_number)]]]
+               'links' => [[route('reseller.invoices.show', $invoice->parentInvoice->id), 'مشاهده فاکتور قبلی']]]
             : ['tone' => 'sky', 'icon' => $icon['refresh'], 'title' => 'این صورتحساب جهت تمدید صادر گردیده است',
                'tip' => 'این سند تمدید دوره اشتراک قبلی سامانه CRM می‌باشد.',
-               'links' => [[route('reseller.invoices.show', $invoice->parentInvoice->id), 'مشاهده فاکتور پایه #' . $faNum($invoice->parentInvoice->invoice_number)]]];
+               'links' => [[route('reseller.invoices.show', $invoice->parentInvoice->id), 'مشاهده فاکتور پایه']]];
     }
 
     $sectionCard = 'bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs';
@@ -173,7 +173,7 @@
                             <span class="text-indigo-600 dark:text-indigo-400 tabular-nums break-all" dir="ltr">{{ $faNum($invoice->invoice_number) }}</span>
                         </h1>
                         @if($kind)
-                            <x-ui.badge :variant="$kind[1]">{{ $kind[0] }}</x-ui.badge>
+                            <x-ui.badge :variant="$kind[1]" class="max-sm:hidden">{{ $kind[0] }}</x-ui.badge>
                         @endif
                     </div>
 
@@ -218,7 +218,23 @@
                     </a>
                 </div>
             </div>
+            @if($kind)
+                {{-- mobile: kind badge on its own line, under the kebab --}}
+                <div class="sm:hidden flex justify-end mt-3">
+                    <x-ui.badge :variant="$kind[1]">{{ $kind[0] }}</x-ui.badge>
+                </div>
+            @endif
         </header>
+
+        {{-- Flash success/error as an alert box instead of the layout toast --}}
+        @php
+            $pageFlash = array_filter(['success' => session('success'), 'danger' => session('error')]);
+            session()->forget(['success', 'error']);
+        @endphp
+        @foreach($pageFlash as $tone => $msg)
+            <x-portal.alert :tone="$tone" :title="$tone === 'success' ? 'انجام شد' : 'خطا'" role="{{ $tone === 'success' ? 'status' : 'alert' }}"
+                            class="rounded-xl! {{ $tone === 'success' ? 'dark:bg-emerald-950/30! dark:text-emerald-300!' : 'dark:bg-rose-950/30! dark:text-rose-300!' }}">{{ $msg }}</x-portal.alert>
+        @endforeach
 
         {{-- Connected order --}}
         @if($invoice->order)
@@ -260,18 +276,17 @@
             @php $t = $tones[$b['tone']]; @endphp
             <div class="rounded-2xl border p-4 sm:p-5 {{ $t['box'] }}">
                 <div class="flex items-center justify-between gap-3 flex-wrap">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <span class="flex items-center justify-center w-10 h-10 rounded-xl shrink-0 {{ $t['icon'] }}">
+                    <div class="flex items-start sm:items-center gap-2 sm:gap-3 min-w-0">
+                        <span class="flex items-center justify-center shrink-0 max-sm:mt-0.5 {{ $b['tone'] === 'sky' ? 'text-sky-600 dark:text-sky-400' : 'text-emerald-600 dark:text-emerald-400' }}">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $b['icon'] }}"/></svg>
                         </span>
                         <div class="flex items-center gap-1.5 min-w-0">
                             <h3 class="text-xs sm:text-sm font-black text-gray-900 dark:text-white leading-relaxed">{{ $b['title'] }}</h3>
-                            <x-ui.info-tip :text="$b['tip']" :title="$b['title']" class="shrink-0"/>
                         </div>
                     </div>
                     @foreach($b['links'] as [$href, $text])
                         <a href="{{ $href }}"
-                           class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white dark:bg-gray-800 border text-xs font-bold shadow-2xs transition-colors whitespace-nowrap {{ $t['link'] }}">
+                           class="max-sm:ms-auto inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 {{ $b['tone'] === 'sky' ? 'bg-sky-600 hover:bg-sky-700' : 'bg-emerald-600 hover:bg-emerald-700' }}">
                             <span class="tabular-nums">{{ $text }}</span>
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['chevron'] }}"/></svg>
                         </a>
@@ -285,7 +300,7 @@
             <div class="rounded-2xl border p-4 sm:p-5 {{ $t['box'] }}">
                 <div class="flex items-center justify-between gap-3 flex-wrap">
                     <div class="flex items-center gap-3 min-w-0">
-                        <span class="flex items-center justify-center w-10 h-10 rounded-xl shrink-0 {{ $t['icon'] }}">
+                        <span class="flex items-center justify-center shrink-0 text-purple-600 dark:text-purple-400">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['clock'] }}"/></svg>
                         </span>
                         <div class="flex items-center gap-1.5 min-w-0">
@@ -296,9 +311,9 @@
                     <div class="flex flex-wrap gap-2">
                         @foreach($invoice->renewals as $ren)
                             <a href="{{ route('reseller.invoices.show', $ren->id) }}"
-                               class="inline-flex items-center gap-2 ps-3 pe-1.5 py-1.5 rounded-xl bg-white dark:bg-gray-800 border text-xs font-bold shadow-2xs transition-colors whitespace-nowrap {{ $t['link'] }}">
+                               class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-purple-100/70 hover:bg-purple-100 dark:bg-purple-900/40 dark:hover:bg-purple-900/60 text-purple-700 dark:text-purple-300 text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap">
                                 <span class="tabular-nums">فاکتور #{{ $faNum($ren->invoice_number) }}</span>
-                                <x-ui.badge :variant="$ren->isPaid() ? 'emerald' : 'amber'">{{ $ren->status_label }}</x-ui.badge>
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['chevron'] }}"/></svg>
                             </a>
                         @endforeach
                     </div>
@@ -916,24 +931,12 @@
                     @endif
 
                     @if($invoice->terms || $invoice->notes)
-                        <section x-data="{ openTerms: false }" class="{{ $sectionCard }} overflow-hidden">
-                            <button type="button" @click="openTerms = !openTerms" :aria-expanded="openTerms.toString()"
-                                    class="w-full px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-3 text-start cursor-pointer select-none hover:bg-gray-50/60 dark:hover:bg-gray-900/20 transition-colors focus:outline-none focus-visible:bg-gray-50">
-                                <span class="{{ $sectionTitle }}">
-                                    <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['invoice'] }}"/></svg>
-                                    <span>شرایط، قوانین و یادداشت فاکتور</span>
-                                </span>
-                                <span class="inline-flex items-center gap-1.5 px-3 h-8 rounded-full text-xs font-bold shrink-0 border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-indigo-600 dark:text-indigo-400 shadow-2xs">
-                                    <span x-text="openTerms ? 'بستن' : 'مشاهده'">مشاهده</span>
-                                    <svg class="w-3.5 h-3.5 transition-transform duration-300" :class="openTerms && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['down'] }}"/></svg>
-                                </span>
-                            </button>
-                            <div x-show="openTerms" x-collapse x-cloak>
-                                <div class="px-4 pb-4 sm:px-6 sm:pb-6 pt-3.5 border-t border-gray-100 dark:border-gray-700/50">
-                                    <p class="rounded-xl bg-gray-50/70 dark:bg-gray-900/30 border border-gray-100 dark:border-gray-700/50 p-3.5 sm:p-4 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 leading-relaxed sm:leading-loose whitespace-pre-line break-words">{{ trim(($invoice->terms ? $invoice->terms . "\n" : '') . ($invoice->notes ?? '')) }}</p>
-                                </div>
-                            </div>
-                        </section>
+                        <x-ui.accordion-card title="شرایط، قوانین و یادداشت فاکتور">
+                            <x-slot:icon>
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['invoice'] }}"/></svg>
+                            </x-slot:icon>
+                            <p class="rounded-xl bg-gray-50/70 dark:bg-gray-900/30 border border-gray-100 dark:border-gray-700/50 p-3.5 sm:p-4 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 leading-relaxed sm:leading-loose whitespace-pre-line break-words">{{ trim(($invoice->terms ? $invoice->terms . "\n" : '') . ($invoice->notes ?? '')) }}</p>
+                        </x-ui.accordion-card>
                     @endif
                 </div>
             @endif

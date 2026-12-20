@@ -96,7 +96,7 @@
         </header>
 
         {{-- Totals across all matching invoices (independent of pagination) --}}
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 [&_.leading-snug]:text-gray-600! dark:[&_.leading-snug]:text-gray-300!">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 [&_.leading-snug]:text-gray-600! dark:[&_.leading-snug]:text-gray-300! max-sm:[&>*]:flex-row-reverse! max-sm:[&>*]:justify-end! max-sm:[&>*]:text-start! max-sm:[&_.leading-snug]:order-0! max-sm:[&_.leading-snug]:mt-0! max-sm:[&>*>div>div]:justify-start! max-sm:[&>*>div>div]:mt-1! max-sm:[&>*>div:first-child]:flex-1! max-sm:[&>*>div:first-child]:w-auto!">
             <x-ui.kpi-card label="کل فاکتورها" :value="$faNum(number_format($grandCount))" unit="فاکتور">
                 <x-slot:icon><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['invoice'] }}"/></svg></x-slot:icon>
             </x-ui.kpi-card>

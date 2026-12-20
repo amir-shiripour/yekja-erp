@@ -123,7 +123,7 @@
 
         {{-- Tab 1 Content: Overview & Subscription --}}
         <div x-show="activeTab === 'overview'" x-transition:enter="transition ease-out duration-200"
-             x-transition:enter-start="opacity-0 trangray-y-1" x-transition:enter-end="opacity-100 trangray-y-0"
+             x-transition:enter-start="opacity-0 translate-y-1" x-transition:enter-end="opacity-100 translate-y-0"
              class="space-y-6">
             <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 sm:gap-8 items-stretch">
                 @include('resellerhub::user.tenants.partials.show.subscription-card')
@@ -133,28 +133,28 @@
 
         {{-- Tab 2 Content: Modules & Capabilities --}}
         <div x-show="activeTab === 'modules'" x-transition:enter="transition ease-out duration-200"
-             x-transition:enter-start="opacity-0 trangray-y-1" x-transition:enter-end="opacity-100 trangray-y-0"
+             x-transition:enter-start="opacity-0 translate-y-1" x-transition:enter-end="opacity-100 translate-y-0"
              class="space-y-6" style="display: none;">
             @include('resellerhub::user.tenants.partials.show.modules-card')
         </div>
 
         {{-- Tab 3 Content: Resource Quotas & Usages --}}
         <div x-show="activeTab === 'quotas'" x-transition:enter="transition ease-out duration-200"
-             x-transition:enter-start="opacity-0 trangray-y-1" x-transition:enter-end="opacity-100 trangray-y-0"
+             x-transition:enter-start="opacity-0 translate-y-1" x-transition:enter-end="opacity-100 translate-y-0"
              class="space-y-6" style="display: none;">
             @include('resellerhub::user.tenants.partials.show.quotas-card')
         </div>
 
         {{-- Tab 4 Content: White-Label Branding --}}
         <div x-show="activeTab === 'branding'" x-transition:enter="transition ease-out duration-200"
-             x-transition:enter-start="opacity-0 trangray-y-1" x-transition:enter-end="opacity-100 trangray-y-0"
+             x-transition:enter-start="opacity-0 translate-y-1" x-transition:enter-end="opacity-100 translate-y-0"
              class="space-y-6" style="display: none;">
             @include('resellerhub::user.tenants.partials.show.branding-card')
         </div>
 
         {{-- Tab 5 Content: Invoices & Financial --}}
         <div x-show="activeTab === 'invoices'" x-transition:enter="transition ease-out duration-200"
-             x-transition:enter-start="opacity-0 trangray-y-1" x-transition:enter-end="opacity-100 trangray-y-0"
+             x-transition:enter-start="opacity-0 translate-y-1" x-transition:enter-end="opacity-100 translate-y-0"
              class="space-y-6" style="display: none;">
             @include('resellerhub::user.tenants.partials.show.invoices-card')
         </div>
