@@ -13,6 +13,7 @@ use Modules\ResellerHub\App\Models\ResellerSetting;
 use Modules\ResellerHub\App\Services\Portal\CheckoutPricingService;
 use Modules\ResellerHub\App\Services\Pricing\PriceRoundingService;
 use Modules\ResellerHub\App\Services\Payment\GatewayAmountResolver;
+use Modules\ResellerHub\App\Services\Payment\PaymentReturnTokenService;
 use Modules\ResellerHub\App\Services\ResellerBillingService;
 use Modules\ResellerHub\App\Helpers\ResellerHelper;
 use Illuminate\Support\Facades\Auth;
@@ -651,6 +652,7 @@ class Checkout extends Component
                     'meta' => [
                         'source' => 'portal_purchase',
                         'source_label' => 'خرید آنلاین از سایت',
+                        'buyer_user_id' => $user->id,
                         'package_id' => $package->id,
                         'package_name' => $package->name,
                         'billing_period' => $this->billingPeriod,
@@ -678,9 +680,11 @@ class Checkout extends Component
         // 4. Connect to Selected Payment Gateway
         try {
             $paymentService = new PaymentService($gateway);
+            $returnToken = app(PaymentReturnTokenService::class)->issue($invoice, $user);
             $verifyUrl = route('portal.checkout.verify', [
                 'invoice' => $invoice->id,
                 'gateway' => $gateway,
+                'return_token' => $returnToken,
             ]);
 
             $result = $paymentService->requestPayment(
