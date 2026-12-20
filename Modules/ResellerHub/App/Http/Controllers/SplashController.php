@@ -20,11 +20,19 @@ class SplashController extends Controller
             ?? '/user/dashboard';
 
         $user = Auth::user();
-        if ($user && $user->tenant_id && $redirectUrl === '/user/dashboard') {
+        if ($user && $user->tenant_id) {
             try {
                 $tenant = Tenant::find($user->tenant_id);
                 if ($tenant && $tenant->isActive()) {
-                    $redirectUrl = app(TenantManager::class)->getTenantUrl($tenant, 'user/dashboard');
+                    $dashboardUrl = app(TenantManager::class)->getTenantUrl($tenant, 'user/dashboard');
+                    $normalizedTarget = rtrim($redirectUrl, '/');
+                    $normalizedDashboard = rtrim($dashboardUrl, '/');
+
+                    // Never send the browser straight to the workspace dashboard:
+                    // the workspace has its own session and would bounce to login.
+                    if ($redirectUrl === '/user/dashboard' || $normalizedTarget === $normalizedDashboard) {
+                        $redirectUrl = route('portal.post-payment.enter', ['tenant' => $tenant->id]);
+                    }
                 }
             } catch (Throwable) {
             }

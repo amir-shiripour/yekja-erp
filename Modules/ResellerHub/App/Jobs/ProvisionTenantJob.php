@@ -15,6 +15,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 use Modules\ResellerHub\App\Events\TenantProvisioningProgress;
 use Modules\ResellerHub\App\Enums\InvoiceStatus;
 use Modules\ResellerHub\App\Models\ResellerPackage;
@@ -184,11 +185,13 @@ class ProvisionTenantJob implements ShouldQueue
 
         $tenantModel = $tenant->fresh();
         $tenantManager = app(TenantManager::class);
-        $dashboardUrl = ($tenantModel && $tenantModel->isActive())
-            ? $tenantManager->getTenantUrl($tenantModel, 'user/dashboard')
-            : route('user.dashboard');
+        $enterUrl = Route::has('portal.post-payment.enter')
+            ? route('portal.post-payment.enter', ['tenant' => $tenant->id])
+            : (($tenantModel && $tenantModel->isActive())
+                ? $tenantManager->getTenantUrl($tenantModel, 'user/dashboard')
+                : route('user.dashboard'));
 
-        $targetUrl = route('splash.registered', ['redirect_url' => $dashboardUrl]);
+        $targetUrl = route('splash.registered', ['redirect_url' => $enterUrl]);
         $reportProgress(100, 'completed', 'سامانه شما با موفقیت آماده شد! در حال انتقال به صفحه تبریک و داشبورد...', $targetUrl);
     }
 

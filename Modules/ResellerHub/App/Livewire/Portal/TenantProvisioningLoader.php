@@ -3,7 +3,6 @@
 namespace Modules\ResellerHub\App\Livewire\Portal;
 
 use App\Models\Tenant;
-use App\Tenancy\TenantManager;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Layout;
@@ -54,9 +53,20 @@ class TenantProvisioningLoader extends Component
             $this->progress = 100;
             $this->completed = true;
             $this->message = 'سامانه شما با موفقیت آماده شد!';
-            $dashboardUrl = app(TenantManager::class)->getTenantUrl($tenantModel, 'user/dashboard');
-            $this->redirectUrl = route('splash.registered', ['redirect_url' => $dashboardUrl]);
+            $this->redirectUrl = $this->completionRedirectUrl();
         }
+    }
+
+    /**
+     * The workspace dashboard lives in its own session; the splash page must
+     * go through the authenticated handoff bridge, never straight to the
+     * dashboard (which would bounce the user to the login page).
+     */
+    protected function completionRedirectUrl(): string
+    {
+        $enterUrl = route('portal.post-payment.enter', ['tenant' => $this->tenantId]);
+
+        return route('splash.registered', ['redirect_url' => $enterUrl]);
     }
 
     #[On('echo-private:tenants.{tenantId},TenantProvisioningProgress')]
@@ -76,9 +86,7 @@ class TenantProvisioningLoader extends Component
         }
         if ($this->progress >= 100 || !empty($payload['completed'])) {
             $this->completed = true;
-            $tenantModel = Tenant::find($this->tenantId);
-            $dashboardUrl = $tenantModel ? app(TenantManager::class)->getTenantUrl($tenantModel, 'user/dashboard') : route('user.dashboard');
-            $this->redirectUrl = route('splash.registered', ['redirect_url' => $dashboardUrl]);
+            $this->redirectUrl = $this->completionRedirectUrl();
         }
     }
 
@@ -102,8 +110,7 @@ class TenantProvisioningLoader extends Component
             $this->progress = 100;
             $this->completed = true;
             $this->message = 'سامانه شما با موفقیت آماده شد!';
-            $dashboardUrl = $tenantModel ? app(TenantManager::class)->getTenantUrl($tenantModel, 'user/dashboard') : route('user.dashboard');
-            $this->redirectUrl = route('splash.registered', ['redirect_url' => $dashboardUrl]);
+            $this->redirectUrl = $this->completionRedirectUrl();
         }
     }
 

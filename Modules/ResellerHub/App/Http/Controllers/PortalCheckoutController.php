@@ -2,6 +2,7 @@
 
 namespace Modules\ResellerHub\App\Http\Controllers;
 
+use App\Auth\TenantLoginHandoff;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use App\Models\User;
@@ -13,6 +14,7 @@ use Illuminate\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 use Modules\ResellerHub\App\Enums\InvoiceStatus;
 use Modules\ResellerHub\App\Helpers\ResellerHelper;
 use Modules\ResellerHub\App\Jobs\ProvisionTenantJob;
@@ -20,7 +22,9 @@ use Modules\ResellerHub\App\Models\ResellerInvoice;
 use Modules\ResellerHub\App\Models\ResellerInvoicePayment;
 use Modules\ResellerHub\App\Services\Gateway\PaymentGatewayFactory;
 use Modules\ResellerHub\App\Services\Payment\GatewayAmountResolver;
+use Modules\ResellerHub\App\Services\Payment\PaymentReturnTokenService;
 use Modules\ResellerHub\App\Services\ResellerBillingService;
+use Spatie\Permission\Models\Role;
 use Throwable;
 
 class PortalCheckoutController extends Controller
@@ -89,16 +93,14 @@ class PortalCheckoutController extends Controller
         if ($invoice->isPaid()) {
             Log::info("[PortalCheckoutController] Invoice #$invoiceId is already paid.");
 
-            if (!Auth::check()) {
-                return redirect()->route('portal.checkout.index')
-                    ->with('error', __('resellerhub::messages.portal.already_settled'));
+            [$payer, $isBuyer] = $this->resolvePayer($request, $invoice);
+
+            if (!$payer) {
+                return redirect()->route('login')
+                    ->with('success', __('resellerhub::messages.portal.payment_success'));
             }
 
-            if ($invoice->tenant_id) {
-                ProvisionTenantJob::dispatch($invoice->tenant_id);
-                return redirect()->route('portal.onboarding.loading', ['tenant' => $invoice->tenant_id]);
-            }
-            return redirect()->route('user.dashboard');
+            return $this->redirectAfterSettledPayment($invoice, $payer, $isBuyer);
         }
 
         if ($invoice->isCancelled()) {
@@ -206,38 +208,20 @@ class PortalCheckoutController extends Controller
                     $invoice->refresh();
                 }
 
-                // 4. Dispatch provisioning job or return to active tenant dashboard
-                if ($invoice->tenant_id) {
-                    $tenantModel = Tenant::find($invoice->tenant_id);
+                // 4. Establish the buyer's session (bank callbacks may arrive
+                // without the central session cookie) and hand off to the workspace.
+                [$payer, $isBuyer] = $this->resolvePayer($request, $invoice);
 
-                    if ($tenantModel && $tenantModel->isActive()) {
-                        if (!Auth::check()) {
-                            // The callback is public; never fabricate a session.
-                            return redirect()->route('login')
-                                ->with('success', __('resellerhub::messages.portal.payment_success'));
-                        }
+                if (!$payer) {
+                    Log::warning("[PortalCheckoutController] Invoice #$invoiceId settled but the returning browser could not be authenticated.", [
+                        'invoice_id' => $invoice->id,
+                    ]);
 
-                        $tenantManager = app(TenantManager::class);
-                        $targetUrl = $tenantManager->getTenantUrl($tenantModel, 'user/dashboard');
-
-                        // always show the success splash; it hands off to the dashboard
-                        return redirect()->route('splash.registered', ['redirect_url' => $targetUrl])
-                            ->with('success', __('resellerhub::messages.portal.payment_success'));
-                    }
-
-                    ProvisionTenantJob::dispatch($invoice->tenant_id)->afterCommit();
-
-                    return redirect()
-                        ->route('portal.onboarding.loading', ['tenant' => $invoice->tenant_id]);
-                }
-
-                if (!Auth::check()) {
                     return redirect()->route('login')
                         ->with('success', __('resellerhub::messages.portal.payment_success'));
                 }
 
-                return redirect()->route('user.dashboard')
-                    ->with('success', __('resellerhub::messages.portal.payment_processing'));
+                return $this->redirectAfterSettledPayment($invoice, $payer, $isBuyer);
             }
 
             $errorMessage = $result['message'] ?? __('resellerhub::messages.portal.payment_failed');
@@ -256,6 +240,217 @@ class PortalCheckoutController extends Controller
 
             return $this->paymentFailed($invoice, __('resellerhub::messages.portal.payment_verify_error'));
         }
+    }
+
+    /**
+     * Work out who is on the other side of the payment callback.
+     *
+     * The bank may POST back cross-site (so the central session cookie is not
+     * sent) or the user may already have a session. A valid one-time return
+     * token issued at payment initiation proves this browser is the buyer and
+     * is consumed here; a missing or foreign session never logs anyone in.
+     *
+     * @return array{0: ?User, 1: bool} [payer, isBuyer]
+     */
+    protected function resolvePayer(Request $request, ResellerInvoice $invoice): array
+    {
+        $tokenBuyer = app(PaymentReturnTokenService::class)->consume($request, $invoice);
+        $current = Auth::user();
+
+        if ($current) {
+            if ($this->isBuyer($current, $invoice)) {
+                return [$current, true];
+            }
+
+            // The ticket proves the buyer is the owner of this browser.
+            if ($tokenBuyer && (int)$tokenBuyer->id !== (int)$current->id) {
+                $this->loginCentrally($request, $tokenBuyer);
+                return [$tokenBuyer, true];
+            }
+
+            return [$current, false];
+        }
+
+        if ($tokenBuyer) {
+            $this->loginCentrally($request, $tokenBuyer);
+            return [$tokenBuyer, true];
+        }
+
+        return [null, false];
+    }
+
+    protected function loginCentrally(Request $request, User $user): void
+    {
+        if (Auth::guard('web')->check()) {
+            Auth::guard('web')->logout();
+            if ($request->hasSession()) {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
+        }
+
+        Auth::guard('web')->login($user, false);
+
+        if ($request->hasSession()) {
+            $request->session()->regenerate();
+        }
+    }
+
+    protected function isBuyer(User $user, ResellerInvoice $invoice): bool
+    {
+        $meta = is_array($invoice->meta) ? $invoice->meta : [];
+        $buyerId = (int)($meta['buyer_user_id'] ?? 0);
+
+        if ($buyerId > 0) {
+            return (int)$user->id === $buyerId;
+        }
+
+        $customer = $invoice->customerUser();
+        if ($customer && (int)$customer->id === (int)$user->id) {
+            return true;
+        }
+
+        $subAccount = $invoice->tenant?->subAccount;
+        if ($subAccount && (int)$subAccount->user_id === (int)$user->id) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Send the payer to the next step after a settled invoice.
+     * The workspace runs in its own session, so the splash page points at the
+     * authenticated "enter" endpoint which issues a fresh SSO handoff.
+     */
+    protected function redirectAfterSettledPayment(ResellerInvoice $invoice, User $payer, bool $isBuyer): RedirectResponse
+    {
+        $successMessage = __('resellerhub::messages.portal.payment_success');
+
+        if ($isBuyer && $invoice->tenant_id) {
+            $tenant = Tenant::find($invoice->tenant_id);
+
+            if ($tenant && $tenant->isActive()) {
+                $enterUrl = route('portal.post-payment.enter', ['invoice' => $invoice->id]);
+
+                return redirect()->route('splash.registered', ['redirect_url' => $enterUrl])
+                    ->with('success', $successMessage);
+            }
+
+            ProvisionTenantJob::dispatch($invoice->tenant_id)->afterCommit();
+
+            return redirect()
+                ->route('portal.onboarding.loading', ['tenant' => $invoice->tenant_id]);
+        }
+
+        if ($isBuyer) {
+            return redirect()->route('user.dashboard')
+                ->with('success', __('resellerhub::messages.portal.payment_processing'));
+        }
+
+        // A reseller / platform operator paid on behalf of the customer.
+        if (Route::has('reseller.invoices.show') && method_exists($payer, 'can') && $payer->can('view', $invoice)) {
+            return redirect()->route('reseller.invoices.show', $invoice->id)
+                ->with('success', $successMessage);
+        }
+
+        return redirect()->route('user.dashboard')->with('success', $successMessage);
+    }
+
+    /**
+     * Authenticated bridge between the central splash page and the workspace
+     * dashboard. It verifies the signed-in user is entitled to the tenant,
+     * issues a fresh single-use TenantLoginHandoff ticket and opens the
+     * workspace session without asking for credentials again.
+     */
+    public function enterTenant(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+        if (!$user) {
+            return redirect()->route('login');
+        }
+
+        $invoice = null;
+        $tenant = null;
+
+        if ($request->filled('invoice')) {
+            $invoice = ResellerInvoice::with(['tenant.subAccount'])->find($request->query('invoice'));
+
+            if (!$invoice) {
+                abort(404);
+            }
+
+            if (!$this->isBuyer($user, $invoice)) {
+                Log::warning('[PortalCheckoutController] Blocked workspace entry for non-buyer user.', [
+                    'user_id' => $user->id,
+                    'invoice_id' => $invoice->id,
+                ]);
+
+                return redirect()->route('login')
+                    ->with('error', __('resellerhub::messages.portal.payment_verify_error'));
+            }
+
+            $tenant = $invoice->tenant;
+        } elseif ($request->filled('tenant')) {
+            $tenant = Tenant::with('subAccount')->find($request->query('tenant'));
+
+            if (!$tenant || (int)$user->tenant_id !== (int)$tenant->id) {
+                Log::warning('[PortalCheckoutController] Blocked workspace entry for non-member user.', [
+                    'user_id' => $user->id,
+                    'tenant_id' => $request->query('tenant'),
+                ]);
+
+                return redirect()->route('login')
+                    ->with('error', __('resellerhub::messages.portal.payment_verify_error'));
+            }
+        }
+
+        if (!$tenant || !$tenant->isActive()) {
+            return redirect()->route('user.dashboard');
+        }
+
+        // The buyer may have paid before provisioning linked the account to the
+        // workspace; link it now (with the admin role) so the handoff can work.
+        if ((int)$user->tenant_id !== (int)$tenant->id) {
+            $subAccount = $tenant->subAccount;
+            $linkedBySubAccount = $subAccount && (int)$subAccount->user_id === (int)$user->id;
+
+            if (!$linkedBySubAccount && !($invoice && $this->isBuyer($user, $invoice))) {
+                return redirect()->route('login')
+                    ->with('error', __('resellerhub::messages.portal.payment_verify_error'));
+            }
+
+            $user->forceFill(['tenant_id' => $tenant->id])->save();
+
+            try {
+                $role = Role::firstOrCreate(
+                    ['name' => 'admin', 'guard_name' => config('auth.defaults.guard', 'web')],
+                    ['display_name' => 'مدیر سیستم']
+                );
+                if (method_exists($user, 'assignRole') && !$user->hasRole('admin')) {
+                    $user->assignRole($role);
+                }
+            } catch (Throwable $e) {
+                Log::warning('[PortalCheckoutController] Could not assign admin role during handoff: ' . $e->getMessage());
+            }
+        }
+
+        $handoffUrl = app(TenantLoginHandoff::class)->url($user, $tenant);
+
+        if (!$handoffUrl) {
+            return redirect()->to(
+                app(TenantManager::class)->getTenantUrl($tenant, 'user/dashboard')
+            );
+        }
+
+        // The workspace session now owns the sign-in; end the central one.
+        Auth::guard('web')->logout();
+        if ($request->hasSession()) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
+
+        return redirect()->away($handoffUrl);
     }
 
     /**
@@ -366,14 +561,19 @@ class PortalCheckoutController extends Controller
     {
         try {
             $paymentService = $this->gatewayFactory->make($gateway);
+            $returnToken = app(PaymentReturnTokenService::class)->issue($invoice, $user);
             $verifyUrl = route('portal.checkout.verify', [
                 'invoice' => $invoice->id,
                 'gateway' => $gateway,
+                'return_token' => $returnToken,
             ]);
 
             $meta = $invoice->meta ?: [];
             $meta['gateway'] = $gateway;
             $meta['gateway_name'] = ResellerHelper::getGatewayName($gateway);
+            if (empty($meta['buyer_user_id'])) {
+                $meta['buyer_user_id'] = $user->id;
+            }
             $invoice->meta = $meta;
             $invoice->save();
 

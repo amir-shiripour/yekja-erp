@@ -48,7 +48,7 @@ Route::middleware(['web'])->group(function () {
     })->name('portal.get-started');
 
     // Bank gateway callback - accessible publicly by banks without auth requirement
-    Route::match(['get', 'post'], '/get-started/checkout/verify/{invoice?}/{gateway?}', [PortalCheckoutController::class, 'verify'])
+    Route::match(['get', 'post'], '/get-started/checkout/verify/{invoice?}/{gateway?}/{return_token?}', [PortalCheckoutController::class, 'verify'])
         ->middleware('throttle:20,1')
         ->name('portal.checkout.verify');
 
@@ -58,6 +58,7 @@ Route::middleware(['web'])->group(function () {
 
     Route::middleware(['auth'])->group(function () {
         Route::get('/get-started/loading', TenantProvisioningLoader::class)->name('portal.onboarding.loading');
+        Route::get('/get-started/enter', [PortalCheckoutController::class, 'enterTenant'])->name('portal.post-payment.enter');
         Route::get('/get-started/pay/{invoice}', [PortalCheckoutController::class, 'payInvoice'])->name('portal.invoices.pay');
         Route::post('/get-started/pay/{invoice}', [PortalCheckoutController::class, 'processInvoicePayment'])->name('portal.invoices.pay.process');
     });
