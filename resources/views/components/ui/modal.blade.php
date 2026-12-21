@@ -18,7 +18,7 @@
 
 <div x-show="{{ $show }}"
      x-cloak
-     {{ $attributes->merge(['class' => "fixed inset-0 {$zIndex} overflow-y-auto", 'style' => 'display: none;']) }}
+     {{ $attributes->merge(['class' => "fixed inset-0 {$zIndex} overflow-y-auto scrollbar-thin", 'style' => 'display: none;']) }}
      x-transition:enter="transition ease-out duration-200"
      x-transition:enter-start="opacity-0"
      x-transition:enter-end="opacity-100"
@@ -38,7 +38,7 @@
              x-transition:leave="transition ease-in duration-150"
              x-transition:leave-start="translate-y-0 sm:opacity-100 sm:scale-100"
              x-transition:leave-end="translate-y-full sm:translate-y-0 sm:opacity-0 sm:scale-95"
-             class="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:max-w-none sm:relative z-10 w-full {{ $maxWidth }} max-h-[90vh] overflow-y-auto bg-white dark:bg-gray-800 rounded-t-3xl sm:rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-700 p-5 sm:p-6 space-y-4 {{ $panelClass }}">
+             class="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:max-w-none sm:relative z-10 w-full {{ $maxWidth }} max-h-[90vh] overflow-y-auto scrollbar-thin bg-white dark:bg-gray-800 rounded-t-3xl sm:rounded-2xl shadow-2xl border border-gray-100 dark:border-gray-700 p-5 sm:p-6 space-y-4 {{ $panelClass }}">
             {{ $slot }}
         </div>
     </div>

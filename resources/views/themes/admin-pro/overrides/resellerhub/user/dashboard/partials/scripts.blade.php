@@ -1052,7 +1052,7 @@
                             legend: {
                                 display: true,
                                 position: 'top',
-                                align: 'center',
+                                align: 'start',
                                 rtl: true,
                                 textDirection: 'rtl',
                                 labels: {
@@ -1068,9 +1068,9 @@
                             tooltip: {
                                 rtl: true,
                                 textDirection: 'rtl',
-                                titleAlign: 'right',
+                                titleAlign: 'left',
                                 bodyAlign: 'right',
-                                footerAlign: 'right',
+                                footerAlign: 'left',
                                 backgroundColor: isDark ? 'rgba(17, 24, 39, 0.96)' : 'rgba(255, 255, 255, 0.98)',
                                 titleColor: isDark ? '#f9fafb' : '#111827',
                                 bodyColor: isDark ? '#d1d5db' : '#374151',
@@ -1192,7 +1192,7 @@
                             tooltip: {
                                 rtl: true,
                                 textDirection: 'rtl',
-                                titleAlign: 'right',
+                                titleAlign: 'left',
                                 bodyAlign: 'right',
                                 backgroundColor: isDark ? 'rgba(17, 24, 39, 0.96)' : 'rgba(255, 255, 255, 0.98)',
                                 titleColor: isDark ? '#f9fafb' : '#111827',
@@ -1205,10 +1205,13 @@
                                     label: function (ctx) {
                                         const idx = ctx.dataIndex;
                                         const count = compCounts[idx];
-                                        const countStr = count ? ' (' + window.toFaDigits(count) + ' مورد)' : '';
+
                                         const total = window.currentResellerTotalFinancialVolume || 1;
                                         const pct = ((Number(ctx.parsed) / total) * 100).toFixed(1);
-                                        return ' ' + ctx.label + ': ' + window.toFaDigits(Number(ctx.parsed).toLocaleString('en-US')) + ' {{ $currencyLabel }} (' + window.toFaDigits(pct) + '٪)' + countStr;
+                                        // two short lines instead of one long one: a single line overflowed the narrow mobile canvas
+                                        // the title already names the slice, so the body only carries the numbers
+                                        const amount = ' ' + window.toFaDigits(Number(ctx.parsed).toLocaleString('en-US')) + ' {{ $currencyLabel }} (' + window.toFaDigits(pct) + '٪)';
+                                        return count ? [' ' + window.toFaDigits(count) + ' مورد', amount] : amount;
                                     }
                                 }
                             }
@@ -1340,7 +1343,7 @@
                             legend: {
                                 display: mode === 'limits',
                                 position: 'top',
-                                align: 'center',
+                                align: 'start',
                                 rtl: true,
                                 textDirection: 'rtl',
                                 labels: {
@@ -1356,7 +1359,7 @@
                             tooltip: {
                                 rtl: true,
                                 textDirection: 'rtl',
-                                titleAlign: 'right',
+                                titleAlign: 'left',
                                 bodyAlign: 'right',
                                 backgroundColor: isDark ? 'rgba(17, 24, 39, 0.96)' : 'rgba(255, 255, 255, 0.98)',
                                 titleColor: isDark ? '#f9fafb' : '#111827',
@@ -1441,7 +1444,7 @@
                             tooltip: {
                                 rtl: true,
                                 textDirection: 'rtl',
-                                titleAlign: 'right',
+                                titleAlign: 'left',
                                 bodyAlign: 'right',
                                 backgroundColor: isDark ? 'rgba(17, 24, 39, 0.96)' : 'rgba(255, 255, 255, 0.98)',
                                 titleColor: isDark ? '#f9fafb' : '#111827',
@@ -1451,10 +1454,19 @@
                                 padding: 12,
                                 cornerRadius: 12,
                                 callbacks: {
+                                    // long package names wrap in the title (a single line overflowed the narrow card); the body keeps only the numbers
+                                    title: function (items) {
+                                        const lines = [];
+                                        String(items[0]?.label ?? '').split(/\s+/).forEach(w => {
+                                            const last = lines.length - 1;
+                                            if (last >= 0 && (lines[last] + ' ' + w).length <= 26) lines[last] += ' ' + w; else lines.push(w);
+                                        });
+                                        return lines;
+                                    },
                                     label: function (ctx) {
                                         const val = Number(ctx.parsed);
                                         const pct = ((val / totalT) * 100).toFixed(1);
-                                        return ' ' + ctx.label + ': ' + window.toFaDigits(val) + ' سامانه (' + window.toFaDigits(pct) + '٪)';
+                                        return ' ' + window.toFaDigits(val) + ' سامانه (' + window.toFaDigits(pct) + '٪)';
                                     }
                                 }
                             }
@@ -1498,7 +1510,7 @@
                             tooltip: {
                                 rtl: true,
                                 textDirection: 'rtl',
-                                titleAlign: 'right',
+                                titleAlign: 'left',
                                 bodyAlign: 'right',
                                 backgroundColor: isDark ? 'rgba(17, 24, 39, 0.96)' : 'rgba(255, 255, 255, 0.98)',
                                 titleColor: isDark ? '#f9fafb' : '#111827',

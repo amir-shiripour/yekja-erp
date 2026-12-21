@@ -24,6 +24,7 @@
         ['value' => 'active', 'label' => 'فعال (' . reseller_fa_num($activeTenants) . ')'],
         ['value' => 'pending_payment', 'label' => 'در انتظار پرداخت (' . reseller_fa_num($pendingPaymentTenants ?? 0) . ')'],
         ['value' => 'suspended', 'label' => 'مسدود / معلق (' . reseller_fa_num($suspendedTenants) . ')'],
+        ['value' => 'expiring', 'label' => 'در آستانه انقضا' . (isset($expiringTenantsCount) ? ' (' . reseller_fa_num($expiringTenantsCount) . ')' : '')],
         ['value' => 'expired', 'label' => 'منقضی شده (' . reseller_fa_num($expiredTenants) . ')'],
     ];
     $ttKycOptions = array_merge(
