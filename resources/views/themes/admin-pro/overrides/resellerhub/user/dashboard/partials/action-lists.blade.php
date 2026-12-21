@@ -6,25 +6,13 @@
 @endphp
 
 <section class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-    <div x-data="{ expiringDesc: false }"
-        class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs flex flex-col justify-between">
-        <div
-            class="px-5 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-700/40 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2 min-w-0">
-                <span
-                    class="text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                </span>
-                <div class="flex items-center gap-1.5 min-w-0">
-                    <h2 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">
-                        سامانه‌های در آستانه انقضا
-                    </h2>
-                    <x-ui.info-tip title="سامانه‌های در آستانه انقضا" text="نیاز به تمدید سفارش در ۳۰ روز آینده"/>
-                </div>
-            </div>
+    <x-ui.card x-data="{ expiringDesc: false }" title="سامانه‌های در آستانه انقضا" tip="نیاز به تمدید سفارش در ۳۰ روز آینده" icon-tone="amber" body-class="flex-1 relative overflow-hidden rounded-b-2xl">
+        <x-slot:icon>
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+        </x-slot:icon>
+        <x-slot:actions>
             {{-- shortcut: reverses the (max 6) loaded rows in the browser; a real server-side sort needs a DashboardMetricsService change in Modules --}}
             @if($expiringTenants->count() > 1)
                 <button type="button" @click="expiringDesc = !expiringDesc; const ul = $refs.expiringList; [...ul.children].reverse().forEach(li => ul.appendChild(li))"
@@ -33,8 +21,7 @@
                     <span class="max-sm:hidden">تاریخ انقضا</span>
                 </button>
             @endif
-        </div>
-        <div class="flex-1 relative overflow-hidden rounded-b-2xl">
+        </x-slot:actions>
             @if($expiringTenants->isEmpty())
                 <x-ui.empty-state class="m-4 sm:m-5" title="وضعیت اعتباری سفارشات پایدار است" description="هیچ اشتراکی در ۳۰ روز آینده منقضی نخواهد شد.">
                     <x-slot:icon>
@@ -108,47 +95,21 @@
                 @if($expiringTotal > $expiringTenants->count())
                     {{-- the card is capped at 6 rows; the full, paginated list lives in the tenants index --}}
                     <div class="px-5 sm:px-6 py-3 border-t border-gray-100 dark:border-gray-700/40 bg-gray-50/50 dark:bg-gray-900/30 flex justify-end">
-                        <a href="{{ route('reseller.tenants.index', ['status' => 'expiring', 'sort_by' => 'expires_at_asc']) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-950/70 text-amber-700 dark:text-amber-300 text-xs font-bold transition-colors shrink-0 whitespace-nowrap cursor-pointer">
-                            <span>مشاهده همه ({{ reseller_fa_num($expiringTotal) }})</span>
-                            <svg class="w-3.5 h-3.5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                        </a>
+                        <x-ui.link-button tone="amber" :href="route('reseller.tenants.index', ['status' => 'expiring', 'sort_by' => 'expires_at_asc'])">مشاهده همه ({{ reseller_fa_num($expiringTotal) }})</x-ui.link-button>
                     </div>
                 @endif
             @endif
-        </div>
-    </div>
+    </x-ui.card>
 
-    <div
-        class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs flex flex-col justify-between">
-        <div
-            class="px-5 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-700/40 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2 min-w-0">
-                <span
-                    class="text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                    </svg>
-                </span>
-                <div>
-                    <h2 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">
-                        فاکتورهای پرداخت‌نشده
-                    </h2>
-                </div>
-            </div>
-
-            <x-ui.kebab-menu class="sm:hidden ms-auto" label="عملیات فاکتورها" size="sm">
-                <x-portal.dropdown-item icon="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" :href="route('reseller.invoices.index')">همه فاکتورها</x-portal.dropdown-item>
-            </x-ui.kebab-menu>
-            <a href="{{ route('reseller.invoices.index') }}"
-               class="max-sm:hidden ms-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition-colors shrink-0 whitespace-nowrap cursor-pointer">
-                <span>همه فاکتورها</span>
-                <svg class="w-3.5 h-3.5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-            </a>
-        </div>
-        <div class="flex-1 relative">
+    <x-ui.card title="فاکتورهای پرداخت‌نشده" icon-tone="rose" body-class="flex-1 relative">
+        <x-slot:icon>
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+        </x-slot:icon>
+        <x-slot:actions>
+            <x-ui.header-actions menu-label="عملیات فاکتورها" :items="[['label' => 'همه فاکتورها', 'href' => route('reseller.invoices.index'), 'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z']]" />
+        </x-slot:actions>
             @if($unpaidInvoices->isEmpty())
                 <x-ui.empty-state class="m-4 sm:m-5" title="تسویه کامل فاکتورها" description="هیچ فاکتور درانتظار پرداخت یا معوقه در این بخش وجود ندارد.">
                     <x-slot:icon>
@@ -189,7 +150,7 @@
                                         <div
                                             class="text-xs sm:text-sm font-black text-gray-900 dark:text-white tabular-nums">
                                             <span class="sm:hidden text-[10px] font-medium text-gray-400">مانده تسویه:</span>
-                                            {{ $money($remaining) }}
+                                            <x-ui.money :amount="$remaining" :currency="$currencyLabel" />
                                         </div>
                                         <div class="max-sm:hidden text-xs font-medium text-gray-400 text-end">مانده تسویه</div>
                                     </div>
@@ -212,14 +173,11 @@
                     @endif
                 </div>
             @endif
-        </div>
-        <div
-            class="px-5 sm:px-6 py-3 border-t border-gray-100 dark:border-gray-700/40 bg-gray-50/50 dark:bg-gray-900/30 rounded-b-2xl flex flex-wrap items-center justify-between gap-3 text-xs">
+        <x-slot:footer>
             <span class="text-gray-500 dark:text-gray-400 font-medium">
-                مجموع معوقات: <strong
-                    class="text-gray-900 dark:text-white font-black">{{ $money($unpaidInvoicesTotal) }}</strong>
+                مجموع معوقات: <strong class="text-gray-900 dark:text-white font-black"><x-ui.money :amount="$unpaidInvoicesTotal" :currency="$currencyLabel" /></strong>
             </span>
-        </div>
-    </div>
+        </x-slot:footer>
+    </x-ui.card>
 
 </section>

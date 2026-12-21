@@ -757,14 +757,7 @@
             const gridColor = isDark ? '#374151' : '#f3f4f6';
             const chartFontFamily = "'IRANYekanX', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
 
-            window.Chart.defaults.font.family = chartFontFamily;
-            if (window.Chart.defaults.plugins && window.Chart.defaults.plugins.tooltip) {
-                window.Chart.defaults.plugins.tooltip.rtl = true;
-                window.Chart.defaults.plugins.tooltip.textDirection = 'rtl';
-                window.Chart.defaults.plugins.tooltip.titleAlign = 'left';
-                window.Chart.defaults.plugins.tooltip.bodyAlign = 'right';
-                window.Chart.defaults.plugins.tooltip.footerAlign = 'left';
-            }
+            window.ykChart.applyDefaults(chartFontFamily);
 
             const ctxGrowth = document.getElementById('resellerGrowthChart');
             if (ctxGrowth && window.currentResellerGrowthLabels && window.currentResellerGrowthLabels.length > 0) {
@@ -821,21 +814,9 @@
                         animation: {duration: 500, easing: 'easeOutQuart'},
                         plugins: {
                             legend: {display: false},
-                            tooltip: {
-                                rtl: true,
-                                textDirection: 'rtl',
-                                titleAlign: 'left',
-                                bodyAlign: 'right',
-                                footerAlign: 'left',
+                            tooltip: window.ykChart.tooltip(isDark, {
                                 backgroundColor: isDark ? 'rgba(17, 24, 39, 0.95)' : 'rgba(255, 255, 255, 0.98)',
-                                titleColor: isDark ? '#f9fafb' : '#111827',
-                                bodyColor: isDark ? '#d1d5db' : '#374151',
-                                borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e5e7eb',
-                                borderWidth: 1,
-                                padding: 12,
-                                cornerRadius: 12,
                                 displayColors: true,
-                                boxPadding: 4,
                                 callbacks: {
                                     label: function (c) {
                                         if (c.dataset.yAxisID === 'yRevenue') {
@@ -844,7 +825,7 @@
                                         return ' سامانه جدید: ' + window.toFaDigits(c.parsed.y) + ' سامانه';
                                     }
                                 }
-                            }
+                            })
                         },
                         scales: {
                             x: {
@@ -939,17 +920,8 @@
                             animation: {duration: 500, easing: 'easeOutQuart'},
                             plugins: {
                                 legend: {display: false},
-                                tooltip: {
-                                    rtl: true,
-                                    textDirection: 'rtl',
-                                    titleAlign: 'left',
-                                    bodyAlign: 'right',
+                                tooltip: window.ykChart.tooltip(isDark, {
                                     backgroundColor: isDark ? 'rgba(17, 24, 39, 0.95)' : 'rgba(255, 255, 255, 0.98)',
-                                    titleColor: isDark ? '#f9fafb' : '#111827',
-                                    bodyColor: isDark ? '#d1d5db' : '#374151',
-                                    borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e5e7eb',
-                                    borderWidth: 1,
-                                    padding: 12,
                                     cornerRadius: 10,
                                     callbacks: {
                                         label: function (ctx) {
@@ -959,7 +931,7 @@
                                             return ' ' + ctx.label + ': ' + window.toFaDigits(count) + ' سفارش' + revStr;
                                         }
                                     }
-                                }
+                                })
                             }
                         }
                     });
@@ -1065,20 +1037,7 @@
                                     font: {family: chartFontFamily, size: 11, weight: 'bold'}
                                 }
                             },
-                            tooltip: {
-                                rtl: true,
-                                textDirection: 'rtl',
-                                titleAlign: 'left',
-                                bodyAlign: 'right',
-                                footerAlign: 'left',
-                                backgroundColor: isDark ? 'rgba(17, 24, 39, 0.96)' : 'rgba(255, 255, 255, 0.98)',
-                                titleColor: isDark ? '#f9fafb' : '#111827',
-                                bodyColor: isDark ? '#d1d5db' : '#374151',
-                                borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e5e7eb',
-                                borderWidth: 1,
-                                padding: 12,
-                                cornerRadius: 12,
-                                boxPadding: 4,
+                            tooltip: window.ykChart.tooltip(isDark, {
                                 callbacks: {
                                     label: function (c) {
                                         if (c.dataset.yAxisID === 'yRevenue') {
@@ -1087,7 +1046,7 @@
                                         return ' سامانه‌های سررسید: ' + window.toFaDigits(c.parsed.y) + ' سامانه';
                                     }
                                 }
-                            }
+                            })
                         },
                         scales: {
                             x: {
@@ -1189,18 +1148,7 @@
                         animation: {duration: 500, easing: 'easeOutQuart'},
                         plugins: {
                             legend: {display: false},
-                            tooltip: {
-                                rtl: true,
-                                textDirection: 'rtl',
-                                titleAlign: 'left',
-                                bodyAlign: 'right',
-                                backgroundColor: isDark ? 'rgba(17, 24, 39, 0.96)' : 'rgba(255, 255, 255, 0.98)',
-                                titleColor: isDark ? '#f9fafb' : '#111827',
-                                bodyColor: isDark ? '#d1d5db' : '#374151',
-                                borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e5e7eb',
-                                borderWidth: 1,
-                                padding: 12,
-                                cornerRadius: 12,
+                            tooltip: window.ykChart.tooltip(isDark, {
                                 callbacks: {
                                     label: function (ctx) {
                                         const idx = ctx.dataIndex;
@@ -1214,7 +1162,7 @@
                                         return count ? [' ' + window.toFaDigits(count) + ' مورد', amount] : amount;
                                     }
                                 }
-                            }
+                            })
                         }
                     }
                 });
@@ -1356,18 +1304,7 @@
                                     font: {family: chartFontFamily, size: 11, weight: 'bold'}
                                 }
                             },
-                            tooltip: {
-                                rtl: true,
-                                textDirection: 'rtl',
-                                titleAlign: 'left',
-                                bodyAlign: 'right',
-                                backgroundColor: isDark ? 'rgba(17, 24, 39, 0.96)' : 'rgba(255, 255, 255, 0.98)',
-                                titleColor: isDark ? '#f9fafb' : '#111827',
-                                bodyColor: isDark ? '#d1d5db' : '#374151',
-                                borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e5e7eb',
-                                borderWidth: 1,
-                                padding: 12,
-                                cornerRadius: 12,
+                            tooltip: window.ykChart.tooltip(isDark, {
                                 callbacks: {
                                     label: function (ctx) {
                                         const val = Number(ctx.parsed.x).toFixed(1);
@@ -1375,7 +1312,7 @@
                                         return ' ' + ctx.dataset.label + ': ' + window.toFaDigits(val) + '٪ (' + window.toFaDigits(count) + ' سامانه)';
                                     }
                                 }
-                            }
+                            })
                         },
                         scales: {
                             x: {
@@ -1441,35 +1378,17 @@
                         animation: {duration: 550, easing: 'easeOutQuart'},
                         plugins: {
                             legend: {display: false},
-                            tooltip: {
-                                rtl: true,
-                                textDirection: 'rtl',
-                                titleAlign: 'left',
-                                bodyAlign: 'right',
-                                backgroundColor: isDark ? 'rgba(17, 24, 39, 0.96)' : 'rgba(255, 255, 255, 0.98)',
-                                titleColor: isDark ? '#f9fafb' : '#111827',
-                                bodyColor: isDark ? '#d1d5db' : '#374151',
-                                borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#e5e7eb',
-                                borderWidth: 1,
-                                padding: 12,
-                                cornerRadius: 12,
+                            tooltip: window.ykChart.tooltip(isDark, {
                                 callbacks: {
                                     // long package names wrap in the title (a single line overflowed the narrow card); the body keeps only the numbers
-                                    title: function (items) {
-                                        const lines = [];
-                                        String(items[0]?.label ?? '').split(/\s+/).forEach(w => {
-                                            const last = lines.length - 1;
-                                            if (last >= 0 && (lines[last] + ' ' + w).length <= 26) lines[last] += ' ' + w; else lines.push(w);
-                                        });
-                                        return lines;
-                                    },
+                                    title: items => window.ykChart.wrapTitle(items[0]?.label),
                                     label: function (ctx) {
                                         const val = Number(ctx.parsed);
                                         const pct = ((val / totalT) * 100).toFixed(1);
                                         return ' ' + window.toFaDigits(val) + ' سامانه (' + window.toFaDigits(pct) + '٪)';
                                     }
                                 }
-                            }
+                            })
                         }
                     }
                 });
@@ -1507,18 +1426,8 @@
                         animation: {duration: 600, easing: 'easeOutQuart'},
                         plugins: {
                             legend: {display: false},
-                            tooltip: {
-                                rtl: true,
-                                textDirection: 'rtl',
-                                titleAlign: 'left',
-                                bodyAlign: 'right',
-                                backgroundColor: isDark ? 'rgba(17, 24, 39, 0.96)' : 'rgba(255, 255, 255, 0.98)',
-                                titleColor: isDark ? '#f9fafb' : '#111827',
-                                bodyColor: isDark ? '#d1d5db' : '#374151',
+                            tooltip: window.ykChart.tooltip(isDark, {
                                 borderColor: isDark ? '#374151' : '#e5e7eb',
-                                borderWidth: 1,
-                                padding: 12,
-                                cornerRadius: 12,
                                 callbacks: {
                                     label: function (ctx) {
                                         const val = Number(ctx.parsed.x);
@@ -1526,7 +1435,7 @@
                                         return ' ' + ctx.dataset.label + ': ' + window.toFaDigits(val) + ' سامانه (' + window.toFaDigits(pct) + '٪)';
                                     }
                                 }
-                            }
+                            })
                         },
                         scales: {
                             x: {

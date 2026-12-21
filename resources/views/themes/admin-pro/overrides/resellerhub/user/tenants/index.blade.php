@@ -92,6 +92,7 @@
         @include('resellerhub::partials.subaccount-delete-modal')
 
         {{-- Scripts --}}
+        <x-ui.chart-setup />
         @include('resellerhub::user.dashboard.partials.scripts')
     </div>
 @endsection

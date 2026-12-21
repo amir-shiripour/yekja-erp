@@ -1,10 +1,5 @@
 @php
     use App\Tenancy\TenantManager;
-
-    // Currency label always smaller than the number (shared by every dashboard partial)
-    $money = fn ($v) => new \Illuminate\Support\HtmlString(
-        '<span class="whitespace-nowrap"><span class="tabular-nums">' . e(reseller_fa_num(number_format((float) $v))) . '</span> <span class="text-[max(0.75em,9px)] font-medium opacity-75">' . e($currencyLabel) . '</span></span>'
-    );
 @endphp
 
 @extends('layouts.user')
@@ -13,6 +8,7 @@
 
 @section('content')
 
+    <x-ui.chart-setup />
     @include('resellerhub::user.dashboard.partials.scripts')
 
     <div

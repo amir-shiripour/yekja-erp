@@ -4,10 +4,8 @@
 
 <section class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
 
-    <div
-        class="lg:col-span-2 bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs flex flex-col justify-between transition-all duration-200 hover:shadow-md">
-        <div
-            class="px-5 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-700/40 flex flex-wrap items-center justify-between gap-4">
+    <x-ui.card class="lg:col-span-2 justify-between transition-all duration-200 hover:shadow-md" body-class="p-5 sm:p-6 flex-1 flex flex-col justify-center relative" footer-class="py-4! gap-3 sm:gap-6 justify-start!">
+        <x-slot:header>
             <div class="space-y-1">
                 <div class="flex items-center gap-2.5">
                     <div class="text-indigo-500 dark:text-indigo-400 flex items-center justify-center shrink-0">
@@ -38,8 +36,7 @@
                     </span>
                 </div>
             </div>
-        </div>
-        <div class="p-5 sm:p-6 flex-1 flex flex-col justify-center relative">
+        </x-slot:header>
             <div x-show="chartLoading"
                  x-transition.opacity
                  style="display: none;"
@@ -59,9 +56,7 @@
             <div class="relative h-64 sm:h-72 w-full">
                 <canvas id="resellerGrowthChart" aria-label="نمودار روند رشد مشترکین و گردش درآمدی" role="img"></canvas>
             </div>
-        </div>
-        <div
-            class="px-5 sm:px-6 py-4 border-t border-gray-100 dark:border-gray-700/40 bg-gray-50/50 dark:bg-gray-900/30 rounded-b-2xl flex flex-wrap items-center gap-3 sm:gap-6">
+        <x-slot:footer>
             <div class="flex items-center gap-1">
                 <div class="text-indigo-500 dark:text-indigo-400 flex items-center justify-center shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -88,12 +83,11 @@
                     <span class="text-[0.75em] font-medium opacity-75" x-text="currencyLabel">{{ $currencyLabel }}</span></span>
                 </div>
             </div>
-        </div>
-    </div>
-    <div
-        class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs flex flex-col justify-between transition-all duration-200 hover:shadow-md">
-        <div class="px-5 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-700/40">
-            <div class="flex flex-wrap items-center gap-2.5">
+        </x-slot:footer>
+    </x-ui.card>
+    <x-ui.card class="justify-between transition-all duration-200 hover:shadow-md" body-class="p-5 sm:p-6 flex-1 flex flex-col items-center justify-center">
+        <x-slot:header>
+            <div class="flex flex-wrap items-center gap-2.5 w-full">
                 <div class="text-indigo-500 dark:text-indigo-400 flex items-center justify-center shrink-0">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -107,16 +101,9 @@
                     {{-- this card sits at the page's left edge: open the tooltip rightwards so it isn't pushed off-screen --}}
                     <span class="contents [&_[role=tooltip]]:start-auto! [&_[role=tooltip]]:-end-2!"><x-ui.info-tip title="کانال‌های ثبت و مبدا سفارشات" text="سهم خرید آنلاین از پرتال در برابر ثبت مستقیم نماینده"/></span>
                 </div>
-                <x-ui.kebab-menu class="sm:hidden ms-auto" label="عملیات سفارشات" size="sm">
-                    <x-portal.dropdown-item icon="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" :href="route('reseller.orders.index')">مدیریت سفارشات</x-portal.dropdown-item>
-                </x-ui.kebab-menu>
-                <a href="{{ route('reseller.orders.index') }}" class="max-sm:hidden ms-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition-colors shrink-0 whitespace-nowrap cursor-pointer">
-                    <span>مدیریت سفارشات</span>
-                    <svg class="w-3.5 h-3.5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                </a>
+                <x-ui.header-actions menu-label="عملیات سفارشات" :items="[['label' => 'مدیریت سفارشات', 'href' => route('reseller.orders.index'), 'icon' => 'M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z', 'tone' => 'indigo']]" />
             </div>
-        </div>
-        <div class="p-5 sm:p-6 flex-1 flex flex-col items-center justify-center">
+        </x-slot:header>
             @if($totalOrdersCount > 0)
                 <div class="relative h-48 sm:h-52 w-full flex items-center justify-center">
                     <canvas class="relative z-10" id="resellerStatusChart" aria-label="نمودار مبدا سفارشات" role="img"></canvas>
@@ -139,7 +126,7 @@
                                 <span class="text-gray-900 dark:text-white tabular-nums font-black">{{ reseller_fa_num($onlineOrdersCount) }} سفارش</span>
                                 <span class="text-purple-600 dark:text-purple-400 font-normal text-xs ms-1">({{ reseller_fa_num(number_format($onlineOrdersRatio, 1)) }}٪)</span>
                             </span>
-                            <span class="ms-auto text-xs text-gray-400 font-medium tabular-nums">{{ $money($onlineOrdersRevenue) }}</span>
+                            <span class="ms-auto text-xs text-gray-400 font-medium tabular-nums"><x-ui.money :amount="$onlineOrdersRevenue" :currency="$currencyLabel" /></span>
                         </div>
                     </div>
                     <div
@@ -152,7 +139,7 @@
                                 <span class="text-gray-900 dark:text-white tabular-nums font-black">{{ reseller_fa_num($manualOrdersCount) }} سفارش</span>
                                 <span class="text-blue-600 dark:text-blue-400 font-normal text-xs ms-1">({{ reseller_fa_num(number_format($manualOrdersRatio, 1)) }}٪)</span>
                             </span>
-                            <span class="ms-auto text-xs text-gray-400 font-medium tabular-nums">{{ $money($manualOrdersRevenue) }}</span>
+                            <span class="ms-auto text-xs text-gray-400 font-medium tabular-nums"><x-ui.money :amount="$manualOrdersRevenue" :currency="$currencyLabel" /></span>
                         </div>
                     </div>
                 </div>
@@ -165,45 +152,29 @@
                     </x-slot:icon>
                 </x-ui.empty-state>
             @endif
-        </div>
-        <div
-            class="px-5 sm:px-6 py-3.5 border-t border-gray-100 dark:border-gray-700/40 bg-gray-50/50 dark:bg-gray-900/30 rounded-b-2xl flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+        <x-slot:footer>
             <span class="text-gray-500 dark:text-gray-400">
                 ارزش کل: <strong
-                    class="text-gray-900 dark:text-white tabular-nums font-black">{{ $money($onlineOrdersRevenue + $manualOrdersRevenue) }}</strong>
+                    class="text-gray-900 dark:text-white tabular-nums font-black"><x-ui.money :amount="$onlineOrdersRevenue + $manualOrdersRevenue" :currency="$currencyLabel" /></strong>
             </span>
-        </div>
-    </div>
+        </x-slot:footer>
+    </x-ui.card>
 
 </section>
 
 <section class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start mt-6">
-    <div
-        class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs flex flex-col justify-between transition-all duration-200 hover:shadow-md">
-        <div
-            class="px-5 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-700/40 flex flex-wrap items-center justify-between gap-4">
-            <div class="space-y-1">
-                <div class="flex items-center gap-2.5">
-                    <span class="text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                        </svg>
-                    </span>
-                    <h2 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">
-                        برآورد نقدینگی و سررسیدها
-                    </h2>
-                    <x-ui.info-tip title="پیش‌بینی سررسید سفارشات و جریان نقدینگی" text="برآورد سامانه‌های در آستانه انقضا و گردش حاصل از تمدید در ۳ ماه آتی"/>
-                </div>
-            </div>
-        </div>
-        <div class="p-6 flex-1 flex flex-col justify-center">
+    <x-ui.card class="justify-between transition-all duration-200 hover:shadow-md" title="برآورد نقدینگی و سررسیدها" tip="برآورد سامانه‌های در آستانه انقضا و گردش حاصل از تمدید در ۳ ماه آتی" tip-title="پیش‌بینی سررسید سفارشات و جریان نقدینگی" icon-tone="cyan" body-class="p-6 flex-1 flex flex-col justify-center" footer-class="block! p-5! sm:p-6! bg-gray-50/60! dark:bg-gray-900/40!">
+        <x-slot:icon>
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+        </x-slot:icon>
             <div class="relative h-64 sm:h-72 w-full">
                 <canvas id="resellerPipelineChart" aria-label="نمودار پیش‌بینی سررسید لایسنس‌ها و جریان نقدینگی"
                         role="img"></canvas>
             </div>
-        </div>
-        <div class="p-5 sm:p-6 border-t border-gray-100 dark:border-gray-700/40 bg-gray-50/60 dark:bg-gray-900/40 rounded-b-2xl">
+        <x-slot:footer>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 @php
                     $pct30 = $totalPipelineRevenue > 0 ? round(($pipelineData['30d']['revenue'] / $totalPipelineRevenue) * 100) : 0;
@@ -222,7 +193,7 @@
                     <div>
                         <div
                             class="text-xs sm:text-sm font-black text-gray-900 dark:text-white tabular-nums tracking-tight">
-                            {{ $money($pipelineData['30d']['revenue']) }}
+                            <x-ui.money :amount="$pipelineData['30d']['revenue']" :currency="$currencyLabel" />
                         </div>
                         <div class="flex items-center justify-between text-xs text-gray-400 font-bold mt-2">
                             <span>سهم از تمدید</span>
@@ -243,7 +214,7 @@
                     <div>
                         <div
                             class="text-xs sm:text-sm font-black text-gray-900 dark:text-white tabular-nums tracking-tight">
-                            {{ $money($pipelineData['60d']['revenue']) }}
+                            <x-ui.money :amount="$pipelineData['60d']['revenue']" :currency="$currencyLabel" />
                         </div>
                         <div class="flex items-center justify-between text-xs text-gray-400 font-bold mt-2">
                             <span>سهم از تمدید</span>
@@ -264,7 +235,7 @@
                     <div>
                         <div
                             class="text-xs sm:text-sm font-black text-gray-900 dark:text-white tabular-nums tracking-tight">
-                            {{ $money($pipelineData['90d']['revenue']) }}
+                            <x-ui.money :amount="$pipelineData['90d']['revenue']" :currency="$currencyLabel" />
                         </div>
                         <div class="flex items-center justify-between text-xs text-gray-400 font-bold mt-2">
                             <span>سهم از تمدید</span>
@@ -274,33 +245,21 @@
                     </div>
                 </div>
             </div>
-        </div>
-    </div>
-    <div
-        class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs flex flex-col justify-between transition-all duration-200 hover:shadow-md">
-        <div
-            class="px-5 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-700/40 flex flex-wrap items-center justify-between gap-4">
-            <div class="space-y-1">
-                <div class="flex items-center gap-2.5">
-                    <span class="text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M11 3.05a2.5 2.5 0 100 5 2.5 2.5 0 000-5zm5 3a2.5 2.5 0 110 5 2.5 2.5 0 010-5zm-10.5 4a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM12 12a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"/>
-                        </svg>
-                    </span>
-                    <h2 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">
-                        ساختار جریان مالی
-                    </h2>
-                    <x-ui.info-tip title="ساختار و سلامت جریان مالی" text="ترکیب درآمد وصولی، مطالبات در انتظار و ظرفیت بالقوه تمدیدها"/>
-                </div>
-            </div>
-
+        </x-slot:footer>
+    </x-ui.card>
+    <x-ui.card class="justify-between transition-all duration-200 hover:shadow-md" title="ساختار جریان مالی" tip="ترکیب درآمد وصولی، مطالبات در انتظار و ظرفیت بالقوه تمدیدها" tip-title="ساختار و سلامت جریان مالی" icon-tone="emerald" body-class="p-5 sm:p-6 flex-1 flex flex-col items-center justify-center" footer-class="py-4!">
+        <x-slot:icon>
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M11 3.05a2.5 2.5 0 100 5 2.5 2.5 0 000-5zm5 3a2.5 2.5 0 110 5 2.5 2.5 0 010-5zm-10.5 4a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM12 12a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"/>
+            </svg>
+        </x-slot:icon>
+        <x-slot:actions>
             <div class="flex items-center gap-2 ms-auto max-sm:[&>span]:text-[10px]! max-sm:[&>span]:px-2!">
                 <x-ui.badge variant="emerald" size="md"><span class="inline-flex items-center gap-1.5"><span>وصول نقدی:</span>
                     <span class="tabular-nums">{{ reseller_fa_num(number_format($collectionRate, 1)) }}٪</span></span></x-ui.badge>
             </div>
-        </div>
-        <div class="p-5 sm:p-6 flex-1 flex flex-col items-center justify-center">
+        </x-slot:actions>
             @if($totalFinancialVolume > 0)
                 <div class="relative h-48 sm:h-52 w-full flex items-center justify-center">
                     <canvas class="relative z-10" id="resellerRevenueCompChart" aria-label="نمودار ساختار جریان مالی" role="img"></canvas>
@@ -308,7 +267,7 @@
                         class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-4">
                         <span class="text-xs font-bold text-gray-400">گردش کل ۳ وجهی</span>
                         <span class="text-sm sm:text-base font-black text-gray-900 dark:text-white tabular-nums mt-0.5">
-                            {{ $money($totalFinancialVolume) }}
+                            <x-ui.money :amount="$totalFinancialVolume" :currency="$currencyLabel" />
                         </span>
                     </div>
                 </div>
@@ -327,7 +286,7 @@
                         </span>
                         <div class="flex items-center gap-2 ms-auto">
                             <span
-                                class="text-gray-900 dark:text-white tabular-nums font-black">{{ $money($revenueComposition['collected']['amount']) }}</span>
+                                class="text-gray-900 dark:text-white tabular-nums font-black"><x-ui.money :amount="$revenueComposition['collected']['amount']" :currency="$currencyLabel" /></span>
                             <span class="text-emerald-600 dark:text-emerald-400 font-bold text-xs">({{ reseller_fa_num(number_format($collectedRatio, 1)) }}٪)</span>
                         </div>
                     </div>
@@ -341,7 +300,7 @@
                         </span>
                         <div class="flex items-center gap-2 ms-auto">
                             <span
-                                class="text-gray-900 dark:text-white tabular-nums font-black">{{ $money($revenueComposition['receivables']['amount']) }}</span>
+                                class="text-gray-900 dark:text-white tabular-nums font-black"><x-ui.money :amount="$revenueComposition['receivables']['amount']" :currency="$currencyLabel" /></span>
                             <span class="text-amber-600 dark:text-amber-400 font-bold text-xs">({{ reseller_fa_num(number_format($receivablesRatio, 1)) }}٪)</span>
                         </div>
                     </div>
@@ -355,7 +314,7 @@
                         </span>
                         <div class="flex items-center gap-2 ms-auto">
                             <span
-                                class="text-gray-900 dark:text-white tabular-nums font-black">{{ $money($revenueComposition['forecasted']['amount']) }}</span>
+                                class="text-gray-900 dark:text-white tabular-nums font-black"><x-ui.money :amount="$revenueComposition['forecasted']['amount']" :currency="$currencyLabel" /></span>
                             <span class="text-indigo-600 dark:text-indigo-400 font-bold text-xs">({{ reseller_fa_num(number_format($forecastedRatio, 1)) }}٪)</span>
                         </div>
                     </div>
@@ -369,9 +328,7 @@
                     </x-slot:icon>
                 </x-ui.empty-state>
             @endif
-        </div>
-        <div
-            class="px-5 sm:px-6 py-4 border-t border-gray-100 dark:border-gray-700/40 bg-gray-50/50 dark:bg-gray-900/30 rounded-b-2xl flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+        <x-slot:footer>
             <span class="flex items-center gap-2 text-gray-600 dark:text-gray-300">
                 @if($unpaidInvoicesCount === 0)
                     <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
@@ -381,14 +338,9 @@
                         class="tabular-nums font-black text-amber-600 dark:text-amber-400">{{ reseller_fa_num($unpaidInvoicesCount) }} فاکتور در انتظار پیگیری</span>
                 @endif
             </span>
-            <a href="{{ route('reseller.invoices.index', ['status' => 'unpaid']) }}"
-               class="ms-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition-colors shrink-0 whitespace-nowrap cursor-pointer">
-                <span>مشاهده مالی</span>
-                <svg class="w-3.5 h-3.5 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-            </a>
-        </div>
-    </div>
+            <x-ui.link-button class="ms-auto" :href="route('reseller.invoices.index', ['status' => 'unpaid'])">مشاهده مالی</x-ui.link-button>
+        </x-slot:footer>
+    </x-ui.card>
+
 
 </section>

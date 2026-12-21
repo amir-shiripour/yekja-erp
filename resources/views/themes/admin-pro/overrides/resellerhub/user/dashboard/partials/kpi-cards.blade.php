@@ -97,7 +97,7 @@
                     {{ reseller_fa_num($paidInvoicesCount) }} فاکتور وصول‌شده
                 </span>
                 <span>
-                    کل دوره‌ها: {{ $money($totalRevenue) }}
+                    کل دوره‌ها: <x-ui.money :amount="$totalRevenue" :currency="$currencyLabel" />
                 </span>
             </div>
         </div>
@@ -122,7 +122,7 @@
 
                 <div class="mt-1.5 flex items-baseline gap-1.5 min-w-0">
                     <span class="text-xl sm:text-2xl font-black text-gray-900 dark:text-white leading-tight">
-                        {{ $money($unpaidInvoicesTotal) }}
+                        <x-ui.money :amount="$unpaidInvoicesTotal" :currency="$currencyLabel" />
                     </span>
                 </div>
             </div>
@@ -133,7 +133,7 @@
                     {{ reseller_fa_num($unpaidInvoicesCount) }} فاکتور باز
                 </span>
                 <span>
-                    میانگین سامانه: {!! $arpu > 0 ? $money($arpu) : '—' !!}
+                    میانگین سامانه: @if($arpu > 0)<x-ui.money :amount="$arpu" :currency="$currencyLabel" />@else—@endif
                 </span>
             </div>
         </div>

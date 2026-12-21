@@ -65,10 +65,8 @@
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div
-            class="lg:col-span-7 bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs flex flex-col justify-between transition-all duration-200 hover:shadow-md">
-            <div
-                class="px-5 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-700/40 flex flex-wrap items-center justify-between gap-4">
+        <x-ui.card class="lg:col-span-7 justify-between transition-all duration-200 hover:shadow-md" body-class="p-5 sm:p-6 flex-1 flex flex-col justify-center">
+            <x-slot:header>
                 <div class="space-y-1">
                     <div class="flex items-center gap-2.5">
                         <div
@@ -94,8 +92,7 @@
                 <x-ui.segmented-button model="quotaTab"
                                        :options="['features' => 'قابلیت‌های تجاری', 'limits' => 'سقف‌ها و سهمیه‌ها']"
                                        x-on:change="switchCapabilitiesView($event.detail)" />
-            </div>
-            <div class="p-5 sm:p-6 flex-1 flex flex-col justify-center">
+            </x-slot:header>
                 <div class="relative h-64 sm:h-72 w-full">
                     <canvas id="resellerCapabilitiesChart" aria-label="نمودار تحلیل قابلیت‌ها و سقف‌ها"
                             role="img"></canvas>
@@ -157,51 +154,28 @@
                         </button>
                     @endif
                 </div>
-            </div>
-            <div
-                class="px-5 sm:px-6 py-3.5 border-t border-gray-100 dark:border-gray-700/40 bg-gray-50/50 dark:bg-gray-900/30 rounded-b-2xl flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+            <x-slot:footer>
                 <span class="text-gray-500 dark:text-gray-400">
                     <strong class="text-indigo-600 dark:text-indigo-400 font-black tabular-nums">
                         {{ reseller_fa_num(number_format($avgFeaturesPerTenant, 1)) }} قابلیت
                     </strong>
                     میانگین هر سامانه
                 </span>
-                <a href="{{ route('reseller.tenants.index') }}" class="max-sm:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition-colors shrink-0 whitespace-nowrap cursor-pointer">
-                    <span>مشاهده لیست سامانه‌ها</span>
-                    <svg class="w-3.5 h-3.5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                </a>
-            </div>
-        </div>
-        <div
-            class="lg:col-span-5 bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs flex flex-col justify-between transition-all duration-200 hover:shadow-md">
-            <div
-                class="px-5 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-700/40 flex flex-wrap items-center justify-between gap-4">
-                <div class="space-y-1">
-                    <div class="flex items-center gap-2.5">
-                        <div
-                        class="text-indigo-500 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <x-ui.link-button class="max-sm:hidden" :href="route('reseller.tenants.index')">مشاهده لیست سامانه‌ها</x-ui.link-button>
+            </x-slot:footer>
+        </x-ui.card>
+        <x-ui.card class="lg:col-span-5 justify-between transition-all duration-200 hover:shadow-md" title="سهم بازار پکیج‌ها" tip="ترکیب پکیج های فعال در سامانه‌های کاربران زیرمجموعه" body-class="p-5 sm:p-6 flex-1 flex flex-col items-center justify-center">
+            <x-slot:icon>
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                       d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/>
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                       d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/>
                             </svg>
-                        </div>
-                        <h2 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">
-                            سهم بازار پکیج‌ها
-                        </h2>
-                        <x-ui.info-tip title="سهم بازار پکیج‌ها" text="ترکیب پکیج های فعال در سامانه‌های کاربران زیرمجموعه"/>
-                    </div>
-                </div>
-                <a href="{{ route('reseller.packages.index') }}" class="max-sm:hidden ms-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/50 dark:hover:bg-purple-950/80 text-purple-700 dark:text-purple-300 text-xs font-bold transition-colors shrink-0 whitespace-nowrap cursor-pointer">
-                    <span>مدیریت پکیج ها</span>
-                    <svg class="w-3.5 h-3.5 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                </a>
-                <x-ui.kebab-menu class="sm:hidden ms-auto" label="عملیات پکیج‌ها" size="sm">
-                    <x-portal.dropdown-item icon="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" :href="route('reseller.packages.index')">مدیریت پکیج ها</x-portal.dropdown-item>
-                </x-ui.kebab-menu>
-            </div>
-            <div class="p-5 sm:p-6 flex-1 flex flex-col items-center justify-center">
+            </x-slot:icon>
+            <x-slot:actions>
+                <x-ui.header-actions menu-label="عملیات پکیج‌ها" :items="[['label' => 'مدیریت پکیج ها', 'href' => route('reseller.packages.index'), 'icon' => 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4', 'tone' => 'purple']]" />
+            </x-slot:actions>
                 @if($packageDistribution->isNotEmpty())
                     <div class="relative h-48 sm:h-52 w-full flex items-center justify-center">
                         <canvas class="relative z-10" id="resellerPackagesChart" aria-label="نمودار سهم پکیج‌ها" role="img"></canvas>
@@ -252,37 +226,21 @@
                         </x-slot:icon>
                     </x-ui.empty-state>
                 @endif
-            </div>
-            <div
-                class="px-5 sm:px-6 py-3.5 border-t border-gray-100 dark:border-gray-700/40 bg-gray-50/50 dark:bg-gray-900/30 rounded-b-2xl flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+            <x-slot:footer>
                 <span class="text-gray-500 dark:text-gray-400">
                     <strong class="text-gray-900 dark:text-white tabular-nums font-black">{{ reseller_fa_num($packagesCount) }}</strong> پکیج تعریف‌شده
                 </span>
-            </div>
-        </div>
+            </x-slot:footer>
+        </x-ui.card>
     </div>
 
-    <div
-        class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs flex flex-col justify-between transition-all duration-200 hover:shadow-md">
-        <div
-            class="px-5 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-700/40 flex flex-wrap items-center justify-between gap-4">
-            <div class="space-y-1">
-                <div class="flex items-center gap-2.5">
-                    <span
-                        class="text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0">
+    <x-ui.card class="justify-between transition-all duration-200 hover:shadow-md" title="طول عمر سامانه‌ها" icon-tone="teal" footer-class="max-sm:justify-center max-sm:text-center" body-class="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <x-slot:icon>
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                   d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
                         </svg>
-                    </span>
-                    <h2 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">
-                         طول عمر سامانه‌ها
-                    </h2>
-                </div>
-            </div>
-        </div>
-
-        <div class="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        </x-slot:icon>
             <div class="lg:col-span-7">
                 <div class="relative h-60 sm:h-64 w-full">
                     <canvas id="resellerRetentionChart" aria-label="نمودار طول عمر سامانه" role="img"></canvas>
@@ -346,10 +304,7 @@
                     </div>
                 </div>
             </div>
-
-        </div>
-        <div
-            class="px-5 sm:px-6 py-3.5 border-t border-gray-100 dark:border-gray-700/40 bg-gray-50/50 dark:bg-gray-900/30 rounded-b-2xl flex flex-wrap items-center justify-between max-sm:justify-center max-sm:text-center gap-2 text-xs font-bold">
+        <x-slot:footer>
             <span class="text-gray-500 dark:text-gray-400">
                 شاخص ماندگاری ۳ ماهه نخست:
                 <strong class="text-teal-600 dark:text-teal-400 tabular-nums font-black">
@@ -357,8 +312,8 @@
                 </strong>
             </span>
             <span class="text-gray-400 text-xs">به‌روزرسانی همگام با پایگاه داده</span>
-        </div>
-    </div>
+        </x-slot:footer>
+    </x-ui.card>
 
 </div>
 
