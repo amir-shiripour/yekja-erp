@@ -97,33 +97,15 @@
                     <canvas id="resellerCapabilitiesChart" aria-label="نمودار تحلیل قابلیت‌ها و سقف‌ها"
                             role="img"></canvas>
                 </div>
-                <div x-show="quotaTab === 'features'" x-data="{ more: false }" class="mt-6 w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <x-ui.show-more x-show="quotaTab === 'features'" :count="$featuresStats->count()" class="mt-6 w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     @foreach($featuresStats as $f)
-                        @php $legendExtra = $loop->index >= 6; @endphp
-                        <div @if($legendExtra) x-show="more" x-collapse @endif
-                            class="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 text-xs font-bold p-2.5 rounded-xl bg-gray-50/70 dark:bg-gray-900/40 border border-gray-100/80 dark:border-gray-800/60">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <span class="w-2.5 h-2.5 rounded-full shrink-0"
-                                      style="background-color: {{ $f['color'] }};"></span>
-                                <span class="text-gray-700 dark:text-gray-300 min-w-0 break-words"
-                                      title="{{ $f['name'] }}">{{ $f['name'] }}</span>
-                            </div>
-                            <div class="flex items-center gap-2 shrink-0 whitespace-nowrap ms-auto">
-                                <span class="text-gray-900 dark:text-white tabular-nums font-black">{{ reseller_fa_num($f['count']) }} سامانه</span>
-                                <span
-                                    class="font-bold tabular-nums text-xs {{ $f['count'] > 0 ? 'text-indigo-600 dark:text-indigo-400' : 'text-gray-400' }}">({{ reseller_fa_num(number_format($f['ratio'], 1)) }}٪)</span>
-                            </div>
-                        </div>
+                        <x-ui.legend-row :color="$f['color']" :label="$f['name']" :extra="$loop->index >= 6"
+                                         :value="reseller_fa_num($f['count']) . ' سامانه'"
+                                         :percent="'(' . reseller_fa_num(number_format($f['ratio'], 1)) . '٪)'"
+                                         :percent-class="$f['count'] > 0 ? 'text-indigo-600 dark:text-indigo-400' : 'text-gray-400'" />
                     @endforeach
-                    @if($featuresStats->count() > 6)
-                        <button type="button" @click="more = !more" :aria-expanded="more.toString()"
-                                class="sm:col-span-2 w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/40 transition-colors cursor-pointer">
-                            <span x-text="more ? 'نمایش کمتر' : 'نمایش بیشتر ({{ reseller_fa_num($featuresStats->count() - 6) }})'"></span>
-                            <svg class="w-3.5 h-3.5 transition-transform duration-300" :class="more && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                        </button>
-                    @endif
-                </div>
-                <div x-show="quotaTab === 'limits'" x-cloak x-data="{ more: false }" class="mt-6 w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                </x-ui.show-more>
+                <x-ui.show-more x-show="quotaTab === 'limits'" x-cloak :count="$limitsStats->count()" class="mt-6 w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     @foreach($limitsStats as $l)
                         @php $legendExtra = $loop->index >= 6; @endphp
                         <div @if($legendExtra) x-show="more" x-collapse @endif
@@ -146,14 +128,7 @@
                             </div>
                         </div>
                     @endforeach
-                    @if($limitsStats->count() > 6)
-                        <button type="button" @click="more = !more" :aria-expanded="more.toString()"
-                                class="sm:col-span-2 w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/40 transition-colors cursor-pointer">
-                            <span x-text="more ? 'نمایش کمتر' : 'نمایش بیشتر ({{ reseller_fa_num($limitsStats->count() - 6) }})'"></span>
-                            <svg class="w-3.5 h-3.5 transition-transform duration-300" :class="more && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                        </button>
-                    @endif
-                </div>
+                </x-ui.show-more>
             <x-slot:footer>
                 <span class="text-gray-500 dark:text-gray-400">
                     <strong class="text-indigo-600 dark:text-indigo-400 font-black tabular-nums">
@@ -187,36 +162,14 @@
                             <span class="text-xs font-bold text-gray-400">کل لایسنس‌ها</span>
                         </div>
                     </div>
-                    <div class="mt-6 w-full space-y-2" x-data="{ more: false }">
+                    <x-ui.show-more class="mt-6 w-full space-y-2" :count="$packageDistribution->count()" button-class="">
                         @foreach($packageDistribution as $pkg)
-                        @php $legendExtra = $loop->index >= 6; @endphp
-                            <div @if($legendExtra) x-show="more" x-collapse @endif
-                                class="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 text-xs font-bold p-2.5 rounded-xl bg-gray-50/70 dark:bg-gray-900/40 border border-gray-100/80 dark:border-gray-800/60">
-                                <div class="flex items-center gap-2 min-w-0">
-                                    <span class="w-2.5 h-2.5 rounded-full shrink-0"
-                                          style="background-color: {{ $pkg['color'] }};"></span>
-                                    <span class="text-gray-700 dark:text-gray-300 min-w-0 break-words"
-                                          title="{{ $pkg['name'] }}">
-                                        {{ $pkg['name'] }}
-                                    </span>
-                                </div>
-                                <div class="text-end shrink-0 whitespace-nowrap ms-auto">
-                                    <span class="text-gray-900 dark:text-white tabular-nums font-black">
-                                        {{ reseller_fa_num($pkg['count']) }} سامانه
-                                    </span>
-                                    <span class="font-bold text-xs ms-1 tabular-nums"
-                                          style="color: {{ $pkg['color'] }};">({{ reseller_fa_num(number_format($pkg['ratio'], 1)) }}٪)</span>
-                                </div>
-                            </div>
+                            <x-ui.legend-row :color="$pkg['color']" :label="$pkg['name']" :extra="$loop->index >= 6"
+                                             :value="reseller_fa_num($pkg['count']) . ' سامانه'"
+                                             :percent="'(' . reseller_fa_num(number_format($pkg['ratio'], 1)) . '٪)'"
+                                             :percent-color="$pkg['color']" />
                         @endforeach
-                    @if($packageDistribution->count() > 6)
-                        <button type="button" @click="more = !more" :aria-expanded="more.toString()"
-                                class="sm:col-span-2 w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/40 transition-colors cursor-pointer">
-                            <span x-text="more ? 'نمایش کمتر' : 'نمایش بیشتر ({{ reseller_fa_num($packageDistribution->count() - 6) }})'"></span>
-                            <svg class="w-3.5 h-3.5 transition-transform duration-300" :class="more && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                        </button>
-                    @endif
-                    </div>
+                    </x-ui.show-more>
                 @else
                     <x-ui.empty-state class="w-full" title="پکیجی برای سامانه‌ها تعریف نشده است" :description="null">
                         <x-slot:icon>
