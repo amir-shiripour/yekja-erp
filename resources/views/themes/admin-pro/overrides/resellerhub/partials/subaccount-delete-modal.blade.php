@@ -1,5 +1,5 @@
+<div x-data="subAccountDeleteModalComponent()" @keydown.escape.window="closeModal()">
 <x-ui.modal id="subaccount-delete-modal"
-            x-data="subAccountDeleteModalComponent()"
             show="open"
             close="closeModal()"
             z-index="z-[99998]"
@@ -8,14 +8,12 @@
             role="dialog"
             aria-modal="true"
             aria-labelledby="subaccount-delete-title"
-            dir="rtl"
-            @keydown.escape.window="closeModal()">
+            dir="rtl">
 
     {{-- HEADER: Icon + Title & Warning Badge --}}
-    <div class="flex items-start gap-4">
-        <div
-            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 border border-rose-100 dark:border-rose-800/50 shadow-2xs">
-            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <div class="flex items-start gap-3 pb-4 border-b border-gray-100 dark:border-gray-700">
+        <div class="shrink-0 text-rose-600 dark:text-rose-400 mt-0.5">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
             </svg>
@@ -74,8 +72,7 @@
 
     {{-- CASE 2: NO CONNECTED TENANTS --}}
     <template x-if="subAccount && subAccount.tenants_count === 0">
-        <div
-            class="p-4 rounded-2xl border border-gray-200/80 dark:border-gray-700/60 bg-gray-50/60 dark:bg-gray-900/35 text-xs text-gray-600 dark:text-gray-300 leading-relaxed space-y-1.5">
+        <div class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed space-y-1.5">
             <p class="font-medium text-gray-900 dark:text-gray-100" x-html="withoutTenantsDesc()"></p>
             <p class="text-xs text-gray-500 dark:text-gray-400 leading-normal">{{ __('resellerhub::messages.subaccounts.delete_without_tenants_sub') }}</p>
         </div>
@@ -83,7 +80,7 @@
 
     {{-- ACTION AREA: STAGE IDLE (CANCEL + HOLD TO CONFIRM BUTTONS) --}}
     <template x-if="stage === 'idle'">
-        <div class="pt-4 border-t border-gray-100 dark:border-gray-700 grid grid-cols-2 gap-3">
+        <div class="pt-1 mb-0! grid grid-cols-2 gap-3">
             {{-- Cancel Button --}}
             <button type="button"
                     id="btn-subaccount-cancel"
@@ -128,69 +125,40 @@
         </div>
     </template>
 
-    {{-- ACTION AREA: STAGE UNDO (dqnamo UndoNotice with linear draining clip-path) --}}
-    <template x-if="stage === 'undo'">
-        <div class="pt-4 border-t border-gray-100 dark:border-gray-700">
-            <div
-                class="flex h-12 items-center justify-between gap-3 rounded-2xl border border-gray-200/80 dark:border-gray-700/60 bg-gray-50/60 dark:bg-gray-900/35 p-2 px-3.5"
-                role="status">
+</x-ui.modal>
+
+{{-- Undo / deleting notice: dark bottom toast after the hold completes (the modal is closed by then) --}}
+<div x-show="stage !== 'idle'" x-cloak style="display: none;"
+     x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-4"
+     x-transition:leave="transition ease-in duration-150" x-transition:leave-end="opacity-0 translate-y-4"
+     class="fixed z-[99999] bottom-24 md:bottom-6 inset-x-4 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-[26rem]"
+     dir="rtl" role="status" aria-live="polite">
+    <div class="flex items-center justify-between gap-3 rounded-2xl bg-gray-900 dark:bg-gray-950 border border-gray-800 shadow-2xl px-3.5 py-2.5 text-white">
+        <template x-if="stage === 'undo'">
+            <div class="flex w-full items-center justify-between gap-3">
                 <div class="flex min-w-0 items-center gap-2.5">
-                    <div
-                        class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                             stroke-width="2.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                        </svg>
-                    </div>
-                    <p class="truncate font-bold text-gray-800 dark:text-gray-200 text-xs"
-                       x-text="undoNoticeText()"></p>
+                    <span class="shrink-0 text-emerald-400">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                    </span>
+                    <p class="truncate font-bold text-xs" x-text="undoNoticeText()"></p>
                 </div>
-
-                {{-- Undo Button with animated clip-path wipe countdown --}}
-                <button type="button"
-                        id="btn-subaccount-undo"
-                        @click="triggerUndo()"
-                        class="relative isolate flex h-8.5 min-w-24 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 font-bold text-gray-800 dark:text-gray-100 text-xs outline-none transition-transform duration-150 active:scale-[0.97] shrink-0 shadow-xs">
-                    <span class="flex items-center gap-1.5">
-                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                             stroke-width="2.5">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                  d="M3 10h10a5 5 0 0 1 5 5v2m0 0l-3-3m3 3l3-3"/>
-                        </svg>
-                        <span>{{ __('resellerhub::messages.subaccounts.undo') }}</span>
-                    </span>
-
-                    {{-- Draining overlay layer showing remaining countdown visually --}}
-                    <span aria-hidden="true"
-                          class="absolute inset-0 flex items-center justify-center gap-1.5 bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900 px-3 text-xs font-bold pointer-events-none"
-                          :style="undoClipStyle">
-                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                             stroke-width="2.5">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                  d="M3 10h10a5 5 0 0 1 5 5v2m0 0l-3-3m3 3l3-3"/>
-                        </svg>
-                        <span>{{ __('resellerhub::messages.subaccounts.undo') }}</span>
-                    </span>
+                <button type="button" id="btn-subaccount-undo" @click="triggerUndo()"
+                        class="relative isolate flex h-8.5 min-w-20 cursor-pointer items-center justify-center overflow-hidden rounded-xl bg-white/10 hover:bg-white/15 px-3 font-bold text-white text-xs outline-none transition-transform duration-150 active:scale-[0.97] shrink-0">
+                    <span class="flex items-center gap-1.5"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 0 1 5 5v2m0 0l-3-3m3 3l3-3"/></svg><span>لغو</span></span>
+                    {{-- draining countdown layer --}}
+                    <span aria-hidden="true" class="absolute inset-0 flex items-center justify-center gap-1.5 bg-white text-gray-900 px-3 text-xs font-bold pointer-events-none" :style="undoClipStyle"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 0 1 5 5v2m0 0l-3-3m3 3l3-3"/></svg><span>لغو</span></span>
                 </button>
             </div>
-        </div>
-    </template>
-
-    {{-- ACTION AREA: STAGE EXECUTING (SERVER IN PROGRESS) --}}
-    <template x-if="stage === 'executing'">
-        <div class="pt-4 border-t border-gray-100 dark:border-gray-700">
-            <div
-                class="flex h-11 items-center justify-center gap-2.5 rounded-xl bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-bold">
-                <svg class="w-4 h-4 animate-spin text-rose-600" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
-                            stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                </svg>
+        </template>
+        <template x-if="stage === 'executing'">
+            <div class="flex w-full items-center gap-2.5 py-1.5 text-xs font-bold">
+                <svg class="w-4 h-4 animate-spin text-rose-400" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
                 <span>{{ __('resellerhub::messages.subaccounts.deleting_in_progress') }}</span>
             </div>
-        </div>
-    </template>
-</x-ui.modal>
+        </template>
+    </div>
+</div>
+</div>
 
 <script>
     function subAccountDeleteModalComponent() {
@@ -249,7 +217,8 @@
             },
 
             closeModal() {
-                if (this.stage === 'executing') return;
+                // only the open modal closes; Esc while the undo toast runs must not cancel the delete silently
+                if (!this.open || this.stage !== 'idle') return;
                 this.resetAll();
                 this.open = false;
             },
@@ -340,6 +309,7 @@
             // --- UNDO STAGE LOGIC ---
             enterUndoStage() {
                 this.stage = 'undo';
+                this.open = false;
                 this.undoStartTime = Date.now();
                 this.undoProgress = 100;
 
@@ -388,7 +358,7 @@
                     .then(async (res) => {
                         const data = await res.json().catch(() => ({}));
                         if (res.ok && data.success) {
-                            this.closeModal();
+                            this.resetAll();
                             if (window.showToast) {
                                 window.showToast(data.message, 'success');
                             } else {
@@ -400,6 +370,7 @@
                             this.subAccount.tenants = data.connected_tenants;
                             this.stage = 'idle';
                             this.holdProgress = 0;
+                            this.open = true;
                         } else {
                             this.stage = 'idle';
                             this.holdProgress = 0;

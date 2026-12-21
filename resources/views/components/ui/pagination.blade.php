@@ -329,10 +329,10 @@
                     <span>قبلی</span>
                 </button>
 
-                <div class="relative" @click.outside="jumpOpen = false">
+                <div class="relative flex-1 min-w-0" @click.outside="jumpOpen = false">
                     <button type="button"
                             @click="jumpOpen = !jumpOpen"
-                            class="inline-flex items-center gap-1 h-8 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/50 text-[11px] font-black text-indigo-700 dark:text-indigo-300 tabular-nums cursor-pointer">
+                            class="w-full inline-flex items-center justify-center gap-1 h-8 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/50 text-[11px] font-black text-indigo-700 dark:text-indigo-300 tabular-nums cursor-pointer">
                         <span>صفحه</span>
                         <span x-text="toFa({{ $pageVar }})"></span>
                         <span>از</span>
@@ -726,10 +726,10 @@
                         </span>
                     @endif
 
-                    <div class="relative" @click.outside="jumpOpen = false">
+                    <div class="relative flex-1 min-w-0" @click.outside="jumpOpen = false">
                         <button type="button"
                                 @click="jumpOpen = !jumpOpen"
-                                class="inline-flex items-center gap-1 h-8 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/50 text-[11px] font-black text-indigo-700 dark:text-indigo-300 tabular-nums cursor-pointer">
+                                class="w-full inline-flex items-center justify-center gap-1 h-8 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/50 text-[11px] font-black text-indigo-700 dark:text-indigo-300 tabular-nums cursor-pointer">
                             <span>صفحه {{ $faNum($currentPage) }} از {{ $faNum($lastPage) }}</span>
                             <svg class="w-3 h-3 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
