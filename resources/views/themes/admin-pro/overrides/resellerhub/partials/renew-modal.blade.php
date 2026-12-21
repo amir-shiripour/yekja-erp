@@ -107,8 +107,8 @@
                     </template>
                     {{-- Free-form months: opens the input below --}}
                     <div @click="if (!isCustomMonths) { isCustomMonths = true; if (!customMonthsInput) customMonthsInput = selectedMonths; }"
-                         :class="isCustomMonths ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 ring-2 ring-emerald-500/20' : 'border-gray-200/80 dark:border-gray-700/60 hover:border-gray-300 dark:hover:border-gray-600 bg-white dark:bg-gray-900/35 text-gray-700 dark:text-gray-300'"
-                         class="sm:col-span-2 p-3 rounded-xl border transition-all cursor-pointer flex items-center gap-2.5">
+                         :class="(selectedRenewTenant.periods.length % 2 === 0 ? 'sm:col-span-2 ' : '') + (isCustomMonths ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 ring-2 ring-emerald-500/20' : 'border-gray-200/80 dark:border-gray-700/60 hover:border-gray-300 dark:hover:border-gray-600 bg-white dark:bg-gray-900/35 text-gray-700 dark:text-gray-300')"
+                         class="p-3 rounded-xl border transition-all cursor-pointer flex items-center gap-2.5">
                         <span class="w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors"
                               :class="isCustomMonths ? 'border-emerald-500 bg-emerald-500' : 'border-gray-300 dark:border-gray-600'">
                             <span class="w-1.5 h-1.5 rounded-full bg-white" x-show="isCustomMonths"></span>

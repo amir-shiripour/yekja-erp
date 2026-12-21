@@ -427,8 +427,7 @@
             },
 
             undoNoticeText() {
-                const secondsLeft = Math.ceil((this.undoProgress / 100) * (this.undoDuration / 1000));
-                return this.i18n.undoNotice.replace(':seconds', this.toPersianDigits(secondsLeft));
+                return 'در حال حذف ..';
             }
         };
     }

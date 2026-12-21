@@ -29,6 +29,9 @@
     $managerEmail = $subAccount?->email ?? $subAccount?->user?->email ?? '—';
     $parentReseller = $tenant->reseller;
     $quotasSummary = $quotasSummary ?? app(TenantQuotaService::class)->getQuotasSummary($tenant);
+    $copyPlain = 'size-5! bg-transparent! border-0! shadow-none! text-gray-400! hover:text-indigo-600! dark:hover:text-indigo-400! [&.shadow-md]:bg-transparent! [&.shadow-md]:text-emerald-600! [&_svg.text-white]:text-emerald-600!';
+    $lbIcon = '[&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5';
+
 
     $activeModulesCount = $tenant->modules->where('is_active', true)->count();
     if ($activeModulesCount === 0 && $tenant->package && is_array($tenant->package->modules)) {
@@ -96,6 +99,7 @@
          class="max-w-screen-2xl mx-auto space-y-6 sm:space-y-8 relative">
 
         @include('resellerhub::partials.toast')
+        @include('resellerhub::partials.prevent-double-submit')
 
         {{-- Header & Quick Actions --}}
         @include('resellerhub::user.tenants.partials.show.header')
@@ -116,9 +120,17 @@
             ];
         @endphp
 
-        {{-- Tab bar: full pill bar on desktop, 2 tabs + "more" dropdown on mobile --}}
-        <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs [&>div]:border-b-0 [&>div]:rounded-2xl">
+        {{-- Tab bar: full pill bar from md; one scrollable segmented row below md --}}
+        <div class="max-md:hidden bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs [&>div]:border-b-0 [&>div]:rounded-2xl">
             <x-ui.responsive-tabs :tabs="$tenantTabs" active-var="activeTab" select-fn="setTab" :primary-count="2" />
+        </div>
+        @php
+            $tenantTabOptions = collect($tenantTabs)->mapWithKeys(fn ($t) => [$t['key'] => ['label' => $t['short'] ?? $t['label'], 'badge' => $t['badge'] ?? null]])->all();
+        @endphp
+        <div class="md:hidden -mx-0.5">
+            <x-ui.segmented-button model="activeTab" :options="$tenantTabOptions" aria-label="تب‌های پرونده"
+                                   x-on:change="setTab($event.detail)"
+                                   class="max-w-full flex-nowrap! overflow-x-auto scrollbar-thin [&>button]:flex-none! [&_span]:whitespace-nowrap!" />
         </div>
 
         {{-- Tab 1 Content: Overview & Subscription --}}

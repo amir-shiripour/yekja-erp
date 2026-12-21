@@ -1,28 +1,28 @@
 <x-ui.modal show="suspendModalOpen" close="!loading && closeModal()" panel-class="text-center">
 
     {{-- Dynamic Icon Badge --}}
-    <div
-        class="w-12 h-12 mx-auto rounded-2xl border flex items-center justify-center transition-colors duration-300 shadow-2xs"
-        :class="selectedTenant.suspended ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-100 dark:border-emerald-800/50' : 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border-amber-100 dark:border-amber-800/50'">
-        <template x-if="selectedTenant.suspended">
-            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                <path stroke-linecap="round" stroke-linejoin="round"
-                      d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/>
-            </svg>
-        </template>
-        <template x-if="!selectedTenant.suspended">
-            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round"
-                      d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zM10 7a2 2 0 114 0v4h-4V7z"/>
-            </svg>
-        </template>
-    </div>
-
-    {{-- Title & Body --}}
-    <div class="space-y-1.5">
-        <h3 class="text-sm sm:text-base font-black text-gray-900 dark:text-white"
-            x-text="selectedTenant.suspended ? ('رفع مسدودیت سامانه CRM ' + (selectedTenant.name || '')) : ('مسدودسازی سامانه CRM ' + (selectedTenant.name || ''))"></h3>
-        <p class="text-xs text-gray-500 dark:text-gray-400 leading-relaxed"
+    <div class="space-y-2">
+        <div class="flex items-start gap-2 text-right">
+            <div
+                class="flex items-center justify-center"
+                :class="selectedTenant.suspended ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'">
+                <template x-if="selectedTenant.suspended">
+                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/>
+                    </svg>
+                </template>
+                <template x-if="!selectedTenant.suspended">
+                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zM10 7a2 2 0 114 0v4h-4V7z"/>
+                    </svg>
+                </template>
+            </div>
+            <h3 class="text-right text-sm sm:text-base font-black text-gray-900 dark:text-white"
+                x-text="selectedTenant.suspended ? ('رفع مسدودیت سامانه CRM ' + (selectedTenant.name || '')) : ('مسدودسازی سامانه CRM ' + (selectedTenant.name || ''))"></h3>
+        </div>
+        <p class="text-right text-xs text-gray-500 dark:text-gray-400 leading-relaxed"
            x-text="selectedTenant.suspended ? 'با رفع مسدودیت، دسترسی کاربران و مشتریان به این سامانه CRM و سابدامین اختصاصی مجدداً فعال خواهد شد.' : 'با مسدود شدن (Suspend)، دسترسی کاربران به این سامانه CRM موقتاً قطع شده و امکان ورود به پنل را نخواهند داشت.'"></p>
     </div>
 

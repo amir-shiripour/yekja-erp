@@ -39,7 +39,7 @@
         </div>
 
 
-        <x-ui.accordion-card title="پکیج انتخاب‌شده" body-class="p-0! border-none! space-y-4" header-class="px-0! sm:px-0! border-b-0! rounded-none! hover:bg-transparent!" class="border-0! shadow-none! bg-transparent! rounded-none!">
+        <x-ui.accordion-card title="پکیج انتخاب‌شده" body-class="p-3 sm:p-4 space-y-4" header-class="px-4! sm:px-5! hover:bg-transparent!" class="border-gray-100! dark:border-gray-700/50! shadow-none! bg-gray-50/70! dark:bg-gray-900/30!">
             <x-slot:heading class="p-0 border-none!">
                 <template x-if="getActivePackage()">
                     <span>پکیج: <span class="text-indigo-600 dark:text-indigo-400" x-text="getActivePackage().name"></span></span>
@@ -83,9 +83,10 @@
 
         <template x-if="packages.length > 0">
             <div class="space-y-4">
-                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
-                    <template x-for="pkg in packages" :key="pkg.id">
-                        <div role="checkbox" tabindex="0" :aria-checked="activePackageId === pkg.id ? 'true' : 'false'"
+                {{-- 6 cards, the rest behind «نمایش بیشتر»; the selected package always stays visible --}}
+                <x-ui.show-more :count="count($packages ?? [])" button-class="col-span-full" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                    <template x-for="(pkg, pkgIdx) in packages" :key="pkg.id">
+                        <div x-show="more || pkgIdx < 6 || activePackageId === pkg.id" x-collapse role="checkbox" tabindex="0" :aria-checked="activePackageId === pkg.id ? 'true' : 'false'"
                                 @click="togglePackage(pkg)" @keydown.enter.prevent="togglePackage(pkg)" @keydown.space.prevent="togglePackage(pkg)"
                                 class="group relative focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 text-start rounded-2xl p-4 transition-all duration-200 cursor-pointer select-none overflow-hidden border"
                                 :class="activePackageId === pkg.id
@@ -204,7 +205,7 @@
                             </div>
                         </div>
                     </template>
-                </div>
+                </x-ui.show-more>
 
             </div>
         </template>

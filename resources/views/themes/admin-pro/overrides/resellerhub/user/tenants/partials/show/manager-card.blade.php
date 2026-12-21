@@ -1,12 +1,6 @@
 @php use Modules\ResellerHub\App\Models\ResellerKycSubmission;use Modules\ResellerHub\App\Services\Kyc\KycGateService; @endphp
-<div
-    class="bg-white dark:bg-gray-800 p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-700/50 flex flex-col justify-between h-full">
-    <h2 class="text-sm sm:text-base font-black text-gray-900 dark:text-white pb-3 border-b border-gray-100 dark:border-gray-700/50 min-h-[44px] flex items-center justify-between">
-        <span>مشخصات کاربری و حساب زیرمجموعه</span>
-        <x-ui.badge variant="indigo" size="md">خریدار سامانه</x-ui.badge>
-    </h2>
-
-    <div class="space-y-4 text-sm flex-1 pt-4">
+<x-ui.card title="مشخصات کاربری و حساب زیرمجموعه" class="h-full" body-class="p-4 sm:p-6 flex-1">
+    <div class="space-y-4 text-sm">
         <div class="flex justify-between items-center gap-3">
             <span class="text-gray-500 dark:text-gray-400 shrink-0 whitespace-nowrap">نام و نام خانوادگی:</span>
             <span class="font-bold text-gray-900 dark:text-white">{{ $managerName }}</span>
@@ -46,10 +40,7 @@
                         </svg>
                         <span>وضعیت احراز هویت (KYC)</span>
                     </span>
-                    <a href="{{ route('reseller.kyc.index', ['search' => $tenant->name]) }}"
-                       class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
-                        مدیریت درخواست‌ها
-                    </a>
+                    <x-ui.link-button :href="route('reseller.kyc.index', ['search' => $tenant->name])">مدیریت درخواست‌ها</x-ui.link-button>
                 </div>
 
                 <div
@@ -79,7 +70,7 @@
                                           class="m-0 shrink-0">
                                         @csrf
                                         <button type="submit"
-                                                class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold cursor-pointer">
+                                                class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-60">
                                             تایید سریع
                                         </button>
                                     </form>
@@ -152,47 +143,27 @@
 
             @if(isset($subAccount) && $subAccount)
                 <div class="pt-1 flex items-center justify-end">
-                    <a href="{{ route('reseller.sub-accounts.show', $subAccount->id) }}"
-                       class="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors">
-                        <span>مشاهده پرونده کامل کاربر زیرمجموعه</span>
-                        <svg class="w-3 h-3 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M14 5l7 7m0 0l-7 7m7-7H3"/>
-                        </svg>
-                    </a>
+                    <x-ui.link-button :href="route('reseller.sub-accounts.show', $subAccount->id)">مشاهده پرونده کامل کاربر زیرمجموعه</x-ui.link-button>
                 </div>
             @endif
         </div>
     </div>
-    <div class="pt-4 sm:pt-5 mt-4 border-t border-gray-100 dark:border-gray-700/50 mt-auto">
+    <x-slot:footer>
         <template x-if="status === 'pending_payment'">
             <div
-                class="w-full h-11 px-5 bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 text-xs font-bold rounded-xl flex items-center justify-center gap-2">
+                class="w-full h-10 px-5 bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 text-xs font-bold rounded-xl flex items-center justify-center gap-2">
                 <span>تغییر وضعیت برای رزروهای در انتظار پرداخت غیرفعال است</span>
             </div>
         </template>
-        <template x-if="status !== 'pending_payment'">
-            <button type="button"
-                    @click="openSuspendModal()"
-                    class="w-full h-11 px-5 text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-2 border shadow-xs cursor-pointer box-border active:scale-95"
-                    :class="status === 'active' ? 'bg-amber-50 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/60' : 'bg-emerald-600 hover:bg-emerald-700 text-white border-transparent shadow-xs shadow-emerald-600/20'">
-                <template x-if="status === 'suspended'">
-                    <svg class="w-4 h-4 text-white shrink-0" fill="none" viewBox="0 0 24 24"
-                         stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/>
-                    </svg>
-                </template>
-                <template x-if="status !== 'suspended'">
-                    <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24"
-                         stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zM10 7a2 2 0 114 0v4h-4V7z"/>
-                    </svg>
-                </template>
-                <span
-                    x-text="status === 'active' ? 'مسدودسازی موقت سامانه (Suspend)' : 'فعال‌سازی مجدد سامانه (Reactivate)'"></span>
-            </button>
-        </template>
-    </div>
-</div>
+        <x-ui.link-button tone="amber" :arrow="false" x-cloak x-show="status === 'active'" x-on:click="openSuspendModal()"
+                          :class="$lbIcon . ' w-full h-10 justify-center'">
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zM10 7a2 2 0 114 0v4h-4V7z"/></svg>
+            <span>مسدودسازی موقت سامانه (Suspend)</span>
+        </x-ui.link-button>
+        <x-ui.link-button variant="solid" tone="emerald" :arrow="false" x-cloak x-show="status !== 'active' && status !== 'pending_payment'" x-on:click="openSuspendModal()"
+                          :class="$lbIcon . ' w-full h-10 justify-center'">
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>
+            <span>فعال‌سازی مجدد سامانه (Reactivate)</span>
+        </x-ui.link-button>
+    </x-slot:footer>
+</x-ui.card>

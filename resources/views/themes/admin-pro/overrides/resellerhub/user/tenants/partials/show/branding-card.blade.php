@@ -1,39 +1,20 @@
-<div class="bg-white dark:bg-gray-800 p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-700/50 space-y-5 sm:space-y-6">
-    <div
-        class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100 dark:border-gray-700/50">
-        <div class="flex items-center gap-3">
-            <span
-                class="p-2.5 rounded-2xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 shrink-0 border border-purple-100/80 dark:border-purple-800/40">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
-                </svg>
-            </span>
-            <div>
-                <h2 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">برندینگ و ظاهر اختصاصی سامانه
-                    (وایت‌ لیبل)</h2>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">مشخصات هویت بصری، لوگو، رنگ سازمانی و اطلاعات
-                    تماس این سامانه</p>
-            </div>
-        </div>
-
-        <div class="flex items-center gap-2.5 flex-wrap">
-            @if($isCustomBranding)
-                <x-ui.badge variant="purple" dot size="md">وایت‌ لیبل کاملاً اختصاصی خریدار</x-ui.badge>
-            @else
-                <x-ui.badge variant="sky" size="md">برندینگ پیش‌ فرض نماینده</x-ui.badge>
-            @endif
-
-            <a href="{{ route('reseller.tenants.edit', $tenant->id) }}"
-               class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-amber-700 dark:text-amber-300 hover:text-amber-800 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 rounded-xl transition border border-amber-200/80 dark:border-amber-800/60">
-                <svg class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                </svg>
+<x-ui.card title="برندینگ و ظاهر(وایت‌ لیبل)" icon-tone="purple"
+           tip="مشخصات هویت بصری، لوگو، رنگ سازمانی و اطلاعات تماس این سامانه"
+           body-class="p-4 sm:p-6" header-class="max-sm:flex-nowrap!">
+    <x-slot:icon>
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/></svg>
+    </x-slot:icon>
+    <x-slot:actions>
+        <div class="flex items-center gap-2 ms-auto">
+            <x-ui.link-button :href="route('reseller.tenants.edit', $tenant->id)" tone="amber" :arrow="false" :class="$lbIcon . ' max-sm:hidden'">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                 <span>ویرایش برندینگ</span>
-            </a>
+            </x-ui.link-button>
+            <x-ui.kebab-menu class="sm:hidden" size="sm" label="عملیات برندینگ" width="w-48">
+                <x-portal.dropdown-item icon="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" :href="route('reseller.tenants.edit', $tenant->id)">ویرایش برندینگ</x-portal.dropdown-item>
+            </x-ui.kebab-menu>
         </div>
-    </div>
+    </x-slot:actions>
 
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {{-- 1. Logo & Favicon Visual Card --}}
@@ -119,4 +100,4 @@
             </p>
         </div>
     </div>
-</div>
+</x-ui.card>

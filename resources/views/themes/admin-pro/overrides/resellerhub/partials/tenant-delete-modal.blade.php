@@ -12,7 +12,8 @@
             @keydown.tab="trapFocus($event)">
 
     {{-- HEADER: subtle icon + title + one-line description --}}
-    <div class="flex items-start gap-3 pb-4 border-b border-gray-100 dark:border-gray-700">
+    <div class="pb-4 border-b border-gray-100 dark:border-gray-700 space-y-1">
+    <div class="flex items-start gap-3">
         <div class="shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" aria-hidden="true">
             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -24,11 +25,13 @@
                 class="text-sm sm:text-base font-black leading-snug text-gray-900 dark:text-white">
                 {{ __('resellerhub::messages.tenants.delete_title') }}
             </h2>
-            <p id="tenant-delete-description"
-               class="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-                {{ __('resellerhub::messages.tenants.delete_description') }}
-            </p>
         </div>
+    </div>
+    {{-- description flush with the panel's start edge (not indented under the title) --}}
+    <p id="tenant-delete-description"
+       class="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+        {{ __('resellerhub::messages.tenants.delete_description') }}
+    </p>
     </div>
 
     {{-- Tenant Summary: minimal neutral card --}}
@@ -385,8 +388,7 @@
             },
 
             undoNoticeText() {
-                const secondsLeft = Math.ceil((this.undoProgress / 100) * (this.undoDuration / 1000));
-                return this.i18n.undoNotice.replace(':seconds', this.toPersianDigits(secondsLeft));
+                return 'در حال حذف ..';
             }
         };
     }

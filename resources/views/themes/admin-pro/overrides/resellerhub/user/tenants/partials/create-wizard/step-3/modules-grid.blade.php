@@ -1,11 +1,27 @@
 {{-- Modules & Capabilities: x-ui accordion (closed by default) --}}
-<x-ui.accordion-card title="فهرست ماژول‌ها و دسترسی‌ها" body-class="p-0" header-class="px-0! sm:px-0! border-b-0! rounded-none! hover:bg-transparent!" class="border-0! shadow-none! bg-transparent! rounded-none!">
+<x-ui.accordion-card title="فهرست ماژول‌ها و دسترسی‌ها" body-class="p-3 sm:p-4" header-class="px-4! sm:px-5! hover:bg-transparent!" class="border-gray-100! dark:border-gray-700/50! shadow-none! bg-gray-50/70! dark:bg-gray-900/30!">
     <x-slot:icon class="bg-transparent! p-0! rounded-0!">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
         </svg>
     </x-slot:icon>
+<div class="flex flex-wrap items-center gap-2 mb-3 sm:mb-4">
+    <x-ui.link-button tone="indigo" :arrow="false" x-on:click="selectAllAllowedModules()" x-show="selectedModules.length < allowedModulesCount()"
+                   :class="$lbIcon . ' max-sm:px-2.5 max-sm:text-[10px]'">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            انتخاب همه مجازها
+                        </x-ui.link-button>
+                        <x-ui.link-button tone="rose" :arrow="false" x-on:click="deselectAllModules()" x-show="selectedModules.length > 0"
+                   :class="$lbIcon . ' max-sm:px-2.5 max-sm:text-[10px]'">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                            لغو انتخاب
+                        </x-ui.link-button>
+</div>
 <div
      class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
     <template x-for="mod in allModules" :key="mod.slug">
@@ -68,8 +84,8 @@
 
                 <label
                     class="relative shrink-0 w-9 h-5 rounded-full transition-colors duration-200 ease-in-out select-none"
-                    :class="!isModuleAllowed(mod.slug)
-                                      ? 'bg-gray-200 dark:bg-gray-700 cursor-not-allowed'
+                    :class="(!isModuleAllowed(mod.slug) || mod.is_platform)
+                                      ? 'hidden'
                                        : (selectedModules.includes(mod.slug) ? 'bg-indigo-600 cursor-pointer' : 'bg-gray-300 dark:bg-gray-600 cursor-pointer')">
                     <input type="checkbox"
                            name="modules[]"
