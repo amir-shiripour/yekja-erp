@@ -21,7 +21,7 @@
         $status = $sub->statusEnum();
 
         return [
-            'stage' => $tierNameMap[$sub->tier] ?? ('مرحله ' . $faNum($sub->tier)),
+            'stage' => $tierNameMap[$sub->tier] ?? ('سطح ' . $faNum($sub->tier)),
             'current' => $tierNameMap[$level] ?? ('سطح ' . $faNum($level)),
             'status' => $status->label(),
             // isApproved() is false once expires_at has passed, which also hides revoke
@@ -175,7 +175,7 @@
                     <thead>
                     <tr class="border-b border-gray-100 dark:border-gray-700/40 bg-gray-50/60 dark:bg-gray-900/35 text-gray-500 dark:text-gray-400 text-xs [&>th]:py-3.5 [&>th]:px-4 [&>th]:lg:px-5 [&>th]:font-bold [&>th]:whitespace-nowrap">
                         <th scope="col" class="text-start">سامانه / مستاجر</th>
-                        <th scope="col" class="text-start">مرحله درخواستی</th>
+                        <th scope="col" class="text-start">سطح درخواستی</th>
                         <th scope="col" class="text-start">وضعیت</th>
                         <th scope="col" class="text-start">تاریخ ارسال</th>
                         <th scope="col" class="text-end">عملیات</th>
@@ -187,7 +187,7 @@
                         <tr class="hover:bg-indigo-50/25 dark:hover:bg-indigo-950/20 transition-colors [&>td]:py-4 [&>td]:px-4 [&>td]:lg:px-5">
                             <td>
                                 @if($sub->tenant)
-                                    <a href="{{ route('reseller.tenants.show', $sub->tenant_id) }}" title="{{ $sub->tenant->name }}"
+                                    <a href="{{ route('reseller.kyc.show', $sub->id) }}" title="{{ $sub->tenant->name }}"
                                        class="block font-bold text-sm text-gray-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 truncate max-w-[180px] lg:max-w-[260px] transition-colors">{{ $sub->tenant->name }}</a>
                                 @else
                                     <span class="font-bold text-gray-900 dark:text-white">—</span>
@@ -248,7 +248,7 @@
                         <x-slot:header>
                             <div class="min-w-0">
                                 @if($sub->tenant)
-                                    <a href="{{ route('reseller.tenants.show', $sub->tenant_id) }}" class="block font-bold text-sm text-gray-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 break-words transition-colors">{{ $sub->tenant->name }}</a>
+                                    <a href="{{ route('reseller.kyc.show', $sub->id) }}" class="block font-bold text-sm text-gray-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 break-words transition-colors">{{ $sub->tenant->name }}</a>
                                 @else
                                     <span class="font-bold text-sm text-gray-900 dark:text-white">—</span>
                                 @endif
@@ -265,7 +265,7 @@
                         </x-slot:header>
 
                         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-                            <span class="text-gray-500 dark:text-gray-400">مرحله درخواستی</span>
+                            <span class="text-gray-500 dark:text-gray-400">سطح درخواستی</span>
                             <x-ui.badge variant="indigo" class="whitespace-normal!">{{ $r['stage'] }}</x-ui.badge>
                         </div>
                         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
