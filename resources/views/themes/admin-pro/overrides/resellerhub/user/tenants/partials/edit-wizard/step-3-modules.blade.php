@@ -11,11 +11,11 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 text-xs">
-                    
+
                     <x-ui.badge variant="gray">{{ $faNum(count($availableModules)) }} ماژول</x-ui.badge>
                 </div>
             </x-slot:header>
-            
+
 
             {{-- Modules & Capabilities: x-ui accordion (closed by default) --}}
             <x-ui.accordion-card title="فهرست ماژول‌ها و دسترسی‌ها" body-class="p-3 sm:p-4" header-class="px-4! sm:px-5! hover:bg-transparent!" class="border-gray-100! dark:border-gray-700/50! shadow-none! bg-gray-50/70! dark:bg-gray-900/30!">

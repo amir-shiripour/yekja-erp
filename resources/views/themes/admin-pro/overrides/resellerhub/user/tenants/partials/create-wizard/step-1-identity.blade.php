@@ -48,7 +48,7 @@
                     <x-ui.segmented-button model="domainType" :options="$domainTypeOptions" class="max-sm:hidden!"/>
                 </div>
             </x-slot:header>
-            
+
 
 
             <div class="sm:p-6">
@@ -139,7 +139,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <div class="flex items-center gap-1.5">
-                            <x-resellerhub::label class="!mb-0">دامنه یا زیرامین اختصاصی مشتری <span class="text-red-500 font-bold">*</span></x-resellerhub::label>
+                            <x-resellerhub::label class="!mb-0">دامنه یا زیردامنه اختصاصی مشتری <span class="text-red-500 font-bold">*</span></x-resellerhub::label>
                             <x-ui.info-tip title="دامنه اختصاصی مشتری" text="دامنه یا زیردامین اختصاصی خریدار را وارد نمایید (مانند crm.parsa-clinic.ir)."/>
                         </div>
                     </div>
@@ -391,7 +391,7 @@
                 />
             </x-slot:header>
             {{-- Section Header + Mode Switcher --}}
-            
+
 <div x-show="whiteLabelType === 'custom'" x-cloak class="max-sm:hidden border-t border-gray-100 dark:border-gray-700/50"></div>
 
 

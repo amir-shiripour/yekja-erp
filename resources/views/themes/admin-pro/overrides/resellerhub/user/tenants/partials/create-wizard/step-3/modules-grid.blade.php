@@ -6,7 +6,7 @@
                   d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
         </svg>
     </x-slot:icon>
-<div class="flex flex-wrap items-center gap-2 mb-3 sm:mb-4">
+<div class="flex flex-wrap justify-end items-center gap-2 mb-3 sm:mb-4">
     <x-ui.link-button tone="indigo" :arrow="false" x-on:click="selectAllAllowedModules()" x-show="selectedModules.length < allowedModulesCount()"
                    :class="$lbIcon . ' max-sm:px-2.5 max-sm:text-[10px]'">
                             <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
@@ -28,7 +28,7 @@
         <div
             class="rounded-2xl border transition-all duration-200 overflow-hidden bg-white dark:bg-gray-800"
             :class="!isModuleAllowed(mod.slug)
-                             ? 'opacity-40 border-gray-200 dark:border-gray-800'
+                             ? 'opacity-40 border-gray-200 dark:border-gray-800 cursor-not-allowed'
                              : (selectedModules.includes(mod.slug)
                                  ? 'border-transparent bg-indigo-50/60! dark:bg-indigo-950/25! shadow-xs'
                                  : 'border-gray-100 dark:border-gray-700/50 hover:border-gray-300')">
