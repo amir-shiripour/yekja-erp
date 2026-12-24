@@ -1,5 +1,6 @@
 @php
-    use Modules\ResellerHub\App\Enums\QuotaKey;use Modules\ResellerHub\App\Models\ResellerSetting;
+    use Modules\ResellerHub\App\Enums\QuotaKey;
+    use Modules\ResellerHub\App\Models\ResellerSetting;
     use Modules\ResellerHub\App\Helpers\ResellerHelper;
     use Morilog\Jalali\Jalalian;
 @endphp
@@ -119,6 +120,40 @@
             csrfToken: '{{ csrf_token() }}'
         };
 
+        // one-line badge list: hides the badges that don't fit and counts them in the last badge
+        function fitBadges() {
+            return {
+                init() {
+                    this.observer = new ResizeObserver(() => this.fit());
+                    this.observer.observe(this.$el);
+                    document.fonts?.ready.then(() => this.fit());
+                },
+                destroy() { this.observer.disconnect(); },
+                fit() {
+                    const items = [...this.$root.querySelectorAll('[data-fit]')];
+                    const more = this.$root.querySelector('[data-fit-more]');
+                    const gap = parseFloat(getComputedStyle(this.$root).columnGap) || 0;
+                    const label = n => '+' + Number(n).toLocaleString('fa-IR') + ' مورد دیگر';
+                    items.forEach(el => { el.style.display = ''; el.style.flexShrink = ''; });
+                    more.style.display = '';
+                    more.firstElementChild.textContent = label(items.length);
+                    const room = this.$root.clientWidth, widths = items.map(el => el.offsetWidth + gap), moreWidth = more.offsetWidth;
+                    let shown = items.length;
+                    if (widths.reduce((a, b) => a + b, 0) - gap > room) {
+                        let used = moreWidth;
+                        shown = 0;
+                        while (used + widths[shown] <= room) used += widths[shown++];
+                        if (!shown) { shown = 1; items[0].style.flexShrink = 1; }
+                    }
+                    items.forEach((el, i) => { if (i >= shown) el.style.display = 'none'; });
+                    const rest = items.slice(shown);
+                    more.style.display = rest.length ? '' : 'none';
+                    more.firstElementChild.textContent = label(rest.length);
+                    more.title = rest.map(el => el.textContent.trim()).join('، ');
+                },
+            };
+        }
+
         function packagesIndexManager() {
             const config = window.packagesIndexConfig || {};
             const uiHelpers = window.resellerUiHelpers ? window.resellerUiHelpers() : {};
@@ -136,6 +171,14 @@
                 checkSubdomainUrl: config.checkSubdomainUrl || '',
                 destroyPackageUrl: config.destroyPackageUrl || '',
                 csrfToken: config.csrfToken || '',
+
+                // the page behind an open modal must not scroll
+                lockScroll(on) {
+                    const page = document.documentElement;
+                    if (on === (page.style.overflow === 'hidden')) return;
+                    page.style.scrollbarGutter = on && window.innerWidth !== page.clientWidth ? 'stable' : '';
+                    page.style.overflow = on ? 'hidden' : '';
+                },
 
                 cleanBaseDomain() {
                     let d = this.baseDomain || (typeof window !== 'undefined' ? window.location.hostname : '');
@@ -167,8 +210,6 @@
                 closeDeleteModal() {
                     if (this.isDeleting) return;
                     this.deleteModalOpen = false;
-                    this.packageToDelete = null;
-                    this.deleteErrorMsg = '';
                 },
 
                 async confirmDelete() {
@@ -226,7 +267,6 @@
                 closeStatusModal() {
                     if (this.isTogglingStatus) return;
                     this.statusModalOpen = false;
-                    this.statusErrorMsg = '';
                 },
                 async confirmToggleStatus() {
                     if (!this.packageToToggle) return;
@@ -234,7 +274,7 @@
                     this.statusErrorMsg = '';
 
                     try {
-                        const url = `/reseller/packages/${this.packageToToggle.id}/toggle-status`;
+                        const url = "{{ route('reseller.packages.toggle-status', ':id') }}".replace(':id', this.packageToToggle.id);
                         const response = await fetch(url, {
                             method: 'POST',
                             headers: {
@@ -318,7 +358,6 @@
                 invoiceTermsLocked: true,
                 invoiceNotes: (config.invoiceNumbering && config.invoiceNumbering.footer) || '',
                 invoiceDiscountAmount: 0,
-                invoiceDiscountDisplay: '',
                 invoiceItems: [],
                 quickInvoiceItems: [],
 
@@ -592,18 +631,6 @@
                     return Math.max(0, (sub + tax) - disc);
                 },
 
-                handleInvoiceDiscountInput(e) {
-                    const parsed = this.parsePriceInput(e.target.value);
-                    this.invoiceDiscountAmount = parsed;
-                    this.invoiceDiscountDisplay = parsed > 0 ? this.formatPriceInput(parsed) : '';
-                },
-
-                updateInvoiceDiscount() {
-                    const maxAllowed = this.getInvoiceSubtotal() + this.getInvoiceTax();
-                    this.invoiceDiscountAmount = Math.min(Math.max(0, this.invoiceDiscountAmount), maxAllowed);
-                    this.invoiceDiscountDisplay = this.invoiceDiscountAmount > 0 ? this.formatPriceInput(this.invoiceDiscountAmount) : '';
-                },
-
                 buildInvoicePayload() {
                     if (!this.form.issue_invoice) {
                         return {issue_invoice: false};
@@ -618,7 +645,7 @@
                         invoice_issue_date: this.invoiceIssueDate,
                         invoice_due_date: this.invoiceDueDate,
                         invoice_status: this.form.invoice_status || 'unpaid',
-                        invoice_discount_amount: this.invoiceDiscountAmount,
+                        invoice_discount_amount: this.getInvoiceDiscount(),
                         invoice_terms: this.invoiceTerms,
                         invoice_notes: this.invoiceNotes,
                         invoice_items: (this.invoiceItems || [])
@@ -700,7 +727,6 @@
                     this.invoiceTerms = (this.invoiceNumbering && this.invoiceNumbering.terms) || '';
                     this.invoiceNotes = (this.invoiceNumbering && this.invoiceNumbering.footer) || '';
                     this.invoiceDiscountAmount = 0;
-                    this.invoiceDiscountDisplay = '';
                     this.invoiceItems = [];
 
                     this.setTodayIssueDate();
@@ -788,6 +814,10 @@
                             this.subdomainStatus = 'idle';
                         }
                     }, 350);
+                },
+
+                normalizeDigits(val) {
+                    return String(val || '').replace(/[۰-۹٠-٩]/g, d => d.charCodeAt(0) & 15).trim();
                 },
 
                 async submitQuickProvision() {
@@ -1018,50 +1048,41 @@
 
     @php
         $packagesActiveFilters = count(array_filter(request()->only(['search', 'status', 'price_type', 'sort_by']), fn($v, $k) => $v !== null && $v !== '' && !($k === 'sort_by' && $v === 'latest'), ARRAY_FILTER_USE_BOTH));
+        $lbIcon = '[&>span]:inline-flex [&>span]:items-center [&>span]:justify-center [&>span]:gap-1.5';
+        $icon = [
+            'cube' => 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4',
+            'grid' => 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z',
+            'check' => 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z',
+            'pause' => 'M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z',
+            'building' => 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
+            'bolt' => 'M13 10V3L4 14h7v7l9-11h-7z',
+            'close' => 'M6 18L18 6M6 6l12 12',
+        ];
     @endphp
-    <div x-data="packagesIndexManager()" class="max-w-screen-2xl mx-auto space-y-6 sm:space-y-8 relative max-sm:[&_input::placeholder]:text-xs max-sm:[&_textarea::placeholder]:text-xs">
+    <div x-data="packagesIndexManager()"
+         x-effect="lockScroll(statusModalOpen || deleteModalOpen || quickProvisionModalOpen)"
+         class="max-w-screen-2xl mx-auto space-y-6 sm:space-y-8 relative [&_input::placeholder]:text-xs [&_textarea::placeholder]:text-xs">
 
-        {{-- Success/Error Alerts --}}
-        @if(session('success'))
-            <x-ui.alert variant="success">{{ session('success') }}</x-ui.alert>
-        @endif
-
-        @if(session('error'))
-            <x-ui.alert variant="error">{{ session('error') }}</x-ui.alert>
-        @endif
-
-        {{-- Header (admin-pro hero box) --}}
-        <header
-            class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6">
-                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                    <span
-                        class="flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800/50 shadow-2xs shrink-0">
-                        <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                  d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
-                        </svg>
+        {{-- Header (admin-pro hero box); flash messages are toasted by the layout --}}
+        <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-3 sm:gap-x-6">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['cube'] }}"/></svg>
                     </span>
-                    <div class="min-w-0">
-                        <h1 class="text-sm sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight truncate sm:whitespace-normal">
-                            مدیریت پکیج‌ها
-                        </h1>
-                    </div>
+                    <h1 class="min-w-0 text-sm sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight">مدیریت پکیج‌ها</h1>
                 </div>
 
-                <div class="flex items-center justify-end gap-2 shrink-0 flex-wrap">
+                <div class="flex items-center justify-end gap-2 shrink-0 ms-auto">
                     <x-ui.filter-trigger target="packages-filter" :active-count="$packagesActiveFilters" />
 
                     @include('resellerhub::partials.quick-access')
 
-                    <a href="{{ route('reseller.packages.create') }}"
-                       class="group inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 h-9 sm:h-auto sm:py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap">
-                        <svg class="w-4 h-4 shrink-0 transition-transform group-hover:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
-                        </svg>
+                    <x-ui.link-button variant="solid" :arrow="false" :href="route('reseller.packages.create')" :class="$lbIcon . ' h-9 sm:h-10 sm:px-4! sm:text-sm!'">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                         <span class="hidden sm:inline">ساخت پکیج جدید</span>
                         <span class="sm:hidden">پکیج جدید</span>
-                    </a>
+                    </x-ui.link-button>
                 </div>
             </div>
         </header>
@@ -1071,77 +1092,68 @@
             <x-ui.empty-state title="هنوز هیچ پکیجی نساخته‌اید"
                               description="برای سرعت بخشیدن به راه‌اندازی سامانه‌ها، می‌توانید ماژول‌های مخصوص یک صنف (مثلاً نوبت‌دهی و پرونده برای دندانپزشکان) را به عنوان پکیج تعریف کنید."
                               action-label="ساخت اولین پکیج"
-                              :action-url="route('reseller.packages.create')" />
+                              :action-url="route('reseller.packages.create')">
+                <x-slot:icon><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['cube'] }}"/></svg></x-slot:icon>
+            </x-ui.empty-state>
         @else
-            {{-- Summary Strip --}}
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                <x-ui.kpi-card label="کل پکیج‌های ماژول" :value="reseller_fa_num($totalCount ?? $packages->total())" unit="پکیج">
-                    <x-slot:icon><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg></x-slot:icon>
+            {{-- KPI cards: 2 per row on mobile, small icon beside the label and number --}}
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 max-sm:[&>*]:p-3! max-sm:[&>*]:gap-2.5! max-sm:[&>*>div:last-child]:size-8! max-sm:[&>*>div:last-child]:self-start! max-sm:[&>*>div:last-child]:rounded-xl! max-sm:[&>*>div:last-child>svg]:size-4! [&_.leading-snug]:hidden! [&>*>div>div]:mt-0! [&>*>div>div>span]:text-xs! [&>*>div>div>span]:text-gray-600! dark:[&>*>div>div>span]:text-gray-300! max-sm:[&>*]:flex-row-reverse! max-sm:[&>*]:justify-end! max-sm:[&>*]:text-start! max-sm:[&>*>div>div]:flex-col! max-sm:[&>*>div>div]:items-start! max-sm:[&>*>div>div]:gap-0.5! max-sm:[&>*>div:first-child]:flex-1! max-sm:[&>*>div:first-child]:w-auto! max-sm:[&>*>div:first-child]:items-start!">
+                <x-ui.kpi-card :value="reseller_fa_num(number_format($totalCount ?? $packages->total()))" unit="پکیج">
+                    <x-slot:icon><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['cube'] }}"/></svg></x-slot:icon>
                 </x-ui.kpi-card>
-
-                <x-ui.kpi-card label="پکیج‌های فعال" variant="emerald" :value="reseller_fa_num($activeCount ?? 0)" unit="آماده سفارش">
-                    <x-slot:icon><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></x-slot:icon>
+                <x-ui.kpi-card variant="emerald" :value="reseller_fa_num(number_format($activeCount ?? 0))" unit="پکیج آماده سفارش">
+                    <x-slot:icon><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['check'] }}"/></svg></x-slot:icon>
                 </x-ui.kpi-card>
-
-                <x-ui.kpi-card label="پکیج‌های غیرفعال" variant="rose" :value="reseller_fa_num($inactiveCount ?? 0)" unit="مخفی از خرید">
-                    <x-slot:icon><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></x-slot:icon>
+                <x-ui.kpi-card variant="rose" :value="reseller_fa_num(number_format($inactiveCount ?? 0))" unit="پکیج غیر فعال">
+                    <x-slot:icon><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['pause'] }}"/></svg></x-slot:icon>
                 </x-ui.kpi-card>
-
-                <x-ui.kpi-card label="سامانه‌های متصل" variant="purple" :value="reseller_fa_num($connectedTenantsCount ?? 0)" unit="سامانه">
-                    <x-slot:icon><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg></x-slot:icon>
+                <x-ui.kpi-card variant="purple" :value="reseller_fa_num(number_format($connectedTenantsCount ?? 0))" unit="سامانه متصل">
+                    <x-slot:icon><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['building'] }}"/></svg></x-slot:icon>
                 </x-ui.kpi-card>
             </div>
 
-            {{-- Filters Form --}}
-            <form method="GET" action="{{ route('reseller.packages.index') }}" class="mb-8">
-                <x-ui.filter-bar id="packages-filter" title="فیلتر و جستجوی پکیج‌ها" grid-class="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-3">
-                    {{-- Search Input --}}
-                    <div class="sm:col-span-2 lg:flex-1 lg:min-w-0">
+            {{-- Filters: inline card on desktop, bottom sheet on mobile via the header trigger --}}
+            @php
+                $pkgStatusOptions = [
+                    ['value' => '', 'label' => 'همه وضعیت‌ها (' . reseller_fa_num($totalCount ?? $packages->total()) . ')'],
+                    ['value' => 'active', 'label' => 'فقط فعال‌ها (' . reseller_fa_num($activeCount ?? 0) . ')'],
+                    ['value' => 'inactive', 'label' => 'فقط غیرفعال‌ها (' . reseller_fa_num($inactiveCount ?? 0) . ')'],
+                ];
+                $pkgPriceTypeOptions = [
+                    ['value' => '', 'label' => 'همه مدل‌های تعرفه'],
+                    ['value' => 'subscription', 'label' => 'اشتراکی / دوره‌ای'],
+                    ['value' => 'one_time', 'label' => 'یک‌بار پرداخت'],
+                    ['value' => 'free', 'label' => 'رایگان'],
+                ];
+                $pkgSortOptions = [
+                    ['value' => 'latest', 'label' => 'جدیدترین (پیش‌فرض)'],
+                    ['value' => 'oldest', 'label' => 'قدیمی‌ترین'],
+                    ['value' => 'name_asc', 'label' => 'نام پکیج (الفبا صعودی)'],
+                    ['value' => 'name_desc', 'label' => 'نام پکیج (الفبا نزولی)'],
+                    ['value' => 'price_desc', 'label' => 'تعرفه ماهانه (بیشترین)'],
+                    ['value' => 'price_asc', 'label' => 'تعرفه ماهانه (کمترین)'],
+                ];
+            @endphp
+            <form method="GET" action="{{ route('reseller.packages.index') }}">
+                <x-ui.filter-bar id="packages-filter" title="فیلتر و جستجوی پکیج‌ها" grid-class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+                    <div class="sm:col-span-2 lg:col-span-6 xl:col-span-4">
                         <div class="relative">
                             <span class="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none text-gray-400">
                                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                             </span>
-                            <input type="text" name="search" value="{{ request('search') }}"
+                            <input type="text" name="search" value="{{ request('search') }}" aria-label="جستجوی پکیج‌ها"
                                    placeholder="جستجو در نام و توضیحات پکیج..."
-                                   class="w-full h-[42px] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 ps-10 pe-3 text-xs sm:text-sm font-medium text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-hidden transition-all">
+                                   class="w-full h-[42px] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 ps-10 pe-3 text-xs sm:text-sm font-medium text-gray-900 dark:text-white placeholder:text-xs placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-colors">
                         </div>
                     </div>
-
-                    @php
-                        $pkgStatusOptions = [
-                            ['value' => '', 'label' => 'همه وضعیت‌ها (' . reseller_fa_num($totalCount ?? $packages->total()) . ')'],
-                            ['value' => 'active', 'label' => 'فقط فعال‌ها (' . reseller_fa_num($activeCount ?? 0) . ')'],
-                            ['value' => 'inactive', 'label' => 'فقط غیرفعال‌ها (' . reseller_fa_num($inactiveCount ?? 0) . ')'],
-                        ];
-                        $pkgPriceTypeOptions = [
-                            ['value' => '', 'label' => 'همه مدل‌های تعرفه'],
-                            ['value' => 'subscription', 'label' => 'اشتراکی / دوره‌ای'],
-                            ['value' => 'one_time', 'label' => 'یک‌بار پرداخت'],
-                            ['value' => 'free', 'label' => 'رایگان'],
-                        ];
-                        $pkgSortOptions = [
-                            ['value' => 'latest', 'label' => 'جدیدترین (پیش‌فرض)'],
-                            ['value' => 'oldest', 'label' => 'قدیمی‌ترین'],
-                            ['value' => 'name_asc', 'label' => 'نام پکیج (الفبا صعودی)'],
-                            ['value' => 'name_desc', 'label' => 'نام پکیج (الفبا نزولی)'],
-                            ['value' => 'price_desc', 'label' => 'تعرفه ماهانه (بیشترین)'],
-                            ['value' => 'price_asc', 'label' => 'تعرفه ماهانه (کمترین)'],
-                        ];
-                    @endphp
-
-                    <div class="sm:col-span-1 lg:w-52 lg:shrink-0">
-                        <x-ui.select name="status" :options="$pkgStatusOptions" :value="(string) request('status', '')"
-                                     :searchable="false" :clearable="false" />
+                    <div class="lg:col-span-3 xl:col-span-2 [&_.truncate]:text-[11px]!">
+                        <x-ui.select name="status" :options="$pkgStatusOptions" :value="(string) request('status', '')" :searchable="false" :clearable="false" />
                     </div>
-
-                    <div class="sm:col-span-1 lg:w-52 lg:shrink-0">
-                        <x-ui.select name="price_type" :options="$pkgPriceTypeOptions" :value="(string) request('price_type', '')"
-                                     :searchable="false" :clearable="false" />
+                    <div class="lg:col-span-3 xl:col-span-2 [&_.truncate]:text-[11px]!">
+                        <x-ui.select name="price_type" :options="$pkgPriceTypeOptions" :value="(string) request('price_type', '')" :searchable="false" :clearable="false" />
                     </div>
-
-                    <div class="sm:col-span-1 lg:w-52 lg:shrink-0">
-                        <x-ui.select name="sort_by" :options="$pkgSortOptions" :value="(string) request('sort_by', 'latest')"
-                                     :searchable="false" :clearable="false" />
+                    <div class="lg:col-span-6 xl:col-span-2 [&_.truncate]:text-[11px]!">
+                        <x-ui.select name="sort_by" :options="$pkgSortOptions" :value="(string) request('sort_by', 'latest')" :searchable="false" :clearable="false" />
                     </div>
 
                     @if(request('sort_order'))
@@ -1151,245 +1163,187 @@
                         <input type="hidden" name="per_page" value="{{ request('per_page') }}">
                     @endif
 
-                    {{-- Submit & Reset Buttons --}}
-                    <div class="sm:col-span-1 lg:shrink-0 flex items-center gap-2 flex-wrap">
+                    <div class="lg:col-span-6 xl:col-span-2 flex items-center gap-2">
                         <button type="submit"
                                 class="flex-1 h-[42px] inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer whitespace-nowrap">
-                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
                             <span>اعمال فیلتر</span>
                         </button>
-
-                        @if(request()->hasAny(['search', 'status', 'price_type', 'sort_by', 'sort_order', 'per_page']))
-                            <a href="{{ route('reseller.packages.index') }}"
-                               class="inline-flex items-center justify-center w-[42px] h-[42px] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-500 hover:text-rose-600 hover:border-rose-200 transition-colors cursor-pointer shrink-0"
-                               title="پاکسازی فیلترها" aria-label="پاکسازی فیلترها">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        @if($packagesActiveFilters || request('sort_order'))
+                            <a href="{{ route('reseller.packages.index') }}" title="حذف فیلترها" aria-label="حذف فیلترها"
+                               class="inline-flex items-center justify-center w-[42px] h-[42px] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-500 hover:text-rose-600 hover:border-rose-200 transition-colors shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['close'] }}"/></svg>
                             </a>
                         @endif
                     </div>
                 </x-ui.filter-bar>
             </form>
 
-            {{-- Packages Grid or No-Results Card --}}
             @if($packages->isEmpty())
                 <x-ui.empty-state title="هیچ پکیجی با مشخصات انتخابی یافت نشد"
-                                  description="عبارت جستجو یا فیلترهای انتخابی را تغییر دهید یا پاک کنید."
-                                  action-label="پاکسازی فیلترها و مشاهده همه"
-                                  :action-url="route('reseller.packages.index')" />
+                                  description="عبارت جستجو یا فیلترهای انتخابی را تغییر دهید یا پاک کنید.">
+                    <x-slot:icon><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['cube'] }}"/></svg></x-slot:icon>
+                    <x-slot:actions>
+                        <x-ui.link-button tone="gray" :arrow="false" :href="route('reseller.packages.index')" class="px-4! py-2!">پاکسازی فیلترها و مشاهده همه</x-ui.link-button>
+                    </x-slot:actions>
+                </x-ui.empty-state>
             @else
-                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-5 lg:gap-x-6 gap-y-5 lg:gap-y-6">
+                {{-- from md up every card spans 3 shared rows (header, body, footer); in the body, counts and limits sit at the top, modules and price at the bottom --}}
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
                     @foreach($packages as $pkg)
                         @php
                             $pkgModules = $pkg->modules ?? [];
-                            $pkgFeatCount = count($pkg->features ?? []);
-                            $isFree = $pkg->isFree();
-                            $pkgPriceType = $isFree ? 'free' : ($pkg->price_type ?? 'subscription');
+                            $pkgPriceType = $pkg->isFree() ? 'free' : ($pkg->price_type ?? 'subscription');
                             $ptLabel = $priceTypeLabels[$pkgPriceType] ?? $priceTypeLabels['subscription'];
                             $activePeriods = (is_array($pkg->active_periods) && !empty($pkg->active_periods))
                                 ? $pkg->active_periods
                                 : ['monthly_price', 'quarterly_price', 'semi_annual_price', 'yearly_price'];
 
-                            $modsShown = array_slice($pkgModules, 0, 4);
-                            $modsRest = max(0, count($pkgModules) - 4);
                             $limitsAll = is_array($pkg->limits ?? null) ? $pkg->limits : [];
-                            $limitsShown = array_slice($limitsAll, 0, 2, true);
-                            $limitsRest = max(0, count($limitsAll) - 2);
-                            $price = null; // [label, final, old, colorClass]
-                            $discountAmount = 0;
-                            $discountPercent = 0;
+                            // [icon path(s), number (null = unlimited), unit, full title]
+                            $limitTiles = [];
+                            foreach ($limitsAll as $lSlug => $lVal) {
+                                if ($lVal === null || $lVal === '') {
+                                    continue; // empty = no limit defined
+                                }
+                                $qEnum = QuotaKey::tryFrom($lSlug);
+                                $limitTitle = $qEnum?->shortTitle() ?? ResellerHelper::getModuleTitle($lSlug);
+                                $limitTiles[] = [
+                                    $qEnum ? $qEnum->styling()['icon'] : '<path stroke-linecap="round" stroke-linejoin="round" d="' . $icon['cube'] . '"/>',
+                                    (int) $lVal === -1 ? null : reseller_fa_num(number_format((int) $lVal)),
+                                    $qEnum?->unit() ?? $limitTitle,
+                                    $limitTitle,
+                                ];
+                            }
+                            $limitsRest = array_splice($limitTiles, 2);
+
+                            // [label, final price, price before discount]
+                            $price = null;
                             if ($pkgPriceType === 'one_time') {
-                                $price = ['قیمت یک‌باره', $pkg->final_one_time_price, $pkg->one_time_price, 'text-purple-600 dark:text-purple-400'];
+                                $price = ['قیمت یک‌باره', $pkg->final_one_time_price, $pkg->one_time_price];
                             } elseif ($pkgPriceType !== 'free') {
-                                if (in_array('yearly_price', $activePeriods) && $pkg->yearly_price > 0) {
-                                    $price = ['تعرفه سالانه', $pkg->final_yearly_price, $pkg->yearly_price, 'text-emerald-600 dark:text-emerald-400'];
-                                } elseif (in_array('monthly_price', $activePeriods) && $pkg->monthly_price > 0) {
-                                    $price = ['تعرفه ماهانه', $pkg->final_monthly_price, $pkg->monthly_price, 'text-indigo-600 dark:text-indigo-400'];
-                                } elseif (in_array('quarterly_price', $activePeriods) && $pkg->quarterly_price > 0) {
-                                    $price = ['تعرفه ۳ ماهه', $pkg->final_quarterly_price, $pkg->quarterly_price, 'text-indigo-600 dark:text-indigo-400'];
-                                } elseif (in_array('semi_annual_price', $activePeriods) && $pkg->semi_annual_price > 0) {
-                                    $price = ['تعرفه ۶ ماهه', $pkg->final_semi_annual_price, $pkg->semi_annual_price, 'text-indigo-600 dark:text-indigo-400'];
+                                foreach (['yearly_price' => 'تعرفه سالانه', 'monthly_price' => 'تعرفه ماهانه', 'quarterly_price' => 'تعرفه ۳ ماهه', 'semi_annual_price' => 'تعرفه ۶ ماهه'] as $period => $periodLabel) {
+                                    if (in_array($period, $activePeriods) && $pkg->{$period} > 0) {
+                                        $price = [$periodLabel, $pkg->{'final_' . $period}, $pkg->{$period}];
+                                        break;
+                                    }
                                 }
                             }
-                            if ($price && $price[2] > $price[1]) {
-                                $discountAmount = (int)($price[2] - $price[1]);
-                                $discountPercent = (int)round(($discountAmount / $price[2]) * 100);
-                            }
+                            $discountAmount = $price ? max(0, (int) ($price[2] - $price[1])) : 0;
+                            $discountPercent = $discountAmount > 0 ? (int) round(($discountAmount / $price[2]) * 100) : 0;
                         @endphp
 
-                        <div
-                            class="group row-span-5 grid grid-rows-subgrid gap-y-3.5 sm:gap-y-4 p-4 sm:p-5 lg:p-6 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs transition-shadow hover:shadow-md bg-white dark:bg-gray-800">
-
-                            {{-- Header --}}
-                            <div class="flex items-start justify-between gap-2.5 sm:gap-3 flex-wrap">
-                                <a href="{{ route('reseller.packages.show', $pkg->id) }}" class="min-w-0 flex-1 basis-40">
-                                    <h3 class="font-black text-sm sm:text-base text-gray-900 dark:text-white leading-snug group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition"
-                                        title="{{ $pkg->name }}">
-                                        {{ $pkg->name }}
-                                    </h3>
-                                    <div class="flex items-center gap-1.5 flex-wrap mt-1.5">
-                                        <x-ui.badge :variant="$pkgPriceType === 'free' ? 'success' : ($pkgPriceType === 'one_time' ? 'purple' : 'indigo')">{{ $ptLabel['label'] }}</x-ui.badge>
-                                        @if($pkg->isActive())
-                                            <x-ui.badge variant="success">فعال</x-ui.badge>
-                                        @else
-                                            <x-ui.badge variant="warning">غیرفعال</x-ui.badge>
-                                        @endif
-                                    </div>
-                                </a>
-
-                                <div class="shrink-0 pt-0.5">
+                        <x-ui.card class="md:grid! md:grid-cols-1 md:row-span-3 md:grid-rows-subgrid md:gap-y-0! transition-shadow hover:shadow-md"
+                                   header-class="px-4! sm:px-5!"
+                                   body-class="flex-1 p-4 sm:p-5 flex flex-col gap-4"
+                                   footer-class="px-4! py-3! sm:px-5!">
+                            <x-slot:header>
+                                <h3 class="flex-1 basis-24 min-w-0 text-sm sm:text-base font-black">
+                                    <a href="{{ route('reseller.packages.show', $pkg->id) }}" title="{{ $pkg->name }}" class="block truncate leading-snug text-gray-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">{{ $pkg->name }}</a>
+                                </h3>
+                                <div class="ms-auto flex items-center gap-1.5 shrink-0">
+                                    <x-ui.badge :variant="$pkgPriceType === 'free' ? 'sky' : ($pkgPriceType === 'one_time' ? 'purple' : 'indigo')">{{ $ptLabel['label'] }}</x-ui.badge>
+                                    <x-ui.badge :variant="$pkg->isActive() ? 'success' : 'warning'" dot>{{ $pkg->isActive() ? 'فعال' : 'غیرفعال' }}</x-ui.badge>
                                     @include('resellerhub::user.packages.partials.actions-menu', ['pkg' => $pkg, 'statusClick' => 'openStatusModalById(' . $pkg->id . ')', 'deleteClick' => 'openDeleteModalById(' . $pkg->id . ')'])
                                 </div>
+                            </x-slot:header>
+
+                            {{-- Counts --}}
+                            <div class="grid grid-cols-2 gap-2 text-xs">
+                                @foreach([['grid', count($pkgModules), 'ماژول', 'text-indigo-600 dark:text-indigo-400'], ['check', count($pkg->features ?? []), 'قابلیت', 'text-emerald-600 dark:text-emerald-400']] as [$statIcon, $statCount, $statLabel, $statColor])
+                                    <div class="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-gray-50 dark:bg-gray-900/40">
+                                        <svg class="w-4 h-4 shrink-0 {{ $statColor }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon[$statIcon] }}"/></svg>
+                                        <span class="text-gray-500 dark:text-gray-400"><span class="text-sm font-black text-gray-900 dark:text-white">{{ reseller_fa_num($statCount) }}</span> {{ $statLabel }}</span>
+                                    </div>
+                                @endforeach
                             </div>
 
-                            {{-- Stats --}}
-                            <div class="grid grid-cols-2 gap-2">
-                                <div class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-gray-50 dark:bg-gray-900/40">
-                                    <span class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                  d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
-                                        </svg>
-                                    </span>
-                                    <div class="leading-tight">
-                                        <div class="text-sm font-black text-gray-900 dark:text-white">{{ reseller_fa_num(count($pkgModules)) }}</div>
-                                        <div class="text-xs text-gray-400 font-bold">ماژول</div>
-                                    </div>
-                                </div>
-                                <div class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-gray-50 dark:bg-gray-900/40">
-                                    <span class="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                        </svg>
-                                    </span>
-                                    <div class="leading-tight">
-                                        <div class="text-sm font-black text-gray-900 dark:text-white">{{ reseller_fa_num($pkgFeatCount) }}</div>
-                                        <div class="text-xs text-gray-400 font-bold">قابلیت</div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {{-- Modules & limits --}}
-                            <div class="space-y-3">
-                                <div>
-                                    <div class="text-xs font-black text-gray-500 dark:text-gray-400 mb-1.5">ماژول‌های پکیج</div>
-                                    <div class="flex flex-wrap gap-1.5">
-                                        @forelse($modsShown as $slug)
-                                            <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs font-bold bg-gray-100 dark:bg-gray-700/60 text-gray-700 dark:text-gray-300">
-                                                {{ ResellerHelper::getModuleTitle($slug) }}
-                                            </span>
-                                        @empty
-                                            <span class="text-xs text-gray-400">ماژولی انتخاب نشده</span>
-                                        @endforelse
-                                        @if($modsRest > 0)
-                                            <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs font-black bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300"
-                                                  title="{{ collect(array_slice($pkgModules, 4))->map(fn($s) => ResellerHelper::getModuleTitle($s))->implode('، ') }}">
-                                                +{{ reseller_fa_num($modsRest) }} مورد دیگر
-                                            </span>
+                            {{-- Limits: always one row --}}
+                            <div class="flex gap-2 text-xs text-gray-500 dark:text-gray-400">
+                                @forelse($limitTiles as [$limitIcon, $limitNumber, $limitUnit, $limitTitle])
+                                    <div title="سقف مصرف {{ $limitTitle }}: {{ $limitNumber ?? 'نامحدود' }}" class="flex-1 basis-0 min-w-0 flex items-center gap-2 px-3 py-2.5 rounded-xl bg-gray-50 dark:bg-gray-900/40">
+                                        <svg class="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">{!! $limitIcon !!}</svg>
+                                        @if($limitNumber === null)
+                                            <span class="min-w-0 truncate leading-5">{{ $limitUnit }} <span class="font-black text-gray-900 dark:text-white">نامحدود</span></span>
+                                        @else
+                                            <span class="min-w-0 truncate leading-5"><span class="text-sm font-black text-gray-900 dark:text-white">{{ $limitNumber }}</span> {{ $limitUnit }}</span>
                                         @endif
                                     </div>
-                                </div>
-
-                                @if(!empty($limitsShown))
-                                    <div>
-                                        <div class="text-xs font-black text-gray-500 dark:text-gray-400 mb-1.5">سقف مصرف</div>
-                                        <div class="flex flex-wrap gap-1.5">
-                                            @foreach($limitsShown as $lSlug => $lVal)
-                                                <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300">
-                                                    @php
-                                                        $qEnum = QuotaKey::tryFrom($lSlug);
-                                                        $limitTitle = $qEnum ? $qEnum->shortTitle() : ResellerHelper::getModuleTitle($lSlug);
-                                                        $limitFormatted = $qEnum ? $qEnum->formatLimit((int)$lVal) : ($lVal == -1 ? 'نامحدود' : reseller_fa_num($lVal));
-                                                    @endphp
-                                                    <span>{{ $limitTitle }}:</span>
-                                                    <span class="font-black">{{ $limitFormatted }}</span>
-                                                </span>
-                                            @endforeach
-                                            @if($limitsRest > 0)
-                                                <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs font-black bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300">
-                                                    +{{ reseller_fa_num($limitsRest) }}
-                                                </span>
-                                            @endif
-                                        </div>
+                                @empty
+                                    <div class="flex-1 flex items-center gap-2 px-3 py-2.5 rounded-xl bg-gray-50 dark:bg-gray-900/40">
+                                        <svg class="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 12c-2-2.7-4-4-6-4a4 4 0 100 8c2 0 4-1.3 6-4zm0 0c2 2.7 4 4 6 4a4 4 0 000-8c-2 0-4 1.3-6 4z"/></svg>
+                                        <span class="leading-5">بدون سقف مصرف</span>
                                     </div>
+                                @endforelse
+                                @if($limitsRest)
+                                    <div title="{{ collect($limitsRest)->map(fn($tile) => $tile[3] . ': ' . ($tile[1] ?? 'نامحدود'))->implode('، ') }}"
+                                         class="shrink-0 flex items-center px-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 font-bold text-indigo-700 dark:text-indigo-300">+{{ reseller_fa_num(count($limitsRest)) }}</div>
                                 @endif
                             </div>
 
-                            {{-- Pricing box --}}
-                            <div class="rounded-2xl bg-gray-50 dark:bg-gray-900/40 overflow-hidden self-start w-full">
-                                <div class="px-4 py-3 flex items-center justify-between gap-3 flex-wrap min-h-[64px]">
-                                    <div class="shrink-0">
-                                        @if($pkgPriceType === 'free')
-                                            <div class="text-xs text-gray-400 font-bold">نوع تعرفه</div>
-                                            <div class="text-sm font-black text-emerald-600 dark:text-emerald-400">رایگان</div>
-                                        @elseif($price)
-                                            <div class="text-xs text-gray-400 font-bold">{{ $price[0] }}</div>
-                                            <div class="text-sm font-black {{ $price[3] }}">
-                                                {{ reseller_fa_num(number_format($price[1])) }}
-                                                <span class="text-xs font-medium text-gray-400">{{ $currencyLabel }}</span>
-                                            </div>
-                                        @else
-                                            <div class="text-xs text-gray-400 font-bold">قیمت‌ گذاری انعطاف ‌پذیر</div>
-                                        @endif
+                            {{-- Modules: one line; fitBadges() moves the badges that don't fit into the «+n مورد دیگر» count --}}
+                            @if($pkgModules)
+                                <div class="mt-auto">
+                                    <div class="mb-2 text-[11px] font-bold text-gray-500 dark:text-gray-400">ماژول‌های پکیج</div>
+                                    <div x-data="fitBadges()" class="flex gap-1.5 overflow-hidden">
+                                        @foreach($pkgModules as $slug)
+                                            <x-ui.badge variant="gray" data-fit class="shrink-0 min-w-0 [&>span]:truncate">{{ ResellerHelper::getModuleTitle($slug) }}</x-ui.badge>
+                                        @endforeach
+                                        <x-ui.badge data-fit-more class="shrink-0" style="display: none"></x-ui.badge>
                                     </div>
+                                </div>
+                            @endif
 
-                                    @if($pkg->setup_fee > 0)
-                                        <div class="text-end shrink-0 ps-3 border-s border-gray-200 dark:border-gray-700">
-                                            <div class="text-xs text-gray-400 font-bold">راه‌اندازی</div>
-                                            <div class="text-xs font-black text-amber-600 dark:text-amber-400">
-                                                {{ reseller_fa_num(number_format($pkg->setup_fee)) }}
-                                                <span class="text-xs font-medium">{{ $currencyLabel }}</span>
-                                            </div>
-                                        </div>
+                            {{-- Price: pinned to the bottom, above the quick-build button --}}
+                            <div class="{{ $pkgModules ? '' : 'mt-auto' }} w-full rounded-xl bg-gray-50 dark:bg-gray-900/40 px-3.5 py-3 space-y-2 text-xs text-gray-500 dark:text-gray-400">
+                                <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                                    @if($pkgPriceType === 'free')
+                                        <span>نوع تعرفه</span>
+                                        <span class="text-base font-black text-emerald-600 dark:text-emerald-400">رایگان</span>
+                                    @elseif($price)
+                                        <span>{{ $price[0] }}</span>
+                                        <x-ui.money :amount="$price[1]" :currency="$currencyLabel" class="text-base font-black text-gray-900 dark:text-white" />
+                                    @else
+                                        <span>قیمت‌گذاری انعطاف‌پذیر</span>
                                     @endif
                                 </div>
-
                                 @if($discountAmount > 0)
-                                    <div class="px-4 py-2 flex items-center justify-between gap-2 flex-wrap bg-emerald-50 dark:bg-emerald-950/30">
-                                        <span class="inline-flex items-center gap-1.5 text-xs font-black text-emerald-700 dark:text-emerald-300">
-                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                      d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
-                                            </svg>
-                                            شامل تخفیف
+                                    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-emerald-700 dark:text-emerald-400">
+                                        <span class="inline-flex items-center gap-1.5">شامل تخفیف
                                             @if($discountPercent > 0)
-                                                <span class="px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/60 text-xs">{{ reseller_fa_num($discountPercent) }}٪</span>
+                                                <x-ui.badge variant="success" class="px-1.5!">{{ reseller_fa_num($discountPercent) }}٪</x-ui.badge>
                                             @endif
                                         </span>
-                                        <span class="text-xs font-black text-emerald-700 dark:text-emerald-300">
-                                            {{ reseller_fa_num(number_format($discountAmount)) }}
-                                            <span class="text-xs font-medium">{{ $currencyLabel }}</span>
-                                        </span>
+                                        <x-ui.money :amount="$discountAmount" :currency="$currencyLabel" class="font-bold" />
+                                    </div>
+                                @endif
+                                @if($pkg->setup_fee > 0)
+                                    <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                                        <span>راه‌اندازی</span>
+                                        <x-ui.money :amount="$pkg->setup_fee" :currency="$currencyLabel" class="font-bold text-gray-700 dark:text-gray-200" />
                                     </div>
                                 @endif
                             </div>
 
-                            {{-- Fast CRM Provision --}}
-                            <button type="button"
-                                    @click="openQuickProvisionById({{ $pkg->id }})"
-                                    class="w-full h-11 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 text-xs font-bold transition-colors cursor-pointer">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"
-                                          d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                                </svg>
-                                <span>ساخت سریع سامانه با این پکیج</span>
-                            </button>
-                        </div>
+                            <x-slot:footer>
+                                <x-ui.link-button :arrow="false" :class="$lbIcon . ' w-full justify-center py-2.5!'" x-on:click="openQuickProvisionById({{ $pkg->id }})">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['bolt'] }}"/></svg>
+                                    ساخت سریع سامانه با این پکیج
+                                </x-ui.link-button>
+                            </x-slot:footer>
+                        </x-ui.card>
                     @endforeach
                 </div>
 
-                {{-- Pagination & Per-Page Controls --}}
-                @if($packages->total() > 0)
-                    <x-ui.pagination :paginator="$packages" :per-page-options="[6, 9, 12, 15, 24, 30]" item-label="پکیج ثبت‌شده" />
-                @endif
+                <x-ui.pagination :paginator="$packages" :per-page-options="[6, 9, 12, 15, 24, 30]" item-label="پکیج ثبت‌شده" />
             @endif
         @endif
 
-        {{-- Separated Modals Included Here --}}
         @include('resellerhub::user.packages.partials.status-modal')
         @include('resellerhub::user.packages.partials.delete-modal')
         @include('resellerhub::user.packages.partials.quick-provision-modal')
         @include('resellerhub::partials.toast')
+        @include('resellerhub::partials.prevent-double-submit')
 
     </div>
 @endsection

@@ -19,9 +19,9 @@
         </button>
     </div>
 
-    <form @submit.prevent="submitQuickSubAccount()" class="space-y-4 pt-4 border-t border-gray-100 dark:border-gray-700/60">
+    <form @submit.prevent="submitQuickSubAccount()" class="[&_input]:text-xs! [&_textarea]:text-xs! [&_input]:placeholder:text-[11px]! [&_textarea]:placeholder:text-[11px]! space-y-4 pt-4 border-t border-gray-100 dark:border-gray-700/60">
         <div>
-            <x-resellerhub::label>
+            <x-resellerhub::label class="!text-xs">
                 نام و نام خانوادگی
                 <span class="text-red-500 font-bold">*</span>
             </x-resellerhub::label>
@@ -35,7 +35,7 @@
         </div>
 
         <div>
-            <x-resellerhub::label>
+            <x-resellerhub::label class="!text-xs">
                 شماره تلفن همراه <span class="text-red-500 font-bold">*</span>
             </x-resellerhub::label>
             <x-ui.phone-input name="quick_sub_mobile" class="mt-1.5"

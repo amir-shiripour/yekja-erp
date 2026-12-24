@@ -209,7 +209,6 @@
                 invoiceTermsLocked: true,
                 invoiceNotes: (config.invoiceNumbering && config.invoiceNumbering.footer) || '',
                 invoiceDiscountAmount: 0,
-                invoiceDiscountDisplay: '',
                 invoiceItems: [],
                 quickInvoiceItems: [],
                 invoiceIssueDate: '',
@@ -287,7 +286,7 @@
                     this.statusErrorMsg = '';
 
                     try {
-                        const url = `/reseller/packages/${this.packageToToggle.id}/toggle-status`;
+                        const url = "{{ route('reseller.packages.toggle-status', ':id') }}".replace(':id', this.packageToToggle.id);
                         const response = await fetch(url, {
                             method: 'POST',
                             headers: {
@@ -505,7 +504,6 @@
                     this.invoiceTerms = (this.invoiceNumbering && this.invoiceNumbering.terms) || '';
                     this.invoiceNotes = (this.invoiceNumbering && this.invoiceNumbering.footer) || '';
                     this.invoiceDiscountAmount = 0;
-                    this.invoiceDiscountDisplay = '';
                     this.invoiceItems = [];
 
                     this.setTodayIssueDate();
@@ -777,18 +775,6 @@
                     return Math.max(0, (sub + tax) - disc);
                 },
 
-                handleInvoiceDiscountInput(e) {
-                    const parsed = this.parsePriceInput(e.target.value);
-                    this.invoiceDiscountAmount = parsed;
-                    this.invoiceDiscountDisplay = parsed > 0 ? this.formatPriceInput(parsed) : '';
-                },
-
-                updateInvoiceDiscount() {
-                    const maxAllowed = this.getInvoiceSubtotal() + this.getInvoiceTax();
-                    this.invoiceDiscountAmount = Math.min(Math.max(0, this.invoiceDiscountAmount), maxAllowed);
-                    this.invoiceDiscountDisplay = this.invoiceDiscountAmount > 0 ? this.formatPriceInput(this.invoiceDiscountAmount) : '';
-                },
-
                 toggleInvoiceNumberAuto() {
                     this.invoiceNumberAuto = !this.invoiceNumberAuto;
                 },
@@ -842,7 +828,7 @@
                         invoice_issue_date: this.invoiceIssueDate,
                         invoice_due_date: this.invoiceDueDate,
                         invoice_status: this.form.invoice_status || '{{ InvoiceStatus::UNPAID->value }}',
-                        invoice_discount_amount: this.invoiceDiscountAmount,
+                        invoice_discount_amount: this.getInvoiceDiscount(),
                         invoice_terms: this.invoiceTerms,
                         invoice_notes: this.invoiceNotes,
                         invoice_items: (this.invoiceItems || [])
@@ -863,6 +849,10 @@
                 setFieldError(field, msg) {
                     this.formErrors[field] = [msg];
                     if (!this.generalError) this.generalError = 'لطفاً موارد مشخص‌شده در فرم را اصلاح کنید.';
+                },
+
+                normalizeDigits(val) {
+                    return String(val || '').replace(/[۰-۹٠-٩]/g, d => d.charCodeAt(0) & 15).trim();
                 },
 
                 async submitQuickProvision() {

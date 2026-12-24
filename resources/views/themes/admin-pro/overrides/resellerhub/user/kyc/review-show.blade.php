@@ -70,7 +70,6 @@
         default => 'file',
     };
 @endphp
-@include('resellerhub::user.kyc.partials.clamp-script')
 <div x-data="{
         reasonModalOpen: false,
         approveModalOpen: false,
