@@ -64,6 +64,11 @@
     } elseif ($errors->hasAny(['period_prices', 'period_prices.*', 'period_discounts', 'period_discounts.*', 'one_time_price', 'price_type', 'setup_fee', 'discount_value'])) {
         $initialStep = 3;
     }
+
+    // shared by the step partials
+    $lbIcon = '[&>span]:inline-flex [&>span]:items-center [&>span]:justify-center [&>span]:gap-1.5';
+    $stepNumberClass = 'w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-black text-xs sm:text-sm flex items-center justify-center shrink-0';
+    $fieldClass = 'bg-gray-50/70 dark:bg-gray-900/60 text-gray-900 dark:text-gray-100 placeholder:text-xs placeholder:font-normal placeholder:text-gray-400 focus:bg-white dark:focus:bg-gray-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition';
 @endphp
 
 @section('content')
@@ -73,14 +78,15 @@
     @include('resellerhub::user.packages.partials.edit.script')
 
     <div x-data="packageEditManager(window.packageEditConfig)"
-         class="max-sm:[&_input::placeholder]:text-xs max-sm:[&_textarea::placeholder]:text-xs max-w-screen-2xl mx-auto space-y-6 sm:space-y-8 pb-32 md:pb-8 relative">
+         class="max-w-screen-2xl mx-auto space-y-6 sm:space-y-8 md:pb-8 relative">
         @include('resellerhub::user.packages.partials.edit.header')
 
         <x-ui.leave-confirm />
 
         <form data-leave-guard x-data="{ freeMode: false }" x-init="freeMode = isFreePackage" action="{{ route('reseller.packages.update', $package->id) }}" method="POST"
-              novalidate
+              novalidate data-no-double-submit {{-- guarded below by `submitting`; the global lock would also block a corrected retry --}}
               @submit="
+                  if (submitting) { $event.preventDefault(); return false; }
                   if (!packageName.trim()) {
                       $event.preventDefault();
                       submitting = false;
@@ -101,6 +107,12 @@
                       submitting = false;
                       currentStep = 3;
                       if (window.showToast) window.showToast('error', 'لطفاً ابتدا خطاهای مربوط به مبالغ تخفیف را اصلاح نمایید.');
+                      setTimeout(() => {
+                          const bad = [...$el.querySelectorAll('[data-invalid]')].find(e => e.offsetParent !== null);
+                          if (!bad) return;
+                          bad.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                          setTimeout(() => bad.parentElement.querySelector('input:not([type=hidden])')?.focus({ preventScroll: true }), 350);
+                      }, 100);
                       return false;
                   }
                   submitting = true;
@@ -188,4 +200,7 @@
             @include('resellerhub::user.packages.partials.edit.actions')
         </form>
     </div>
+
+    <x-ui.form-errors />
+    @include('resellerhub::partials.prevent-double-submit')
 @endsection

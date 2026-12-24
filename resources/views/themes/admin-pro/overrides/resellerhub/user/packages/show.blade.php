@@ -1164,12 +1164,12 @@
                                 @if($tStar)
                                     <svg class="absolute -top-2 -left-2 size-6 text-indigo-600 dark:text-indigo-400 stroke-white dark:stroke-gray-800" fill="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linejoin="round" role="img" aria-label="پیشنهادی"><title>پیشنهادی</title><path d="M12 2.5l2.94 5.95 6.56.96-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.96z"/></svg>
                                 @endif
+                                @if($tOwnDiscount && $tOldPrice)
+                                    <x-ui.badge variant="success" title="تخفیف اختصاصی این دوره" class="absolute -top-2.5 {{ $tStar ? 'left-5' : 'left-3' }} px-1.5! text-[10px]! dark:bg-emerald-950!">{{ ResellerHelper::toPersianDigits((string) max(1, round(($tOldPrice - $tPrice) / $tOldPrice * 100))) }}٪</x-ui.badge>
+                                @endif
                                 <div class="h-full p-3.5 sm:p-4 flex flex-col gap-3">
                                     <div class="flex flex-wrap items-center justify-between gap-1.5">
                                         <span class="text-xs font-bold {{ $tMain ? 'text-indigo-900 dark:text-indigo-300' : 'text-gray-600 dark:text-gray-300' }}">{{ $tLabel }}</span>
-                                        @if($tOwnDiscount)
-                                            <x-ui.badge variant="success" class="px-2!">تخفیف اختصاصی</x-ui.badge>
-                                        @endif
                                     </div>
                                     <div class="mt-auto space-y-1">
                                         @if($tOldPrice)
