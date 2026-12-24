@@ -47,6 +47,17 @@
                     <x-ui.filter-trigger target="tenants-filter" :active-count="$tenantsActiveFilters" />
 
                     @include('resellerhub::partials.quick-access')
+
+                    @can('resellerhub.tenants.create')
+                        <a href="{{ route('reseller.tenants.create') }}"
+                           title="ساخت سامانه جدید" aria-label="ساخت سامانه جدید"
+                           class="group inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-auto p-0 sm:px-4 sm:py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap">
+                            <svg class="w-4 h-4 shrink-0 transition-transform group-hover:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                            </svg>
+                            <span class="hidden sm:inline">ساخت سامانه جدید</span>
+                        </a>
+                    @endcan
                 </div>
             </div>
         </header>
