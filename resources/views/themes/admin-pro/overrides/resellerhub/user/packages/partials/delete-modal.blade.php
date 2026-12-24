@@ -19,7 +19,7 @@
 
     {{-- STATE 1: SERVER ERROR OR BLOCKED REASON --}}
     <template x-if="deleteErrorMsg">
-        <div class="space-y-4">
+        <div class="space-y-4 mb-0!">
             <x-ui.alert variant="error" class="rounded-xl! border-none!"><span x-text="deleteErrorMsg"></span></x-ui.alert>
             <x-ui.link-button tone="gray" :arrow="false" class="w-full justify-center py-2.5!" x-on:click="closeDeleteModal()">متوجه شدم</x-ui.link-button>
         </div>
@@ -27,30 +27,34 @@
 
     {{-- STATE 2: BLOCKED DUE TO ACTIVE TENANTS --}}
     <template x-if="!deleteErrorMsg && packageToDelete?.tenants_count">
-        <div class="space-y-4">
+        <div class="space-y-4 mb-0!">
             <p class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed break-words">
                 پکیج <strong class="text-gray-900 dark:text-white" x-text="'«' + (packageToDelete?.name || '') + '»'"></strong> در حال حاضر دارای
                 <strong class="text-amber-700 dark:text-amber-300" x-text="faNum(packageToDelete?.tenants_count || 0) + ' سامانه فعال متصل'"></strong> است.
             </p>
 
-            <x-ui.alert variant="warning" title="راهکار ایمن پیشنهادی:" class="rounded-xl! border-none!">
-                جهت جلوگیری از قطع دسترسی و اختلال در عملکرد مشتریان، امکان حذف فیزیکی وجود ندارد؛ اما می‌توانید این پکیج را به حالت <strong>غیرفعال</strong> تغییر دهید تا از لیست سفارشات جدید خارج شود و مشتریان قبلی بدون تغییر به کار خود ادامه دهند.
-            </x-ui.alert>
+            <div class="space-y-2">
+                <h4 class="flex items-center gap-2 text-sm font-black text-amber-700 dark:text-amber-400">
+                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    راهکار ایمن پیشنهادی:
+                </h4>
+                <p class="text-xs text-gray-600 dark:text-gray-300 leading-6">جهت جلوگیری از قطع دسترسی و اختلال در عملکرد مشتریان، امکان حذف فیزیکی وجود ندارد؛ اما می‌توانید این پکیج را به حالت <strong>غیرفعال</strong> تغییر دهید تا از لیست سفارشات جدید خارج شود و مشتریان قبلی بدون تغییر به کار خود ادامه دهند.</p>
+            </div>
 
             <div class="grid grid-cols-2 gap-2 [&>*]:justify-center [&>*]:py-2.5!">
                 <template x-if="packageToDelete?.is_active">
                     {{-- closing may clear packageToDelete, so the status modal opens first --}}
-                    <x-ui.link-button tone="amber" variant="solid" :arrow="false" class="col-span-2 justify-center py-2.5!" x-on:click="openStatusModal(packageToDelete); closeDeleteModal()">غیرفعال‌سازی سریع این پکیج (پیشنهادی)</x-ui.link-button>
+                    <x-ui.link-button tone="amber" variant="solid" :arrow="false" class="col-span-2 justify-center py-2.5! bg-amber-700! hover:bg-amber-800!" x-on:click="openStatusModal(packageToDelete); closeDeleteModal()">غیرفعال‌سازی سریع این پکیج (پیشنهادی)</x-ui.link-button>
                 </template>
                 <x-ui.link-button tone="gray" :arrow="false" x-on:click="closeDeleteModal()">انصراف</x-ui.link-button>
-                <x-ui.link-button :arrow="false" href="#" x-bind:href="'{{ route('reseller.packages.edit', '__PKG__') }}'.replace('__PKG__', packageToDelete?.id)">ویرایش پکیج</x-ui.link-button>
+                <x-ui.link-button tone="gray" :arrow="false" href="#" x-bind:href="'{{ route('reseller.packages.edit', '__PKG__') }}'.replace('__PKG__', packageToDelete?.id)">ویرایش پکیج</x-ui.link-button>
             </div>
         </div>
     </template>
 
     {{-- STATE 3: CONFIRM DELETE (WHEN ZERO TENANTS) --}}
     <template x-if="!deleteErrorMsg && !packageToDelete?.tenants_count">
-        <div class="space-y-4">
+        <div class="space-y-4 mb-0!">
             <p class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed break-words">
                 آیا از حذف پکیج <strong class="text-gray-900 dark:text-white" x-text="'«' + (packageToDelete?.name || '') + '»'"></strong>
                 (<span x-text="faNum(packageToDelete?.modules_count ?? (packageToDelete?.modules?.length || 0)) + ' ماژول فعال'"></span>) اطمینان دارید؟
