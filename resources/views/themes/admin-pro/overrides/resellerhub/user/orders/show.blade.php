@@ -18,8 +18,6 @@
 @extends('layouts.user')
 @section('title', 'جزئیات سفارش: ' . reseller_fa_num($order->order_number))
 
-@include('partials.jalali-date-picker')
-
 @php
     $resellerId = $order->reseller_id ?? ($reseller->id ?? (auth()->user()?->reseller?->id ?? 0));
     $currency      = $currency ?? ($settings['currency'] ?? ResellerSetting::getCurrencyForReseller($resellerId));
@@ -636,18 +634,16 @@
 @php
     // admin-pro shared bits for the order tabs
     $faNum = fn ($v) => reseller_fa_num($v);
-    $money = fn ($v, $sign = '') => new \Illuminate\Support\HtmlString(
-        '<span class="whitespace-nowrap">' . $sign . '<span class="tabular-nums">' . e(reseller_fa_num(number_format((float) $v))) . '</span> <span class="text-[0.75em] font-medium opacity-75">' . e($currencyLabel) . '</span></span>'
-    );
+    $lbIcon = '[&>span]:inline-flex [&>span]:items-center [&>span]:justify-center [&>span]:gap-1.5';
+    $cyclePhrase = $order->billing_cycle_label ?: reseller_duration_label($order->billing_cycle);
+    // some labels already start with «دوره» (e.g. «دوره دلخواه»)
+    $cyclePhrase = str_starts_with((string) $cyclePhrase, 'دوره') ? $cyclePhrase : 'دوره ' . $cyclePhrase;
     // Same rule as orderManager.canSelectPackage(): another package that isn't cheaper than the current cycle price
     $upgradeBasePrice = (int) ($currentPackageCyclePrice ?: $order->total_amount);
     $otherPackages = $packagesData->filter(fn($p) => $p['id'] != $currentPackageId);
     $canUpgrade = $otherPackages->contains(fn($p) => (int) $p['price_for_order_cycle'] >= $upgradeBasePrice);
     $noUpgradeReason = $otherPackages->isEmpty() ? 'پکیجی برای ارتقا وجود ندارد' : 'بالاترین سطح پکیج';
     $statusVariant = $order->status_enum?->color() ?? 'gray';
-    $sectionCard = 'bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs';
-    $sectionHead = 'px-4 sm:px-6 py-3.5 sm:py-4 border-b border-gray-100 dark:border-gray-700/50 flex items-center justify-between gap-3';
-    $sectionTitle = 'text-sm sm:text-base font-black text-gray-900 dark:text-white flex items-center gap-2 min-w-0';
     $icon = [
         'bag' => 'M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z',
         'up' => 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6',
@@ -669,145 +665,81 @@
         'cal' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
         'down' => 'M19 9l-7 7-7-7',
     ];
-    $tabBtn = 'flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-colors cursor-pointer shrink-0 whitespace-nowrap';
-    $tabOn = 'bg-indigo-600 text-white shadow-xs';
-    $tabOff = 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100/80 dark:hover:bg-gray-700/50';
+    $tabIcon = fn ($d) => '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="' . $d . '"/></svg>';
+    $orderTabs = array_values(array_filter([
+        ['key' => 'details', 'label' => 'مشخصات و گردش کار', 'short' => 'مشخصات', 'icon' => $tabIcon($icon['doc'])],
+        $canUpgrade ? ['key' => 'package_upgrade', 'label' => 'ارتقا پکیج', 'short' => 'ارتقا پکیج', 'icon' => $tabIcon($icon['up'])] : null,
+        ['key' => 'history', 'label' => 'تاریخچه و وضعیت', 'short' => 'تاریخچه', 'icon' => $tabIcon($icon['clock'])],
+        $addableModules->count() > 0 ? ['key' => 'add_items', 'label' => 'مدیریت ماژول‌ها و قابلیت‌ها', 'short' => 'ماژول‌ها', 'icon' => $tabIcon($icon['box'])] : null,
+    ]));
+    $orderTabKeys = "['" . implode("','", array_column($orderTabs, 'key')) . "']";
 @endphp
 
 @section('content')
-    <div class="max-w-screen-2xl mx-auto space-y-6 sm:space-y-8" x-data="orderManager()"@unless($canUpgrade) x-init="activeTab === 'package_upgrade' && setTab('details')"@endunless>
+    <div x-data="{
+            lockScroll(on) {
+                const page = document.documentElement;
+                if (on === (page.style.overflow === 'hidden')) return;
+                page.style.scrollbarGutter = on && window.innerWidth !== page.clientWidth ? 'stable' : '';
+                page.style.overflow = on ? 'hidden' : '';
+            }
+         }">
+    {{-- an unknown or unavailable #tab falls back to the first one --}}
+    <div class="max-w-screen-2xl mx-auto space-y-6 sm:space-y-8 max-sm:[&_h2]:text-base!" x-data="orderManager()" x-init="{{ $orderTabKeys }}.includes(activeTab) || setTab('details')"
+         x-effect="lockScroll(openRenewalModal || openUpgradeModal || openStatusModal)"
+         @keydown.escape.window="renewalSubmitting || (openRenewalModal = false); statusSubmitting || (openStatusModal = false)">
 
         {{-- Header (admin-pro hero box) --}}
-        <header class="{{ $sectionCard }} p-4 sm:p-6">
-            <div class="flex items-center justify-between gap-3 sm:gap-x-6">
-                <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-                    <a href="{{ route('reseller.orders.index') }}" title="بازگشت به سفارشات" aria-label="بازگشت به سفارشات"
-                       class="ml-1 inline-flex items-center justify-center shrink-0 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors">
-                        <svg class="w-4 h-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-                    </a>
-                    <span class="flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+        <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs p-4 sm:p-6">
+            {{-- below sm the inner wrappers dissolve (contents), so the badges get their own last row, at the left --}}
+            <div class="flex max-sm:flex-wrap items-start sm:items-center justify-between gap-2 sm:gap-x-6">
+                <div class="max-sm:contents flex items-center gap-3 min-w-0">
+                    <x-ui.back-button :href="route('reseller.orders.index')" label="بازگشت به سفارشات" :guard="true" class="ml-1! max-sm:h-9" />
+                    <span class="flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0 max-sm:h-9">
                         <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['bag'] }}"/></svg>
                     </span>
-                    <div class="min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                        <h1 class="text-sm sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight flex flex-wrap items-center gap-x-2 min-w-0">
+                    <div class="max-sm:contents min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                        <h1 class="text-base sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight flex flex-wrap items-center gap-x-2 min-w-0 max-sm:flex-1 max-sm:pt-1.5">
                             <span>جزئیات سفارش</span>
                             <span class="text-indigo-600 dark:text-indigo-400 tabular-nums break-all" dir="ltr">{{ $faNum($order->order_number) }}</span>
                         </h1>
-                        <x-ui.badge :variant="$order->isOnlinePurchase() ? 'purple' : 'gray'" class="max-sm:hidden">{{ $order->source_label }}</x-ui.badge>
+                        <div class="flex flex-wrap items-center gap-1.5 sm:gap-x-3 max-sm:order-last max-sm:w-full max-sm:justify-end">
+                            <x-ui.badge :variant="$order->isOnlinePurchase() ? 'purple' : 'neutral'">{{ $order->source_label }}</x-ui.badge>
+                            @unless($canUpgrade)
+                                <x-ui.badge variant="emerald">{{ $noUpgradeReason }}</x-ui.badge>
+                            @endunless
+                        </div>
                     </div>
                 </div>
 
                 @if($canUpgrade)
-                    <button type="button" @click="setTab('package_upgrade')" title="ارتقای پکیج" aria-label="ارتقای پکیج"
-                            class="inline-flex items-center justify-center gap-1.5 w-9 h-9 sm:w-auto sm:h-auto p-0 sm:px-4 sm:py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 border border-amber-200/80 dark:border-amber-800/60 text-amber-700 dark:text-amber-300 text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0">
-                        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['up'] }}"/></svg>
-                        <span class="hidden sm:inline">ارتقای پکیج</span>
-                    </button>
-                @else
-                    <span class="max-sm:hidden inline-flex items-center gap-1.5 text-sm font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
-                        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['check'] }}"/></svg>
-                        <span>{{ $noUpgradeReason }}</span>
-                    </span>
+                    <x-ui.link-button tone="amber" :arrow="false" :class="$lbIcon . ' justify-center h-9 max-sm:size-8! max-sm:p-0! sm:px-4!'"
+                                      x-on:click="setTab('package_upgrade')" title="ارتقای پکیج" aria-label="ارتقای پکیج">
+                        <svg class="size-3.5 sm:size-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['up'] }}"/></svg><span class="max-sm:hidden">ارتقای پکیج</span>
+                    </x-ui.link-button>
                 @endif
-            </div>
-            {{-- mobile: source badge on its own line, on the left (no-upgrade note on the right) --}}
-            <div class="sm:hidden flex items-center justify-between gap-2 mt-3">
-                @unless($canUpgrade)
-                    <span class="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 min-w-0">
-                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['check'] }}"/></svg>
-                        <span>{{ $noUpgradeReason }}</span>
-                    </span>
-                @endunless
-                <span class="ms-auto"></span>
-                <x-ui.badge :variant="$order->isOnlinePurchase() ? 'purple' : 'gray'">{{ $order->source_label }}</x-ui.badge>
             </div>
         </header>
 
-        {{-- Long flash messages (e.g. renewal cap) read better as an alert than a toast; forget them so the layout doesn't toast them too --}}
+        {{-- Flash success/error as an alert box instead of the layout toast --}}
         @php
             $pageFlash = array_filter(['success' => session('success'), 'danger' => session('error')]);
             session()->forget(['success', 'error']);
         @endphp
         @foreach($pageFlash as $tone => $msg)
-            <x-portal.alert :tone="$tone" :title="$tone === 'success' ? 'انجام شد' : 'خطا'" role="{{ $tone === 'success' ? 'status' : 'alert' }}"
-                            class="rounded-2xl! {{ $tone === 'success' ? 'dark:bg-emerald-950/30! dark:text-emerald-300!' : 'dark:bg-rose-950/30! dark:text-rose-300!' }}">{{ $msg }}</x-portal.alert>
+            {{-- the message is the title, so there is no separate heading; plain icon; on mobile the close button is absolute in the upper-left corner and the left padding keeps the text clear of it --}}
+            <x-portal.alert :tone="$tone" :title="$msg" role="{{ $tone === 'success' ? 'status' : 'alert' }}"
+                            class="rounded-2xl! items-center! py-2! [&>span]:size-5! [&>span]:bg-transparent! [&>button>span]:text-xs! max-sm:relative max-sm:gap-2! max-sm:pr-3! max-sm:pl-8! max-sm:[&>button>span]:text-[11px]! max-sm:[&>button:last-child]:absolute max-sm:[&>button:last-child]:top-1 max-sm:[&>button:last-child]:left-1 max-sm:[&>button:last-child]:size-6! max-sm:[&>button:last-child>svg]:size-3! {{ $tone === 'success' ? 'dark:bg-emerald-950/30! dark:text-emerald-300!' : 'dark:bg-rose-950/30! dark:text-rose-300!' }}" />
         @endforeach
 
-        {{-- Tabs --}}
-        <div role="tablist" aria-label="بخش‌های جزئیات سفارش" class="{{ $sectionCard }} p-1.5 relative">
-            {{-- Desktop --}}
-            <div class="hidden sm:flex items-center gap-1.5 overflow-x-auto scrollbar-thin">
-                @foreach(array_merge(
-                    [['details', 'مشخصات و گردش کار', 'doc']],
-                    $canUpgrade ? [['package_upgrade', 'ارتقا پکیج', 'up']] : [],
-                    [['history', 'تاریخچه و وضعیت', 'clock']],
-                    $addableModules->count() > 0 ? [['add_items', 'مدیریت ماژول‌ها و قابلیت‌ها', 'box']] : [],
-                ) as [$key, $label, $ic])
-                    <button type="button" role="tab" id="tab-{{ $key }}" aria-controls="tabpanel-{{ $key }}" :aria-selected="activeTab === '{{ $key }}' ? 'true' : 'false'" @click="setTab('{{ $key }}')"
-                            class="{{ $tabBtn }}" :class="activeTab === '{{ $key }}' ? '{{ $tabOn }}' : '{{ $tabOff }}'">
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon[$ic] }}"/></svg>
-                        <span>{{ $label }}</span>
-                    </button>
-                @endforeach
-            </div>
-
-            {{-- Mobile without the upgrade tab: up to 3 direct tabs, no menu --}}
-            @unless($canUpgrade)
-            <div class="sm:hidden flex items-center gap-1 w-full">
-                @foreach(array_merge([['details', 'مشخصات', 'doc'], ['history', 'تاریخچه', 'clock']], $addableModules->count() > 0 ? [['add_items', 'ماژول‌ها', 'box']] : []) as [$key, $label, $ic])
-                    <button type="button" role="tab" :aria-selected="activeTab === '{{ $key }}' ? 'true' : 'false'" @click="setTab('{{ $key }}')"
-                            class="flex-1 min-w-0 flex items-center justify-center gap-1 px-1.5 min-h-[40px] rounded-xl text-xs font-bold transition-colors cursor-pointer"
-                            :class="activeTab === '{{ $key }}' ? '{{ $tabOn }}' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100/80 dark:hover:bg-gray-700/50'">
-                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon[$ic] }}"/></svg>
-                        <span class="whitespace-nowrap">{{ $label }}</span>
-                    </button>
-                @endforeach
-            </div>
-            @else
-            {{-- Mobile: 2 tabs + "other" menu --}}
-            <div class="sm:hidden flex items-center gap-1 w-full" @click.outside="otherTabsOpen = false">
-                @foreach([['details', 'مشخصات', 'doc'], ['package_upgrade', 'پکیج و ارتقا', 'up']] as [$key, $label, $ic])
-                    <button type="button" @click="setTab('{{ $key }}')"
-                            class="flex-1 min-w-0 flex items-center justify-center gap-1 px-1.5 min-h-[40px] rounded-xl text-xs font-bold transition-colors cursor-pointer"
-                            :class="activeTab === '{{ $key }}' ? '{{ $tabOn }}' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100/80 dark:hover:bg-gray-700/50'">
-                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon[$ic] }}"/></svg>
-                        <span class="whitespace-nowrap">{{ $label }}</span>
-                    </button>
-                @endforeach
-
-                <div class="relative flex-1 min-w-0">
-                    <button type="button" id="mobile-other-tabs-btn" @click="otherTabsOpen = !otherTabsOpen" :aria-expanded="otherTabsOpen.toString()"
-                            class="w-full min-w-0 flex items-center justify-center gap-1 px-1.5 min-h-[40px] rounded-xl text-xs font-bold transition-colors cursor-pointer"
-                            :class="['history', 'add_items'].includes(activeTab) ? '{{ $tabOn }}' : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100/80 dark:hover:bg-gray-700/50'">
-                        <span class="whitespace-nowrap" x-text="secondaryTabLabel()"></span>
-                        <svg class="w-3.5 h-3.5 shrink-0 transition-transform duration-200" :class="otherTabsOpen ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['down'] }}"/></svg>
-                    </button>
-
-                    <div x-show="otherTabsOpen" x-cloak
-                         x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100"
-                         x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
-                         class="absolute end-0 top-full mt-2 w-60 bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-xl p-1.5 z-40 space-y-1">
-                        <button type="button" id="mobile-tab-history" @click="setTab('history')"
-                                class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer"
-                                :class="activeTab === 'history' ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300' : 'text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/60'">
-                            <span class="flex items-center gap-2">
-                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['clock'] }}"/></svg>
-                                <span>تاریخچه و وضعیت</span>
-                            </span>
-                            <x-ui.badge :variant="$statusVariant" class="text-[10px]! px-2!">{{ $statusLabel }}</x-ui.badge>
-                        </button>
-                        @if($addableModules->count() > 0)
-                            <button type="button" id="mobile-tab-add_items" @click="setTab('add_items')"
-                                    class="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer"
-                                    :class="activeTab === 'add_items' ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300' : 'text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/60'">
-                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['box'] }}"/></svg>
-                                <span>مدیریت ماژول‌ها و قابلیت‌ها</span>
-                            </button>
-                        @endif
-                    </div>
-                </div>
-            </div>
-            @endunless
+        {{-- Tab bar: full pill bar from md; one scrollable segmented row below md --}}
+        <div class="max-md:hidden bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs [&>div]:border-b-0 [&>div]:rounded-2xl">
+            <x-ui.responsive-tabs :tabs="$orderTabs" active-var="activeTab" select-fn="setTab" :primary-count="2" />
+        </div>
+        <div class="md:hidden -mx-0.5">
+            <x-ui.segmented-button model="activeTab" :options="collect($orderTabs)->mapWithKeys(fn ($t) => [$t['key'] => ['label' => $t['short']]])->all()"
+                                   aria-label="بخش‌های جزئیات سفارش" x-on:change="setTab($event.detail)"
+                                   class="max-w-full flex-nowrap! overflow-x-auto scrollbar-thin [&>button]:flex-auto! [&_span]:whitespace-nowrap!" />
         </div>
 
         @include('resellerhub::user.orders.tabs.tab-details')
@@ -817,12 +749,16 @@
         @include('resellerhub::user.orders.tabs.tab-history')
         @include('resellerhub::user.orders.tabs.tab-add-items')
         @include('resellerhub::user.orders.modals.modal-renew')
+        @include('resellerhub::user.orders.modals.modal-status')
         @if($canUpgrade)
             @include('resellerhub::user.orders.modals.modal-upgrade')
         @endif
         @include('resellerhub::partials.toast')
         @include('resellerhub::partials.prevent-double-submit')
+        <x-ui.leave-confirm />
     </div>
+    </div>
+    @include('partials.jalali-date-picker')
 
     @push('scripts')
         @include('resellerhub::user.orders.partials.order-script')

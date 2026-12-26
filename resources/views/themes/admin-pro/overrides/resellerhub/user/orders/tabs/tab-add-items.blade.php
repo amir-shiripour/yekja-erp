@@ -28,7 +28,6 @@
         $mgTrash = 'M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16';
         $mgCube = 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4';
         $mgSpin = '<svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>';
-        $mgCur = '<span class="text-[0.75em] font-medium opacity-75">' . e($currencyLabel) . '</span>';
     @endphp
     <script>
         function orderModulesTab(activeMods, addMods) {
@@ -50,7 +49,6 @@
                 },
                 get list() { return (this.view === 'active' ? this.activeMods : this.addMods).filter(m => this.hit(m)); },
                 get shown() { return this.list.slice(0, this.limit); },
-                money(v) { return this.toFa(Number(v || 0).toLocaleString('en-US')); },
                 // Selecting a module for removal already covers its features, so drop them from the selection.
                 toggleModRemoval(m) {
                     this.toggleRemoveSelection('module', m.slug, m.title);
@@ -68,20 +66,14 @@
         $mgAccHead = 'px-0! py-1! border-0! hover:bg-transparent!';
         $mgPlus = 'inline-flex items-center justify-center w-8 h-8 rounded-full border transition-colors cursor-pointer shrink-0';
     @endphp
-    <div role="tabpanel" id="tabpanel-add_items" aria-labelledby="tab-add_items" x-show="activeTab === 'add_items'"
+    <div role="tabpanel" id="tabpanel-add_items" x-show="activeTab === 'add_items'"
          x-data="addItemsManager()" x-cloak>
         <div x-data="orderModulesTab(@js($mgActive), @js($mgAdd))" class="space-y-5">
 
-            <header class="{{ $sectionCard }} px-4 sm:px-6 py-3.5 sm:py-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                <h2 class="{{ $sectionTitle }}">
-                    <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['box'] }}"/></svg>
-                    <span>مدیریت ماژول‌ها و قابلیت‌های سفارش</span>
-                </h2>
-                <div class="ms-auto flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400">
-                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['cal'] }}"/></svg>
-                    <span>دوره {{ $order->billing_cycle_label ?: reseller_duration_label($order->billing_cycle) }}</span>
-                </div>
-            </header>
+            <x-ui.card title="مدیریت ماژول‌ و قابلیت‌ها" header-class="border-b-0!" body-class="hidden">
+                <x-slot:icon><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['box'] }}"/></svg></x-slot:icon>
+                <x-slot:actions><x-ui.badge variant="indigo" class="ms-auto">{{ $cyclePhrase }}</x-ui.badge></x-slot:actions>
+            </x-ui.card>
 
             {{-- Toolbar above the cards: view switch, then bulk mode (active) or search (add) --}}
             <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
@@ -98,7 +90,7 @@
                                class="w-full ps-9 pe-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-xs text-gray-800 dark:text-gray-100 placeholder:text-[11px] placeholder:text-gray-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/20 outline-none">
                     </label>
                     <div x-show="view === 'active' && activeMods.length > 0"
-                         class="px-3 py-2 rounded-xl border bg-white dark:bg-gray-800 transition-colors shrink-0"
+                         class="flex items-center px-3 py-2 rounded-xl border bg-white dark:bg-gray-800 transition-colors shrink-0"
                          :class="bulk ? 'border-rose-200 dark:border-rose-800/60' : 'border-gray-200 dark:border-gray-700'">
                         <x-ui.checkbox color="rose" size="sm" label="انتخاب چندتایی" checked-expr="bulk" x-on:change="bulk = $event.target.checked"/>
                     </div>
@@ -129,9 +121,9 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
                 {{-- Module list --}}
-                <div class="min-w-0 space-y-4" :class="view === 'add' ? 'lg:col-span-7 xl:col-span-8' : 'lg:col-span-12'">
+                <div class="min-w-0 space-y-4" :class="view === 'add' ? 'xl:col-span-8' : 'xl:col-span-12'">
 
                     @if($mgActive->isEmpty())
                         <x-ui.empty-state x-show="view === 'active'" title="هنوز ماژولی روی این سفارش فعال نیست" description="از بخش «افزودن ماژول» ماژول یا قابلیت اضافه کنید."/>
@@ -226,7 +218,7 @@
                                     </div>
                                     <div class="shrink-0 text-xs font-black text-gray-900 dark:text-white tabular-nums">
                                         <template x-if="m.already_in_order"><x-ui.badge variant="emerald" :dot="true">فعال در سفارش</x-ui.badge></template>
-                                        <template x-if="!m.already_in_order && m.cycle_price > 0"><span><span x-text="money(m.cycle_price)"></span> {!! $mgCur !!}</span></template>
+                                        <template x-if="!m.already_in_order && m.cycle_price > 0"><x-ui.money expr="m.cycle_price" :currency="$currencyLabel" /></template>
                                         <template x-if="!m.already_in_order && m.cycle_price <= 0"><x-ui.badge variant="indigo">رایگان</x-ui.badge></template>
                                     </div>
                                 </div>
@@ -250,7 +242,7 @@
                                                         <svg x-show="isSelected(f.key)" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                                                     </button>
                                                     <span class="flex-1 min-w-0 break-words font-bold text-gray-700 dark:text-gray-300" x-text="f.title"></span>
-                                                    <span class="shrink-0 font-bold tabular-nums text-gray-700 dark:text-gray-300" x-show="f.cycle_price > 0"><span x-text="'+' + money(f.cycle_price)"></span> {!! $mgCur !!}</span>
+                                                    <span class="shrink-0 font-bold tabular-nums text-gray-700 dark:text-gray-300" x-show="f.cycle_price > 0">+<x-ui.money expr="f.cycle_price" :currency="$currencyLabel" /></span>
                                                     <span class="shrink-0 text-[11px] text-gray-400" x-show="f.cycle_price <= 0">رایگان</span>
                                                 </li>
                                             </template>
@@ -271,17 +263,10 @@
                 </div>
 
                 {{-- Cart: one panel for items, total, invoice choice and the single action --}}
-                <aside id="add-items-summary-box" x-show="view === 'add'" x-cloak class="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-6 min-w-0">
-                    <section class="{{ $sectionCard }} overflow-hidden">
-                        <div class="{{ $sectionHead }}">
-                            <h3 class="{{ $sectionTitle }}">
-                                <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['bag'] }}"/></svg>
-                                <span>سبد افزودن</span>
-                            </h3>
-                            <x-ui.badge variant="indigo" class="shrink-0"><span x-text="toFa(selectedItems.length) + ' مورد'"></span></x-ui.badge>
-                        </div>
-
-                        <div class="p-4 sm:p-5 space-y-4">
+                <aside id="add-items-summary-box" x-show="view === 'add'" x-cloak class="xl:col-span-4 xl:sticky xl:top-6 min-w-0">
+                    <x-ui.card title="سبد افزودن" body-class="p-4 sm:p-5 space-y-4">
+                        <x-slot:icon><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['bag'] }}"/></svg></x-slot:icon>
+                        <x-slot:actions><x-ui.badge variant="indigo"><span x-text="toFa(selectedItems.length) + ' مورد'"></span></x-ui.badge></x-slot:actions>
                             <p x-show="selectedItems.length === 0"
                                class="py-6 px-4 rounded-xl border border-dashed border-gray-200 dark:border-gray-700 text-center text-xs font-bold text-gray-500 dark:text-gray-400">
                                 هنوز موردی انتخاب نشده است.
@@ -294,7 +279,7 @@
                                             <span class="block font-bold text-gray-800 dark:text-gray-200 break-words" x-text="item.title"></span>
                                             <span class="block text-[11px] text-gray-400 mt-1" x-text="item.type === 'feature' ? 'قابلیت' : 'ماژول'"></span>
                                         </div>
-                                        <span class="shrink-0 font-black tabular-nums text-gray-900 dark:text-white" x-show="item.price > 0"><span x-text="money(item.price)"></span> {!! $mgCur !!}</span>
+                                        <span class="shrink-0 font-black tabular-nums text-gray-900 dark:text-white" x-show="item.price > 0"><x-ui.money expr="item.price" :currency="$currencyLabel" /></span>
                                         <span class="shrink-0 text-[11px] font-bold text-gray-400" x-show="!(item.price > 0)">رایگان</span>
                                         <button type="button" @click="removeItem(item.slug)" :aria-label="'برداشتن ' + item.title" title="برداشتن از سبد"
                                                 class="p-1 rounded-lg text-gray-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer shrink-0">
@@ -306,13 +291,13 @@
 
                             <div class="flex items-center justify-between gap-3 pt-3 border-t border-gray-100 dark:border-gray-700/60">
                                 <span class="text-xs font-bold text-gray-600 dark:text-gray-300">جمع</span>
-                                <span class="text-base sm:text-lg font-black tabular-nums text-gray-900 dark:text-white"><span x-text="formatTotal()"></span> {!! $mgCur !!}</span>
+                                <span class="text-base sm:text-lg font-black tabular-nums text-gray-900 dark:text-white"><x-ui.money expr="total" :currency="$currencyLabel" /></span>
                             </div>
 
                             <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-900/40">
                                 <div class="flex items-center gap-1.5 min-w-0">
                                     <span class="text-xs font-bold text-gray-800 dark:text-gray-200">صدور فاکتور برای مشتری</span>
-                                    <x-ui.info-tip title="صدور فاکتور برای مشتری"
+                                    <x-ui.info-tip class="[&_[role=tooltip]]:max-w-44" title="صدور فاکتور برای مشتری"
                                                    text-expr="issueInvoice ? 'روشن: فاکتوری به مبلغ جمع برای مشتری صادر می‌شود تا آن را پرداخت کند.' : 'خاموش: اقلام همین حالا، بدون فاکتور و رایگان به سفارش افزوده می‌شوند.'"/>
                                 </div>
                                 <x-ui.toggle color="emerald" size="sm" x-model="issueInvoice" aria-label="صدور فاکتور برای مشتری"/>
@@ -323,22 +308,21 @@
                                     class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
                                 <span x-show="submitting" x-cloak>{!! $mgSpin !!}</span>
                                 <span x-text="submitting ? (issueInvoice ? 'در حال صدور فاکتور…' : 'در حال افزودن…') : (issueInvoice ? 'صدور فاکتور' : 'افزودن رایگان به سفارش')"></span>
-                                <span x-show="!submitting && issueInvoice && total > 0" class="tabular-nums">· <span x-text="formatTotal()"></span> {!! $mgCur !!}</span>
+                                <span x-show="!submitting && issueInvoice && total > 0" class="tabular-nums">· <x-ui.money expr="total" :currency="$currencyLabel" /></span>
                             </button>
-                        </div>
-                    </section>
+                    </x-ui.card>
                 </aside>
             </div>
 
             {{-- Mobile: compact bar while the cart is off-screen --}}
             <div x-show="view === 'add' && selectedItems.length > 0 && !summaryInView && !removeModalOpen" x-cloak
                  x-transition.opacity.duration.200ms
-                 class="lg:hidden sticky bottom-24 z-30 rounded-2xl bg-white/95 dark:bg-gray-800/95 backdrop-blur-md border border-gray-200/80 dark:border-gray-700/60 p-3 shadow-lg shadow-gray-200/40 dark:shadow-black/20">
+                 class="xl:hidden sticky bottom-24 md:bottom-4 z-30 rounded-2xl bg-white/95 dark:bg-gray-800/95 backdrop-blur-md border border-gray-200/80 dark:border-gray-700/60 p-3 shadow-lg shadow-gray-200/40 dark:shadow-black/20">
                 <div class="flex items-center justify-between gap-2.5">
                     <button type="button" @click="document.querySelector('#add-items-summary-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' })"
                             class="min-w-0 flex-1 text-start cursor-pointer">
                         <span class="block text-xs font-bold text-gray-800 dark:text-white" x-text="toFa(selectedItems.length) + ' مورد در سبد'"></span>
-                        <span class="block text-sm font-black tabular-nums text-gray-900 dark:text-white mt-0.5"><span x-text="formatTotal()"></span> {!! $mgCur !!}</span>
+                        <span class="block text-sm font-black tabular-nums text-gray-900 dark:text-white mt-0.5"><x-ui.money expr="total" :currency="$currencyLabel" /></span>
                     </button>
                     <button type="button" @click="document.querySelector('#add-items-summary-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' })"
                             class="inline-flex items-center gap-1 h-10 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer shrink-0">
@@ -349,7 +333,7 @@
             </div>
 
             {{-- Confirm removal (single or bulk) --}}
-            <x-ui.modal show="removeModalOpen" close="!removing && (removeModalOpen = false)">
+            <x-ui.modal show="removeModalOpen" x-effect="lockScroll(removeModalOpen)" close="!removing && (removeModalOpen = false)">
                 <div class="flex items-center gap-3 pb-4 border-b border-gray-100 dark:border-gray-700">
                     <svg class="w-6 h-6 text-rose-600 dark:text-rose-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $mgTrash }}"/></svg>
                     <div class="min-w-0">

@@ -12,7 +12,7 @@
         </span>
         <div class="min-w-0 flex items-center gap-1.5">
             <h3 class="text-base font-black text-gray-900 dark:text-white">صدور فوری فاکتور تمدید</h3>
-            <x-ui.info-tip title="صدور فوری فاکتور تمدید" :text="'دوره تمدید به‌صورت خودکار از پکیج سفارش ' . $faNum($order->order_number) . ' تعیین می‌شود'" class="shrink-0"/>
+            <x-ui.info-tip title="صدور فوری فاکتور تمدید" :text="'دوره تمدید به‌صورت خودکار از پکیج سفارش ' . $faNum($order->order_number) . ' تعیین می‌شود'" class="shrink-0 [&_[role=tooltip]]:bottom-auto! [&_[role=tooltip]]:top-full! [&_[role=tooltip]]:mt-1.5 [&_[role=tooltip]]:mb-0!"/>
         </div>
     </div>
 
@@ -37,7 +37,7 @@
         </div>
         <div class="{{ $mRow }} pt-2.5 border-t border-gray-200/60 dark:border-gray-700/60">
             <dt class="text-gray-500 dark:text-gray-400 shrink-0">مبلغ فاکتور تمدید:</dt>
-            <dd class="font-black text-sm text-emerald-600 dark:text-emerald-400">{{ $money($renewalDisplayPrice) }}</dd>
+            <dd><x-ui.money class="font-black text-sm text-emerald-600 dark:text-emerald-400" :amount="$renewalDisplayPrice" :currency="$currencyLabel" /></dd>
         </div>
     </dl>
 
@@ -58,7 +58,7 @@
                 </div>
                 <div class="text-end shrink-0 max-sm:w-full max-sm:flex max-sm:items-center max-sm:justify-between max-sm:gap-2">
                     <span class="block text-[11px] font-bold text-gray-500 dark:text-gray-400 sm:mb-0.5">مبلغ این دوره</span>
-                    <span class="block font-black text-sm text-indigo-700 dark:text-indigo-300">{{ $money($renewalDisplayPrice) }}</span>
+                    <x-ui.money class="font-black text-sm text-indigo-700 dark:text-indigo-300" :amount="$renewalDisplayPrice" :currency="$currencyLabel" />
                 </div>
             </div>
         </div>

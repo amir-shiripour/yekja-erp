@@ -24,25 +24,19 @@
         'order_items_added' => $icon['plus'],
     ];
 @endphp
-<div role="tabpanel" id="tabpanel-history" aria-labelledby="tab-history" x-show="activeTab === 'history'" x-cloak class="w-full">
-    <section class="{{ $sectionCard }}">
-        <div class="{{ $sectionHead }}">
-            <h2 class="{{ $sectionTitle }}">
-                <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['clock'] }}"/></svg>
-                <span>تاریخچه کامل سفارش</span>
-            </h2>
-            <x-ui.badge variant="gray" size="md" class="shrink-0">{{ $faNum($sortedTimelineEvents->count()) }} رویداد ثبت‌شده</x-ui.badge>
-        </div>
+<div role="tabpanel" id="tabpanel-history" x-show="activeTab === 'history'" x-cloak class="w-full">
+    <x-ui.card title="تاریخچه کامل سفارش" body-class="p-4 sm:p-6">
+        <x-slot:icon><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['clock'] }}"/></svg></x-slot:icon>
+        <x-slot:actions><x-ui.badge variant="neutral" class="ms-auto">{{ $faNum($sortedTimelineEvents->count()) }} رویداد ثبت‌شده</x-ui.badge></x-slot:actions>
 
-        <div class="p-4 sm:p-6">
             @if($sortedTimelineEvents->isNotEmpty())
-                <ol class="space-y-0">
+                <x-ui.show-more :count="$sortedTimelineEvents->count()" :limit="10" button-class="mt-2" role="list">
                     @foreach($sortedTimelineEvents as $event)
-                        <li class="flex gap-3 sm:gap-4">
+                        <div role="listitem" class="flex gap-3 sm:gap-4" @if($loop->index >= 10) x-show="more" x-collapse x-cloak @endif>
                             {{-- rail: round node + connector to the next event; the latest event is filled --}}
                             <div class="flex flex-col items-center shrink-0">
-                                <span class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 {{ $loop->first ? 'bg-indigo-600 text-white ring-4 ring-indigo-100 dark:ring-indigo-500/20' : 'bg-gray-50 dark:bg-gray-900/60 text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700' }}">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $evIcon[$event['type']] ?? $icon['note'] }}"/></svg>
+                                <span class="size-7 sm:size-9 rounded-full flex items-center justify-center shrink-0 {{ $loop->first ? 'bg-indigo-600 text-white ring-3 sm:ring-4 ring-indigo-100 dark:ring-indigo-500/20' : 'bg-gray-50 dark:bg-gray-900/60 text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-gray-700' }}">
+                                    <svg class="size-3.5 sm:size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $evIcon[$event['type']] ?? $icon['note'] }}"/></svg>
                                 </span>
                                 @unless($loop->last)
                                     <span class="w-0.5 flex-1 my-2 rounded-full {{ $loop->first ? 'bg-indigo-300 dark:bg-indigo-500/50' : 'bg-gray-200 dark:bg-gray-700' }}" aria-hidden="true"></span>
@@ -58,7 +52,7 @@
                                     @endif
                                 </div>
                                 <div class="flex items-center gap-2 flex-wrap min-w-0">
-                                    <h3 class="text-sm sm:text-base font-black text-gray-900 dark:text-white break-words">{{ $event['title'] }}</h3>
+                                    <h3 class="text-sm sm:text-base font-black text-gray-900 dark:text-white break-words">{{ str_replace([' toman', ' rial'], [' تومان', ' ریال'], $event['title']) }}</h3>
                                     @if(!empty($event['badge']))
                                         <x-ui.badge :variant="$evVariant($event['badge_class'] ?? null)" class="text-[10px]! px-2!">{{ $event['badge'] }}</x-ui.badge>
                                     @endif
@@ -73,13 +67,13 @@
                                 @endif
 
                                 @if(!empty(array_filter($event['details'] ?? [])))
-                                    <dl class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 text-xs pt-1">
+                                    <dl class="grid grid-cols-2 xl:grid-cols-3 gap-2 text-xs pt-1">
                                         @foreach($event['details'] as $k => $v)
                                             @if($v)
                                                 @php $isLongDetail = mb_strlen((string)$v) > 35 || in_array($k, ['شرح عملیات', 'توضیحات', 'جزئیات', 'پیام سیستم']); @endphp
-                                                <div class="p-2.5 rounded-xl bg-gray-50 dark:bg-gray-900/40 min-w-0 {{ $isLongDetail ? 'sm:col-span-2 xl:col-span-3' : '' }}">
+                                                <div class="p-2.5 rounded-xl bg-gray-50 dark:bg-gray-900/40 min-w-0 {{ $isLongDetail ? 'col-span-2 xl:col-span-3' : '' }}">
                                                     <dt class="text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-1.5">{{ $k }}</dt>
-                                                    <dd class="font-bold text-gray-800 dark:text-gray-200 {{ $isLongDetail ? 'break-words leading-relaxed' : 'truncate' }}" @unless($isLongDetail) title="{{ $v }}" @endunless>{{ $v }}</dd>
+                                                    <dd class="font-bold text-gray-800 dark:text-gray-200 break-words {{ $isLongDetail ? 'leading-relaxed' : '' }}">{{ $v }}</dd>
                                                 </div>
                                             @endif
                                         @endforeach
@@ -88,18 +82,15 @@
 
                                 @if(!empty($event['link']))
                                     <div class="flex justify-end">
-                                        <x-ui.action-button :href="$event['link']" variant="indigo" :label="$event['link_text'] ?? 'مشاهده جزئیات'">
-                                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['eye'] }}"/></svg>
-                                        </x-ui.action-button>
+                                        <x-ui.link-button :href="$event['link']">{{ $event['link_text'] ?? 'مشاهده جزئیات' }}</x-ui.link-button>
                                     </div>
                                 @endif
                             </div>
-                        </li>
+                        </div>
                     @endforeach
-                </ol>
+                </x-ui.show-more>
             @else
                 <x-ui.empty-state title="رویدادی ثبت نشده است" description="هنوز رویدادی برای این سفارش ثبت نشده است."/>
             @endif
-        </div>
-    </section>
+    </x-ui.card>
 </div>

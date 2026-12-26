@@ -227,9 +227,9 @@
             session()->forget(['success', 'error']);
         @endphp
         @foreach($pageFlash as $tone => $msg)
-            {{-- the message is the title, so there is no separate heading; plain icon; on mobile the close button sits in the corner so the text gets the full width --}}
+            {{-- the message is the title, so there is no separate heading; plain icon; on mobile the close button is absolute in the upper-left corner and the left padding keeps the text clear of it --}}
             <x-portal.alert :tone="$tone" :title="$msg" role="{{ $tone === 'success' ? 'status' : 'alert' }}"
-                            class="rounded-2xl! items-center! py-2! [&>span]:size-5! [&>span]:bg-transparent! [&>button>span]:text-xs! max-sm:relative max-sm:gap-2! max-sm:px-3! max-sm:pt-4! max-sm:pb-2.5! max-sm:[&>button>span]:text-[11px]! max-sm:[&>button:last-child]:absolute max-sm:[&>button:last-child]:top-1 max-sm:[&>button:last-child]:left-1 max-sm:[&>button:last-child]:size-6! max-sm:[&>button:last-child>svg]:size-3! {{ $tone === 'success' ? 'dark:bg-emerald-950/30! dark:text-emerald-300!' : 'dark:bg-rose-950/30! dark:text-rose-300!' }}" />
+                            class="rounded-2xl! items-center! py-2! [&>span]:size-5! [&>span]:bg-transparent! [&>button>span]:text-xs! max-sm:relative max-sm:gap-2! max-sm:pr-3! max-sm:pl-8! max-sm:py-0! max-sm:[&>button>span]:text-[11px]! max-sm:[&>button:last-child]:absolute max-sm:[&>button:last-child]:top-1 max-sm:[&>button:last-child]:left-1 max-sm:[&>button:last-child]:size-6! max-sm:[&>button:last-child>svg]:size-3! {{ $tone === 'success' ? 'dark:bg-emerald-950/30! dark:text-emerald-300!' : 'dark:bg-rose-950/30! dark:text-rose-300!' }}" />
         @endforeach
 
         {{-- Related documents: connected order, base/previous invoice, later renewals; one row each --}}
