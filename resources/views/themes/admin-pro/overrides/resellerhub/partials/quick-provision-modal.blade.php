@@ -64,151 +64,90 @@
                 </div>
             </template>
             <template x-if="createdTenant">
-                <div class="py-6 text-center space-y-6">
-                    <div
-                        class="w-16 h-16 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto ring-4 ring-emerald-500/10 shadow-xs">
-                        <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-                        </svg>
+                <div class="flex flex-col gap-4 mb-0!">
+                    <div class="flex items-center gap-2 p-2 md:p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300">
+                        <svg class="size-4 md:size-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <h4 class="text-sm font-black">تبریک! سامانه با موفقیت راه‌اندازی شد</h4>
                     </div>
 
-                    <div class="space-y-2">
-                        <h4 class="text-xl sm:text-2xl font-black text-gray-900 dark:text-white">
-                            تبریک! سامانه با موفقیت راه‌اندازی شد
-                        </h4>
-                        <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-                            سامانه اختصاصی <span class="font-bold text-gray-900 dark:text-white"
-                                                 x-text="'«' + createdTenant.name + '»'"></span> آماده استفاده است.
-                        </p>
-                    </div>
-                    <div
-                        class="p-4 rounded-2xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 text-start space-y-2">
-                        <x-resellerhub::label class="!text-gray-400 !mb-0">آدرس اختصاصی ورود به سامانه:
-                        </x-resellerhub::label>
-                        <div class="flex items-center justify-between gap-2">
-                            <a :href="createdTenant.sso_login_url || createdTenant.url" target="_blank"
-                               class="text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline truncate dir-ltr"
+                    {{-- Login address: label on the right, address on the left with the copy button on its right --}}
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-x-6 gap-y-2 p-4 rounded-2xl bg-gray-50 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-700/50">
+                        <span class="shrink-0 text-[11px] font-bold text-gray-500 dark:text-gray-400">آدرس اختصاصی ورود به سامانه</span>
+                        <div class="min-w-0 flex items-center justify-end gap-2">
+                            <x-ui.copy-button target-id="quick-provision-url" class="shrink-0" />
+                            <a id="quick-provision-url" :href="createdTenant.sso_login_url || createdTenant.url" target="_blank" dir="ltr"
+                               class="min-w-0 text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline break-all text-left"
                                x-text="createdTenant.direct_url || createdTenant.url"></a>
-                            <button type="button"
-                                    @click="copyToClipboard(createdTenant.direct_url || createdTenant.url, 'url')"
-                                    class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shrink-0 cursor-pointer">
-                                <span x-text="copiedUrl ? 'کپی شد!' : 'کپی آدرس'"></span>
-                            </button>
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-start">
-                        <div
-                            class="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 space-y-1">
-                            <span class="text-xs text-gray-400 block">خریدار سامانه:</span>
-                            <span class="text-xs sm:text-sm font-black text-gray-900 dark:text-white block"
-                                  x-text="(typeof selectedSubAccount !== 'undefined' && selectedSubAccount ? selectedSubAccount.name : '') || (createdTenant.sub_account_name || '—')"></span>
-                        </div>
-                        <div
-                            class="p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 space-y-1">
-                            <span class="text-xs text-gray-400 block">مدت اعتبار اشتراک:</span>
-                            <span class="text-xs sm:text-sm font-black text-indigo-600 dark:text-indigo-400 block"
-                                  x-text="durationLabel"></span>
-                        </div>
-                    </div>
+
+                    <dl class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4">
+                        @foreach ([
+                            'سامانه' => 'createdTenant.name',
+                            'خریدار سامانه' => "(typeof selectedSubAccount !== 'undefined' && selectedSubAccount ? selectedSubAccount.name : '') || createdTenant.sub_account_name || '—'",
+                            'مدت اعتبار اشتراک' => 'durationLabel',
+                        ] as $label => $expr)
+                            <div class="min-w-0 flex sm:flex-col items-baseline sm:items-stretch max-sm:justify-between gap-x-4 gap-y-1.5 px-4 py-3 rounded-2xl bg-gray-50 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-700/50">
+                                <dt class="shrink-0 text-[11px] font-bold text-gray-500 dark:text-gray-400">{{ $label }}</dt>
+                                <dd class="min-w-0 text-xs font-black text-gray-900 dark:text-white break-words max-sm:text-end" x-text="{{ $expr }}"></dd>
+                            </div>
+                        @endforeach
+                    </dl>
+
+                    {{-- Invoice and order (either can be missing) --}}
                     <template x-if="createdInvoice || createdOrder">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-start">
+                        <div class="grid grid-cols-1 gap-4" :class="createdInvoice && createdOrder ? 'sm:grid-cols-2' : ''">
                             <template x-if="createdInvoice">
-                                <div
-                                    class="p-3.5 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/15 space-y-2">
-                                    <div class="flex items-center justify-between">
-                                        <div
-                                            class="flex items-center gap-1.5 text-xs font-black text-emerald-900 dark:text-emerald-200">
-                                            <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none"
-                                                 stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                      d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                                            </svg>
-                                            <span>فاکتور صادر شده</span>
-                                        </div>
-                                        <span class="px-2 py-0.5 rounded-md text-xs font-black"
-                                              :class="createdInvoice.status === 'paid' ? 'bg-emerald-200/80 text-emerald-800 dark:bg-emerald-900/80 dark:text-emerald-200' : 'bg-amber-200/80 text-amber-800 dark:bg-amber-900/80 dark:text-amber-200'"
-                                              x-text="createdInvoice.status_label || (createdInvoice.status === 'paid' ? 'پرداخت شده' : 'در انتظار پرداخت')"></span>
+                                <div class="min-w-0 flex flex-col gap-6 p-4 rounded-2xl border border-gray-200 dark:border-gray-700">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="flex items-center gap-1.5 text-xs font-black text-gray-900 dark:text-white">
+                                            <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                            فاکتور صادر شده
+                                        </span>
+                                        <x-ui.badge variant="emerald" class="text-[10px]!" x-show="createdInvoice.status === 'paid'"><span x-text="createdInvoice.status_label || 'پرداخت شده'"></span></x-ui.badge>
+                                        <x-ui.badge variant="amber" class="text-[10px]!" x-show="createdInvoice.status !== 'paid'"><span x-text="createdInvoice.status_label || 'در انتظار پرداخت'"></span></x-ui.badge>
                                     </div>
-                                    <div class="flex items-center justify-between text-xs">
-                                        <span class="text-gray-500 dark:text-gray-400">شماره فاکتور:</span>
-                                        <span class="font-bold text-gray-900 dark:text-white"
-                                              x-text="createdInvoice.invoice_number"></span>
+                                    <div class="flex items-center justify-between gap-3 text-xs">
+                                        <span class="text-gray-500 dark:text-gray-400">شماره فاکتور</span>
+                                        <span class="min-w-0 font-bold text-gray-900 dark:text-white break-all" dir="ltr" x-text="createdInvoice.invoice_number"></span>
                                     </div>
-                                    <div class="flex items-center justify-between text-xs">
-                                        <span class="text-gray-500 dark:text-gray-400">مبلغ کل:</span>
-                                        <span class="font-black text-emerald-600 dark:text-emerald-400"
-                                              x-text="(createdInvoice.formatted_total || formatPrice(createdInvoice.total || createdInvoice.total_amount)) + ' ' + currencyLabel"></span>
+                                    <div class="flex items-center justify-between gap-3 text-xs">
+                                        <span class="text-gray-500 dark:text-gray-400">مبلغ کل</span>
+                                        <x-ui.money class="font-black text-gray-900 dark:text-white" expr="createdInvoice.total || createdInvoice.total_amount" :currency="$currencyLabel" />
                                     </div>
-                                    <div
-                                        class="pt-2 border-t border-emerald-100 dark:border-emerald-900/40 flex items-center gap-2">
-                                        <a :href="createdInvoice.show_url" target="_blank"
-                                           class="flex-1 text-center py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">مشاهده
-                                            فاکتور</a>
-                                        <a :href="createdInvoice.print_url" target="_blank"
-                                           class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-gray-800 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-50 text-emerald-700 dark:text-emerald-300 text-xs font-bold transition">چاپ</a>
+                                    <div class="mt-auto pt-1 flex items-center gap-2">
+                                        <x-ui.link-button tone="emerald" :arrow="false" href="#" x-bind:href="createdInvoice.show_url" target="_blank" class="flex-1 justify-center py-2!">مشاهده فاکتور</x-ui.link-button>
+                                        <x-ui.link-button tone="gray" :arrow="false" href="#" x-bind:href="createdInvoice.print_url" target="_blank" class="py-2!">چاپ</x-ui.link-button>
                                     </div>
                                 </div>
                             </template>
 
                             <template x-if="createdOrder">
-                                <div
-                                    class="p-3.5 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/20 space-y-2">
-                                    <div class="flex items-center justify-between">
-                                        <div
-                                            class="flex items-center gap-1.5 text-xs font-black text-indigo-900 dark:text-indigo-200">
-                                            <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none"
-                                                 stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                      d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
-                                            </svg>
-                                            <span>سفارش ثبت شده</span>
-                                        </div>
-                                        <x-ui.badge variant="indigo">فعال و تحویل‌شده</x-ui.badge>
+                                <div class="min-w-0 flex flex-col gap-6 p-4 rounded-2xl border border-gray-200 dark:border-gray-700">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="flex items-center gap-1.5 text-xs font-black text-gray-900 dark:text-white">
+                                            <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+                                            سفارش ثبت شده
+                                        </span>
+                                        <x-ui.badge variant="indigo" class="text-[10px]!">فعال و تحویل‌شده</x-ui.badge>
                                     </div>
-                                    <div class="flex items-center justify-between text-xs">
-                                        <span class="text-gray-500 dark:text-gray-400">شماره سفارش:</span>
-                                        <span class="font-bold text-gray-900 dark:text-white"
-                                              x-text="createdOrder.order_number"></span>
+                                    <div class="flex items-center justify-between gap-3 text-xs">
+                                        <span class="text-gray-500 dark:text-gray-400">شماره سفارش</span>
+                                        <span class="min-w-0 font-bold text-gray-900 dark:text-white break-all" dir="ltr" x-text="createdOrder.order_number"></span>
                                     </div>
-                                    <div class="pt-2 border-t border-indigo-100 dark:border-indigo-900/40">
-                                        <a :href="createdOrder.show_url" target="_blank"
-                                           class="block w-full text-center py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">مشاهده
-                                            جزئیات سفارش</a>
+                                    <div class="mt-auto pt-1 flex">
+                                        <x-ui.link-button tone="indigo" :arrow="false" href="#" x-bind:href="createdOrder.show_url" target="_blank" class="flex-1 justify-center py-2!">مشاهده جزئیات سفارش</x-ui.link-button>
                                     </div>
                                 </div>
                             </template>
                         </div>
                     </template>
 
-                    {{-- Next Actions --}}
-                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-                        <a :href="createdTenant.sso_login_url || createdTenant.url" target="_blank"
-                           class="w-full sm:w-auto h-11 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition flex items-center justify-center gap-2">
-                            <span>ورود مستقیم به پنل جدید</span>
-                            <svg class="w-4 h-4 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
-                            </svg>
-                        </a>
-
-                        <template x-if="createdInvoice">
-                            <a :href="createdInvoice.show_url" target="_blank"
-                               class="w-full sm:w-auto h-11 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition flex items-center justify-center gap-1.5">
-                                <span>مشاهده فاکتور</span>
-                            </a>
-                        </template>
-
-                        <template x-if="createdTenant.redirect_url">
-                            <a :href="createdTenant.redirect_url"
-                               class="w-full sm:w-auto h-11 px-5 rounded-xl bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 text-sm font-bold transition flex items-center justify-center gap-1.5">
-                                <span>مشاهده در مدیریت سامانه‌ها</span>
-                            </a>
-                        </template>
-
-                        <button type="button" @click="closeQuickProvision()"
-                                class="w-full sm:w-auto h-11 px-5 rounded-xl bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 text-sm font-bold transition cursor-pointer">
-                            بستن
-                        </button>
+                    {{-- Next actions --}}
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-4 border-t border-gray-100 dark:border-gray-700/60 sm:[&>*]:flex-1 [&>*]:justify-center [&>*]:py-2.5!">
+                        <x-ui.link-button variant="solid" :arrow="false" href="#" x-bind:href="createdTenant.sso_login_url || createdTenant.url" target="_blank">ورود مستقیم به پنل جدید</x-ui.link-button>
+                        {{-- redirect_url points to the invoice when there is one, so link the tenant itself --}}
+                        <x-ui.link-button tone="gray" :arrow="false" href="#" x-show="createdTenant.id" :data-base="route('reseller.tenants.index')" x-bind:href="$el.dataset.base + '/' + createdTenant.id">مشاهده در مدیریت سامانه‌ها</x-ui.link-button>
                     </div>
                 </div>
             </template>

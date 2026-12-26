@@ -120,11 +120,8 @@
                                                           class="text-[10px] text-gray-400 font-normal">(انتخاب شده)</span>
                                                 </div>
                                                 <div class="flex items-center gap-1 shrink-0">
-                                                                <span
-                                                                    x-show="opt.badge && !isMonthTakenElsewhere(opt.months, row.id)"
-                                                                    class="text-[10px] px-1 py-0.5 rounded border font-medium"
-                                                                    :class="opt.badgeClass"
-                                                                    x-text="opt.badge"></span>
+                                                                <x-ui.badge variant="indigo" class="px-1.5! py-0! text-[9px]!" x-show="opt.badge === 'پیشنهادی' && !isMonthTakenElsewhere(opt.months, row.id)"><span x-text="opt.badge"></span></x-ui.badge>
+                                                    <x-ui.badge variant="gray" class="px-1.5! py-0! text-[9px]!" x-show="opt.badge && opt.badge !== 'پیشنهادی' && !isMonthTakenElsewhere(opt.months, row.id)"><span x-text="opt.badge"></span></x-ui.badge>
                                                     <svg x-show="row.months === opt.months"
                                                          class="w-3 h-3 text-indigo-600 dark:text-indigo-400 shrink-0"
                                                          fill="none" viewBox="0 0 24 24"
@@ -256,7 +253,7 @@
     </x-ui.card>
 
     <x-ui.card :title="__('resellerhub::messages.packages.form.discount_title')" icon-tone="emerald" class="xl:col-span-2" body-class="p-4 sm:p-6 flex-1"
-               tip-title="تاریخ اعتبار تخفیف" tip="در صورت تعیین تاریخ، پس از سپری شدن این موعد، تخفیف پکیج به صورت خودکار غیرفعال خواهد شد.">
+               tip-title="تاریخ اعتبار تخفیف" :tip="isset($package) ? 'در صورت تعیین تاریخ، پس از سپری شدن این موعد، تخفیف پکیج به صورت خودکار غیرفعال خواهد شد.' : 'در صورت تعیین تاریخ، تخفیف تنها تا پایان آن روز معتبر خواهد بود و پس از آن به صورت خودکار لغو می‌شود.'">
         <x-slot:icon><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg></x-slot:icon>
         <x-slot:actions>
             <div class="flex max-sm:flex-col max-sm:items-end sm:flex-wrap sm:items-center gap-1.5">

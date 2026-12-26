@@ -7,7 +7,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
             </svg>
         </span>
-        <h1 class="min-w-0 text-sm sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight">
+        <h1 class="min-w-0 text-base sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight">
             <x-ui.clamp chevron-class="sm:mt-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">{{ __('resellerhub::messages.packages.form.edit_title', ['name' => $package->name]) }}</x-ui.clamp>
         </h1>
     </div>

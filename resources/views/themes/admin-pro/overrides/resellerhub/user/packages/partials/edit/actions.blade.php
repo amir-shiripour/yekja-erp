@@ -23,6 +23,6 @@
             class="h-10 inline-flex items-center justify-center gap-2 px-5 rounded-xl text-xs font-black transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap w-full sm:w-auto shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs">
         <svg x-show="submitting" x-cloak class="w-4 h-4 animate-spin shrink-0" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
         <svg x-show="!submitting" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-        <span x-text="submitting ? '{{ __('resellerhub::messages.packages.form.saving') }}' : '{{ __('resellerhub::messages.packages.form.submit_edit') }}'"></span>
+        <span x-text="submitting ? '{{ __('resellerhub::messages.packages.form.saving') }}' : '{{ __('resellerhub::messages.packages.form.' . (isset($package) ? 'submit_edit' : 'submit_create')) }}'"></span>
     </button>
 </div>
