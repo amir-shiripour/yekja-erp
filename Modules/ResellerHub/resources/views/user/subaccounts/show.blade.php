@@ -1,4 +1,7 @@
-@php use App\Tenancy\TenantManager; @endphp
+@php
+    use App\Tenancy\TenantManager;
+    use Modules\ResellerHub\App\Helpers\ResellerHelper;
+@endphp
 @extends('layouts.user')
 
 @section('title', 'جزئیات حساب کاربر زیرمجموعه: ' . $subAccount->name)

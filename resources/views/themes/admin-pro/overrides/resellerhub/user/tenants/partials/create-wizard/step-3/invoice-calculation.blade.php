@@ -118,18 +118,9 @@
                         <x-ui.info-tip title="تاریخ سررسید" text="مهلت پرداخت فاکتور توسط مشتری"/>
                     </div>
                     <div class="inline-flex items-center gap-1">
-                        <button type="button" @click="invoiceDueDate = addDaysToJalaliToday(7)"
-                                class="px-2 py-0.5 text-xs font-bold rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white border border-indigo-100 transition-all shadow-xs dark:bg-indigo-500/10 dark:text-indigo-400 dark:border-indigo-500/20 active:scale-95">
-                            ۱ هفته
-                        </button>
-                        <button type="button" @click="invoiceDueDate = addDaysToJalaliToday(30)"
-                                class="px-2 py-0.5 text-xs font-bold rounded-lg bg-violet-50 text-violet-600 hover:bg-violet-600 hover:text-white border border-violet-100 transition-all shadow-xs dark:bg-violet-500/10 dark:text-violet-400 dark:border-violet-500/20 active:scale-95">
-                            ۱ ماه
-                        </button>
-                        <button type="button" @click="invoiceDueDate = addDaysToJalaliToday(365)"
-                                class="px-2 py-0.5 text-xs font-bold rounded-lg bg-fuchsia-50 text-fuchsia-600 hover:bg-fuchsia-600 hover:text-white border border-fuchsia-100 transition-all shadow-xs dark:bg-fuchsia-500/10 dark:text-fuchsia-400 dark:border-fuchsia-500/20 active:scale-95">
-                            ۱ سال
-                        </button>
+                        <x-ui.link-button tone="indigo" :arrow="false" x-on:click="invoiceDueDate = addDaysToJalaliToday(7)" class="flex-1 justify-center py-1.5">۱ هفته</x-ui.link-button>
+                        <x-ui.link-button tone="purple" :arrow="false" x-on:click="invoiceDueDate = addDaysToJalaliToday(30)" class="flex-1 justify-center py-1.5">۱ ماه</x-ui.link-button>
+                        <x-ui.link-button tone="teal" :arrow="false" x-on:click="invoiceDueDate = addDaysToJalaliToday(365)" class="flex-1 justify-center py-1.5">۱ سال</x-ui.link-button>
                     </div>
                 </div>
                 <div class="relative">
@@ -153,7 +144,7 @@
     </div>
 </x-resellerhub::card>
 <div x-show="issueInvoice" x-transition x-data="{ rowToDelete: null }">
-    <x-ui.accordion-card title="اقلام فاکتور" variant="purple" body-class="p-0" header-class="px-0! sm:px-0! border-b-0! rounded-none! hover:bg-transparent!" class="border-0! shadow-none! bg-transparent! rounded-none!">
+    <x-ui.accordion-card title="اقلام فاکتور" variant="purple" body-class="p-3 sm:p-4" header-class="px-4! sm:px-5! hover:bg-transparent!" class="border-gray-100! dark:border-gray-700/50! shadow-none! bg-gray-50/70! dark:bg-gray-900/30!">
         <x-slot:icon>
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
@@ -428,9 +419,7 @@
                         </div>
                     </td>
                     <td x-show="enableModuleItemizedPricing" class="px-2 py-3 text-center">
-                        <span class="text-xs font-black text-gray-900 dark:text-white tabular-nums"
-                              x-text="formatAmount(getItemRowTotal(item))"></span>
-                        <span class="text-xs text-gray-400">{{ $currencyLabel }}</span>
+                        <x-ui.money class="text-xs font-black text-gray-900 dark:text-white tabular-nums" expr="Math.max(0, parseInt(getItemRowTotal(item)) || 0)" :currency="$currencyLabel ?? 'تومان'" />
                     </td>
                     <td class="px-2 py-3 text-center">
                         <x-ui.action-button variant="rose" title="حذف ردیف" @click="rowToDelete = idx">
@@ -595,10 +584,7 @@
                                 </div>
                                 <div class="flex items-center justify-between pt-1">
                                     <span class="text-xs font-bold text-gray-500 dark:text-gray-400">مبلغ کل این ردیف:</span>
-                                    <div class="text-xs font-black text-gray-900 dark:text-white tabular-nums">
-                                        <span x-text="formatAmount(getItemRowTotal(item))"></span>
-                                        <span class="text-[10px] text-gray-400 ms-0.5">{{ $currencyLabel }}</span>
-                                    </div>
+                                    <x-ui.money class="block text-xs font-black text-gray-900 dark:text-white tabular-nums" expr="Math.max(0, parseInt(getItemRowTotal(item)) || 0)" :currency="$currencyLabel ?? 'تومان'" />
                                 </div>
                             </div>
                         </div>
@@ -607,7 +593,7 @@
             </template>
         </div>
 
-        <x-ui.modal show="rowToDelete !== null" close="rowToDelete = null" panel-class="text-center">
+        <x-ui.modal show="rowToDelete !== null" close="rowToDelete = null" max-width="max-w-md sm:w-auto" panel-class="text-center">
             <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 flex items-center justify-center">
                 <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
             </div>
@@ -692,11 +678,7 @@
                         </div>
                     </div>
                     <div class="text-end">
-                                        <span
-                                            class="text-sm font-black text-indigo-900 dark:text-indigo-100 tabular-nums"
-                                            x-text="formatAmount(getInvoiceSubtotal())"></span>
-                        <span
-                            class="text-xs font-bold text-indigo-500/80 dark:text-indigo-400 ms-1">{{ $currencyLabel }}</span>
+                                        <x-ui.money class="text-sm font-black text-indigo-900 dark:text-indigo-100 tabular-nums" expr="Math.max(0, parseInt(getInvoiceSubtotal()) || 0)" :currency="$currencyLabel ?? 'تومان'" />
                     </div>
                 </div>
 
@@ -718,9 +700,7 @@
                             <div
                                 class="text-xs font-black text-amber-600 dark:text-amber-400 tabular-nums mt-0.5">
                                 <span>+ </span>
-                                <span x-text="formatAmount(getInvoiceTax())"></span>
-                                <span
-                                    class="text-[9px] font-bold text-amber-500/80 ms-0.5">{{ $currencyLabel }}</span>
+                                <x-ui.money expr="Math.max(0, parseInt(getInvoiceTax()) || 0)" :currency="$currencyLabel ?? 'تومان'" />
                             </div>
                         </div>
                     </div>
@@ -804,9 +784,7 @@
                     </div>
                 </div>
                 <div class="text-end ms-auto">
-                                    <span class="text-xl sm:text-2xl font-black text-emerald-700 dark:text-emerald-300 tabular-nums tracking-tight"
-                                          x-text="formatAmount(getInvoiceTotal())"></span>
-                    <span class="text-xs font-bold text-emerald-600/80 dark:text-emerald-400 ms-1">{{ $currencyLabel }}</span>
+                                    <x-ui.money class="text-xl sm:text-2xl font-black text-emerald-700 dark:text-emerald-300 tabular-nums tracking-tight" expr="Math.max(0, parseInt(getInvoiceTotal()) || 0)" :currency="$currencyLabel ?? 'تومان'" />
                 </div>
             </div>
         </div>

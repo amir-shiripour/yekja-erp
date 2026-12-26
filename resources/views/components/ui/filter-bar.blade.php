@@ -8,6 +8,12 @@
     'showApplyButton' => false,
 ])
 
+@php
+    // the submit button comes from each page's slot; styling it here keeps every filter bar the same light button
+    $gridClass .= ' [&_button[type=submit]]:bg-indigo-50! [&_button[type=submit]]:hover:bg-indigo-100! [&_button[type=submit]]:text-indigo-700! [&_button[type=submit]]:shadow-none!'
+        . ' dark:[&_button[type=submit]]:bg-indigo-950/50! dark:[&_button[type=submit]]:hover:bg-indigo-950/80! dark:[&_button[type=submit]]:text-indigo-300!';
+@endphp
+
 @if($id)
     <div x-data="{
              mobileOpen: false,

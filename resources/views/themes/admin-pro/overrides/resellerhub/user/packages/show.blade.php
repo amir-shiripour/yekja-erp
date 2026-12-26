@@ -64,7 +64,11 @@
     $discountValue = (float)($package->discount_value ?? 0);
     $hasDiscount = !$isFree && $package->hasActiveDiscount();
     $discountExpiresAtJalali = $package->discount_expires_at_jalali;
-    $discountLabel = $package->getDiscountTypeEnum()->formatValue($discountValue, $currencyLabel) . ' تخفیف پکیج';
+    // older packages can still hold a percent discount; the enum only formats amounts
+    $discountAmountLabel = $discountType === 'percent'
+        ? reseller_fa_num($discountValue) . '٪'
+        : $package->getDiscountTypeEnum()->formatValue($discountValue, $currencyLabel);
+    $discountLabel = $discountAmountLabel . ' تخفیف پکیج';
     if ($hasDiscount && $discountExpiresAtJalali) {
         $discountLabel .= ' (معتبر تا ' . reseller_fa_num($discountExpiresAtJalali) . ')';
     }
@@ -80,7 +84,7 @@
         $basePriceValue = 0;
         $basePriceUnit = 'رایگان';
     } elseif ($priceType === PackagePriceType::ONE_TIME->value) {
-        $basePriceLabel = 'قیمت یک‌باره پکیج';
+        $basePriceLabel = 'قیمت پکیج';
         $basePriceValue = (int)($package->one_time_price ?? 0);
         $basePriceUnit = $currencyLabel . ' (یک‌باره)';
     } elseif ($priceType === PackagePriceType::SUBSCRIPTION->value) {
@@ -135,6 +139,20 @@
         return ['slug' => $m->slug, 'name' => $title, 'title' => $title, 'is_allowed' => $m->is_allowed];
     })->values();
     $subAccountsJson = collect($subAccounts ?? [])->values();
+
+    $kpiPriceValue = $priceType === PackagePriceType::FREE->value ? 'رایگان' : reseller_fa_num(number_format($basePriceValue));
+    $tipClass = 'pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 w-max px-2.5 py-1.5 rounded-lg bg-gray-900 dark:bg-gray-700 text-white text-[11px] font-medium shadow-lg z-30 opacity-0 invisible transition-opacity group-hover/tip:opacity-100 group-hover/tip:visible group-has-focus-visible/tip:opacity-100 group-has-focus-visible/tip:visible';
+    $lbIcon = '[&>span]:inline-flex [&>span]:items-center [&>span]:justify-center [&>span]:gap-1.5';
+    $icon = [
+        'modules' => 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10',
+        'bolt' => 'M13 10V3L4 14h7v7l9-11h-7z',
+        'price' => 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+        'building' => 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
+        'edit' => 'M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z',
+        'check' => 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z',
+        'external' => 'M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14',
+        'eye' => 'M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z',
+    ];
 @endphp
 @section('content')
     @include('resellerhub::user.packages.partials.icons-script')
@@ -189,6 +207,14 @@
                     }
                 },
 
+                // modals don't lock the page themselves
+                lockScroll(on) {
+                    const page = document.documentElement;
+                    if (on === (page.style.overflow === 'hidden')) return;
+                    page.style.scrollbarGutter = on && window.innerWidth !== page.clientWidth ? 'stable' : '';
+                    page.style.overflow = on ? 'hidden' : '';
+                },
+
                 cleanBaseDomain() {
                     let d = this.baseDomain || (typeof window !== 'undefined' ? window.location.hostname : '');
                     return d ? d.replace(/:\d+$/, '') : '';
@@ -209,7 +235,6 @@
                 invoiceTermsLocked: true,
                 invoiceNotes: (config.invoiceNumbering && config.invoiceNumbering.footer) || '',
                 invoiceDiscountAmount: 0,
-                invoiceDiscountDisplay: '',
                 invoiceItems: [],
                 quickInvoiceItems: [],
                 invoiceIssueDate: '',
@@ -287,7 +312,7 @@
                     this.statusErrorMsg = '';
 
                     try {
-                        const url = `/reseller/packages/${this.packageToToggle.id}/toggle-status`;
+                        const url = "{{ route('reseller.packages.toggle-status', ':id') }}".replace(':id', this.packageToToggle.id);
                         const response = await fetch(url, {
                             method: 'POST',
                             headers: {
@@ -505,7 +530,6 @@
                     this.invoiceTerms = (this.invoiceNumbering && this.invoiceNumbering.terms) || '';
                     this.invoiceNotes = (this.invoiceNumbering && this.invoiceNumbering.footer) || '';
                     this.invoiceDiscountAmount = 0;
-                    this.invoiceDiscountDisplay = '';
                     this.invoiceItems = [];
 
                     this.setTodayIssueDate();
@@ -777,18 +801,6 @@
                     return Math.max(0, (sub + tax) - disc);
                 },
 
-                handleInvoiceDiscountInput(e) {
-                    const parsed = this.parsePriceInput(e.target.value);
-                    this.invoiceDiscountAmount = parsed;
-                    this.invoiceDiscountDisplay = parsed > 0 ? this.formatPriceInput(parsed) : '';
-                },
-
-                updateInvoiceDiscount() {
-                    const maxAllowed = this.getInvoiceSubtotal() + this.getInvoiceTax();
-                    this.invoiceDiscountAmount = Math.min(Math.max(0, this.invoiceDiscountAmount), maxAllowed);
-                    this.invoiceDiscountDisplay = this.invoiceDiscountAmount > 0 ? this.formatPriceInput(this.invoiceDiscountAmount) : '';
-                },
-
                 toggleInvoiceNumberAuto() {
                     this.invoiceNumberAuto = !this.invoiceNumberAuto;
                 },
@@ -842,7 +854,7 @@
                         invoice_issue_date: this.invoiceIssueDate,
                         invoice_due_date: this.invoiceDueDate,
                         invoice_status: this.form.invoice_status || '{{ InvoiceStatus::UNPAID->value }}',
-                        invoice_discount_amount: this.invoiceDiscountAmount,
+                        invoice_discount_amount: this.getInvoiceDiscount(),
                         invoice_terms: this.invoiceTerms,
                         invoice_notes: this.invoiceNotes,
                         invoice_items: (this.invoiceItems || [])
@@ -863,6 +875,10 @@
                 setFieldError(field, msg) {
                     this.formErrors[field] = [msg];
                     if (!this.generalError) this.generalError = 'لطفاً موارد مشخص‌شده در فرم را اصلاح کنید.';
+                },
+
+                normalizeDigits(val) {
+                    return String(val || '').replace(/[۰-۹٠-٩]/g, d => d.charCodeAt(0) & 15).trim();
                 },
 
                 async submitQuickProvision() {
@@ -993,810 +1009,501 @@
     </script>
 
     <div x-data="packageShowManager()"
-         class="max-sm:[&_input::placeholder]:text-xs max-sm:[&_textarea::placeholder]:text-xs max-w-screen-2xl mx-auto space-y-6 relative">
+         x-effect="lockScroll(statusModalOpen || deleteModalOpen || quickProvisionModalOpen)"
+         class="max-sm:[&_input::placeholder]:text-xs max-sm:[&_textarea::placeholder]:text-xs max-w-screen-2xl mx-auto space-y-4 sm:space-y-6 relative">
 
-        {{-- Header (admin-pro detail header) --}}
-        <header
-            class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs">
-            <div class="flex flex-wrap items-center justify-between gap-3 sm:gap-x-6">
-                <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-                    <a href="{{ route('reseller.packages.index') }}"
-                       title="بازگشت به لیست" aria-label="بازگشت به لیست"
-                       class="inline-flex items-center justify-center shrink-0 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors">
-                        <svg class="w-4 h-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                             stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                        </svg>
-                    </a>
-                    <h1 class="text-sm sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight sm:whitespace-normal">{{ $package->name }}</h1>
+        {{-- Header (admin-pro hero box) --}}
+        <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs">
+            <div class="flex items-center justify-between gap-3 sm:gap-x-6">
+                <div class="flex items-center gap-1 min-w-0 flex-1">
+                    <x-ui.back-button :href="route('reseller.packages.index')" label="بازگشت به لیست" />
+                    <h1 class="min-w-0 text-sm sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight"><x-ui.clamp chevron-class="sm:mt-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">{{ $package->name }}</x-ui.clamp></h1>
                 </div>
 
-                {{-- Action row: unified h-10 --}}
-                <div class="flex items-center gap-2 flex-wrap">
-
+                <div class="md:hidden shrink-0">
                     @include('resellerhub::user.packages.partials.actions-menu', ['pkg' => $package, 'statusClick' => 'openStatusModal(packageData)', 'deleteClick' => 'openDeleteModal()', 'showView' => false, 'provisionClick' => 'openQuickProvision()'])
+                </div>
+                <div class="max-md:hidden shrink-0 flex items-center gap-2">
+                    <x-ui.link-button variant="solid" :arrow="false" :class="$lbIcon . ' h-8'" x-on:click="openQuickProvision()">
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['bolt'] }}"/></svg>
+                        ساخت فوری سامانه با این پکیج
+                    </x-ui.link-button>
+                    <span class="relative inline-flex group/tip">
+                        <x-ui.action-button variant="amber" aria-label="ویرایش پکیج" :href="route('reseller.packages.edit', $package->id)">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['edit'] }}"/></svg>
+                        </x-ui.action-button>
+                        <span role="tooltip" class="{{ $tipClass }}">ویرایش پکیج</span>
+                    </span>
+                    <span class="relative inline-flex group/tip">
+                        <x-ui.action-button :variant="$package->isActive() ? 'neutral' : 'emerald'" :aria-label="$package->isActive() ? 'غیرفعال‌سازی' : 'فعال‌سازی مجدد'" x-on:click="openStatusModal(packageData)">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $package->isActive() ? 'M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z' : 'M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z M21 12a9 9 0 11-18 0 9 9 0 0118 0z' }}"/></svg>
+                        </x-ui.action-button>
+                        <span role="tooltip" class="{{ $tipClass }}">{{ $package->isActive() ? 'غیرفعال‌سازی' : 'فعال‌سازی مجدد' }}</span>
+                    </span>
+                    <span class="relative inline-flex group/tip">
+                        <x-ui.action-button variant="rose" aria-label="حذف پکیج" x-on:click="openDeleteModal()">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </x-ui.action-button>
+                        <span role="tooltip" class="{{ $tipClass }}">حذف پکیج</span>
+                    </span>
                 </div>
             </div>
         </header>
 
-        {{-- Metric Summary Cards --}}
-        @php
-            $kpiPriceValue = $priceType === PackagePriceType::FREE->value
-                ? 'رایگان'
-                : ($basePriceValue > 0 ? reseller_fa_num(number_format($basePriceValue)) : '۰');
-        @endphp
-        <div class="hidden sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <x-ui.kpi-card label="ماژول‌های فعال پکیج" :value="reseller_fa_num(count($packageModules))" unit="ماژول اصلی"
-                           variant="indigo">
-                <x-slot:icon>
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
-                    </svg>
-                </x-slot:icon>
+        {{-- KPI cards: 2 per row on mobile, small icon in the corner so the number gets the full width --}}
+        <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 max-sm:[&>*]:relative max-sm:[&>*]:p-3! max-sm:[&>*]:flex-col! max-sm:[&>*]:justify-start! max-sm:[&>*]:text-start! max-sm:[&>*>div:first-child]:order-1! max-sm:[&_.leading-snug]:order-0! max-sm:[&_.leading-snug]:mt-0! max-sm:[&_.leading-snug]:pe-8 max-sm:[&_.leading-snug]:min-h-7 max-sm:[&>*>div>div]:justify-start! max-sm:[&>*>div>div]:mt-1! max-sm:[&>*>div>div]:gap-x-1! max-sm:[&>*>div:last-child]:absolute max-sm:[&>*>div:last-child]:top-3 max-sm:[&>*>div:last-child]:left-3 max-sm:[&>*>div:last-child]:size-7! max-sm:[&>*>div:last-child]:rounded-lg! max-sm:[&>*>div:last-child>svg]:size-4! [&_.leading-snug]:text-gray-600! dark:[&_.leading-snug]:text-gray-300!">
+            <x-ui.kpi-card label="ماژول‌های فعال پکیج" :value="reseller_fa_num(count($packageModules))" unit="ماژول اصلی" variant="indigo">
+                <x-slot:icon><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['modules'] }}"/></svg></x-slot:icon>
             </x-ui.kpi-card>
 
-            <x-ui.kpi-card label="قابلیت‌های تفکیکی" :value="reseller_fa_num(count($packageFeatures))" unit="قابلیت فعال"
-                           variant="teal">
-                <x-slot:icon>
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                    </svg>
-                </x-slot:icon>
+            <x-ui.kpi-card label="قابلیت‌های تفکیکی" :value="reseller_fa_num(count($packageFeatures))" unit="قابلیت فعال" variant="teal">
+                <x-slot:icon><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['bolt'] }}"/></svg></x-slot:icon>
             </x-ui.kpi-card>
 
             <x-ui.kpi-card :label="$basePriceLabel" :value="$kpiPriceValue"
                            :unit="$priceType === PackagePriceType::FREE->value ? null : $basePriceUnit"
-                           :subtitle="$hasDiscount ? $discountLabel : null"
                            :variant="$priceType === PackagePriceType::FREE->value ? 'emerald' : 'default'"
-                           value-class="{{ $priceType === PackagePriceType::FREE->value ? '' : 'text-gray-900 dark:text-white' }}">
-                <x-slot:icon>
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                </x-slot:icon>
+                           :class="mb_strlen($kpiPriceValue) > 11 ? '[&_p]:text-base!' : ''">
+                <x-slot:icon><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['price'] }}"/></svg></x-slot:icon>
             </x-ui.kpi-card>
 
-            <x-ui.kpi-card label="سامانه‌های فعال" :value="reseller_fa_num($tenants->count())" unit="سامانه"
-                           variant="purple">
-                <x-slot:icon>
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                    </svg>
-                </x-slot:icon>
+            <x-ui.kpi-card label="سامانه‌های فعال" :value="reseller_fa_num(number_format($tenants->count()))" unit="سامانه" variant="purple">
+                <x-slot:icon><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['building'] }}"/></svg></x-slot:icon>
             </x-ui.kpi-card>
         </div>
 
-        {{-- Tab bar: full pill bar on desktop, 2 tabs + "more" dropdown on mobile --}}
+        {{-- Tab bar: full pill bar from md; one scrollable segmented row below md --}}
         @php
-            $tabIcon = fn ($d) => '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="' . $d . '"/></svg>';
+            $tabIcon = fn ($key) => '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="' . $icon[$key] . '"/></svg>';
             $packageTabs = [
                 ['key' => 'pricing', 'label' => 'تعرفه‌گذاری و دوره‌ها', 'short' => 'تعرفه‌ها',
-                 'badge' => $hasDiscount ? 'تخفیف‌دار' : null,
-                 'icon' => $tabIcon('M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z')],
-                ['key' => 'modules', 'label' => 'ماژول‌ها و امکانات', 'short' => 'ماژول‌ها', 'badge' => reseller_fa_num(count($packageModules)),
-                 'icon' => $tabIcon('M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10')],
-                ['key' => 'tenants', 'label' => 'سامانه‌های متصل CRM', 'short' => 'سامانه‌ها', 'badge' => reseller_fa_num($tenants->count()),
-                 'icon' => $tabIcon('M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4')],
+                 'badge' => $hasDiscount ? 'تخفیف‌دار' : null, 'icon' => $tabIcon('price')],
+                ['key' => 'modules', 'label' => 'ماژول‌ها و امکانات', 'short' => 'ماژول‌ها', 'badge' => reseller_fa_num(count($packageModules)), 'icon' => $tabIcon('modules')],
+                ['key' => 'tenants', 'label' => 'سامانه‌های متصل CRM', 'short' => 'سامانه‌ها', 'badge' => reseller_fa_num($tenants->count()), 'icon' => $tabIcon('building')],
             ];
+            $packageTabOptions = collect($packageTabs)->mapWithKeys(fn ($t) => [$t['key'] => ['label' => $t['short'], 'badge' => $t['badge']]])->all();
         @endphp
-        <div class="hidden md:block bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs [&>div]:border-b-0 [&>div]:rounded-2xl">
+        <div class="max-md:hidden bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs [&>div]:border-b-0 [&>div]:rounded-2xl">
             <x-ui.responsive-tabs :tabs="$packageTabs" active-var="activeTab" select-fn="setTab" :primary-count="2" />
         </div>
-        {{-- Mobile: tabs as a dropdown; the watcher keeps the URL hash in sync via setTab --}}
-        <div class="md:hidden" x-init="$watch('activeTab', t => setTab(t))">
-            <x-ui.select x-model="activeTab" :searchable="false" :clearable="false" value="pricing"
-                         :options="array_map(fn ($t) => ['value' => $t['key'], 'label' => $t['label']], $packageTabs)" />
+        <div class="md:hidden">
+            <x-ui.segmented-button model="activeTab" :options="$packageTabOptions" aria-label="بخش‌های پکیج"
+                                   x-on:change="setTab($event.detail)"
+                                   class="max-w-full flex-nowrap! overflow-x-auto scrollbar-thin [&>button]:flex-auto! [&>button]:shrink-0! [&_span]:whitespace-nowrap!" />
         </div>
 
-        {{-- Tab 1 Content: Pricing & Subscription Matrix --}}
+        {{-- Tab 1: pricing --}}
         <div x-show="activeTab === 'pricing'"
              x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0 translate-y-1"
-             x-transition:enter-end="opacity-100 translate-y-0"
-             class="space-y-6">
-
-            {{-- PRICING MATRIX CARD --}}
-            <div
-                class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs p-4 sm:p-6 space-y-4 sm:space-y-6">
-                <div
-                    class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-gray-100 dark:border-gray-700/60">
-                    <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
-                        <h2 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">تعرفه‌ها و چرخه‌های مالی
-                            پکیج</h2>
-                        <x-ui.action-button href="{{ route('reseller.packages.edit', $package->id) }}" size="sm"
-                                            title="ویرایش قیمت‌ها" aria-label="ویرایش قیمت‌ها">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
-                            </svg>
-                        </x-ui.action-button>
-                        <x-ui.badge variant="secondary">نوع فروش: {{ $priceTypeLabels[$priceType] ?? 'اشتراکی' }}</x-ui.badge>
-                    </div>
-
-                    <div class="flex items-center gap-3 flex-wrap">
-                        @if($hasDiscount)
-                            <x-ui.badge variant="danger" size="md">{{ $discountLabel }}</x-ui.badge>
-                        @else
-                            <x-ui.badge variant="secondary" size="md">بدون تخفیف</x-ui.badge>
+             x-transition:enter-end="opacity-100 translate-y-0">
+            <x-ui.card title="تعرفه‌ها و چرخه‌های مالی پکیج" header-class="max-sm:px-4! max-sm:flex-nowrap!" body-class="p-4 sm:p-6 space-y-4">
+                <x-slot:icon><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['price'] }}"/></svg></x-slot:icon>
+                <x-slot:actions>
+                    <div class="flex flex-wrap items-center justify-end gap-2 ms-auto max-sm:shrink-0">
+                        <div class="hidden sm:contents">
+                            <x-ui.badge variant="secondary">نوع فروش: {{ $priceTypeLabels[$priceType] ?? 'اشتراکی' }}</x-ui.badge>
+                            @if($hasDiscount)
+                                <x-ui.badge variant="success" class="whitespace-normal!">{{ $discountLabel }}</x-ui.badge>
+                            @endif
+                        </div>
+                        @if(!$hasDiscount && $priceType !== PackagePriceType::FREE->value)
+                            <x-ui.link-button :href="route('reseller.packages.edit', $package->id)" :arrow="false" class="max-sm:text-[11px]!">افزودن تخفیف</x-ui.link-button>
                         @endif
                     </div>
+                </x-slot:actions>
+
+                {{-- Mobile: the header badges sit here --}}
+                <div class="sm:hidden flex flex-wrap items-center gap-2">
+                    <x-ui.badge variant="secondary">نوع فروش: {{ $priceTypeLabels[$priceType] ?? 'اشتراکی' }}</x-ui.badge>
+                    @if($hasDiscount)
+                        <x-ui.badge variant="success" class="whitespace-normal!">{{ $discountLabel }}</x-ui.badge>
+                    @endif
                 </div>
 
                 @if($priceType === PackagePriceType::FREE->value)
-                    <div
-                        class="p-5 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/15 flex flex-col md:flex-row items-center gap-3">
-                        <span
-                            class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                            </svg>
-                        </span>
-                        <div class="text-center">
-                            <span class="block text-sm font-black text-emerald-700 dark:text-emerald-400">این پکیج به
-                                صورت رایگان در اختیار مشتریان قرار می‌گیرد</span>
-                            <span class="block text-xs text-emerald-600/80 dark:text-emerald-500/70 mt-0.5">هیچ
-                                هزینه‌ای بابت اشتراک یا راه‌اندازی از مشتری دریافت نمی‌شود.</span>
-                        </div>
-                    </div>
-                @elseif($priceType === PackagePriceType::ONE_TIME->value)
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div class="p-4 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/20 space-y-2">
-                            <span class="text-xs font-black text-indigo-900 dark:text-indigo-300 block">قیمت یک‌باره
-                                (مادام‌العمر)</span>
-                            <div class="text-lg font-black text-indigo-600 dark:text-indigo-400">
-                                {{ $package->one_time_price > 0 ? reseller_fa_num(number_format($package->one_time_price)) . ' ' . $currencyLabel : 'تعریف نشده' }}
-                            </div>
-                            <span class="text-xs text-indigo-600/70 dark:text-indigo-400/70 font-bold block">یک
-                                پرداخت، دسترسی همیشگی</span>
-                        </div>
-
-                        <div
-                            class="p-4 rounded-2xl {{ $hasDiscount ? 'bg-rose-50/50 dark:bg-rose-950/15' : 'bg-gray-50/60 dark:bg-gray-900/30' }} space-y-2">
-                            <span
-                                class="text-xs font-bold {{ $hasDiscount ? 'text-rose-900 dark:text-rose-300' : 'text-gray-400 dark:text-gray-500' }} block">تخفیف پکیج</span>
-                            <div
-                                class="text-base font-black {{ $hasDiscount ? 'text-rose-600 dark:text-rose-400' : 'text-gray-500 dark:text-gray-400' }}">
-                                @if($hasDiscount)
-                                    {{ reseller_fa_num(number_format($discountValue)) . ' ' . $currencyLabel }}
-                                @else
-                                    بدون تخفیف
-                                @endif
-                            </div>
-                            <span
-                                class="text-xs {{ $hasDiscount ? 'text-rose-600/70 dark:text-rose-400/70 font-bold' : 'text-gray-400' }} block">
-                                {{ $hasDiscount ? 'کسر خودکار در صدور فاکتور' : 'تخفیف پیش‌فرضی تنظیم نشده' }}
-                            </span>
-                        </div>
-
-                        <div class="p-4 rounded-2xl bg-amber-50/50 dark:bg-amber-950/15 space-y-2">
-                            <span class="text-xs font-bold text-amber-900 dark:text-amber-300 block">راه‌اندازی
-                                اولیه</span>
-                            <div class="text-base font-black text-amber-700 dark:text-amber-400">
-                                {{ $package->setup_fee > 0 ? reseller_fa_num(number_format($package->setup_fee)) . ' ' . $currencyLabel : 'رایگان' }}
-                            </div>
-                            <span class="text-xs text-amber-600/70 dark:text-amber-400/70 block">کانفیگ و ستاپ
-                                اختصاصی</span>
-                        </div>
+                    {{-- mobile: icon + title on one row, description below; from sm the icon spans both --}}
+                    <div class="p-4 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/15 grid grid-cols-[auto_1fr] items-center gap-x-1.5 sm:gap-x-3 gap-y-1.5 sm:gap-y-1 text-emerald-700 dark:text-emerald-400">
+                        <svg class="size-4 sm:size-6 sm:row-span-2 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['check'] }}"/></svg>
+                        <span class="text-[11px] sm:text-sm font-black">این پکیج به صورت رایگان در اختیار مشتریان قرار می‌گیرد</span>
+                        <span class="max-sm:col-span-2 text-xs opacity-80">هیچ هزینه‌ای بابت اشتراک یا راه‌اندازی از مشتری دریافت نمی‌شود.</span>
                     </div>
                 @else
                     @php
-                        $activeMonths = $package->getActiveMonths();
-                        if (empty($activeMonths) && $priceType === PackagePriceType::SUBSCRIPTION->value) {
-                            $activeMonths = [1, 3, 6, 12];
-                        }
-                    @endphp
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-                        @forelse($activeMonths as $m)
-                            @php
+                        // [label, final price, price before discount (null = none), highlighted, recommended (star), own discount badge]
+                        $priceTiles = [];
+                        if ($priceType === PackagePriceType::ONE_TIME->value) {
+                            $priceTiles[] = ['قیمت یک‌باره (مادام‌العمر)', (int) $package->one_time_price, null, true, false, false];
+                        } else {
+                            foreach ($package->getActiveMonths() ?: [1, 3, 6, 12] as $m) {
                                 $pPrice = $package->getPriceForMonths($m);
                                 $pHasDiscount = $package->hasActiveDiscountForMonths($m);
                                 $pFinalPrice = $pHasDiscount ? $package->getFinalPriceForMonths($m) : $pPrice;
                                 $pIsCustomDiscount = $package->hasCustomDiscountForMonths($m);
-                                $cycle = BillingCycle::fromMonths($m);
-                                $isYearly = ($cycle === BillingCycle::ANNUAL);
-                                $label = ResellerHelper::durationLabel($m, true);
-                                $note = match($cycle) {
-                                    BillingCycle::MONTHLY => 'پایه محاسبه دوره‌ای',
-                                    BillingCycle::QUARTERLY => 'اشتراک فصلی',
-                                    BillingCycle::SEMI_ANNUAL => 'اشتراک نیم‌سال',
-                                    BillingCycle::ANNUAL => 'پلن یک‌ساله استاندارد',
-                                    BillingCycle::BIENNIAL => 'اشتراک ۲ ساله',
-                                    BillingCycle::TRIENNIAL => 'اشتراک ۳ ساله',
-                                    default => 'دوره ' . reseller_fa_num($m) . ' ماهه اختصاصی',
-                                };
-                            @endphp
-                            @if($isYearly)
-                                <div class="p-4 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/20 space-y-2">
-                                    <div class="flex items-center justify-between flex-wrap gap-1">
-                                        <span
-                                            class="text-xs font-black text-indigo-900 dark:text-indigo-300">{{ $label }}</span>
-                                        <x-ui.badge variant="indigo">پیشنهادی</x-ui.badge>
+                                $isYearly = BillingCycle::fromMonths($m) === BillingCycle::ANNUAL;
+                                $priceTiles[] = [
+                                    ResellerHelper::durationLabel($m, true),
+                                    $pFinalPrice,
+                                    $pHasDiscount && $pFinalPrice < $pPrice ? $pPrice : null,
+                                    $isYearly,
+                                    $isYearly,
+                                    $pIsCustomDiscount && $pHasDiscount,
+                                ];
+                            }
+                        }
+                        // an odd count leaves a gap in the last row: the last tile fills it (2 columns, 4 from lg)
+                        $tileCount = count($priceTiles);
+                        $lastTileSpan = $tileCount > 1 && $tileCount % 2 ? 'col-span-2 ' . ($tileCount % 4 === 1 ? 'lg:col-span-4' : '') : '';
+                    @endphp
+
+                    <x-ui.show-more :count="count($priceTiles)" :limit="8" button-class="col-span-full"
+                                    class="grid {{ count($priceTiles) === 1 ? 'grid-cols-1' : 'grid-cols-2 lg:grid-cols-4' }} gap-3 sm:gap-4">
+                        @foreach($priceTiles as [$tLabel, $tPrice, $tOldPrice, $tMain, $tStar, $tOwnDiscount])
+                            <div class="relative min-w-0 rounded-2xl {{ $loop->last ? $lastTileSpan : '' }} {{ $tMain ? 'bg-indigo-50/60 dark:bg-indigo-950/20' : 'bg-gray-50 dark:bg-gray-900/40' }}"
+                                 @if($loop->index >= 8) x-show="more" x-collapse x-cloak @endif>
+                                @if($tStar)
+                                    <svg class="absolute -top-2 -left-2 size-6 text-indigo-600 dark:text-indigo-400 stroke-white dark:stroke-gray-800" fill="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linejoin="round" role="img" aria-label="پیشنهادی"><title>پیشنهادی</title><path d="M12 2.5l2.94 5.95 6.56.96-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.96z"/></svg>
+                                @endif
+                                @if($tOwnDiscount && $tOldPrice)
+                                    <x-ui.badge variant="success" title="تخفیف اختصاصی این دوره" class="absolute -top-2.5 {{ $tStar ? 'left-5' : 'left-3' }} px-1.5! text-[10px]! dark:bg-emerald-950!">{{ ResellerHelper::toPersianDigits((string) max(1, round(($tOldPrice - $tPrice) / $tOldPrice * 100))) }}٪</x-ui.badge>
+                                @endif
+                                <div class="h-full p-3.5 sm:p-4 flex flex-col gap-3">
+                                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                        <span class="text-xs font-bold {{ $tMain ? 'text-indigo-900 dark:text-indigo-300' : 'text-gray-600 dark:text-gray-300' }}">{{ $tLabel }}</span>
                                     </div>
-                                    @if($pHasDiscount && $pFinalPrice < $pPrice)
-                                        <div class="text-xs text-gray-400 line-through tabular-nums">
-                                            {{ reseller_fa_num(number_format($pPrice)) }} {{ $currencyLabel }}
-                                        </div>
-                                        <div class="text-lg font-black text-emerald-600 dark:text-emerald-400">
-                                            {{ reseller_fa_num(number_format($pFinalPrice)) }} {{ $currencyLabel }}
-                                        </div>
-                                    @else
-                                        <div class="text-lg font-black text-indigo-600 dark:text-indigo-400">
-                                            {{ $pPrice > 0 ? reseller_fa_num(number_format($pPrice)) . ' ' . $currencyLabel : 'تعریف نشده' }}
-                                        </div>
-                                    @endif
-                                    <span
-                                        class="text-xs text-indigo-600/70 dark:text-indigo-400/70 font-bold block">
-                                        {{ $pIsCustomDiscount ? 'دارای تخفیف اختصاصی دوره' : $note }}
-                                    </span>
-                                </div>
-                            @else
-                                <div class="p-4 rounded-2xl bg-gray-50/60 dark:bg-gray-900/30 space-y-2">
-                                    <div class="flex items-center justify-between flex-wrap gap-1">
-                                        <span
-                                            class="text-xs font-bold text-gray-500 dark:text-gray-400 block">{{ $label }}</span>
-                                        @if($pIsCustomDiscount && $pHasDiscount)
-                                            <x-ui.badge variant="danger">تخفیف اختصاصی</x-ui.badge>
+                                    <div class="mt-auto space-y-1">
+                                        @if($tOldPrice)
+                                            <x-ui.money :amount="$tOldPrice" :currency="$currencyLabel" class="block whitespace-normal! text-xs text-gray-400 line-through" />
+                                        @endif
+                                        @if($tPrice > 0)
+                                            <x-ui.money :amount="$tPrice" :currency="$currencyLabel"
+                                                        class="block whitespace-normal! text-sm sm:text-lg font-black {{ $tOldPrice ? 'text-emerald-600 dark:text-emerald-400' : ($tMain ? 'text-indigo-600 dark:text-indigo-400' : 'text-gray-900 dark:text-white') }}" />
+                                        @else
+                                            <span class="block text-xs sm:text-sm font-bold text-gray-400">تعریف نشده</span>
                                         @endif
                                     </div>
-                                    @if($pHasDiscount && $pFinalPrice < $pPrice)
-                                        <div class="text-xs text-gray-400 line-through tabular-nums">
-                                            {{ reseller_fa_num(number_format($pPrice)) }} {{ $currencyLabel }}
-                                        </div>
-                                        <div class="text-base font-black text-emerald-600 dark:text-emerald-400">
-                                            {{ reseller_fa_num(number_format($pFinalPrice)) }} {{ $currencyLabel }}
-                                        </div>
-                                    @else
-                                        <div class="text-base font-black text-gray-900 dark:text-white">
-                                            {{ $pPrice > 0 ? reseller_fa_num(number_format($pPrice)) . ' ' . $currencyLabel : 'تعریف نشده' }}
-                                        </div>
-                                    @endif
-                                    <span class="text-xs text-gray-400 block">{{ $note }}</span>
                                 </div>
-                            @endif
-                        @empty
-                            <x-ui.empty-state class="col-span-full" title="هیچ دوره اشتراکی برای این پکیج فعال نشده است."
-                                              description=""/>
-                        @endforelse
-
-                        <div
-                            class="p-4 rounded-2xl {{ $hasDiscount ? 'bg-rose-50/50 dark:bg-rose-950/15' : 'bg-gray-50/60 dark:bg-gray-900/30' }} space-y-2">
-                            <span
-                                class="text-xs font-bold {{ $hasDiscount ? 'text-rose-900 dark:text-rose-300' : 'text-gray-400 dark:text-gray-500' }} block">تخفیف پکیج</span>
-                            <div
-                                class="text-base font-black {{ $hasDiscount ? 'text-rose-600 dark:text-rose-400' : 'text-gray-500 dark:text-gray-400' }}">
-                                @if($hasDiscount)
-                                    {{ reseller_fa_num(number_format($discountValue)) . ' ' . $currencyLabel }}
-                                @else
-                                    بدون تخفیف
-                                @endif
                             </div>
-                            <span
-                                class="text-xs {{ $hasDiscount ? 'text-rose-600/70 dark:text-rose-400/70 font-bold' : 'text-gray-400' }} block">
-                                {{ $hasDiscount ? 'کسر خودکار در فاکتور' : 'تنظیم نشده' }}
-                            </span>
-                        </div>
+                        @endforeach
+                    </x-ui.show-more>
 
-                        <div class="p-4 rounded-2xl bg-amber-50/50 dark:bg-amber-950/15 space-y-2">
-                            <span class="text-xs font-bold text-amber-900 dark:text-amber-300 block">راه‌اندازی
-                                اولیه</span>
-                            <div class="text-base font-black text-amber-700 dark:text-amber-400">
-                                {{ $package->setup_fee > 0 ? reseller_fa_num(number_format($package->setup_fee)) . ' ' . $currencyLabel : 'رایگان' }}
+                    {{-- Discount + setup fee --}}
+                    <div class="grid grid-cols-1 {{ $hasDiscount ? 'md:grid-cols-2' : '' }} gap-3 sm:gap-4">
+                        @if($hasDiscount)
+                        <div class="p-3.5 sm:p-4 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/15 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-xs font-bold text-gray-600 dark:text-gray-300">تخفیف پکیج</span>
+                                <x-ui.info-tip title="تخفیف پکیج" text="مبلغ این تخفیف به صورت پیش‌فرض در صورتحساب و فاکتور اولیه ساخت فوری این پکیج کسر می‌شود." />
                             </div>
-                            <span
-                                class="text-xs text-amber-600/70 dark:text-amber-400/70 block">کانفیگ و ستاپ اختصاصی</span>
-                        </div>
-                    </div>
-                @endif
-
-                {{-- DISCOUNT DETAILS & INVOICING BANNER --}}
-                @if($priceType !== PackagePriceType::FREE->value)
-                    <div
-                        class="p-4 rounded-2xl {{ $hasDiscount ? 'bg-rose-50/50 dark:bg-rose-950/15' : 'bg-gray-50/60 dark:bg-gray-900/30' }} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div class="flex items-center gap-3.5">
-                            <div>
-                                <div
-                                    class="text-xs sm:text-sm font-black {{ $hasDiscount ? 'text-rose-900 dark:text-rose-200' : 'text-gray-800 dark:text-gray-200' }}">
-                                    @if($hasDiscount)
-                                        تخفیف پکیج: {{ $discountLabel }}
+                                <div class="text-end">
+                                    @if($discountType === 'percent')
+                                        <span class="block text-sm sm:text-base font-black text-emerald-600 dark:text-emerald-400">{{ $discountAmountLabel }}</span>
                                     @else
-                                        وضعیت تخفیف پکیج: بدون تخفیف
+                                        <x-ui.money :amount="$discountValue" :currency="$currencyLabel" class="block text-sm sm:text-base font-black text-emerald-600 dark:text-emerald-400" />
+                                    @endif
+                                    @if($discountExpiresAtJalali)
+                                        <span class="block mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">معتبر تا {{ reseller_fa_num($discountExpiresAtJalali) }}</span>
                                     @endif
                                 </div>
-                                <p class="text-xs {{ $hasDiscount ? 'text-rose-700/80 dark:text-rose-300/70' : 'text-gray-500 dark:text-gray-400' }} mt-0.5">
-                                    @if($hasDiscount)
-                                        مبلغ این تخفیف به صورت پیش‌فرض در صورتحساب و فاکتور اولیه ساخت فوری این پکیج کسر
-                                        می‌شود.
-                                    @else
-                                        هیچ تخفیف پیش‌فرضی برای این پکیج تنظیم نشده است. در صورت نیاز به اعمال تخفیف
-                                        می‌توانید از بخش ویرایش پکیج آن را مشخص کنید.
-                                    @endif
-                                </p>
-                            </div>
                         </div>
-                        @if(!$hasDiscount)
-                            <a href="{{ route('reseller.packages.edit', $package->id) }}"
-                               class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline shrink-0 group">
-                                <span>افزودن تخفیف به پکیج</span>
-                                <svg class="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-x-0.5"
-                                     fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
-                                          d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                                </svg>
-                            </a>
                         @endif
+
+                        <div class="p-3.5 sm:p-4 rounded-2xl bg-gray-50 dark:bg-gray-900/40 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                            <span class="text-xs font-bold text-gray-600 dark:text-gray-300">راه‌اندازی اولیه</span>
+                            @if($package->setup_fee > 0)
+                                <x-ui.money :amount="$package->setup_fee" :currency="$currencyLabel" class="text-sm sm:text-base font-black text-gray-900 dark:text-white" />
+                            @else
+                                <span class="text-sm sm:text-base font-black text-emerald-600 dark:text-emerald-400">رایگان</span>
+                            @endif
+                        </div>
                     </div>
                 @endif
-            </div>
+            </x-ui.card>
         </div>
 
-        {{-- Tab 2 Content: Modules & Capabilities --}}
+        {{-- Tab 2: modules & capabilities --}}
         <div x-show="activeTab === 'modules'"
              x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0 translate-y-1"
              x-transition:enter-end="opacity-100 translate-y-0"
-             class="space-y-6"
+             class="space-y-4 sm:space-y-5"
              style="display: none;">
 
-            {{-- ACTIVE MODULES & CAPABILITIES --}}
-            <div
-                class="space-y-4 sm:space-y-6">
-                <div
-                    class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100 dark:border-gray-700/60">
-                    <div class="flex items-center gap-3">
-                        <h2 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">ماژول‌ها و دسترسی‌های فعال این پکیج</h2>
-                    </div>
+            {{-- Title only; it and the module cards sit on the page --}}
+            <x-ui.card title="ماژول‌ها و دسترسی‌های فعال این پکیج" body-class="hidden" header-class="px-0! pb-1! border-b-0!"
+                       class="bg-transparent! border-0! shadow-none! rounded-none!">
+                <x-slot:icon><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['modules'] }}"/></svg></x-slot:icon>
+            </x-ui.card>
 
-                    <a href="{{ route('reseller.packages.edit', $package->id) }}"
-                       class="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-xs font-bold text-gray-700 dark:text-gray-200 transition">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
-                        </svg>
-                        <span>ویرایش ماژول‌ها و قابلیت‌ها</span>
-                    </a>
-                </div>
+            @if(empty($packageModules))
+                <x-ui.empty-state title="هیچ ماژولی در این پکیج تعریف نشده است." description="">
+                    <x-slot:icon><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['modules'] }}"/></svg></x-slot:icon>
+                </x-ui.empty-state>
+            @else
+                {{-- from md up every card spans 3 shared rows (header, capabilities, limits), so sections line up across a row --}}
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
+                    @foreach($packageModules as $slug)
+                        @php
+                            $mod = $modulesMap[$slug] ?? null;
+                            $catMod = $catalogMap[$slug] ?? null;
+                            $isAllowed = $mod ? $mod->is_allowed : false;
 
-                @if(empty($packageModules))
-                    <x-ui.empty-state title="هیچ ماژولی در این پکیج تعریف نشده است." description=""/>
-                @else
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        @foreach($packageModules as $slug)
-                            @php
-                                $mod = $modulesMap[$slug] ?? null;
-                                $catMod = $catalogMap[$slug] ?? null;
-                                $title = ResellerHelper::getModuleTitle($slug);
-                                $isAllowed = $mod ? $mod->is_allowed : false;
+                            $allModFeatures = $catMod ? collect($catMod['features'] ?? []) : collect();
+                            $booleanFeatures = $allModFeatures->where('type', 'feature');
+                            $quotaFeatures = $allModFeatures->where('type', 'quota');
+                            $activeModFeatures = $booleanFeatures->filter(fn ($f) => in_array($f['key'], $packageFeatures, true))->values();
 
-                                $allModFeatures = $catMod ? collect($catMod['features'] ?? []) : collect();
-                                $booleanFeatures = $allModFeatures->where('type', 'feature');
-                                $quotaFeatures = $allModFeatures->where('type', 'quota');
-                                $activeModFeatures = $booleanFeatures->filter(function($f) use ($packageFeatures) {
-                                    return in_array($f['key'], $packageFeatures, true);
-                                })->values();
-                            @endphp
-                            {{-- 4 rows (header, count bar, chips, footer) shared across the grid row via subgrid --}}
-                            <div
-                                class="grid grid-rows-subgrid row-span-4 gap-y-0 rounded-2xl border border-gray-100 dark:border-gray-700/50 bg-white dark:bg-gray-800 shadow-xs overflow-hidden transition-shadow duration-200 hover:shadow-md">
-
-                                {{-- Card Header --}}
-                                <div
-                                    class="p-4 bg-gray-50/70 dark:bg-gray-900/40 flex items-start justify-between gap-2">
-                                    <div class="min-w-0 flex-1">
-                                        <div class="flex items-center gap-2 flex-wrap">
-                                            <span
-                                                class="text-sm font-black text-gray-900 dark:text-white">{{ $title }}</span>
-                                            <x-ui.badge variant="success">فعال</x-ui.badge>
-                                        </div>
-                                        <span
-                                            class="text-xs text-gray-400 block mt-0.5 dir-ltr text-right break-all">{{ $slug }}</span>
-                                        @if(!$isAllowed)
-                                            <span
-                                                class="inline-flex items-center gap-1 text-xs text-red-500 font-bold mt-1">
-                                                (خارج از سهمیه فعلی نماینده)
-                                            </span>
-                                        @endif
-                                    </div>
+                            // [title, limit (null / -1 = unlimited), unit]
+                            $limitRows = $quotaFeatures->map(fn ($q) => [$q['title'], $package->getLimit($q['key']), $q['unit'] ?? 'عدد'])->values()->all();
+                            if (!$limitRows && !is_null($package->getLimit($slug))) {
+                                $limitRows = [['سقف مصرف', $package->getLimit($slug), 'عدد']];
+                            }
+                        @endphp
+                        <x-ui.card class="md:grid! md:grid-cols-1 md:row-span-3 md:grid-rows-subgrid md:gap-y-0!"
+                                   header-class="px-4! sm:px-5! items-start! content-start gap-y-2!"
+                                   body-class="flex-1 p-4 sm:px-5 space-y-3"
+                                   footer-class="px-4! sm:px-5! items-start!">
+                            <x-slot:header>
+                                <div class="min-w-0 flex-1 basis-24">
+                                    <h3 class="text-sm font-black text-gray-900 dark:text-white wrap-anywhere">{{ ResellerHelper::getModuleTitle($slug) }}</h3>
+                                    <span dir="ltr" class="mt-0.5 block text-end text-[11px] text-gray-400 break-all">{{ $slug }}</span>
                                 </div>
-
-                                {{-- Sub-bar: Capabilities count --}}
-                                <div
-                                    class="px-4 py-2 bg-indigo-50/40 dark:bg-indigo-950/20 flex items-center justify-between flex-wrap gap-2 text-xs">
-                                    <span class="font-bold text-gray-700 dark:text-gray-300 flex items-center gap-1.5">
-                                        <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor"
-                                             viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                  d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
-                                        </svg>
-                                        <span>قابلیت‌های پکیج:</span>
-                                    </span>
-                                    <x-ui.badge variant="indigo">
-                                        {{ reseller_fa_num($activeModFeatures->count()) }} از {{ reseller_fa_num($booleanFeatures->count()) }}
-                                    </x-ui.badge>
-                                </div>
-
-                                {{-- Capabilities Chips Body --}}
-                                <div class="p-4 space-y-2">
-                                    @if($activeModFeatures->isNotEmpty())
-                                        <div class="max-h-48 overflow-y-auto custom-scrollbar space-y-1.5 pe-0.5">
-                                            @foreach($activeModFeatures as $feat)
-                                                <div
-                                                    class="flex items-center justify-between flex-wrap gap-2 p-2 rounded-xl bg-gray-50/70 dark:bg-gray-900/40 text-xs">
-                                                    <div class="flex items-center gap-2 min-w-0">
-                                                        <svg class="w-3.5 h-3.5 text-emerald-500 shrink-0" fill="none"
-                                                             stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                                  stroke-width="3" d="M5 13l4 4L19 7"/>
-                                                        </svg>
-                                                        <span
-                                                            class="font-medium text-gray-800 dark:text-gray-200">{{ $feat['title'] }}</span>
-                                                    </div>
-                                                    <x-ui.badge variant="success">فعال در پکیج</x-ui.badge>
-                                                </div>
-                                            @endforeach
-                                        </div>
-                                    @elseif($booleanFeatures->isEmpty())
-                                        <div class="py-3 text-center text-xs text-gray-400 italic">
-                                            تمام امکانات این ماژول به صورت کامل فعال است.
-                                        </div>
-                                    @else
-                                        <div class="py-3 text-center text-xs text-amber-500 font-bold">
-                                            هیچ قابلیت تفکیکی برای این ماژول انتخاب نشده است.
-                                        </div>
+                                {{-- drops below the name when the card is too narrow for both --}}
+                                <div class="shrink-0 flex items-center gap-1.5">
+                                    @if(!$isAllowed)
+                                        <x-ui.badge variant="danger">خارج از سهمیه فعلی نماینده</x-ui.badge>
                                     @endif
+                                    <x-ui.badge variant="success">فعال</x-ui.badge>
                                 </div>
+                            </x-slot:header>
 
-                                {{-- Quotas & Numeric Limits Footer --}}
-                                @if($quotaFeatures->isNotEmpty())
-                                    <div class="px-4 py-3 bg-gray-50/80 dark:bg-gray-900/50 space-y-1.5">
-                                        @foreach($quotaFeatures as $q)
-                                            @php
-                                                $qVal = $package->getLimit($q['key']);
-                                            @endphp
-                                            <div class="flex items-center justify-between flex-wrap text-xs gap-2">
-                                                <span class="text-gray-600 dark:text-gray-400 font-medium">{{ $q['title'] }}:</span>
-                                                @if(!is_null($qVal))
-                                                    <x-ui.badge variant="warning">
-                                                        حداکثر {{ reseller_fa_num($qVal) }} {{ $q['unit'] ?? 'عدد' }}
-                                                    </x-ui.badge>
-                                                @else
-                                                    <span
-                                                        class="text-xs text-gray-400 font-bold shrink-0">نامحدود</span>
-                                                @endif
+                            <div class="flex items-center justify-between gap-2 text-xs">
+                                <span class="font-bold text-gray-700 dark:text-gray-300">قابلیت‌های پکیج</span>
+                                @if($booleanFeatures->isNotEmpty())
+                                    <span class="font-bold text-indigo-600 dark:text-indigo-400">{{ reseller_fa_num($activeModFeatures->count()) }} از {{ reseller_fa_num($booleanFeatures->count()) }}</span>
+                                @endif
+                            </div>
+                            @if($activeModFeatures->isNotEmpty())
+                                <ul class="max-h-52 overflow-y-auto scrollbar-thin space-y-1.5">
+                                    @foreach($activeModFeatures as $feat)
+                                        <li class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-gray-50 dark:bg-gray-900/40 text-xs font-medium text-gray-800 dark:text-gray-200">
+                                            <span class="min-w-0 wrap-anywhere">{{ $feat['title'] }}</span>
+                                            <svg class="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" role="img" aria-label="فعال در پکیج"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @elseif($booleanFeatures->isEmpty())
+                                <p class="px-3 py-2.5 rounded-xl bg-gray-50 dark:bg-gray-900/40 text-xs text-gray-500 dark:text-gray-400">تمام امکانات این ماژول به صورت کامل فعال است.</p>
+                            @else
+                                <p class="px-3 py-2.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/15 text-xs font-bold text-amber-700 dark:text-amber-400">هیچ قابلیت تفکیکی برای این ماژول انتخاب نشده است.</p>
+                            @endif
+
+                            @if($limitRows)
+                                <x-slot:footer>
+                                    <dl class="w-full space-y-2">
+                                        @foreach($limitRows as [$limitTitle, $limitValue, $limitUnit])
+                                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                                <dt class="min-w-0 font-medium text-gray-600 dark:text-gray-400 wrap-anywhere">{{ $limitTitle }}</dt>
+                                                <dd class="ms-auto">
+                                                    @if(is_null($limitValue) || (int) $limitValue === -1)
+                                                        <span class="text-gray-400">نامحدود</span>
+                                                    @else
+                                                        <span class="text-gray-900 dark:text-white">حداکثر {{ reseller_fa_num(number_format((int) $limitValue)) }} {{ $limitUnit }}</span>
+                                                    @endif
+                                                </dd>
                                             </div>
                                         @endforeach
-                                    </div>
-                                @elseif(!is_null($package->getLimit($slug)))
-                                    <div
-                                        class="px-4 py-3 bg-gray-50/80 dark:bg-gray-900/50 flex items-center justify-between flex-wrap gap-2 text-xs">
-                                        <span class="text-gray-500 font-bold flex items-center gap-1.5">
-                                            <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" viewBox="0 0 24 24"
-                                                 stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                      d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-                                            </svg>
-                                            <span>سقف مصرف:</span>
-                                        </span>
-                                        <x-ui.badge variant="indigo">
-                                            حداکثر {{ reseller_fa_num($package->getLimit($slug)) }} عدد
-                                        </x-ui.badge>
-                                    </div>
-                                @endif
-
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
-            </div>
-
-            {{-- OTHER SYSTEM MODULES NOT INCLUDED --}}
-            @php
-                $excludedModules = $availableModules->filter(function($m) use ($packageModules) {
-                    return !in_array($m->slug, $packageModules);
-                });
-            @endphp
-
-            @if($excludedModules->count() > 0)
-                <div
-                    class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs p-4 sm:p-6 space-y-4"
-                    x-data="{ expanded: false }">
-                    <div class="flex items-center justify-between flex-wrap gap-3">
-                        <h3 class="text-sm font-black text-gray-700 dark:text-gray-300 flex items-center gap-2">
-                            <span>سایر ماژول‌های سیستم ({{ reseller_fa_num($excludedModules->count()) }})</span>
-                        </h3>
-
-                        <button type="button" @click="expanded = !expanded"
-                                class="h-9 px-4 rounded-xl text-xs font-bold bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 cursor-pointer transition">
-                            <span x-text="expanded ? 'بستن لیست' : 'نمایش لیست'"></span>
-                        </button>
-                    </div>
-
-                    <div x-show="expanded" x-cloak
-                         class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 pt-4 border-t border-gray-100 dark:border-gray-700/60">
-                        @foreach($excludedModules as $m)
-                            <div
-                                class="p-3.5 rounded-2xl bg-gray-50/60 dark:bg-gray-900/30 flex items-center justify-between flex-wrap gap-2 opacity-80">
-                                <div class="min-w-0 pe-1">
-                                    <span class="text-xs font-bold text-gray-700 dark:text-gray-300 block">
-                                        {{ $m->title }}
-                                    </span>
-                                    <span class="text-xs text-gray-400 block mt-0.5 dir-ltr text-right break-all">
-                                        {{ $m->slug }}
-                                    </span>
-                                </div>
-                                <x-ui.badge variant="secondary">غیرفعال</x-ui.badge>
-                            </div>
-                        @endforeach
-                    </div>
+                                    </dl>
+                                </x-slot:footer>
+                            @endif
+                        </x-ui.card>
+                    @endforeach
                 </div>
+            @endif
+
+            {{-- Other system modules, not in this package --}}
+            @php
+                $excludedModules = $availableModules->filter(fn ($m) => !in_array($m->slug, $packageModules))->values();
+                // no bottom border on the last item of each column: 1 col / sm 2 / lg 3 / 2xl 4
+                $exLastRow = fn ($i, $cols) => $i + $cols >= $excludedModules->count();
+            @endphp
+            @if($excludedModules->isNotEmpty())
+                <x-ui.accordion-card title="سایر ماژول‌های سیستم" variant="neutral" body-class="px-4 sm:px-6 py-2">
+                    <x-slot:badge><x-ui.badge variant="gray">{{ reseller_fa_num($excludedModules->count()) }} ماژول غیرفعال</x-ui.badge></x-slot:badge>
+                    <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-x-6">
+                        @foreach($excludedModules as $m)
+                            <li @class([
+                                'flex items-center gap-2 py-2.5 border-gray-100 dark:border-gray-700/50 min-w-0',
+                                $exLastRow($loop->index, 1) ? 'border-b-0' : 'border-b',
+                                $exLastRow($loop->index, 2) ? 'sm:border-b-0' : 'sm:border-b',
+                                $exLastRow($loop->index, 3) ? 'lg:border-b-0' : 'lg:border-b',
+                                $exLastRow($loop->index, 4) ? '2xl:border-b-0' : '2xl:border-b',
+                            ])>
+                                <span class="w-1.5 h-1.5 rounded-full bg-gray-300 dark:bg-gray-600 shrink-0"></span>
+                                <span class="min-w-0 text-xs font-bold text-gray-700 dark:text-gray-300 wrap-anywhere">{{ $m->title }}</span>
+                                <span dir="ltr" class="ms-auto shrink-0 text-[11px] text-gray-400 dark:text-gray-500">{{ $m->slug }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </x-ui.accordion-card>
             @endif
         </div>
 
-        {{-- Tab 3 Content: Connected Tenants --}}
+        {{-- Tab 3: connected tenants --}}
         <div x-show="activeTab === 'tenants'"
              x-transition:enter="transition ease-out duration-200"
              x-transition:enter-start="opacity-0 translate-y-1"
              x-transition:enter-end="opacity-100 translate-y-0"
-             class="space-y-6"
+             class="space-y-4 sm:space-y-6"
              style="display: none;">
 
-            {{-- TENANTS CREATED WITH THIS PACKAGE --}}
-            <div
-                class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs overflow-hidden">
-                <div
-                    class="px-5 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-700/40 flex items-center gap-2.5">
-                    <span
-                        class="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                        </svg>
-                    </span>
-                    <h2 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">سامانه‌های  دارای این پکیج</h2>
-                </div>
+            {{-- Below xl the card list sits directly on the page --}}
+            <x-ui.card title="سامانه‌های دارای این پکیج" icon-tone="purple" body-class="flex-1 min-w-0"
+                       header-class="max-xl:px-0! max-xl:pb-5! max-xl:border-b-0!"
+                       class="max-xl:bg-transparent! max-xl:border-0! max-xl:shadow-none! max-xl:rounded-none!">
+                <x-slot:icon><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['building'] }}"/></svg></x-slot:icon>
 
                 @if($tenants->isEmpty())
-                    <div class="p-4 sm:p-6">
+                    <div class="xl:p-6">
                         <x-ui.empty-state title="هنوز هیچ سامانه‌ای با این پکیج ایجاد نشده است"
                                           description="می‌توانید با استفاده از دکمه زیر، در عرض چند ثانیه سامانه مشتری جدید را با این پکیج راه‌اندازی نمایید.">
+                            <x-slot:icon><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['building'] }}"/></svg></x-slot:icon>
                             <x-slot:actions>
-                                <button type="button" @click="openQuickProvision()"
-                                        class="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                              d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                                    </svg>
-                                    <span>راه‌اندازی فوری اولین CRM این پکیج</span>
-                                </button>
+                                <x-ui.link-button variant="solid" :arrow="false" :class="$lbIcon . ' px-4! py-2.5!'" x-on:click="openQuickProvision()">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['bolt'] }}"/></svg>
+                                    راه‌اندازی فوری اولین CRM این پکیج
+                                </x-ui.link-button>
                             </x-slot:actions>
                         </x-ui.empty-state>
                     </div>
                 @else
-                    {{-- Mobile Card List --}}
-                    <div class="sm:hidden p-4 space-y-3.5">
-                        @foreach($tenants as $t)
-                            @php
-                                $tenantManager = app(\App\Tenancy\TenantManager::class);
-                                $tenantUrl = route('reseller.tenants.login-as', $t->id);
-                                $displayUrl = $tenantManager->getTenantDisplayUrl($t);
-                                $isExpired = $t->isExpired();
-                                $isActive = $t->status === 'active' && !$isExpired;
-                                $tExpiresJalali = $t->plan_expires_at ? \Morilog\Jalali\Jalalian::fromCarbon($t->plan_expires_at)->format('Y/m/d') : null;
-                                $tDaysRemaining = $t->plan_expires_at ? now()->diffInDays($t->plan_expires_at, false) : null;
-                            @endphp
-                            <div
-                                class="p-4 rounded-2xl bg-gray-50/70 dark:bg-gray-900/40 space-y-3">
-                                {{-- Card Header: Avatar, Name, URL & Status --}}
-                                <div
-                                    class="flex items-center justify-between flex-wrap gap-3 pb-3 border-b border-gray-100 dark:border-gray-700/60">
-                                    <div class="flex items-center gap-3 min-w-0">
-                                        <div class="min-w-0">
-                                            <h3 class="text-sm font-black text-gray-900 dark:text-white">
-                                                <a href="{{ route('reseller.tenants.show', $t->id) }}"
-                                                   class="hover:text-indigo-600 transition">
-                                                    {{ $t->name }}
-                                                </a>
-                                            </h3>
-                                            <span
-                                                class="text-xs text-indigo-600 dark:text-indigo-400 dir-ltr text-start block mt-0.5 break-all">{{ $displayUrl }}</span>
-                                        </div>
-                                    </div>
+                    @php
+                        $tenantManager = app(\App\Tenancy\TenantManager::class);
+                        // the controller sends every tenant; render one page of them
+                        $tenantPage = \Illuminate\Pagination\Paginator::resolveCurrentPage('tenants_page');
+                        $tenantsPager = new \Illuminate\Pagination\LengthAwarePaginator(
+                            $tenants->forPage($tenantPage, 15), $tenants->count(), 15, $tenantPage,
+                            ['path' => request()->url(), 'pageName' => 'tenants_page']
+                        );
+                        $tenantRow = function ($t) use ($tenantManager) {
+                            $isExpired = $t->isExpired();
+                            $daysLeft = reseller_days_remaining($t->plan_expires_at);
+                            return [
+                                'loginUrl' => route('reseller.tenants.login-as', $t->id),
+                                'displayUrl' => $tenantManager->getTenantDisplayUrl($t),
+                                'status' => $isExpired ? ['rose', 'منقضی'] : ($t->status === 'active' ? ['emerald', 'فعال'] : ['amber', 'معلق']),
+                                'expires' => $t->plan_expires_at ? reseller_fa_num(Jalalian::fromCarbon($t->plan_expires_at)->format('Y/m/d')) : null,
+                                'daysLeft' => $daysLeft > 0 ? $daysLeft : null,
+                                'contact' => $t->subAccount?->mobile ? reseller_fa_num($t->subAccount->mobile) : $t->subAccount?->email,
+                            ];
+                        };
+                    @endphp
 
-                                    <div class="shrink-0">
-                                        @if($isActive)
-                                            <x-ui.badge variant="emerald">فعال</x-ui.badge>
-                                        @elseif($isExpired)
-                                            <x-ui.badge variant="rose">منقضی</x-ui.badge>
-                                        @else
-                                            <x-ui.badge variant="amber">معلق</x-ui.badge>
+                    {{-- Cards (< xl): the 6 columns need the width --}}
+                    <div class="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-3 [&>*]:min-w-0">
+                        @foreach($tenantsPager as $t)
+                            @php $row = $tenantRow($t); @endphp
+                            <x-ui.card body-class="p-3.5 space-y-2.5 text-xs" header-class="px-3.5! py-3! flex-nowrap! items-start!" footer-class="p-3!">
+                                <x-slot:header>
+                                    <div class="min-w-0">
+                                        <a href="{{ route('reseller.tenants.show', $t->id) }}" class="block text-sm font-bold text-gray-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 wrap-anywhere transition-colors">{{ $t->name }}</a>
+                                        <span dir="ltr" class="mt-0.5 block text-end text-[11px] text-indigo-600 dark:text-indigo-400 break-all">{{ $row['displayUrl'] }}</span>
+                                    </div>
+                                    <x-ui.badge :variant="$row['status'][0]" class="shrink-0">{{ $row['status'][1] }}</x-ui.badge>
+                                </x-slot:header>
+
+                                <div class="flex items-start justify-between gap-3">
+                                    <span class="shrink-0 text-gray-500 dark:text-gray-400">خریدار / زیرمجموعه</span>
+                                    <span class="min-w-0 text-end font-bold text-gray-800 dark:text-gray-200 wrap-anywhere">{{ $t->subAccount?->name ?? '—' }}</span>
+                                </div>
+                                <div class="flex items-center justify-between gap-3">
+                                    <span class="shrink-0 text-gray-500 dark:text-gray-400">اعتبار لایسنس</span>
+                                    <span class="flex flex-wrap items-center justify-end gap-1.5 font-bold text-gray-800 dark:text-gray-200">
+                                        {{ $row['expires'] ?? 'بدون انقضا' }}
+                                        @if($row['daysLeft'])
+                                            <x-ui.badge :variant="$row['daysLeft'] > 7 ? 'success' : 'danger'">{{ reseller_fa_num($row['daysLeft']) }} روز</x-ui.badge>
                                         @endif
-                                    </div>
+                                    </span>
                                 </div>
 
-                                {{-- Card Details: Buyer & Expiry --}}
-                                <div class="grid grid-cols-2 gap-2 text-xs py-1">
-                                    <div class="space-y-0.5">
-                                        <span class="text-gray-400 block text-[11px]">خریدار / زیرمجموعه:</span>
-                                        <span class="font-bold text-gray-800 dark:text-gray-200 block">
-                                            {{ $t->subAccount?->name ?? '—' }}
-                                        </span>
-                                    </div>
-                                    <div class="space-y-0.5">
-                                        <span class="text-gray-400 block text-[11px]">اعتبار لایسنس:</span>
-                                        <div class="flex items-center flex-wrap gap-1">
-                                            <span class="font-bold text-gray-800 dark:text-gray-200 dir-ltr">
-                                                {{ $tExpiresJalali ? reseller_fa_num($tExpiresJalali) : 'بدون انقضا' }}
-                                            </span>
-                                            @if(!is_null($tDaysRemaining) && $tDaysRemaining > 0)
-                                                <x-ui.badge :variant="$tDaysRemaining > 7 ? 'success' : 'danger'">
-                                                    {{ reseller_fa_num($tDaysRemaining) }} روز
-                                                </x-ui.badge>
-                                            @endif
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {{-- Card Actions: Login, Manage, Edit --}}
-                                <div
-                                    class="flex items-center gap-2 pt-3 border-t border-gray-100 dark:border-gray-700/60">
-                                    <form method="POST" action="{{ $tenantUrl }}" target="_blank" class="flex-1">
-                                        @csrf
-                                        <x-ui.action-button type="submit" size="md" label="ورود مستقیم"
-                                                            class="w-full flex-row-reverse">
-                                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                      d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
-                                            </svg>
+                                <x-slot:footer>
+                                    <div class="w-full flex items-center gap-2">
+                                        <form method="POST" action="{{ $row['loginUrl'] }}" target="_blank" class="flex-1">
+                                            @csrf
+                                            <x-ui.link-button :arrow="false" :class="$lbIcon . ' w-full justify-center py-2!'" data-prevent-double-click x-on:click="$el.closest('form').requestSubmit()">
+                                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['external'] }}"/></svg>
+                                                ورود مستقیم
+                                            </x-ui.link-button>
+                                        </form>
+                                        <x-ui.link-button tone="gray" :arrow="false" :href="route('reseller.tenants.show', $t->id)" :class="$lbIcon . ' flex-1 justify-center py-2!'">مدیریت</x-ui.link-button>
+                                        <x-ui.action-button variant="amber" title="ویرایش سامانه" :href="route('reseller.tenants.edit', $t->id)">
+                                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['edit'] }}"/></svg>
                                         </x-ui.action-button>
-                                    </form>
-
-                                    <x-ui.action-button size="md" variant="indigo" label="مدیریت"
-                                                        :href="route('reseller.tenants.show', $t->id)" class="flex-row-reverse">
-                                        <svg class="rtl:rotate-180" fill="none" stroke="currentColor"
-                                             viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                  d="M9 5l7 7-7 7"/>
-                                        </svg>
-                                    </x-ui.action-button>
-
-                                    <x-ui.action-button size="md" variant="amber" title="ویرایش سامانه"
-                                                        :href="route('reseller.tenants.edit', $t->id)">
-                                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                  d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
-                                        </svg>
-                                    </x-ui.action-button>
-                                </div>
-                            </div>
+                                    </div>
+                                </x-slot:footer>
+                            </x-ui.card>
                         @endforeach
                     </div>
 
-                    {{-- Desktop Table View --}}
-                    <div class="hidden sm:block overflow-x-auto">
-                        <table class="w-full text-right text-sm">
+                    {{-- Table (xl+) --}}
+                    <div class="max-xl:hidden overflow-x-auto scrollbar-thin">
+                        <table class="w-full text-right text-xs">
                             <thead>
-                            <tr class="border-b border-gray-100 dark:border-gray-700/40 bg-gray-50/60 dark:bg-gray-900/35 text-gray-500 dark:text-gray-400 text-xs">
-                                <th scope="col" class="py-3.5 px-4 sm:px-5 font-bold text-start">نام کسب‌وکار / سازمان</th>
-                                <th scope="col" class="py-3.5 px-4 sm:px-5 font-bold text-start">آدرس اختصاصی سامانه</th>
-                                <th scope="col" class="py-3.5 px-4 sm:px-5 font-bold text-start">مدیر ارشد سامانه</th>
-                                <th scope="col" class="py-3.5 px-4 sm:px-5 font-bold text-center">وضعیت</th>
-                                <th scope="col" class="py-3.5 px-4 sm:px-5 font-bold text-center">اعتبار لایسنس</th>
-                                <th scope="col" class="py-3.5 px-4 sm:px-5 font-bold text-end">عملیات</th>
+                            <tr class="border-b border-gray-100 dark:border-gray-700/40 bg-gray-50/60 dark:bg-gray-900/35 text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                                <th scope="col" class="py-3.5 px-4 font-bold text-start">نام کسب‌وکار / سازمان</th>
+                                <th scope="col" class="py-3.5 px-4 font-bold text-start">آدرس اختصاصی سامانه</th>
+                                <th scope="col" class="py-3.5 px-4 font-bold text-start">مدیر ارشد سامانه</th>
+                                <th scope="col" class="py-3.5 px-4 font-bold text-start">وضعیت</th>
+                                <th scope="col" class="py-3.5 px-4 font-bold text-start">اعتبار لایسنس</th>
+                                <th scope="col" class="py-3.5 px-4 font-bold text-end">عملیات</th>
                             </tr>
                             </thead>
-                            <tbody
-                                class="divide-y divide-gray-100 dark:divide-gray-700/60 text-gray-700 dark:text-gray-300">
-                            @foreach($tenants as $t)
-                                @php
-                                    $tenantManager = app(\App\Tenancy\TenantManager::class);
-                                    $tenantUrl = route('reseller.tenants.login-as', $t->id);
-                                    $displayUrl = $tenantManager->getTenantDisplayUrl($t);
-                                    $isExpired = $t->isExpired();
-                                    $isActive = $t->status === 'active' && !$isExpired;
-                                @endphp
-                                <tr class="group hover:bg-indigo-50/25 dark:hover:bg-indigo-950/20 transition-all duration-200">
-                                    <td class="py-4 px-4 sm:px-5">
-                                        <div class="font-black text-gray-900 dark:text-white">
-                                            <a href="{{ route('reseller.tenants.show', $t->id) }}"
-                                               class="hover:text-indigo-600 dark:hover:text-indigo-400 transition">
-                                                {{ $t->name }}
-                                            </a>
-                                        </div>
-                                        <span class="text-xs text-gray-400 mt-0.5 block">
-                                            شناسه: #{{ reseller_fa_num($t->id) }} &bull; ایجاد شده در: {{ $t->created_at ? reseller_fa_num(Jalalian::fromCarbon($t->created_at)->format('Y/m/d')) : '-' }}
-                                        </span>
+                            <tbody class="divide-y divide-gray-100 dark:divide-gray-700/60 text-gray-700 dark:text-gray-300">
+                            @foreach($tenantsPager as $t)
+                                @php $row = $tenantRow($t); @endphp
+                                <tr class="hover:bg-indigo-50/25 dark:hover:bg-indigo-950/20 transition-colors">
+                                    <td class="py-4 px-4 min-w-44">
+                                        <a href="{{ route('reseller.tenants.show', $t->id) }}" class="text-sm font-bold text-gray-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 wrap-anywhere transition-colors">{{ $t->name }}</a>
+                                        <span class="mt-1 block text-[11px] text-gray-400">شناسه: {{ reseller_fa_num($t->id) }} &bull; ایجاد شده در: {{ $t->created_at ? reseller_fa_num(Jalalian::fromCarbon($t->created_at)->format('Y/m/d')) : '-' }}</span>
                                     </td>
-
-                                    <td class="py-4 px-4 sm:px-5">
-                                        <div class="inline-flex items-center gap-1.5">
-                                            <form method="POST" action="{{ $tenantUrl }}" target="_blank"
-                                                  class="inline">
-                                                @csrf
-                                                <button type="submit"
-                                                        class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline dir-ltr truncate max-w-[200px]"
-                                                        title="ورود مستقیم به پنل CRM">
-                                                    {{ $displayUrl }}
-                                                </button>
-                                            </form>
-                                            <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none"
-                                                 stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                      d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
-                                            </svg>
-                                        </div>
+                                    <td class="py-4 px-4">
+                                        <form method="POST" action="{{ $row['loginUrl'] }}" target="_blank">
+                                            @csrf
+                                            <button type="submit" data-no-spinner title="ورود مستقیم به پنل CRM"
+                                                    class="inline-flex items-center gap-1.5 max-w-[200px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">
+                                                <span dir="ltr" class="truncate">{{ $row['displayUrl'] }}</span>
+                                                <svg class="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['external'] }}"/></svg>
+                                            </button>
+                                        </form>
                                     </td>
-
-                                    <td class="py-4 px-4 sm:px-5 text-xs">
-                                        <div class="font-bold text-gray-800 dark:text-gray-200">
-                                            {{ $t->subAccount?->name ?? '—' }}
-                                        </div>
-                                        <div class="text-gray-400 text-xs mt-0.5">
-                                            {{ $t->subAccount?->mobile ? reseller_fa_num($t->subAccount->mobile) : ($t->subAccount?->email ?? '—') }}
-                                        </div>
-                                    </td>
-
-                                    <td class="py-4 px-4 sm:px-5 text-center">
-                                        @if($isActive)
-                                            <x-ui.badge variant="emerald" size="md">فعال</x-ui.badge>
-                                        @elseif($isExpired)
-                                            <x-ui.badge variant="rose" size="md">منقضی</x-ui.badge>
-                                        @else
-                                            <x-ui.badge variant="amber" size="md">معلق</x-ui.badge>
+                                    <td class="py-4 px-4">
+                                        <span class="block font-bold text-gray-800 dark:text-gray-200 wrap-anywhere">{{ $t->subAccount?->name ?? '—' }}</span>
+                                        @if($row['contact'])
+                                            <span dir="ltr" class="mt-1 block text-end text-[11px] text-gray-400 break-all">{{ $row['contact'] }}</span>
                                         @endif
                                     </td>
-
-                                    <td class="py-4 px-4 sm:px-5 text-center text-xs">
-                                        @if($t->plan_expires_at)
-                                            <span class="font-bold text-gray-700 dark:text-gray-300 block">
-                                                {{ reseller_fa_num(Jalalian::fromCarbon($t->plan_expires_at)->format('Y/m/d')) }}
-                                            </span>
-                                            <span class="text-xs text-gray-400">
-                                                ({{ reseller_fa_num($t->plan_expires_at->diffForHumans()) }})
-                                            </span>
+                                    <td class="py-4 px-4"><x-ui.badge :variant="$row['status'][0]">{{ $row['status'][1] }}</x-ui.badge></td>
+                                    <td class="py-4 px-4 whitespace-nowrap">
+                                        @if($row['expires'])
+                                            <span class="block font-bold">{{ $row['expires'] }}</span>
+                                            <span class="mt-1 block text-[11px] text-gray-400">{{ reseller_fa_num($t->plan_expires_at->diffForHumans()) }}</span>
                                         @else
                                             <span class="text-gray-400">نامحدود</span>
                                         @endif
                                     </td>
-
-                                    <td class="py-4 px-4 sm:px-5 text-end">
-                                        <div class="inline-flex items-center gap-1">
-                                            <form method="POST" action="{{ $tenantUrl }}" target="_blank" class="m-0 p-0">
+                                    <td class="py-4 px-4">
+                                        <div class="flex items-center justify-end gap-1.5">
+                                            <form method="POST" action="{{ $row['loginUrl'] }}" target="_blank" data-no-spinner>
                                                 @csrf
-                                                <button type="submit"
-                                                        class="inline-flex items-center justify-center font-bold bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-2xs transition-all duration-150 active:scale-95 shrink-0 cursor-pointer select-none whitespace-nowrap size-8 rounded-full text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:border-indigo-200 dark:hover:border-indigo-800/60"
-                                                        title="ورود مستقیم به پنل سامانه">
-                                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                          stroke-width="2"
-                                                          d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
-                                                </svg>
-                                                </button>
+                                                <x-ui.action-button type="submit" variant="indigo" title="ورود مستقیم به پنل سامانه">
+                                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['external'] }}"/></svg>
+                                                </x-ui.action-button>
                                             </form>
-
-                                            <x-ui.action-button :href="route('reseller.tenants.show', $t->id)"
-                                                                title="مشاهده جزئیات سامانه">
-                                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                          stroke-width="2"
-                                                          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                          stroke-width="2"
-                                                          d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                                </svg>
+                                            <x-ui.action-button :href="route('reseller.tenants.show', $t->id)" title="مشاهده جزئیات سامانه">
+                                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['eye'] }}"/></svg>
                                             </x-ui.action-button>
-
-                                            <x-ui.action-button variant="amber"
-                                                                :href="route('reseller.tenants.edit', $t->id)"
-                                                                title="ویرایش ماژول‌ها و اشتراک سامانه">
-                                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                          stroke-width="2"
-                                                          d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
-                                                </svg>
+                                            <x-ui.action-button variant="amber" :href="route('reseller.tenants.edit', $t->id)" title="ویرایش ماژول‌ها و اشتراک سامانه">
+                                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['edit'] }}"/></svg>
                                             </x-ui.action-button>
                                         </div>
                                     </td>
@@ -1806,7 +1513,11 @@
                         </table>
                     </div>
                 @endif
-            </div>
+            </x-ui.card>
+
+            @if($tenants->count() > 15)
+                <x-ui.pagination :paginator="$tenantsPager" fragment="tenants" :per-page-options="[15]" item-label="سامانه" />
+            @endif
         </div>
 
         {{-- Modals --}}
@@ -1814,6 +1525,7 @@
         @include('resellerhub::user.packages.partials.delete-modal')
         @include('resellerhub::user.packages.partials.quick-provision-modal')
         @include('resellerhub::partials.toast')
+        @include('resellerhub::partials.prevent-double-submit')
 
     </div>
 @endsection

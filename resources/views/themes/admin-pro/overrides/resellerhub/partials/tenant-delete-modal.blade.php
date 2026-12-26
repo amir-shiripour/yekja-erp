@@ -1,5 +1,5 @@
+<div x-data="tenantDeleteModalComponent()" @keydown.escape.window="closeModal()">
 <x-ui.modal id="tenant-delete-modal"
-            x-data="tenantDeleteModalComponent()"
             show="open"
             close="closeModal()"
             z-index="z-[99998]"
@@ -9,14 +9,12 @@
             aria-labelledby="tenant-delete-title"
             aria-describedby="tenant-delete-description"
             dir="rtl"
-            @keydown.escape.window="closeModal()"
             @keydown.tab="trapFocus($event)">
 
     {{-- HEADER: subtle icon + title + one-line description --}}
-    <div class="flex items-start gap-3.5">
-        <div
-            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 border border-rose-100 dark:border-rose-800/50 shadow-2xs"
-            aria-hidden="true">
+    <div class="pb-4 border-b border-gray-100 dark:border-gray-700 space-y-1">
+    <div class="flex items-start gap-3">
+        <div class="shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" aria-hidden="true">
             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
@@ -27,16 +25,17 @@
                 class="text-sm sm:text-base font-black leading-snug text-gray-900 dark:text-white">
                 {{ __('resellerhub::messages.tenants.delete_title') }}
             </h2>
-            <p id="tenant-delete-description"
-               class="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-                {{ __('resellerhub::messages.tenants.delete_description') }}
-            </p>
         </div>
+    </div>
+    {{-- description flush with the panel's start edge (not indented under the title) --}}
+    <p id="tenant-delete-description"
+       class="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+        {{ __('resellerhub::messages.tenants.delete_description') }}
+    </p>
     </div>
 
     {{-- Tenant Summary: minimal neutral card --}}
-    <div
-        class="rounded-2xl border border-gray-200/80 dark:border-gray-700/60 bg-gray-50/60 dark:bg-gray-900/35 p-4">
+    <div>
         <dl class="space-y-2.5 text-xs">
             <div class="flex items-center justify-between gap-3">
                 <dt class="shrink-0 font-bold text-gray-500 dark:text-gray-400">
@@ -70,7 +69,7 @@
     </div>
 
     {{-- ACTION AREA --}}
-    <div class="space-y-3 pt-4 border-t border-gray-100 dark:border-gray-700">
+    <div class="space-y-3 pt-1 mb-0!">
 
         {{-- STAGE IDLE: Cancel + Hold-To-Confirm --}}
         <template x-if="stage === 'idle'">
@@ -118,53 +117,6 @@
             </div>
         </template>
 
-        {{-- STAGE UNDO: slim bar + subtle countdown drain --}}
-        <template x-if="stage === 'undo'">
-            <div
-                class="relative overflow-hidden rounded-2xl border border-gray-200/80 dark:border-gray-700/60 bg-gray-50/60 dark:bg-gray-900/35"
-                role="status" aria-live="polite">
-                <div class="flex items-center justify-between gap-3 px-3.5 py-2.5">
-                    <p class="truncate text-xs font-medium text-gray-700 dark:text-gray-300 sm:text-sm"
-                       x-text="undoNoticeText()"></p>
-
-                    {{-- Undo Button --}}
-                    <button type="button"
-                            id="btn-tenant-undo"
-                            @click="triggerUndo()"
-                            class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-gray-900 px-3 py-2 text-xs font-bold text-white outline-none transition-colors hover:bg-gray-800 active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-gray-400/60 dark:bg-gray-100 dark:text-gray-900 dark:hover:bg-gray-200">
-                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                             stroke-width="2.5" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                  d="M3 10h10a5 5 0 0 1 5 5v2m0 0l-3-3m3 3l3-3"/>
-                        </svg>
-                        <span>{{ __('resellerhub::messages.tenants.undo') }}</span>
-                    </button>
-                </div>
-
-                {{-- Countdown drain (remaining seconds, clip-path) --}}
-                <div aria-hidden="true"
-                     class="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-gray-200 dark:bg-gray-700">
-                    <div class="absolute inset-0 rounded-full bg-gray-400 dark:bg-gray-500"
-                         :style="undoClipStyle"></div>
-                </div>
-            </div>
-        </template>
-
-        {{-- STAGE EXECUTING: hold button turned into a loading state --}}
-        <template x-if="stage === 'executing'">
-            <button type="button"
-                    disabled
-                    aria-busy="true"
-                    class="inline-flex h-11 w-full cursor-wait items-center justify-center gap-2.5 rounded-xl bg-rose-600 px-4 text-xs font-bold text-white dark:bg-rose-600">
-                <svg class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
-                            stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                </svg>
-                <span>{{ __('resellerhub::messages.tenants.deleting_in_progress') }}</span>
-            </button>
-        </template>
-
         {{-- Inline error message (no alert popups) --}}
         <p x-cloak
            x-show="errorMessage"
@@ -173,6 +125,39 @@
            x-text="errorMessage"></p>
     </div>
 </x-ui.modal>
+
+{{-- Undo / deleting notice: dark bottom toast after the hold completes (the modal is closed by then) --}}
+<div x-show="stage !== 'idle'" x-cloak style="display: none;"
+     x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-4"
+     x-transition:leave="transition ease-in duration-150" x-transition:leave-end="opacity-0 translate-y-4"
+     class="fixed z-[99999] bottom-24 md:bottom-6 inset-x-4 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-[26rem]"
+     dir="rtl" role="status" aria-live="polite">
+    <div class="flex items-center justify-between gap-3 rounded-2xl bg-gray-900 dark:bg-gray-950 border border-gray-800 shadow-2xl px-3.5 py-2.5 text-white">
+        <template x-if="stage === 'undo'">
+            <div class="flex w-full items-center justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-2.5">
+                    <span class="shrink-0 text-emerald-400">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                    </span>
+                    <p class="truncate font-bold text-xs" x-text="undoNoticeText()"></p>
+                </div>
+                <button type="button" id="btn-tenant-undo" @click="triggerUndo()"
+                        class="relative isolate flex h-8.5 min-w-20 cursor-pointer items-center justify-center overflow-hidden rounded-xl bg-white/10 hover:bg-white/15 px-3 font-bold text-white text-xs outline-none transition-transform duration-150 active:scale-[0.97] shrink-0">
+                    <span class="flex items-center gap-1.5"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 0 1 5 5v2m0 0l-3-3m3 3l3-3"/></svg><span>لغو</span></span>
+                    {{-- draining countdown layer --}}
+                    <span aria-hidden="true" class="absolute inset-0 flex items-center justify-center gap-1.5 bg-white text-gray-900 px-3 text-xs font-bold pointer-events-none" :style="undoClipStyle"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 0 1 5 5v2m0 0l-3-3m3 3l3-3"/></svg><span>لغو</span></span>
+                </button>
+            </div>
+        </template>
+        <template x-if="stage === 'executing'">
+            <div class="flex w-full items-center gap-2.5 py-1.5 text-xs font-bold">
+                <svg class="w-4 h-4 animate-spin text-rose-400" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
+                <span>{{ __('resellerhub::messages.tenants.deleting_in_progress') }}</span>
+            </div>
+        </template>
+    </div>
+</div>
+</div>
 
 <script>
     function tenantDeleteModalComponent() {
@@ -231,7 +216,8 @@
             },
 
             closeModal() {
-                if (this.stage === 'executing') return;
+                // only the open modal closes; Esc while the undo toast runs must not cancel the delete silently
+                if (!this.open || this.stage !== 'idle') return;
                 this.resetAll();
                 this.open = false;
             },
@@ -312,6 +298,7 @@
             // --- UNDO STAGE LOGIC (unchanged behavior) ---
             enterUndoStage() {
                 this.stage = 'undo';
+                this.open = false;
                 this.undoStartTime = Date.now();
                 this.undoProgress = 100;
 
@@ -354,7 +341,7 @@
                     .then(async (res) => {
                         const data = await res.json().catch(() => ({}));
                         if (res.ok && data.success) {
-                            this.closeModal();
+                            this.resetAll();
                             if (window.showToast) {
                                 window.showToast(data.message, 'success');
                             }
@@ -369,12 +356,14 @@
                             this.stage = 'idle';
                             this.holdProgress = 0;
                             this.errorMessage = data.message || this.i18n.defaultError;
+                            this.open = true;
                         }
                     })
                     .catch(() => {
                         this.stage = 'idle';
                         this.holdProgress = 0;
                         this.errorMessage = this.i18n.serverError;
+                        this.open = true;
                     });
             },
 
@@ -399,8 +388,7 @@
             },
 
             undoNoticeText() {
-                const secondsLeft = Math.ceil((this.undoProgress / 100) * (this.undoDuration / 1000));
-                return this.i18n.undoNotice.replace(':seconds', this.toPersianDigits(secondsLeft));
+                return 'در حال حذف ..';
             }
         };
     }

@@ -31,6 +31,7 @@ use Modules\ResellerHub\App\Models\ResellerModulePricing;
 use Modules\ResellerHub\App\Models\ResellerPackage;
 use Modules\ResellerHub\App\Models\ResellerSetting;
 use Modules\ResellerHub\App\Models\ResellerSubAccount;
+use Modules\ResellerHub\App\Services\DashboardMetricsService;
 use Modules\ResellerHub\App\Services\DomainVerificationService;
 use Modules\ResellerHub\App\Services\ModuleCapabilityCatalogService;
 use Modules\ResellerHub\App\Services\ResellerBillingService;
@@ -92,6 +93,7 @@ class TenantProvisioningController extends Controller
         $pendingPaymentTenants = (clone $tenantQuery)->where('status', Tenant::STATUS_PENDING_PAYMENT)->count();
         $suspendedTenants = (clone $tenantQuery)->where('status', Tenant::STATUS_SUSPENDED)->count();
         $expiredTenants = (clone $tenantQuery)->whereNotNull('plan_expires_at')->where('plan_expires_at', '<', now())->count();
+        $expiringTenantsCount = DashboardMetricsService::applyExpiringSoon(clone $tenantQuery)->count();
 
         $query = clone $tenantQuery;
         $this->applyTenantSearch($query, $request->input('search', $request->input('q')));
@@ -100,6 +102,8 @@ class TenantProvisioningController extends Controller
         if ($status = $request->input('status')) {
             if ($status === 'expired') {
                 $query->whereNotNull('plan_expires_at')->where('plan_expires_at', '<', now());
+            } elseif ($status === 'expiring') {
+                DashboardMetricsService::applyExpiringSoon($query);
             } elseif (in_array($status, [Tenant::STATUS_ACTIVE, Tenant::STATUS_SUSPENDED, Tenant::STATUS_PENDING_PAYMENT], true)) {
                 $query->where('status', $status);
             }
@@ -192,6 +196,7 @@ class TenantProvisioningController extends Controller
             'pendingPaymentTenants',
             'suspendedTenants',
             'expiredTenants',
+            'expiringTenantsCount',
             'totalSubAccounts',
             'activeSubAccounts',
             'suspendedSubAccounts'

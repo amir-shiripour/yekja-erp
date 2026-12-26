@@ -124,6 +124,11 @@ class CancelInvoiceAction
             return;
         }
 
+        // Failed and pending payments never took money from the wallet
+        if (!in_array($payment->status, ResellerInvoicePayment::SETTLED_STATUSES, true)) {
+            return;
+        }
+
         $customerUser = $invoice->customerUser();
 
         if (!$customerUser) {

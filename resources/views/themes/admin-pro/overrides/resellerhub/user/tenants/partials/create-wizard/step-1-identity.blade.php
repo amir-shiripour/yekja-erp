@@ -18,9 +18,8 @@
     </div>
 
     <div class="space-y-6">
-        <div
-            class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs p-4 sm:p-0 space-y-5 sm:space-y-0">
-            <div class="flex flex-wrap items-center justify-between gap-1 sm:px-6 sm:py-4 sm:border-b border-gray-100 dark:border-gray-700/50">
+        <x-ui.card header-class="gap-1! max-sm:px-4! max-sm:pt-4! max-sm:pb-0! max-sm:border-b-0!" body-class="max-sm:px-4 max-sm:pb-4 max-sm:pt-5 flex-1">
+<x-slot:header>
                 <div class="flex items-start gap-3 min-w-0">
                     <div
                         class="text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
@@ -48,7 +47,9 @@
                     </div>
                     <x-ui.segmented-button model="domainType" :options="$domainTypeOptions" class="max-sm:hidden!"/>
                 </div>
-            </div>
+            </x-slot:header>
+
+
 
             <div class="sm:p-6">
             {{-- Active Panel A: Subdomain Config --}}
@@ -124,7 +125,7 @@
                     </div>
 
                     <template x-if="errors.subdomain">
-                        <p class="text-xs text-red-500 mt-1.5" x-text="errors.subdomain[0]"></p>
+                        <p data-invalid class="text-xs text-red-500 mt-1.5" x-text="errors.subdomain[0]"></p>
                     </template>
                 </div>
             </div>
@@ -138,7 +139,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <div class="flex items-center gap-1.5">
-                            <x-resellerhub::label class="!mb-0">دامنه یا زیرامین اختصاصی مشتری <span class="text-red-500 font-bold">*</span></x-resellerhub::label>
+                            <x-resellerhub::label class="!mb-0">دامنه یا زیردامنه اختصاصی مشتری <span class="text-red-500 font-bold">*</span></x-resellerhub::label>
                             <x-ui.info-tip title="دامنه اختصاصی مشتری" text="دامنه یا زیردامین اختصاصی خریدار را وارد نمایید (مانند crm.parsa-clinic.ir)."/>
                         </div>
                     </div>
@@ -304,7 +305,7 @@
                 </div>
 
                 <template x-if="errors.custom_domain">
-                    <p class="text-xs text-red-500 mt-1" x-text="errors.custom_domain[0]"></p>
+                    <p data-invalid class="text-xs text-red-500 mt-1" x-text="errors.custom_domain[0]"></p>
                 </template>
 
                 {{-- Secure DNS Configuration Guide (CNAME Only - Origin Server Protected) --}}
@@ -356,14 +357,11 @@
                 </div>
             </div>
             </div>
-        </div>
+        </x-ui.card>
 
         {{-- White-Label Branding Unified Card --}}
-        <div
-            class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs p-4 sm:p-0">
-            {{-- Section Header + Mode Switcher --}}
-            <div class="flex flex-wrap items-center justify-between gap-3 sm:px-6 sm:py-4 border-gray-100 dark:border-gray-700/50"
-                 :class="whiteLabelType === 'custom' && 'sm:border-b'">
+        <x-ui.card header-class="max-sm:px-4! max-sm:pt-4! max-sm:pb-0! border-b-0!" body-class="max-sm:px-4 max-sm:pb-4 flex-1">
+<x-slot:header>
                 <div class="flex items-start gap-1 min-w-0">
                     <div
                         class="text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
@@ -391,7 +389,11 @@
                         ['value' => 'custom', 'label' => 'ظاهر اختصاصی'],
                     ]"
                 />
-            </div>
+            </x-slot:header>
+            {{-- Section Header + Mode Switcher --}}
+
+<div x-show="whiteLabelType === 'custom'" x-cloak class="max-sm:hidden border-t border-gray-100 dark:border-gray-700/50"></div>
+
 
             {{-- Custom White-Label Config Section --}}
             <div x-show="whiteLabelType === 'custom'" x-cloak
@@ -506,10 +508,7 @@
                     {{-- Brand Logo Zone --}}
                     <div>
                         <div class="flex items-center justify-between mb-2">
-                            <div class="flex items-center gap-1.5"><label
-                                class="text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 ms-1">
-                                لوگوی اختصاصی برند
-                            </label><x-ui.info-tip title="لوگوی اختصاصی برند" text="حداکثر ۲ مگابایت • تبدیل خودکار به فرمت بهینه WebP"/></div>
+                            <x-ui.field-label class="ms-1" tip-title="لوگوی اختصاصی برند" tip="حداکثر ۲ مگابایت • تبدیل خودکار به فرمت بهینه WebP" style="margin-bottom:0">لوگوی اختصاصی برند</x-ui.field-label>
                         </div>
 
                         <!-- Hidden inputs -->
@@ -590,10 +589,7 @@
                     {{-- Brand Favicon Zone --}}
                     <div>
                         <div class="flex items-center justify-between mb-2">
-                            <div class="flex items-center gap-1.5"><label
-                                class="text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 ms-1">
-                                فاوآیکون تب مرورگر (Favicon)
-                            </label><x-ui.info-tip title="فاوآیکون تب مرورگر (Favicon)" text="فرمت ICO یا PNG • ابعاد استاندارد ۳۲×۳۲ پیکسل"/></div>
+                            <x-ui.field-label class="ms-1" tip-title="فاوآیکون تب مرورگر (Favicon)" tip="فرمت ICO یا PNG • ابعاد استاندارد ۳۲×۳۲ پیکسل" style="margin-bottom:0">فاوآیکون تب مرورگر (Favicon)</x-ui.field-label>
                         </div>
 
                         <!-- Hidden inputs -->
@@ -863,20 +859,19 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </x-ui.card>
     </div>
 
     <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <span class="text-xs text-gray-400 text-center sm:text-right">مرحله ۱ از ۳: آدرس و ظاهر سامانه</span>
-        <button type="button" @click="nextStep()"
-                :disabled="domainType === 'subdomain' ? (!form.subdomain || subdomainStatus === 'unavailable') : (!form.custom_domain || domainStatus === 'unavailable')"
-                class="h-10 inline-flex items-center justify-center gap-2 px-5 rounded-xl text-xs font-black transition-all active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap w-full sm:w-auto shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-600/20">
+        <x-ui.link-button variant="solid" :arrow="false" x-on:click="nextStep()" x-bind:disabled="domainType === 'subdomain' ? (!form.subdomain || subdomainStatus === 'unavailable') : (!form.custom_domain || domainStatus === 'unavailable')"
+                   :class="$lbIcon . ' h-10 px-5! font-black! w-full sm:w-auto justify-center [&>span]:justify-center'">
             <span>مرحله بعدی: انتخاب خریدار سامانه</span>
             <svg class="w-4 h-4 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M14 5l7 7m0 0l-7 7m7-7H3"/>
             </svg>
-        </button>
+        </x-ui.link-button>
     </div>
 </div>
 

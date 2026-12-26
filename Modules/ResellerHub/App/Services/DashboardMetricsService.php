@@ -35,6 +35,23 @@ class DashboardMetricsService
     /**
      * Get aggregated metrics for dashboard with caching.
      */
+    /**
+     * Subscription tenants (or tenants without a package) expiring in the next 30 days.
+     * Shared by the dashboard "expiring" card and the tenants list `status=expiring` filter so both count the same rows.
+     */
+    public static function applyExpiringSoon($query)
+    {
+        return $query
+            ->whereNotNull('plan_expires_at')
+            ->whereBetween('plan_expires_at', [now()->format('Y-m-d'), now()->addDays(30)->format('Y-m-d')])
+            ->where(function ($q) {
+                $q->whereNull('package_id')
+                    ->orWhereHas('package', function ($pq) {
+                        $pq->where('price_type', ResellerPackage::PRICE_TYPE_SUBSCRIPTION);
+                    });
+            });
+    }
+
     public function getDashboardData(?int $scopedResellerId, string $period = '6m', bool $forceRefresh = false): array
     {
         if (!in_array($period, self::VALID_PERIODS, true)) {
@@ -372,15 +389,9 @@ class DashboardMetricsService
             ? round(($totalRevenue / ($totalRevenue + $unpaidInvoicesTotal)) * 100, 1)
             : 100.0;
 
-        $expiringTenants = (clone $tenantQuery)
-            ->whereNotNull('plan_expires_at')
-            ->whereBetween('plan_expires_at', [now()->format('Y-m-d'), now()->addDays(30)->format('Y-m-d')])
-            ->where(function ($q) {
-                $q->whereNull('package_id')
-                    ->orWhereHas('package', function ($pq) {
-                        $pq->where('price_type', ResellerPackage::PRICE_TYPE_SUBSCRIPTION);
-                    });
-            })
+        $expiringQuery = self::applyExpiringSoon(clone $tenantQuery);
+        $expiringTenantsCount = (clone $expiringQuery)->count();
+        $expiringTenants = $expiringQuery
             ->with('package')
             ->orderBy('plan_expires_at')
             ->limit(6)
@@ -547,6 +558,7 @@ class DashboardMetricsService
             'totalFinancialVolume',
             'collectionRate',
             'expiringTenants',
+            'expiringTenantsCount',
             'unpaidInvoices',
             'totalResellerTenants',
             'topModules',

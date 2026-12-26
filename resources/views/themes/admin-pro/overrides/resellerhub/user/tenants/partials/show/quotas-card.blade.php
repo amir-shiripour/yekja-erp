@@ -14,55 +14,36 @@
 @endphp
 
 {{-- Resource Quotas & Live Usages Card --}}
-<div
-    class="bg-white dark:bg-gray-800 p-4 sm:p-6 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-700/50 space-y-5 sm:space-y-6"
-    x-data="{ quotaFilter: 'all' }">
-
-    {{-- Card Header --}}
-    <div
-        class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100 dark:border-gray-700/50">
-        <div class="flex items-center gap-3">
-            <span
-                class="p-2.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 shrink-0 border border-indigo-100/80 dark:border-indigo-800/40">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round"
-                          d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-                </svg>
-            </span>
-            <div>
-                <h2 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">سقف‌های مجاز و میزان مصرف لحظه‌ای
-                    منابع</h2>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                    پایش زنده مصرف پرونده‌ها، نوبت‌ها، فاکتورها و سقف‌های تخصیص‌یافته به این CRM
-                </p>
-            </div>
-        </div>
-
-        <div class="flex items-center gap-2.5 flex-wrap">
-            @if($allHealthy && $exceededCount === 0)
-                <x-ui.badge variant="emerald" size="md">سقف‌ها در وضعیت عادی</x-ui.badge>
-            @else
-                <x-ui.badge variant="rose" size="md">نیاز به ارتقای ظرفیت</x-ui.badge>
-            @endif
-
-            <a href="{{ route('reseller.tenants.edit', $tenant->id) }}"
-               class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-amber-700 dark:text-amber-300 hover:text-amber-800 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 rounded-xl transition border border-amber-200/80 dark:border-amber-800/60">
-                <svg class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round"
-                          d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                </svg>
+<div x-data="{ quotaFilter: 'all' }" class="space-y-4 sm:space-y-5">
+{{-- Header box; the summary, filter and quota cards sit on the page below it --}}
+<x-ui.card title="سقف مجاز و مصرف منابع"
+           tip="پایش زنده مصرف پرونده‌ها، نوبت‌ها، فاکتورها و سقف‌های تخصیص‌یافته به این CRM"
+           body-class="hidden" header-class="border-b-0! max-sm:flex-nowrap!">
+    <x-slot:icon>
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+    </x-slot:icon>
+    <x-slot:actions>
+        <div class="flex items-center gap-2 ms-auto">
+            <x-ui.link-button :href="route('reseller.tenants.edit', $tenant->id)" tone="amber" :arrow="false" :class="$lbIcon . ' max-sm:hidden'">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                 <span>ویرایش و تغییر سقف‌ها</span>
-            </a>
+            </x-ui.link-button>
+            <x-ui.kebab-menu class="sm:hidden" size="sm" label="عملیات سقف‌ها" width="w-56">
+                <x-portal.dropdown-item icon="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" :href="route('reseller.tenants.edit', $tenant->id)">ویرایش و تغییر سقف‌ها</x-portal.dropdown-item>
+            </x-ui.kebab-menu>
         </div>
-    </div>
+    </x-slot:actions>
+</x-ui.card>
+
+<div class="space-y-5">
 
     {{-- Top KPI Summary Stat Bar --}}
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
         {{-- 1. System Health --}}
         <div
-            class="p-3.5 rounded-2xl bg-gray-50/60 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-700/50 flex flex-col items-center lg:flex-row gap-3">
+            class="px-3 py-2.5 sm:p-3.5 rounded-2xl bg-white dark:bg-gray-800 shadow-xs border border-gray-100 dark:border-gray-700/50 flex gap-2.5 sm:gap-3">
             <span
-                class="w-10 h-10 rounded-xl {{ $allHealthy ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400' : 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400' }} flex items-center justify-center shrink-0 border {{ $allHealthy ? 'border-emerald-100 dark:border-emerald-800/40' : 'border-rose-100 dark:border-rose-800/40' }}">
+                class="{{ $allHealthy ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }} shrink-0">
                 @if($allHealthy)
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round"
@@ -75,27 +56,27 @@
                     </svg>
                 @endif
             </span>
-            <div class="min-w-0 text-center lg:text-right">
-                <span class="text-xs font-bold text-gray-400 block">سلامت منابع سامانه</span>
+            <div class="min-w-0">
+                <span class="text-xs font-bold text-gray-400 block mb-1.5">سلامت منابع</span>
                 <span
-                    class="text-xs font-black {{ $allHealthy ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }} block truncate">
-                    {{ $allHealthy ? 'کاملاً نرمال و پایدار' : ($exceededCount > 0 ? reseller_fa_num($exceededCount) . ' سقف تکمیل‌شده' : 'هشدار نزدیک به سقف') }}
+                    class="text-sm font-black {{ $allHealthy ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }} block truncate">
+                    {{ $allHealthy ? 'کاملا پایدار' : ($exceededCount > 0 ? reseller_fa_num($exceededCount) . 'تکمیل‌شده' : 'نزدیک به سقف') }}
                 </span>
             </div>
         </div>
 
         {{-- 2. Unlimited Resources --}}
         <div
-            class="p-3.5 rounded-2xl bg-gray-50/60 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-700/50 flex flex-col items-center lg:flex-row gap-3">
+            class="px-3 py-2.5 sm:p-3.5 rounded-2xl bg-white dark:bg-gray-800 shadow-xs border border-gray-100 dark:border-gray-700/50 flex gap-2.5 sm:gap-3">
             <span
-                class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-100 dark:border-indigo-800/40">
+                class="text-indigo-600 dark:text-indigo-400 shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
                 </svg>
             </span>
-            <div class="min-w-0 text-center lg:text-right">
-                <span class="text-xs font-bold text-gray-400 block">منابع با سقف نامحدود</span>
-                <span class="text-xs font-black text-gray-900 dark:text-white tabular-nums">
+            <div class="min-w-0">
+                <span class="text-xs font-bold text-gray-400 block mb-1.5">سقف نامحدود</span>
+                <span class="text-sm font-black text-gray-900 dark:text-white tabular-nums">
                     {{ reseller_fa_num($unlimitedCount) }} <span class="text-xs font-bold text-gray-400">از {{ reseller_fa_num(count($quotas)) }} منبع</span>
                 </span>
             </div>
@@ -103,92 +84,59 @@
 
         {{-- 3. Constrained Limits --}}
         <div
-            class="p-3.5 rounded-2xl bg-gray-50/60 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-700/50 flex flex-col items-center lg:flex-row gap-3">
+            class="px-3 py-2.5 sm:p-3.5 rounded-2xl bg-white dark:bg-gray-800 shadow-xs border border-gray-100 dark:border-gray-700/50 flex gap-2.5 sm:gap-3">
             <span
-                class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-100 dark:border-amber-800/40">
+                class="text-amber-600 dark:text-amber-400 shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round"
                           d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
                 </svg>
             </span>
-            <div class="min-w-0 text-center lg:text-right">
-                <span class="text-xs font-bold text-gray-400 block">سقف‌های عددی فعال</span>
-                <span class="text-xs font-black text-gray-900 dark:text-white tabular-nums">
+            <div class="min-w-0">
+                <span class="text-xs font-bold text-gray-400 block mb-1.5">سقف‌های عددی</span>
+                <span class="text-sm font-black text-gray-900 dark:text-white tabular-nums">
                     {{ reseller_fa_num($limitedCount) }} <span
-                        class="text-xs font-bold text-gray-400">سقف محدود</span>
+                        class="text-xs font-bold text-gray-400">سقف</span>
                 </span>
             </div>
         </div>
 
         {{-- 4. Active Features --}}
         <div
-            class="p-3.5 rounded-2xl bg-gray-50/60 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-700/50 flex flex-col items-center lg:flex-row gap-3">
+            class="px-3 py-2.5 sm:p-3.5 rounded-2xl bg-white dark:bg-gray-800 shadow-xs border border-gray-100 dark:border-gray-700/50 flex gap-2.5 sm:gap-3">
             <span
-                class="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 border border-purple-100 dark:border-purple-800/40">
+                class="text-purple-600 dark:text-purple-400 shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round"
                           d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
                 </svg>
             </span>
-            <div class="min-w-0 text-center lg:text-right">
-                <span class="text-xs font-bold text-gray-400 block">قابلیت‌های ویژه فعال</span>
-                <span class="text-xs font-black text-gray-900 dark:text-white tabular-nums">
+            <div class="min-w-0">
+                <span class="text-xs font-bold text-gray-400 block mb-1.5">قابلیت‌های ویژه</span>
+                <span class="text-sm font-black text-gray-900 dark:text-white tabular-nums">
                     {{ reseller_fa_num($activeFeaturesCount) }} <span class="text-xs font-bold text-gray-400">از {{ reseller_fa_num($totalFeaturesCount) }} قابلیت</span>
                 </span>
             </div>
         </div>
     </div>
 
-    {{-- Interactive Filter Tabs --}}
-    <div class="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-bold scrollbar-none">
-        <button type="button"
-                @click="quotaFilter = 'all'"
-                :class="quotaFilter === 'all'
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'bg-gray-100 dark:bg-gray-900/50 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'"
-                class="px-3.5 py-1.5 rounded-xl transition cursor-pointer shrink-0">
-            همه منابع ({{ reseller_fa_num(count($quotas)) }})
-        </button>
-
-        <button type="button"
-                @click="quotaFilter = 'active_modules'"
-                :class="quotaFilter === 'active_modules'
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'bg-gray-100 dark:bg-gray-900/50 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'"
-                class="px-3.5 py-1.5 rounded-xl transition cursor-pointer shrink-0">
-            ماژول‌های فعال این سامانه
-        </button>
-
-        <button type="button"
-                @click="quotaFilter = 'limited'"
-                :class="quotaFilter === 'limited'
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'bg-gray-100 dark:bg-gray-900/50 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'"
-                class="px-3.5 py-1.5 rounded-xl transition cursor-pointer shrink-0">
-            دارای سقف عددی ({{ reseller_fa_num($limitedCount) }})
-        </button>
-
-        <button type="button"
-                @click="quotaFilter = 'unlimited'"
-                :class="quotaFilter === 'unlimited'
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'bg-gray-100 dark:bg-gray-900/50 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'"
-                class="px-3.5 py-1.5 rounded-xl transition cursor-pointer shrink-0">
-            نامحدودها ({{ reseller_fa_num($unlimitedCount) }})
-        </button>
-
-        @if($warningCount > 0 || $exceededCount > 0)
-            <button type="button"
-                    @click="quotaFilter = 'warnings'"
-                    :class="quotaFilter === 'warnings'
-                        ? 'bg-rose-600 text-white shadow-xs'
-                        : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200/60 dark:border-rose-800/40'"
-                    class="px-3.5 py-1.5 rounded-xl transition cursor-pointer shrink-0 flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-rose-500"></span>
-                <span>نزدیک به تکمیل / پر شده ({{ reseller_fa_num($warningCount + $exceededCount) }})</span>
-            </button>
-        @endif
-    </div>
+    {{-- Filter (one scrollable row on mobile) --}}
+    @php
+        // per-filter match counts: drive the empty state when a filter has no quota
+        $quotaFilterCounts = ['all' => count($quotas), 'active_modules' => 0, 'limited' => $limitedCount, 'unlimited' => $unlimitedCount, 'warnings' => $warningCount + $exceededCount];
+        foreach ($quotas as $fq) { $quotaFilterCounts['active_modules'] += in_array($fq['module'], $activeModuleSlugs, true) ? 1 : 0; }
+        $quotaFilterOptions = [
+            'all' => 'همه منابع (' . reseller_fa_num(count($quotas)) . ')',
+            'active_modules' => 'ماژول‌های فعال این سامانه',
+            'limited' => 'دارای سقف عددی (' . reseller_fa_num($limitedCount) . ')',
+            'unlimited' => 'نامحدودها (' . reseller_fa_num($unlimitedCount) . ')',
+        ];
+        if ($warningCount > 0 || $exceededCount > 0) {
+            $quotaFilterOptions['warnings'] = 'نزدیک به تکمیل / پر شده (' . reseller_fa_num($warningCount + $exceededCount) . ')';
+        }
+    @endphp
+    <x-ui.segmented-button model="quotaFilter" :options="$quotaFilterOptions" aria-label="فیلتر سقف‌ها"
+                           class="max-w-full flex-nowrap! overflow-x-auto scrollbar-thin [&>button]:flex-none! [&_span]:whitespace-nowrap!" />
 
     {{-- Quotas Grid --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-x-4 gap-y-4">
@@ -204,6 +152,21 @@
                 $unit = $q['unit'] ?? 'مورد';
 
                 $qEnum = QuotaKey::tryFrom($key);
+                $qIconColor = match ($qEnum?->styling()['accent'] ?? 'gray') {
+                    'emerald' => 'text-emerald-600 dark:text-emerald-400',
+                    'indigo' => 'text-indigo-600 dark:text-indigo-400',
+                    'teal' => 'text-teal-600 dark:text-teal-400',
+                    'amber' => 'text-amber-600 dark:text-amber-400',
+                    'blue' => 'text-blue-600 dark:text-blue-400',
+                    'purple' => 'text-purple-600 dark:text-purple-400',
+                    'cyan' => 'text-cyan-600 dark:text-cyan-400',
+                    'sky' => 'text-sky-600 dark:text-sky-400',
+                    'rose' => 'text-rose-600 dark:text-rose-400',
+                    'violet' => 'text-violet-600 dark:text-violet-400',
+                    'fuchsia' => 'text-fuchsia-600 dark:text-fuchsia-400',
+                    'pink' => 'text-pink-600 dark:text-pink-400',
+                    default => 'text-gray-500 dark:text-gray-400',
+                };
                 $quotaStyling = $qEnum?->styling() ?? [
                     'bg' => 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700',
                     'accent' => 'gray',
@@ -217,13 +180,12 @@
                          (quotaFilter === 'unlimited' && {{ $isUnlimited ? 'true' : 'false' }}) ||
                          (quotaFilter === 'warnings' && ({{ $percent >= 75 ? 'true' : 'false' }} || {{ $isExceeded ? 'true' : 'false' }}))"
                  x-cloak
-                 class="row-span-4 grid grid-rows-subgrid gap-y-3 p-4 sm:p-5 rounded-2xl bg-gray-50/60 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-700/50 hover:border-gray-200 dark:hover:border-gray-600 transition-colors {{ !$isModuleActive ? 'opacity-85' : '' }}">
+                 class="row-span-4 grid grid-rows-subgrid gap-y-3 p-4 sm:p-5 rounded-2xl bg-white dark:bg-gray-800 shadow-xs border border-gray-100 dark:border-gray-700/50 hover:border-gray-200 dark:hover:border-gray-600 transition-colors {{ !$isModuleActive ? 'opacity-85' : '' }}">
 
                 {{-- Card Top Row: Icon + Module Tag + Status Pill --}}
                     <div class="flex items-start justify-between gap-2">
                         <div class="flex items-start gap-2.5 min-w-0 flex-1">
-                            <span
-                                class="w-10 h-10 rounded-xl {{ $quotaStyling['bg'] }} flex items-center justify-center shrink-0 shadow-2xs">
+                            <span class="{{ $qIconColor }} shrink-0 mt-0.5">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     {!! $quotaStyling['icon'] !!}
                                 </svg>
@@ -233,28 +195,22 @@
                                       title="{{ $q['title'] }}">
                                     {{ $q['title'] }}
                                 </span>
-                                <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                                    <x-ui.badge variant="gray">{{ $q['module_title'] }}</x-ui.badge>
+                                <span class="block mt-0.5 text-[11px] text-gray-400 dark:text-gray-500">
+                                    {{ $q['module_title'] }}
                                     @if(!$isModuleActive)
-                                        <span class="text-xs text-amber-600 dark:text-amber-400 font-bold"
-                                              title="ماژول مربوطه برای این سامانه غیرفعال است">
-                                            (ماژول غیرفعال)
-                                        </span>
+                                        · <span class="text-amber-600 dark:text-amber-400 font-bold" title="ماژول مربوطه برای این سامانه غیرفعال است">ماژول غیرفعال</span>
                                     @endif
-                                </div>
+                                </span>
                             </div>
                         </div>
 
                         {{-- Status Pill --}}
                         <div class="shrink-0">
                             @if($isUnlimited)
-                                <x-ui.badge variant="emerald" dot>نامحدود</x-ui.badge>
                             @elseif($isExceeded || $percent >= 100)
                                 <x-ui.badge variant="rose" dot>تکمیل ظرفیت</x-ui.badge>
                             @elseif($percent >= 75)
                                 <x-ui.badge variant="amber" dot>{{ reseller_fa_num($percent) }}٪ مصرف</x-ui.badge>
-                            @else
-                                <x-ui.badge variant="gray">{{ reseller_fa_num($percent) }}٪</x-ui.badge>
                             @endif
                         </div>
                     </div>
@@ -278,8 +234,12 @@
                     </div>
 
                     {{-- Solid Progress Bar --}}
-                    <x-ui.progress :value="$isUnlimited ? 100 : min(100, $percent)" :show-percent="false"
-                                   :color="$isUnlimited ? 'emerald' : ($isExceeded || $percent >= 90 ? 'rose' : ($percent >= 75 ? 'amber' : 'indigo'))" class="self-center" />
+                    @if($isUnlimited)
+                        <div class="self-center h-2 rounded-full border border-dashed border-emerald-300 dark:border-emerald-700/70" title="بدون سقف" aria-hidden="true"></div>
+                    @else
+                        <x-ui.progress :value="min(100, $percent)" :show-percent="false"
+                                       :color="$isExceeded || $percent >= 90 ? 'rose' : ($percent >= 75 ? 'amber' : 'indigo')" class="self-center" />
+                    @endif
 
                 {{-- Footer Info: Remaining Count or Unlimited Tag --}}
                 <div
@@ -307,14 +267,17 @@
                         </span>
                     @endif
 
-                    <a href="{{ route('reseller.tenants.edit', $tenant->id) }}"
-                       class="text-indigo-600 dark:text-indigo-400 hover:underline font-bold text-xs">
-                        تغییر سقف
-                    </a>
+                    <x-ui.link-button :href="route('reseller.tenants.edit', $tenant->id)" :arrow="false" class="px-2.5! py-1!">تغییر سقف</x-ui.link-button>
                 </div>
             </div>
         @empty
             <x-ui.empty-state class="col-span-full" title="هیچ اطلاعات سقفی برای این سامانه ثبت نشده است." :description="null" />
         @endforelse
+        @if(count($quotas))
+            <div class="col-span-full" x-cloak x-show="({{ json_encode($quotaFilterCounts) }})[quotaFilter] === 0">
+                <x-ui.empty-state title="منبعی با این فیلتر یافت نشد" :description="null" />
+            </div>
+        @endif
     </div>
+</div>
 </div>
