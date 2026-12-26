@@ -113,7 +113,7 @@ class CancelInvoiceGuardTest extends TestCase
         $this->assertSame(0, (int)$invoice->paid_amount);
     }
 
-    public function test_a_wallet_payment_is_refunded_before_cancellation(): void
+    private function invoiceWithCustomer(): ResellerInvoice
     {
         $this->createUsersTable();
         $this->createSubAccountsTable();
@@ -136,7 +136,7 @@ class CancelInvoiceGuardTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $invoice = ResellerInvoice::create([
+        return ResellerInvoice::create([
             'reseller_id' => 1,
             'invoice_number' => 'INV-' . uniqid('', true),
             'type' => 'official',
@@ -147,7 +147,11 @@ class CancelInvoiceGuardTest extends TestCase
             'total' => 1000,
             'paid_amount' => 0,
         ]);
+    }
 
+    public function test_a_wallet_payment_is_refunded_before_cancellation(): void
+    {
+        $invoice = $this->invoiceWithCustomer();
         $this->pay($invoice, 400, 'wallet');
 
         $refunded = 0;
@@ -165,5 +169,23 @@ class CancelInvoiceGuardTest extends TestCase
 
         $this->assertSame(400, $refunded, 'The wallet balance must be credited back.');
         $this->assertSame(ResellerInvoice::STATUS_CANCELLED, $invoice->fresh()->status);
+    }
+
+    public function test_an_unsettled_wallet_payment_is_cancelled_without_a_refund(): void
+    {
+        $invoice = $this->invoiceWithCustomer();
+        $this->pay($invoice, 400, 'wallet')->update(['status' => ResellerInvoicePayment::STATUS_FAILED]);
+        $this->pay($invoice, 300, 'wallet')->update(['status' => ResellerInvoicePayment::STATUS_PENDING]);
+
+        $wallet = $this->mock(WalletAdapterInterface::class, function ($mock): void {
+            $mock->shouldNotReceive('refund');
+        });
+
+        $this->action($wallet)->execute($invoice);
+
+        $this->assertSame(
+            [ResellerInvoicePayment::STATUS_CANCELED],
+            $invoice->payments()->pluck('status')->unique()->values()->all()
+        );
     }
 }

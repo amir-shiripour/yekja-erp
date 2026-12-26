@@ -19,7 +19,7 @@
     };
 
     $remainingBalance = max(0, $invoice->total - $invoice->paid_amount);
-    $invoiceCurrency = strtolower($invoice->currency ?? \Modules\Settings\Entities\Setting::where('key', 'currency')->value('value') ?? 'rial');
+    $invoiceCurrency = strtolower($invoice->currency ?? get_setting('currency') ?? 'rial');
     $invoiceCurrencyLabel = in_array($invoiceCurrency, ['rial', 'irr', 'ریال']) ? 'ریال' : 'تومان';
 @endphp
 

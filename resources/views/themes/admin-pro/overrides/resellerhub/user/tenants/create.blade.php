@@ -68,6 +68,7 @@
         'durationOptions' => ResellerHelper::durationOptions(),
         'colorPresets' => ResellerHelper::whiteLabelColorPresets(),
     ];
+    $lbIcon = '[&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5';
 @endphp
 
 @section('content')
@@ -79,16 +80,21 @@
 
         @include('resellerhub::partials.toast')
 
+        {{-- failed step: the wizard already toasts the reason; bring the first error line into view and focus its field --}}
+        <div class="hidden" x-effect="Object.keys(errors || {}).length && $nextTick(() => {
+                const bad = [...$root.querySelectorAll('[data-invalid]')].find(e => e.offsetParent !== null);
+                if (!bad) return;
+                bad.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                setTimeout(() => bad.closest('div:has(input:not([type=hidden]), select, textarea)')?.querySelector('input:not([type=hidden]), select, textarea')?.focus({ preventScroll: true }), 350);
+            })"></div>
+
+
         {{-- Header (admin-pro) + Stepper --}}
-        <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs space-y-4">
+        <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs">
             <div class="flex items-center justify-between gap-3 sm:gap-6">
                 <div class="flex items-center gap-2 sm:gap-2 min-w-0">
-                    <a href="{{ route('reseller.dashboard') }}" @click.prevent="$dispatch('confirm-leave', { url: $el.href, force: createdTenant !== null })" title="بازگشت به داشبورد" aria-label="بازگشت به داشبورد"
-                       class="ml-2 inline-flex items-center justify-center shrink-0 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors">
-                        <svg class="w-4 h-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                        </svg>
-                    </a>
+                    <x-ui.back-button :href="route('reseller.dashboard')" label="بازگشت به داشبورد"
+                                       x-on:click.prevent="$dispatch('confirm-leave', { url: $el.href, force: createdTenant !== null })" />
                     <span class="flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
                         <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
@@ -98,13 +104,9 @@
                         ساخت و راه‌اندازی سامانه جدید
                     </h1>
                 </div>
-
-                <div class="flex items-center gap-2 shrink-0">
-                    @include('resellerhub::partials.quick-access')
-                </div>
             </div>
 
-            <div x-show="createdTenant === null" class="pt-3 border-t border-gray-100 dark:border-gray-700/60">
+            <div x-show="createdTenant === null" class="mt-4 pt-3 border-t border-gray-100 dark:border-gray-700/60">
                 <x-ui.stepper
                     model="currentStep"
                     onStepClick="goToStep"

@@ -45,6 +45,7 @@
             $initialSelectedFeatures[$cSlug] = in_array($cSlug, $initialActiveModules, true) ? $cFeatKeys : [];
         }
     }
+    $lbIcon = '[&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5';
 @endphp
 
 @section('content')
@@ -58,17 +59,22 @@
 
         @include('resellerhub::partials.toast')
 
+        {{-- failed step: the wizard already toasts the reason; bring the first error line into view and focus its field --}}
+        <div class="hidden" x-effect="Object.keys(errors || {}).length && $nextTick(() => {
+                const bad = [...$root.querySelectorAll('[data-invalid]')].find(e => e.offsetParent !== null);
+                if (!bad) return;
+                bad.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                setTimeout(() => bad.closest('div:has(input:not([type=hidden]), select, textarea)')?.querySelector('input:not([type=hidden]), select, textarea')?.focus({ preventScroll: true }), 350);
+            })"></div>
+
+
         {{-- Header & Title --}}
         {{-- Header (admin-pro) + Stepper --}}
-        <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs space-y-4">
+        <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs">
             <div class="flex max-sm:flex-col sm:items-center justify-between gap-3 sm:gap-6">
                 <div class="flex items-center gap-2 min-w-0">
-                    <a href="{{ route('reseller.tenants.show', $tenant->id) }}" @click.prevent="$dispatch('confirm-leave', { url: $el.href, force: updatedTenant !== null })" title="بازگشت به جزییات سامانه" aria-label="بازگشت به جزییات سامانه"
-                       class="ml-2 inline-flex items-center justify-center shrink-0 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors">
-                        <svg class="w-4 h-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                        </svg>
-                    </a>
+                    <x-ui.back-button :href="route('reseller.tenants.show', $tenant->id)" label="بازگشت به جزییات سامانه"
+                                       x-on:click.prevent="$dispatch('confirm-leave', { url: $el.href, force: updatedTenant !== null })" />
                     <span class="flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
                         <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
@@ -78,22 +84,9 @@
                         ویرایش سامانه: {{ $tenant->name }}
                     </h1>
                 </div>
-
-                <div class="flex items-center gap-2 shrink-0 max-sm:self-end">
-                    <a href="{{ route('reseller.tenants.show', $tenant->id) }}" @click.prevent="$dispatch('confirm-leave', { url: $el.href, force: updatedTenant !== null })"
-                       class="inline-flex items-center justify-center gap-2 w-9 h-9 sm:w-auto sm:h-auto sm:px-3.5 sm:py-2.5 rounded-xl bg-gray-100 dark:bg-gray-700/60 hover:bg-gray-200 dark:hover:bg-gray-700 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 transition-colors"
-                       title="مشاهده جزییات" aria-label="مشاهده جزییات">
-                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                        </svg>
-                        <span class="hidden sm:inline">مشاهده جزییات</span>
-                    </a>
-                    @include('resellerhub::partials.quick-access')
-                </div>
             </div>
 
-            <div x-show="updatedTenant === null" class="pt-3 border-t border-gray-100 dark:border-gray-700/60">
+            <div x-show="updatedTenant === null" class="mt-4 pt-3 border-t border-gray-100 dark:border-gray-700/60">
                 <x-ui.stepper
                     model="currentStep"
                     onStepClick="goToStep"
@@ -116,7 +109,7 @@
               @submit.prevent="submitForm($el)"
               method="POST"
               action="{{ route('reseller.tenants.update', $tenant->id) }}"
-              class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-700/50 divide-y divide-gray-100 dark:divide-gray-700/60">
+              class="space-y-4 sm:space-y-6">
             @csrf
             @method('PUT')
 

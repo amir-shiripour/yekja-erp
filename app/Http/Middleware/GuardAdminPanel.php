@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Tenancy\TenantManager;
+use App\Tenancy\TenantRoleBoundary;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -50,13 +51,22 @@ class GuardAdminPanel
             return $this->deny($request, $user, 'impersonated session');
         }
 
-        // Platform staff = users who belong to no workspace. Inside the panel
-        // their own permission/role checks still decide each screen.
-        $isPlatformStaff = empty($user->tenant_id)
-            && method_exists($user, 'hasRole')
-            && ($user->hasRole('super-admin') || $user->hasRole('admin'));
+        // Platform staff = users who belong to no workspace and hold a real
+        // platform role (super-admin, reseller side or a null-tenant platform
+        // admin). Inside the panel their own permission checks decide each
+        // screen. A tenant-bound account is never platform staff, even when a
+        // corrupted legacy row still carries super-admin.
+        $boundary = app(TenantRoleBoundary::class);
+        $isPlatformStaff = empty($user->tenant_id) && $boundary->isPlatformStaff($user);
 
         if (!$isPlatformStaff) {
+            // A tenant-bound account with a platform-only role is corrupt:
+            // fail closed rather than rewarding it with platform or workspace
+            // access until the identity is repaired.
+            if (!empty($user->tenant_id) && $boundary->hasPlatformOnlyRole($user)) {
+                return $this->deny($request, $user, 'tenant-bound platform role');
+            }
+
             // A tenant member: keep them inside their own workspace instead of
             // showing an error page for a panel that is not theirs.
             if (!empty($user->tenant_id)) {

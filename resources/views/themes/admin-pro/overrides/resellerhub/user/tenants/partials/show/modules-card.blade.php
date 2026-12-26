@@ -56,47 +56,48 @@
     $inactiveSystemModules = array_diff_key($allKnownModules, array_flip($activeModuleSlugs));
 @endphp
 
-<div
-    class="bg-white dark:bg-gray-800 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-700/50 overflow-hidden">
-
-    {{-- Enterprise Partitioned Header --}}
-    <div
-        class="bg-gray-50/60 dark:bg-gray-900/30 px-4 py-4 sm:px-6 border-b border-gray-100 dark:border-gray-700/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-            <span
-                class="p-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 shrink-0 border border-emerald-100/80 dark:border-emerald-800/40">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round"
-                          d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
-                </svg>
-            </span>
-            <div>
-                <h2 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">ماژول‌ها و قابلیت‌های فعال سامانه</h2>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                    لایسنس ماژول‌های نصب‌شده و وضعیت فعال‌سازی قابلیت‌های اختصاصی هر بخش
-                </p>
+@php
+    $modBadges = ($activeModules->count() ? '<x>' : '') . ($totalActiveFeaturesCount ? '<x>' : '');
+@endphp
+<div class="space-y-4 sm:space-y-5">
+    {{-- Header box: title + (desktop) counts and edit link / (mobile) kebab --}}
+    <x-ui.card title="ماژول‌ها و قابلیت‌های فعال سامانه" icon-tone="emerald"
+               tip="لایسنس ماژول‌های نصب‌شده و وضعیت فعال‌سازی قابلیت‌های اختصاصی هر بخش"
+               body-class="hidden" header-class="border-b-0! max-sm:flex-nowrap!">
+        <x-slot:icon>
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+        </x-slot:icon>
+        <x-slot:actions>
+            <div class="flex items-center gap-2 flex-wrap ms-auto">
+                @if($activeModules->count())
+                    <x-ui.badge variant="emerald" class="max-sm:hidden">{{ reseller_fa_num($activeModules->count()) }} ماژول فعال</x-ui.badge>
+                @endif
+                @if($totalActiveFeaturesCount)
+                    <x-ui.badge variant="indigo" class="max-sm:hidden">{{ reseller_fa_num($totalActiveFeaturesCount) }} قابلیت تخصصی فعال</x-ui.badge>
+                @endif
+                <x-ui.link-button :href="route('reseller.tenants.edit', $tenant->id)" tone="amber" :arrow="false" :class="$lbIcon . ' max-sm:hidden'">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    <span>ویرایش ماژول‌ها و امکانات</span>
+                </x-ui.link-button>
+                <x-ui.kebab-menu class="sm:hidden" size="sm" label="عملیات ماژول‌ها" width="w-56">
+                    <x-portal.dropdown-item icon="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" :href="route('reseller.tenants.edit', $tenant->id)">ویرایش ماژول‌ها و امکانات</x-portal.dropdown-item>
+                </x-ui.kebab-menu>
             </div>
+        </x-slot:actions>
+    </x-ui.card>
+
+    {{-- Mobile: counts sit on the page above the module cards --}}
+    @if($modBadges)
+        <div class="sm:hidden flex flex-wrap items-center gap-2">
+            @if($activeModules->count())
+                <x-ui.badge variant="emerald">{{ reseller_fa_num($activeModules->count()) }} ماژول فعال</x-ui.badge>
+            @endif
+            @if($totalActiveFeaturesCount)
+                <x-ui.badge variant="indigo">{{ reseller_fa_num($totalActiveFeaturesCount) }} قابلیت تخصصی فعال</x-ui.badge>
+            @endif
         </div>
+    @endif
 
-        <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
-            <x-ui.badge variant="emerald" size="md">{{ reseller_fa_num($activeModules->count()) }} ماژول فعال</x-ui.badge>
-
-            <x-ui.badge variant="indigo" size="md">{{ reseller_fa_num($totalActiveFeaturesCount) }} قابلیت تخصصی فعال</x-ui.badge>
-
-            {{-- Consistent Amber Edit Button --}}
-            <a href="{{ route('reseller.tenants.edit', $tenant->id) }}"
-               class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-amber-700 dark:text-amber-300 hover:text-amber-800 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 rounded-xl transition border border-amber-200/80 dark:border-amber-800/60 whitespace-nowrap">
-                <svg class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round"
-                          d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                </svg>
-                <span>ویرایش ماژول‌ها و امکانات</span>
-            </a>
-        </div>
-    </div>
-
-    {{-- Content Body --}}
-    <div class="p-4 sm:p-6 space-y-6">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
             @forelse($displayModules as $mod)
                 @php
@@ -116,13 +117,12 @@
                 @endphp
 
                 <div
-                    class="rounded-2xl border {{ $mod->is_active ? 'border-gray-100 dark:border-gray-700/50 bg-gray-50/60 dark:bg-gray-900/40' : 'border-gray-200/60 dark:border-gray-800 bg-gray-50/30 dark:bg-gray-900/20 opacity-70' }} p-4 sm:p-5 space-y-4 flex flex-col justify-between">
+                    class="rounded-2xl border border-gray-100 dark:border-gray-700/50 bg-white dark:bg-gray-800 shadow-xs {{ $mod->is_active ? '' : 'opacity-70' }} p-4 sm:p-5 space-y-4 flex flex-col justify-between">
 
                     <div class="space-y-3">
                         <div class="flex items-center justify-between gap-3">
-                            <div class="flex items-center gap-3">
-                                <span
-                                    class="w-10 h-10 rounded-xl bg-white dark:bg-gray-800 text-indigo-600 dark:text-indigo-400 border border-gray-200/80 dark:border-gray-700/70 flex items-center justify-center shrink-0 shadow-2xs">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="text-indigo-600 dark:text-indigo-400 shrink-0">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         {!! $modIconSvg !!}
                                     </svg>
@@ -132,19 +132,6 @@
                                         <h3 class="text-sm font-black text-gray-900 dark:text-white">{{ $modTitle }}</h3>
                                         <span class="text-xs text-gray-400 font-mono">({{ $modSlug }})</span>
                                     </div>
-                                    <span class="text-xs text-gray-400 block mt-0.5">
-                                        @if($mod->expires_at)
-                                            <span class="inline-flex items-center gap-1 tabular-nums" title="تاریخ انقضای ماژول">
-                                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                                                </svg>
-                                                <span class="sr-only">تاریخ انقضای ماژول:</span>
-                                                {{ reseller_format_jalali($mod->expires_at, 'Y/m/d') }}
-                                            </span>
-                                        @else
-                                            اعتبار ماژول: تابع اشتراک اصلی سامانه
-                                        @endif
-                                    </span>
                                 </div>
                             </div>
 
@@ -159,7 +146,7 @@
 
                         {{-- Capabilities Sub-grid --}}
                         @if($modFeatures->isNotEmpty())
-                            <div class="pt-2 border-t border-gray-200/70 dark:border-gray-700/60 space-y-2.5">
+                            <div class="pt-2 border-t border-gray-100 dark:border-gray-700/60 space-y-2.5">
                                 <div class="flex items-center justify-between text-xs">
                                     <span
                                         class="font-bold text-gray-700 dark:text-gray-300">قابلیت‌های تخصصی این ماژول:</span>
@@ -177,10 +164,10 @@
                                         @endphp
 
                                         <div
-                                            class="p-2.5 rounded-xl border flex items-center justify-between gap-2 {{ $fEnabled ? 'bg-white dark:bg-gray-800 border-gray-200/90 dark:border-gray-700/80 shadow-2xs' : 'bg-gray-100/60 dark:bg-gray-900/60 border-gray-200/40 dark:border-gray-800 opacity-60' }}">
+                                            class="p-2.5 rounded-xl border flex items-center justify-between gap-2 {{ $fEnabled ? 'bg-gray-50/80 dark:bg-gray-900/40 border-gray-100 dark:border-gray-700/70' : 'bg-gray-50/40 dark:bg-gray-900/20 border-gray-100/70 dark:border-gray-800 opacity-60' }}">
                                             <div class="flex items-center gap-2 min-w-0">
                                                 <span
-                                                    class="w-6 h-6 rounded-lg {{ $fEnabled ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400' : 'bg-gray-200/70 dark:bg-gray-700 text-gray-400' }} flex items-center justify-center shrink-0">
+                                                    class="{{ $fEnabled ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-400' }} flex items-center justify-center shrink-0">
                                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
                                                          viewBox="0 0 24 24">
                                                         {!! $fIconSvg !!}
@@ -192,21 +179,19 @@
                                                 </span>
                                             </div>
 
-                                            <span class="shrink-0">
-                                                @if($fEnabled)
-                                                    <x-ui.badge variant="emerald" dot>فعال</x-ui.badge>
-                                                @else
-                                                    <x-ui.badge variant="gray" dot>غیرفعال</x-ui.badge>
-                                                @endif
-                                            </span>
+                                            @if($fEnabled)
+                                                <svg class="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5" aria-label="فعال"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                                            @else
+                                                <span class="size-2 rounded-full bg-gray-300 dark:bg-gray-600 shrink-0 me-1" title="غیرفعال" aria-label="غیرفعال"></span>
+                                            @endif
                                         </div>
                                     @endforeach
                                 </div>
                             </div>
                         @else
-                            <div class="pt-2 border-t border-gray-200/70 dark:border-gray-700/60">
+                            <div class="pt-2 border-t border-gray-100 dark:border-gray-700/60">
                                 <div
-                                    class="p-2.5 rounded-xl bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700/70 flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                                    class="p-2.5 rounded-xl bg-gray-50/80 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-700/70 flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
                                     <svg class="w-4 h-4 text-emerald-500 shrink-0" fill="none" stroke="currentColor"
                                          viewBox="0 0 24 24" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
@@ -218,16 +203,16 @@
                     </div>
 
                     {{-- Module Footer --}}
-                    <div
-                        class="pt-3 border-t border-gray-200/70 dark:border-gray-700/60 flex items-center justify-between text-xs">
-                        <span class="text-gray-400">
-                            وضعیت دسترسی: <strong
-                                class="text-gray-700 dark:text-gray-300">{{ $mod->is_active ? 'مجاز' : 'مسدود' }}</strong>
+                    <div class="pt-3 border-t border-gray-100 dark:border-gray-700/60 flex items-center justify-between gap-3">
+                        <span class="inline-flex items-center gap-1 text-[11px] text-gray-400 tabular-nums min-w-0">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            @if($mod->expires_at)
+                                انقضا: {{ reseller_format_jalali($mod->expires_at, 'Y/m/d') }}
+                            @else
+                                اعتبار تابع اشتراک سامانه
+                            @endif
                         </span>
-                        <a href="{{ route('reseller.tenants.edit', $tenant->id) }}"
-                           class="text-amber-700 dark:text-amber-300 hover:text-amber-800 hover:underline font-bold text-xs">
-                            تنظیمات ماژول
-                        </a>
+                        <x-ui.link-button :href="route('reseller.tenants.edit', $tenant->id)" tone="amber">تنظیمات ماژول</x-ui.link-button>
                     </div>
                 </div>
             @empty
@@ -242,51 +227,51 @@
                 </x-ui.empty-state>
             @endforelse
         </div>
-    </div>
 
-    {{-- Inactive System Modules Showcase (Upsell & Visibility) - Enterprise Partitioned Footer --}}
+    {{-- Inactive system modules: own box; list rows (one per row on mobile, columns on desktop) --}}
     @if(!empty($inactiveSystemModules))
-        <div class="bg-gray-50/60 dark:bg-gray-900/30 p-4 sm:p-6 border-t border-gray-100 dark:border-gray-700/50 space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="flex items-center gap-3 flex-1 min-w-0">
-                    <span
-                        class="w-9 h-9 rounded-xl bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400 flex items-center justify-center shrink-0 border border-gray-200/80 dark:border-gray-700 shadow-2xs">
-                        <svg class="w-4 h-4 text-gray-600 dark:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                  d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
-                    </span>
-                    <div class="flex-1 min-w-0">
-                        <div class="flex items-center gap-2">
-                            <h4 class="text-xs sm:text-sm font-bold text-gray-800 dark:text-gray-200 whitespace-nowrap">سایر ماژول‌های سیستم (غیرفعال):</h4>
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-gray-200/80 dark:bg-gray-700 text-gray-700 dark:text-gray-300 whitespace-nowrap shrink-0">
-                                {{ reseller_fa_num(count($inactiveSystemModules)) }} ماژول
-                            </span>
-                        </div>
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 truncate">این ماژول‌ها در صورت ارتقای بسته یا ویرایش دسترسی‌ها، قابل فعال‌سازی هستند.</p>
-                    </div>
+        <x-ui.card title="سایر ماژول‌ها (غیرفعال)" icon-tone="gray"
+                   tip="این ماژول‌ها در صورت ارتقای بسته یا ویرایش دسترسی‌ها، قابل فعال‌سازی هستند."
+                   body-class="p-4 sm:p-6 pt-2! sm:pt-3!" header-class="border-b-0! pb-0!">
+            <x-slot:icon>
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </x-slot:icon>
+            <x-slot:actions>
+                <div class="flex items-center gap-2 ms-auto">
+                    <x-ui.badge variant="gray">{{ reseller_fa_num(count($inactiveSystemModules)) }} ماژول</x-ui.badge>
+                    <x-ui.link-button :href="route('reseller.tenants.edit', $tenant->id)" variant="solid" :arrow="false" :class="$lbIcon . ' max-sm:hidden'">
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                        <span>افزودن و فعال‌سازی ماژول‌ها</span>
+                    </x-ui.link-button>
                 </div>
+            </x-slot:actions>
 
-                <a href="{{ route('reseller.tenants.edit', $tenant->id) }}"
-                   class="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-xs whitespace-nowrap active:scale-95 shrink-0">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
-                    </svg>
-                    <span>افزودن و فعال‌سازی ماژول‌ها</span>
-                </a>
-            </div>
-
-            {{-- Clean, modern compact pills deck (Zero orphaned icons!) --}}
-            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap pt-1">
-                @foreach($inactiveSystemModules as $inSlug => $inMod)
-                    <span
-                        class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700/70 text-gray-700 dark:text-gray-300 shadow-2xs transition-colors hover:border-gray-300">
+            <ul class="pt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-x-6">
+                @php
+                    // no bottom border on the last item of each column (nothing below it): 1 col / sm 2 / lg 3 / 2xl 4
+                    $inCount = count($inactiveSystemModules);
+                    $inLastRow = fn ($i, $cols) => $i + $cols >= $inCount;
+                @endphp
+                @foreach(array_values($inactiveSystemModules) as $inIdx => $inMod)
+                    @php($inSlug = array_keys($inactiveSystemModules)[$inIdx])
+                    <li @class([
+                        'flex items-center gap-2 py-2.5 border-gray-100 dark:border-gray-700/50 min-w-0',
+                        $inLastRow($inIdx, 1) ? 'border-b-0' : 'border-b',
+                        $inLastRow($inIdx, 2) ? 'sm:border-b-0' : 'sm:border-b',
+                        $inLastRow($inIdx, 3) ? 'lg:border-b-0' : 'lg:border-b',
+                        $inLastRow($inIdx, 4) ? '2xl:border-b-0' : '2xl:border-b',
+                    ])>
                         <span class="w-1.5 h-1.5 rounded-full bg-gray-300 dark:bg-gray-600 shrink-0"></span>
-                        <span class="text-[11px] sm:text-xs font-bold whitespace-nowrap">{{ $inMod['title'] }}</span>
-                        <span class="text-[9px] sm:text-[10px] font-mono text-gray-400 dark:text-gray-500 dir-ltr bg-gray-100 dark:bg-gray-700/60 px-1 sm:px-1.5 py-0.5 rounded-md whitespace-nowrap">{{ $inSlug }}</span>
-                    </span>
+                        <span class="text-xs font-bold text-gray-700 dark:text-gray-300 truncate">{{ $inMod['title'] }}</span>
+                        <span class="ms-auto text-[10px] font-mono text-gray-400 dark:text-gray-500 dir-ltr shrink-0">{{ $inSlug }}</span>
+                    </li>
                 @endforeach
-            </div>
-        </div>
+            </ul>
+
+            <x-ui.link-button :href="route('reseller.tenants.edit', $tenant->id)" variant="solid" :arrow="false" :class="$lbIcon . ' sm:hidden w-full justify-center py-2.5 mt-4'">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                <span>افزودن و فعال‌سازی ماژول‌ها</span>
+            </x-ui.link-button>
+        </x-ui.card>
     @endif
 </div>

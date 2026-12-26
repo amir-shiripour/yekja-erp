@@ -488,7 +488,7 @@
         @endif
 
         {{-- فهرست گزینه‌ها --}}
-        <ul class="max-h-44 sm:{{ $maxHeight }} overflow-auto text-xs py-1 divide-y divide-gray-50 dark:divide-gray-700/30">
+        <ul class="max-h-44 sm:{{ $maxHeight }} overflow-auto scrollbar-thin text-xs py-1 divide-y divide-gray-50 dark:divide-gray-700/30">
             {{-- گزینه "همه" در صورت وجود allLabel --}}
             @if($allLabel)
                 <li>

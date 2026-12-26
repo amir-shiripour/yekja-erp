@@ -1,18 +1,15 @@
 @php use Modules\ResellerHub\App\Enums\BillingCycle; @endphp
 <x-ui.modal show="renewModalOpen" close="!renewLoading && closeRenewModal()" max-width="max-w-xl" panel-class="text-center">
 
-    {{-- Icon Badge --}}
-    <div
-        class="w-12 h-12 mx-auto rounded-2xl flex items-center justify-center bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-800/50 shadow-2xs">
-        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round"
-                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-        </svg>
-    </div>
-
     {{-- Title & Subtitle --}}
-    <div class="space-y-1.5">
-        <h3 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">تمدید سفارش</h3>
+    <div class="space-y-1.5 text-start">
+        <div class="flex items-center justify-start gap-2">
+            <svg class="w-5 h-5 shrink-0 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <h3 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">تمدید سفارش</h3>
+        </div>
         <p class="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
             افزایش مدت اعتبار سامانه
             <strong class="text-gray-900 dark:text-gray-100 font-bold"
@@ -25,66 +22,41 @@
         class="p-4 rounded-2xl bg-gray-50/60 dark:bg-gray-900/35 border border-gray-200/80 dark:border-gray-700/60 text-xs space-y-2.5 text-start">
         <div class="flex justify-between items-center">
             <span class="text-gray-500 dark:text-gray-400 font-bold">نام کسب‌وکار / سامانه:</span>
-            <span class="font-black text-gray-800 dark:text-gray-200"
+            <span class="font-bold text-gray-800 dark:text-gray-200"
                   x-text="selectedRenewTenant.name || '—'"></span>
         </div>
         <div class="flex justify-between items-center">
             <span class="text-gray-500 dark:text-gray-400 font-bold">آدرس سابدامین:</span>
-            <span class="font-black text-indigo-600 dark:text-indigo-400" dir="ltr"
+            <span class="font-bold text-gray-800 dark:text-gray-200" dir="ltr"
                   x-text="selectedRenewTenant.subdomain || '—'"></span>
         </div>
         <template x-if="selectedRenewTenant.package_name">
             <div class="flex justify-between items-center">
                 <span class="text-gray-500 dark:text-gray-400 font-bold">پکیج / طرح اشتراک:</span>
-                <span class="font-black text-purple-600 dark:text-purple-400"
+                <span class="font-bold text-gray-800 dark:text-gray-200"
                       x-text="selectedRenewTenant.package_name"></span>
             </div>
         </template>
         <div class="flex justify-between items-center pt-2.5 border-t border-gray-200/80 dark:border-gray-700/60">
             <span class="text-gray-500 dark:text-gray-400 font-bold">تاریخ انقضای فعلی:</span>
-            <span class="font-bold text-amber-600 dark:text-amber-400"
+            <span class="font-bold text-gray-800 dark:text-gray-200"
                   x-text="faNum(selectedRenewTenant.current_expires_at) || 'نامحدود'"></span>
         </div>
         <div class="flex justify-between items-center">
             <span class="text-gray-500 dark:text-gray-400 font-bold">تاریخ سررسید جدید پس از تمدید:</span>
-            <span class="font-black text-emerald-600 dark:text-emerald-400"
+            <span class="font-bold text-gray-800 dark:text-gray-200"
                   x-text="calculateNewExpiry(selectedRenewTenant.current_expires_at, isCustomMonths ? customMonthsInput : selectedMonths)"></span>
         </div>
     </div>
 
     {{-- Renewal Period Selection --}}
     <div class="space-y-3 text-start">
-        <div class="flex items-center justify-between">
-            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">
-                انتخاب مدت زمان تمدید:
-            </label>
-            <button type="button"
-                    @click="isCustomMonths = !isCustomMonths; if (isCustomMonths && !customMonthsInput) customMonthsInput = selectedMonths;"
-                    class="text-xs font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 cursor-pointer">
-                <span
-                    x-text="isCustomMonths ? 'انتخاب از دوره‌های پکیج' : 'سایر دوره‌ها (تعداد ماه دلخواه)'"></span>
-            </button>
-        </div>
-
-        {{-- Option 1: Custom Months Input --}}
-        <div x-show="isCustomMonths"
-             class="p-4 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/60 space-y-2">
-            <label class="block text-xs font-bold text-indigo-900 dark:text-indigo-200">
-                تعداد ماه تمدید دلخواه (۱ تا ۱۲۰ ماه):
-            </label>
-            <div class="relative flex items-center">
-                <input type="number"
-                       min="1"
-                       max="120"
-                       x-model.number="customMonthsInput"
-                       placeholder="مثلاً: 18"
-                       class="w-full h-11 px-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900/60 text-sm font-black text-left dir-ltr text-indigo-700 dark:text-indigo-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-hidden transition-all">
-                <span class="absolute left-3 text-xs font-bold text-gray-400 pointer-events-none">ماه</span>
-            </div>
-        </div>
+        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">
+            انتخاب مدت زمان تمدید:
+        </label>
 
         {{-- Option 2: Dynamic Package Periods Grid --}}
-        <div x-show="!isCustomMonths">
+        <div>
             {{-- If Tenant Has Custom Package Periods --}}
             <template x-if="selectedRenewTenant.periods && selectedRenewTenant.periods.length">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -100,8 +72,11 @@
                                           x-show="!isCustomMonths && selectedMonths === period.months"></span>
                                 </span>
                                 <div class="min-w-0">
-                                    <span class="text-xs font-bold truncate block" x-text="period.label"></span>
-                                    <span x-show="period.badge"
+                                    <span class="text-xs font-bold flex items-center gap-1.5">
+                                        <span x-text="period.label"></span>
+                                        <svg x-show="period.is_recommended" class="w-3.5 h-3.5 shrink-0 text-amber-400" viewBox="0 0 20 20" fill="currentColor" role="img" aria-label="پیشنهادی"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                                    </span>
+                                    <span x-show="period.badge && !period.is_recommended"
                                           class="text-xs text-emerald-600 dark:text-emerald-400 font-bold block"
                                           x-text="'(' + period.badge + ')'"></span>
                                 </div>
@@ -130,6 +105,16 @@
                             </div>
                         </div>
                     </template>
+                    {{-- Free-form months: opens the input below --}}
+                    <div @click="if (!isCustomMonths) { isCustomMonths = true; if (!customMonthsInput) customMonthsInput = selectedMonths; }"
+                         :class="(selectedRenewTenant.periods.length % 2 === 0 ? 'sm:col-span-2 ' : '') + (isCustomMonths ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 ring-2 ring-emerald-500/20' : 'border-gray-200/80 dark:border-gray-700/60 hover:border-gray-300 dark:hover:border-gray-600 bg-white dark:bg-gray-900/35 text-gray-700 dark:text-gray-300')"
+                         class="p-3 rounded-xl border transition-all cursor-pointer flex items-center gap-2.5">
+                        <span class="w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors"
+                              :class="isCustomMonths ? 'border-emerald-500 bg-emerald-500' : 'border-gray-300 dark:border-gray-600'">
+                            <span class="w-1.5 h-1.5 rounded-full bg-white" x-show="isCustomMonths"></span>
+                        </span>
+                        <span class="text-xs font-bold">زمان دلخواه</span>
+                    </div>
                 </div>
             </template>
 
@@ -148,50 +133,67 @@
                                         <span class="w-1.5 h-1.5 rounded-full bg-white"
                                               x-show="!isCustomMonths && selectedMonths === {{ $stdCycle['months'] }}"></span>
                                     </span>
-                                    <div>
+                                    <div class="flex items-center gap-1.5">
                                         <span
                                             class="text-xs font-bold">{{ reseller_duration_label($stdCycle['months'], true) }}</span>
                                         @if((int)$stdCycle['months'] === 12)
-                                            <span
-                                                class="text-xs text-emerald-600 dark:text-emerald-400 font-bold block">(پیشنهادی)</span>
+                                            <svg class="w-3.5 h-3.5 shrink-0 text-amber-400" viewBox="0 0 20 20" fill="currentColor" role="img" aria-label="پیشنهادی"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
                                         @endif
                                     </div>
                                 </div>
                             </div>
                         @endif
                     @endforeach
+                    {{-- Free-form months: opens the input below --}}
+                    <div @click="if (!isCustomMonths) { isCustomMonths = true; if (!customMonthsInput) customMonthsInput = selectedMonths; }"
+                         :class="isCustomMonths ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 ring-2 ring-emerald-500/20' : 'border-gray-200/80 dark:border-gray-700/60 hover:border-gray-300 dark:hover:border-gray-600 bg-white dark:bg-gray-900/35 text-gray-700 dark:text-gray-300'"
+                         class="col-span-2 p-3 rounded-xl border transition-all cursor-pointer flex items-center gap-2.5">
+                        <span class="w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors"
+                              :class="isCustomMonths ? 'border-emerald-500 bg-emerald-500' : 'border-gray-300 dark:border-gray-600'">
+                            <span class="w-1.5 h-1.5 rounded-full bg-white" x-show="isCustomMonths"></span>
+                        </span>
+                        <span class="text-xs font-bold">زمان دلخواه</span>
+                    </div>
                 </div>
             </template>
+        </div>
+
+        {{-- Option 1: Custom Months Input --}}
+        <div x-show="isCustomMonths" x-collapse x-cloak>
+        <div class="space-y-2">
+            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">
+                تعداد ماه تمدید دلخواه (۱ تا ۱۲۰ ماه):
+            </label>
+            <div class="relative flex items-center">
+                <input type="number"
+                       min="1"
+                       max="120"
+                       x-model.number="customMonthsInput"
+                       placeholder="مثلاً: 18"
+                       class="w-full h-11 px-3 pl-12 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900/60 text-sm font-black text-left dir-ltr text-indigo-700 dark:text-indigo-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-hidden transition-all placeholder:text-xs placeholder:font-medium">
+                <span class="absolute left-3 text-xs font-bold text-gray-400 pointer-events-none">ماه</span>
+            </div>
+        </div>
+
         </div>
     </div>
 
     {{-- Issue Invoice Switch Card (Standard pattern matching ResellerHub) --}}
     <div
         class="p-4 rounded-2xl bg-gray-50/60 dark:bg-gray-900/35 border border-gray-200/80 dark:border-gray-700/60 text-start">
-        <label class="flex items-center justify-between w-full cursor-pointer select-none group">
-            <span class="text-xs font-bold transition-colors"
-                  :class="issueInvoice ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-500 dark:text-gray-400'"
-                  x-text="issueInvoice ? 'فاکتور صادر شود' : 'عدم صدور (تمدید مستقیم)'"></span>
-            <div class="relative inline-flex items-center">
-                <input type="checkbox" x-model="issueInvoice" class="sr-only peer">
-        <div class="w-11 h-6 bg-gray-200 dark:bg-gray-700 rounded-full peer peer-checked:bg-emerald-500 transition-colors duration-200 ease-in-out shadow-xs"></div>
-        <div class="absolute right-0.5 top-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-transform duration-200 ease-in-out peer-checked:-translate-x-5 flex items-center justify-center">
-            <svg class="w-3 h-3 text-emerald-600 opacity-0 peer-checked:opacity-100 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-            </svg>
+        <div class="flex items-center justify-between gap-3">
+            <span class="text-xs font-bold text-gray-700 dark:text-gray-300">فاکتور صادر شود</span>
+            <x-ui.toggle color="emerald" size="sm" x-model="issueInvoice" aria-label="فاکتور صادر شود"/>
         </div>
-    </div>
-        </label>
     </div>
 
     {{-- Optional Notes Input --}}
     <div class="text-start">
-        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5"
-               x-text="issueInvoice ? 'یادداشت برای فاکتور تمدید (اختیاری):' : 'یادداشت تمدید سفارش (اختیاری):'"></label>
+        <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">یادداشت تمدید سفارش (اختیاری):</label>
         <input type="text"
                x-model="renewNotes"
                placeholder="مثلاً: تمدید سالانه به درخواست مدیر زیرمجموعه یا پیگیری پشتیبانی..."
-               class="w-full h-11 px-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/60 text-xs font-medium text-gray-900 dark:text-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-hidden transition-all">
+               class="w-full h-11 px-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/60 text-xs font-medium text-gray-900 dark:text-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-hidden transition-all placeholder:text-xs placeholder:font-medium">
     </div>
 
     {{-- Modal Action Buttons --}}

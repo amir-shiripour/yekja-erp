@@ -111,6 +111,22 @@ class PublicPricingController extends Controller
             $defaultPeriod = array_key_first($availablePeriods) ?? 'monthly_price';
         }
 
+        // Never land on a period that none of the active packages offer,
+        // otherwise monthly-only packages lose their buy button on first load.
+        if ($packages->isNotEmpty()) {
+            $periodExistsInActivePackages = $packages->contains(
+                fn(ResellerPackage $p) => $p->isFree() || $p->isPeriodActive($defaultPeriod)
+            );
+            if (!$periodExistsInActivePackages) {
+                foreach (array_keys($availablePeriods) as $periodKey) {
+                    if ($packages->contains(fn(ResellerPackage $p) => $p->isFree() || $p->isPeriodActive($periodKey))) {
+                        $defaultPeriod = $periodKey;
+                        break;
+                    }
+                }
+            }
+        }
+
         $allPackages = $packages;
         $packagePeriods = [];
         foreach ($allPackages as $pkg) {

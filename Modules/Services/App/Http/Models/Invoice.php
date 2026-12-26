@@ -88,7 +88,7 @@ class Invoice extends Model
             }
 
             if (empty($inv->currency)) {
-                $inv->currency = Setting::where('key', 'currency')->value('value')
+                $inv->currency = get_setting('currency')
                     ?? Setting::where('key', 'payment_currency')->value('value')
                     ?? 'toman';
             }
@@ -346,7 +346,7 @@ class Invoice extends Model
 
     public function getCurrencyLabelAttribute(): string
     {
-        $curr = strtolower($this->currency ?? Setting::where('key', 'currency')->value('value') ?? 'rial');
+        $curr = strtolower($this->currency ?? get_setting('currency') ?? 'rial');
         return in_array($curr, ['rial', 'irr', 'ریال']) ? 'ریال' : 'تومان';
     }
 }

@@ -10,7 +10,8 @@ class DoctorMedia extends Model
 {
     protected $table = 'doctor_media';
     protected $fillable = [
-        'user_id',
+        
+        'tenant_id','user_id',
         'type',
         'file_path',
         'original_name',

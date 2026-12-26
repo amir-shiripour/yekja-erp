@@ -12,7 +12,8 @@ class BookingLaboratoryDailyLog extends Model
     protected $table = 'booking_laboratory_daily_logs';
 
     protected $fillable = [
-        'order_id',
+        
+        'tenant_id','order_id',
         'stage_id',
         'log_date',
         'needs_followup',

@@ -51,6 +51,14 @@ class User extends Authenticatable
      */
     public function hasPermissionTo($permission, $guardName = null): bool
     {
+        // Fail closed first: a tenant-bound account that still carries a
+        // platform-only role is corrupt and never gains any ability, not even
+        // while an impersonation marker is present.
+        if (!empty($this->tenant_id)
+            && app(TenantRoleBoundary::class)->hasPlatformOnlyRole($this)) {
+            return false;
+        }
+
         if ($this->tenant_id
             && is_string($permission)
             && app(TenantRoleBoundary::class)->isPlatformModuleAbility($permission)
@@ -71,10 +79,6 @@ class User extends Authenticatable
             return false;
         }
 
-        if (method_exists($this, 'hasRole') && $this->hasRole('super-admin')) {
-            return false;
-        }
-
         if ($permission instanceof \BackedEnum) {
             $permission = $permission->value;
         }
@@ -84,6 +88,12 @@ class User extends Authenticatable
         }
 
         $boundary = app(TenantRoleBoundary::class);
+
+        // A tenant member can never carry a platform-only role. Fail closed on
+        // a corrupted legacy row until the repair migration / role update runs.
+        if ($boundary->hasPlatformOnlyRole($this)) {
+            return true;
+        }
 
         if ($boundary->isPlatformAbility($permission)) {
             return true;

@@ -14,7 +14,7 @@ class PaymentService
 
     public function __construct()
     {
-        $this->settings = Setting::all()->pluck('value', 'key')->toArray();
+        $this->settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
     }
 
     /**

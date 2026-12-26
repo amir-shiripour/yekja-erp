@@ -133,4 +133,21 @@ if (app()->environment('local', 'testing')) {
         $target = request('redirect', '/user/reseller/dashboard');
         return redirect($target);
     });
+
+    Route::middleware('web')->get('/_e2e/client-login', function () {
+        $client = null;
+        if (request('client_id')) {
+            $client = \Modules\Clients\Entities\Client::withoutGlobalScopes()->find(request('client_id'));
+        } elseif (request('username')) {
+            $client = \Modules\Clients\Entities\Client::withoutGlobalScopes()
+                ->where('username', request('username'))
+                ->first();
+        }
+        if ($client) {
+            auth('client')->login($client);
+            session()->regenerate();
+        }
+        $target = request('redirect', '/');
+        return redirect($target);
+    });
 }

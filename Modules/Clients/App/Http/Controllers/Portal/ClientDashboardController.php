@@ -230,7 +230,7 @@ class ClientDashboardController extends Controller
                     $normalizedStatus = $isPaid ? 'PAID' : ($isCanceled ? 'CANCELED' : 'PENDING');
                     $remaining = max(0, $inv->total - $inv->paid_amount);
 
-                    $invCurrency = strtolower($inv->currency ?? \Modules\Settings\Entities\Setting::where('key', 'currency')->value('value') ?? 'rial');
+                    $invCurrency = strtolower($inv->currency ?? get_setting('currency') ?? 'rial');
                     $currLabel = in_array($invCurrency, ['rial', 'irr', 'ریال']) ? 'ریال' : 'تومان';
                     $rawAmount = $isPending ? ($remaining > 0 ? $remaining : $inv->total) : $inv->total;
                     $amountInRials = in_array($invCurrency, ['toman', 'tmn', 'تومان']) ? ($rawAmount * 10) : $rawAmount;

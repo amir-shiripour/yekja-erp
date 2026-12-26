@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Module;
 use App\Models\Tenant;
 use App\Models\TenantModule;
+use App\Models\User;
 use App\Tenancy\PlatformModuleRegistry;
 use App\Tenancy\PlatformTenantBootstrapper;
 use App\Tenancy\TenantManager;
+use App\Tenancy\TenantRoleBoundary;
 use Modules\ResellerHub\App\Exceptions\ResellerHubException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -29,6 +31,7 @@ use Modules\ResellerHub\App\Models\ResellerModulePricing;
 use Modules\ResellerHub\App\Models\ResellerPackage;
 use Modules\ResellerHub\App\Models\ResellerSetting;
 use Modules\ResellerHub\App\Models\ResellerSubAccount;
+use Modules\ResellerHub\App\Services\DashboardMetricsService;
 use Modules\ResellerHub\App\Services\DomainVerificationService;
 use Modules\ResellerHub\App\Services\ModuleCapabilityCatalogService;
 use Modules\ResellerHub\App\Services\ResellerBillingService;
@@ -90,6 +93,7 @@ class TenantProvisioningController extends Controller
         $pendingPaymentTenants = (clone $tenantQuery)->where('status', Tenant::STATUS_PENDING_PAYMENT)->count();
         $suspendedTenants = (clone $tenantQuery)->where('status', Tenant::STATUS_SUSPENDED)->count();
         $expiredTenants = (clone $tenantQuery)->whereNotNull('plan_expires_at')->where('plan_expires_at', '<', now())->count();
+        $expiringTenantsCount = DashboardMetricsService::applyExpiringSoon(clone $tenantQuery)->count();
 
         $query = clone $tenantQuery;
         $this->applyTenantSearch($query, $request->input('search', $request->input('q')));
@@ -98,6 +102,8 @@ class TenantProvisioningController extends Controller
         if ($status = $request->input('status')) {
             if ($status === 'expired') {
                 $query->whereNotNull('plan_expires_at')->where('plan_expires_at', '<', now());
+            } elseif ($status === 'expiring') {
+                DashboardMetricsService::applyExpiringSoon($query);
             } elseif (in_array($status, [Tenant::STATUS_ACTIVE, Tenant::STATUS_SUSPENDED, Tenant::STATUS_PENDING_PAYMENT], true)) {
                 $query->where('status', $status);
             }
@@ -190,6 +196,7 @@ class TenantProvisioningController extends Controller
             'pendingPaymentTenants',
             'suspendedTenants',
             'expiredTenants',
+            'expiringTenantsCount',
             'totalSubAccounts',
             'activeSubAccounts',
             'suspendedSubAccounts'
@@ -792,11 +799,22 @@ class TenantProvisioningController extends Controller
                         $subAccount->update($subAccountUpdate);
                     }
                 } elseif (!empty($data['admin_name']) && !empty($data['admin_email'])) {
-                    $ownerUserId = $tenant->subAccount?->user_id ?: $tenant->users()->first()?->id;
+                    $roleBoundary = app(TenantRoleBoundary::class);
+                    $ownerUser = $tenant->subAccount?->user;
+
+                    if (!$ownerUser
+                        || (int) $ownerUser->tenant_id !== (int) $tenant->id
+                        || !$roleBoundary->hasValidTenantIdentity($ownerUser)) {
+                        $ownerUser = $tenant->users()->get()->first(
+                            fn (User $candidate) => (int) $candidate->tenant_id === (int) $tenant->id
+                                && $roleBoundary->hasValidTenantIdentity($candidate)
+                        );
+                    }
+
                     ResellerSubAccount::create([
                         'reseller_id' => $tenant->reseller_id ?? $reseller->id,
                         'tenant_id' => $tenant->id,
-                        'user_id' => $ownerUserId,
+                        'user_id' => $ownerUser?->id,
                         'name' => trim($data['admin_name']),
                         'email' => trim($data['admin_email']),
                         'mobile' => !empty($data['admin_mobile']) ? trim($data['admin_mobile']) : null,
@@ -807,9 +825,21 @@ class TenantProvisioningController extends Controller
                     ]);
                 }
 
-                // Update tenant admin user if present
-                $adminUser = $tenant->subAccount?->user ?? $tenant->users()->first();
-                if ($adminUser) {
+                // Update tenant admin user if present. Only a valid member of
+                // this workspace may be edited: never a platform staff account.
+                $roleBoundary = app(TenantRoleBoundary::class);
+                $adminUser = $tenant->subAccount?->user;
+
+                if (!$adminUser
+                    || (int) $adminUser->tenant_id !== (int) $tenant->id
+                    || !$roleBoundary->hasValidTenantIdentity($adminUser)) {
+                    $adminUser = $tenant->users()->get()->first(
+                        fn (User $candidate) => (int) $candidate->tenant_id === (int) $tenant->id
+                            && $roleBoundary->hasValidTenantIdentity($candidate)
+                    );
+                }
+
+                if ($adminUser && (int) $adminUser->tenant_id === (int) $tenant->id) {
                     $adminUpdate = [];
                     if (!empty($data['admin_name'])) {
                         $adminUpdate['name'] = trim($data['admin_name']);

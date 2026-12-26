@@ -1134,7 +1134,7 @@ class CheckoutModal extends Component
 
     public function loadBankAccounts(): void
     {
-        $settings = \Modules\Settings\Entities\Setting::all()->pluck('value', 'key')->toArray();
+        $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
         $raw = $settings['bank_transfer_accounts'] ?? [];
         if (is_string($raw)) {
             $raw = json_decode($raw, true) ?: [];
@@ -1268,7 +1268,7 @@ class CheckoutModal extends Component
     private function getPaymentMethods(): array
     {
         $methods = [];
-        $settings = \Modules\Settings\Entities\Setting::all()->pluck('value', 'key')->toArray();
+        $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
         $activeSystemMethods = json_decode($settings['active_payment_methods'] ?? '[]', true);
         if (!is_array($activeSystemMethods)) $activeSystemMethods = [];
 

@@ -688,54 +688,26 @@
                                         </div>
                                     @else
                                         <div class="space-y-6">
-                                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                                <div>
-                                                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">نام و نام خانوادگی <span class="text-rose-500">*</span></label>
-                                                    <input type="text" name="full_name" id="client_full_name" value="{{ old('full_name') }}" autocomplete="name"
-                                                           class="w-full h-12 rounded-xl border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm" placeholder="مثال: علی محمدی">
+                                            <div>
+                                                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">شماره تماس (موبایل) <span class="text-rose-500">*</span></label>
+                                                <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-start">
+                                                    <input type="tel" name="phone" id="client_phone" value="{{ old('phone', $guestVerifiedPhone ?? '') }}" autocomplete="tel" inputmode="tel"
+                                                           class="w-full h-14 rounded-xl border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm dir-ltr font-bold text-left" placeholder="09123456789">
+                                                    <button type="button" id="send-otp-btn" class="h-14 px-6 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 transition-colors shadow-md shadow-indigo-500/20 whitespace-nowrap">
+                                                        دریافت کد تایید
+                                                    </button>
                                                 </div>
-                                                <div>
-                                                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">شماره تماس (موبایل) <span class="text-rose-500">*</span></label>
-                                                    <input type="tel" name="phone" id="client_phone" value="{{ old('phone') }}" autocomplete="tel"
-                                                           class="w-full h-12 rounded-xl border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm dir-ltr font-bold text-left" placeholder="09123456789">
-                                                </div>
+                                                <p class="text-xs font-medium text-gray-500 mt-2">کد تایید به این شماره پیامک می‌شود. اگر حساب دارید وارد می‌شوید؛ در غیر این صورت بعد از تایید کد، حساب جدید ساخته می‌شود.</p>
                                             </div>
 
-                                            @if($clientMode === 'both')
-                                                <div class="pt-6 border-t border-gray-200 dark:border-gray-700">
-                                                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-4">روش ورود به سیستم <span class="text-rose-500">*</span></label>
-                                                    <div class="flex flex-wrap gap-6">
-                                                        <label class="flex items-center gap-3 cursor-pointer group">
-                                                            <input type="radio" name="login_type" value="password" class="w-5 h-5 text-indigo-600 focus:ring-indigo-500 bg-gray-100 border-gray-300 dark:bg-gray-900 dark:border-gray-600" {{ (old('login_type', $defaultLogin) === 'password') ? 'checked' : '' }} onchange="toggleLoginFields('password')">
-                                                            <span class="text-sm font-bold text-gray-700 dark:text-gray-300 group-hover:text-indigo-600 transition-colors">استفاده از رمز عبور</span>
-                                                        </label>
-                                                        <label class="flex items-center gap-3 cursor-pointer group">
-                                                            <input type="radio" name="login_type" value="otp" class="w-5 h-5 text-indigo-600 focus:ring-indigo-500 bg-gray-100 border-gray-300 dark:bg-gray-900 dark:border-gray-600" {{ (old('login_type', $defaultLogin) === 'otp') ? 'checked' : '' }} onchange="toggleLoginFields('otp')">
-                                                            <span class="text-sm font-bold text-gray-700 dark:text-gray-300 group-hover:text-indigo-600 transition-colors">ارسال کد پیامکی (OTP)</span>
-                                                        </label>
-                                                    </div>
-                                                </div>
-                                            @else
-                                                <input type="hidden" name="login_type" value="{{ $clientMode }}">
-                                            @endif
-
-                                            {{-- Password Section --}}
-                                            <div id="password-field-container" class="bg-indigo-50/50 dark:bg-indigo-900/10 p-6 rounded-2xl border border-indigo-100 dark:border-indigo-800/50 {{ ($clientMode === 'password' || ($clientMode === 'both' && old('login_type', $defaultLogin) === 'password')) ? 'block' : 'hidden' }}">
-                                                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">رمز عبور <span class="text-rose-500">*</span></label>
-                                                <input type="password" name="password" autocomplete="new-password" id="client_password"
-                                                       class="w-full h-12 md:max-w-md rounded-xl border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm dir-ltr text-left">
-                                                <p class="text-xs font-medium text-gray-500 mt-2 flex items-center gap-1"><svg class="w-4 h-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg> اگر قبلاً ثبت‌نام نکرده‌اید، اکانت شما به صورت خودکار با این رمز ایجاد می‌شود.</p>
-                                            </div>
-
-                                            {{-- OTP Section --}}
-                                            <div id="otp-fields-container" class="bg-indigo-50/50 dark:bg-indigo-900/10 p-6 rounded-2xl border border-indigo-100 dark:border-indigo-800/50 {{ ($clientMode === 'otp' || ($clientMode === 'both' && old('login_type', $defaultLogin) === 'otp')) ? 'block' : 'hidden' }}">
+                                            <div id="otp-fields-container" class="hidden bg-indigo-50/50 dark:bg-indigo-900/10 p-6 rounded-2xl border border-indigo-100 dark:border-indigo-800/50">
                                                 <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">کد تایید پیامک شده <span class="text-rose-500">*</span></label>
                                                 <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-start">
-                                                    <input type="text" name="otp_code" id="otp_code" value="{{ old('otp_code') }}"
+                                                    <input type="text" name="otp_code" id="otp_code" value=""
                                                            class="w-full sm:w-48 h-14 rounded-xl border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 text-center text-xl tracking-[0.5em] font-black text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm dir-ltr"
-                                                           placeholder="----" maxlength="10">
-                                                    <button type="button" id="send-otp-btn" class="h-14 px-6 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 transition-colors shadow-md shadow-indigo-500/20 whitespace-nowrap">
-                                                        ارسال کد تایید
+                                                           placeholder="----" maxlength="10" inputmode="numeric" autocomplete="one-time-code">
+                                                    <button type="button" id="verify-otp-btn" class="h-14 px-6 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 transition-colors shadow-md shadow-indigo-500/20 whitespace-nowrap">
+                                                        تایید کد
                                                     </button>
                                                 </div>
 
@@ -744,6 +716,86 @@
                                                     امکان ارسال مجدد در: <span id="otp-timer" class="text-indigo-600 dir-ltr inline-block w-12 text-center">00:00</span>
                                                 </div>
                                                 <div id="otp-message" class="hidden mt-3 text-sm font-bold rounded-lg p-3"></div>
+                                                @env('local')
+                                                <div id="dev-otp-box" class="hidden mt-3 flex items-center justify-between gap-2 rounded-xl border border-dashed border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-200">
+                                                    <span class="font-bold">کد تایید (حالت توسعه — فقط لوکال):</span>
+                                                    <span id="dev-otp-value" class="font-mono text-base font-black tracking-widest" dir="ltr"></span>
+                                                </div>
+                                                @endenv
+                                            </div>
+
+                                            <div id="verified-client-box" class="hidden bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
+                                                <div class="flex items-center gap-4">
+                                                    <div class="w-14 h-14 rounded-full bg-emerald-200 dark:bg-emerald-800/50 flex items-center justify-center text-emerald-700 dark:text-emerald-300 shrink-0">
+                                                        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                                                    </div>
+                                                    <div>
+                                                        <div class="text-lg font-black text-emerald-900 dark:text-emerald-100 mb-1" id="verified-client-name">حساب شما تایید شد</div>
+                                                        <div class="text-sm font-bold text-emerald-700 dark:text-emerald-400 dir-ltr text-right" id="verified-client-phone"></div>
+                                                    </div>
+                                                </div>
+                                                <div class="px-4 py-2 bg-white dark:bg-gray-900 rounded-xl text-xs font-bold text-emerald-600 border border-emerald-100">شما وارد شده‌اید</div>
+                                            </div>
+
+                                            <div id="new-client-fields" class="{{ !empty($guestVerifiedPhone) ? '' : 'hidden' }} space-y-6 bg-indigo-50/50 dark:bg-indigo-900/10 p-6 rounded-2xl border border-indigo-100 dark:border-indigo-800/50">
+                                                <p class="text-xs font-medium text-gray-600 dark:text-gray-300">این شماره قبلاً ثبت نشده است. با تایید کد، حساب شما ساخته می‌شود؛ لطفاً مشخصات زیر را کامل کنید.</p>
+                                                <div>
+                                                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">نام و نام خانوادگی <span class="text-rose-500">*</span></label>
+                                                    <input type="text" name="full_name" id="client_full_name" value="{{ old('full_name') }}" autocomplete="name"
+                                                           class="w-full h-12 rounded-xl border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm" placeholder="مثال: علی محمدی">
+                                                </div>
+
+                                                @foreach($clientFields ?? [] as $cf)
+                                                    @php
+                                                        $cfId = (string) $cf['id'];
+                                                        $cfType = $cf['type'] ?? 'text';
+                                                    @endphp
+                                                    <div>
+                                                        <label for="client_data_{{ $cfId }}" class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">
+                                                            {{ $cf['label'] ?? $cfId }}
+                                                            @if(!empty($cf['required'])) <span class="text-rose-500">*</span> @endif
+                                                        </label>
+                                                        @if($cfType === 'textarea')
+                                                            <textarea name="client_data[{{ $cfId }}]" id="client_data_{{ $cfId }}" rows="3" placeholder="{{ $cf['placeholder'] ?? '' }}"
+                                                                      class="w-full rounded-xl border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 py-3 text-base text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm">{{ old('client_data.'.$cfId) }}</textarea>
+                                                        @elseif($cfType === 'select')
+                                                            <select name="client_data[{{ $cfId }}]" id="client_data_{{ $cfId }}"
+                                                                    class="w-full h-12 rounded-xl border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 text-base text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm">
+                                                                <option value="">انتخاب کنید...</option>
+                                                                @foreach($cf['options'] ?? [] as $opt)
+                                                                    <option value="{{ $opt }}" @selected(old('client_data.'.$cfId) == $opt)>{{ $opt }}</option>
+                                                                @endforeach
+                                                            </select>
+                                                        @elseif($cfType === 'radio')
+                                                            <div class="grid gap-2 sm:grid-cols-2">
+                                                                @foreach($cf['options'] ?? [] as $opt)
+                                                                    <label class="flex items-center gap-2.5 rounded-xl bg-white dark:bg-gray-900 px-4 py-3 text-sm font-bold text-gray-700 dark:text-gray-300 cursor-pointer">
+                                                                        <input type="radio" name="client_data[{{ $cfId }}]" value="{{ $opt }}" class="w-4 h-4 text-indigo-600" @checked(old('client_data.'.$cfId) == $opt)>
+                                                                        <span>{{ $opt }}</span>
+                                                                    </label>
+                                                                @endforeach
+                                                            </div>
+                                                        @elseif($cfType === 'checkbox' && !empty($cf['options']))
+                                                            <div class="grid gap-2 sm:grid-cols-2">
+                                                                @foreach($cf['options'] as $opt)
+                                                                    <label class="flex items-center gap-2.5 rounded-xl bg-white dark:bg-gray-900 px-4 py-3 text-sm font-bold text-gray-700 dark:text-gray-300 cursor-pointer">
+                                                                        <input type="checkbox" name="client_data[{{ $cfId }}][]" value="{{ $opt }}" class="w-4 h-4 text-indigo-600" @checked(in_array((string) $opt, array_map('strval', (array) old('client_data.'.$cfId, [])), true))>
+                                                                        <span>{{ $opt }}</span>
+                                                                    </label>
+                                                                @endforeach
+                                                            </div>
+                                                        @elseif($cfType === 'checkbox')
+                                                            <label class="flex items-center gap-2.5 rounded-xl bg-white dark:bg-gray-900 px-4 py-3 text-sm font-bold text-gray-700 dark:text-gray-300 cursor-pointer">
+                                                                <input type="checkbox" name="client_data[{{ $cfId }}]" value="1" class="w-4 h-4 text-indigo-600" @checked((string) old('client_data.'.$cfId) === '1')>
+                                                                <span>{{ $cf['placeholder'] ?? 'بله' }}</span>
+                                                            </label>
+                                                        @else
+                                                            <input type="{{ in_array($cfType, ['text','number','email','tel','date'], true) ? $cfType : 'text' }}" name="client_data[{{ $cfId }}]" id="client_data_{{ $cfId }}"
+                                                                   value="{{ old('client_data.'.$cfId) }}" placeholder="{{ $cf['placeholder'] ?? '' }}"
+                                                                   class="w-full h-12 rounded-xl border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 text-base text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm">
+                                                        @endif
+                                                    </div>
+                                                @endforeach
                                             </div>
                                         </div>
                                     @endif
@@ -866,6 +918,7 @@
 
 @endsection
 
+@include('partials.mobile-validation')
 @push('scripts')
     @php
         // تعریف متغیر به صورت مستقل (نگه داشته شده از نسخه استایل اصلی)
@@ -943,11 +996,17 @@
             const submitBtn = document.getElementById('submit-btn');
 
             const sendOtpBtn = document.getElementById('send-otp-btn');
+            const verifyOtpBtn = document.getElementById('verify-otp-btn');
             const clientPhone = document.getElementById('client_phone');
             const clientFullName = document.getElementById('client_full_name');
+            const otpFieldsContainer = document.getElementById('otp-fields-container');
             const otpTimerContainer = document.getElementById('otp-timer-container');
             const otpTimer = document.getElementById('otp-timer');
             const otpMessage = document.getElementById('otp-message');
+            const devOtpBox = document.getElementById('dev-otp-box');
+            const devOtpValue = document.getElementById('dev-otp-value');
+            const verifiedClientBox = document.getElementById('verified-client-box');
+            const newClientFields = document.getElementById('new-client-fields');
 
             const weekDays = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];
             const persianMonths = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
@@ -958,23 +1017,44 @@
 
             let currentStep = {!! json_encode($errorStep ?? 1) !!};
             let totalSteps = 5;
-            const clientMode = {!! json_encode($clientMode) !!};
-            const defaultLogin = {!! json_encode($defaultLogin) !!};
             const isAuthenticated = {!! json_encode(auth('client')->check()) !!};
+            const clientFields = {!! json_encode($clientFields ?? []) !!};
+            const sendOtpUrl = {!! json_encode(route('booking.public.send_otp')) !!};
+            const verifyOtpUrl = {!! json_encode(route('booking.public.verify_otp')) !!};
+            const csrfToken = {!! json_encode(csrf_token()) !!};
+            const initialGuestVerifiedPhone = {!! json_encode((string) ($guestVerifiedPhone ?? '')) !!};
 
-            window.toggleLoginFields = function(type) {
-                const passContainer = document.getElementById('password-field-container');
-                const otpContainer = document.getElementById('otp-fields-container');
-                if (passContainer && otpContainer) {
-                    if (type === 'password') {
-                        passContainer.classList.remove('hidden');
-                        otpContainer.classList.add('hidden');
-                    } else {
-                        passContainer.classList.add('hidden');
-                        otpContainer.classList.remove('hidden');
-                    }
+            let otpSent = initialGuestVerifiedPhone !== '';
+            let otpVerified = initialGuestVerifiedPhone !== '';
+            let isNewClient = initialGuestVerifiedPhone !== '';
+            let lastOtpPhone = initialGuestVerifiedPhone;
+            window.bookingClientAuthenticated = false;
+
+            function resetOtpState() {
+                otpSent = false; otpVerified = false; isNewClient = false; lastOtpPhone = '';
+                otpFieldsContainer?.classList.add('hidden');
+                verifiedClientBox?.classList.add('hidden');
+                newClientFields?.classList.add('hidden');
+                otpMessage?.classList.add('hidden');
+                otpTimerContainer?.classList.add('hidden');
+                devOtpBox?.classList.add('hidden');
+                if (otpInterval) clearInterval(otpInterval);
+                if (sendOtpBtn) {
+                    sendOtpBtn.disabled = false;
+                    sendOtpBtn.classList.remove('opacity-50', 'cursor-not-allowed', 'hidden');
                 }
-            };
+            }
+
+            if (clientPhone && otpVerified) {
+                clientPhone.readOnly = true;
+                sendOtpBtn?.classList.add('hidden');
+                if (newClientFields) newClientFields.classList.remove('hidden');
+            }
+
+            clientPhone?.addEventListener('input', () => {
+                const current = clientPhone.value.trim();
+                if (otpSent && current !== lastOtpPhone) resetOtpState();
+            });
 
             // ====== SERVICE SELECTION LOGIC ====== //
             window.selectService = function(id) {
@@ -1191,15 +1271,27 @@
                     if(!window.validateStep(s)) { e.preventDefault(); window.showStep(s); return; }
                 }
 
-                if(!isAuthenticated) {
-                    const fullName = document.getElementById('client_full_name')?.value;
-                    const phone = document.getElementById('client_phone')?.value;
-                    let activeLoginType = clientMode === 'both' ? (document.querySelector('input[name="login_type"]:checked')?.value || defaultLogin) : clientMode;
-
-                    if (!fullName) errors.push('وارد کردن نام الزامی است.');
-                    if (!phone) errors.push('شماره تماس الزامی است.');
-                    if (activeLoginType === 'password' && !document.getElementById('client_password')?.value) errors.push('رمز عبور الزامی است.');
-                    if (activeLoginType === 'otp' && !document.getElementById('otp_code')?.value) errors.push('کد پیامکی الزامی است.');
+                if(!isAuthenticated && !window.bookingClientAuthenticated) {
+                    const phone = document.getElementById('client_phone')?.value?.trim() || '';
+                    if (!phone) {
+                        errors.push('شماره موبایل الزامی است.');
+                    } else if (!otpVerified) {
+                        errors.push(otpSent ? 'لطفاً کد تایید پیامکی را وارد و تایید کنید.' : 'لطفاً با دریافت کد تایید، شماره موبایل را تایید کنید.');
+                    } else if (isNewClient) {
+                        if (!(document.getElementById('client_full_name')?.value || '').trim()) errors.push('نام و نام خانوادگی الزامی است.');
+                        clientFields.forEach((field) => {
+                            if (!field.required) return;
+                            const names = [`client_data[${field.id}]`, `client_data[${field.id}][]`];
+                            let filled = false;
+                            names.forEach((nm) => {
+                                form.querySelectorAll(`[name="${nm}"]`).forEach((el) => {
+                                    if (el.type === 'checkbox' || el.type === 'radio') { if (el.checked) filled = true; }
+                                    else if (String(el.value || '').trim() !== '') filled = true;
+                                });
+                            });
+                            if (!filled) errors.push(`فیلد "${field.label}" الزامی است.`);
+                        });
+                    }
 
                     if (errors.length > 0) { e.preventDefault(); showErrorSummary(errors); window.showStep(5); return; }
                 }
@@ -1246,42 +1338,94 @@
                 }
             }
 
-            if (sendOtpBtn) {
-                sendOtpBtn.addEventListener('click', async () => {
-                    const phone = clientPhone.value.trim();
-                    const fullName = clientFullName.value.trim();
-                    otpMessage.classList.add('hidden');
+            sendOtpBtn?.addEventListener('click', async () => {
+                const phone = clientPhone.value.trim();
+                otpMessage.classList.add('hidden');
 
-                    if (!fullName) { showMessage('لطفاً نام و نام خانوادگی را وارد کنید.', 'error'); clientFullName.focus(); return; }
-                    if (!phone) { showMessage('لطفاً شماره تماس را وارد کنید.', 'error'); clientPhone.focus(); return; }
+                if (!phone) { showMessage('لطفاً شماره موبایل را وارد کنید.', 'error'); clientPhone.focus(); return; }
+                if (!window.IrMobile.isValid(phone)) { showMessage('فرمت شماره موبایل صحیح نیست. شماره باید ۱۱ رقمی و با ۰۹ شروع شود (مثلاً 09123456789).', 'error'); clientPhone.focus(); return; }
 
-                    sendOtpBtn.disabled = true;
-                    const originalText = sendOtpBtn.textContent;
-                    sendOtpBtn.innerHTML = `<svg class="animate-spin h-5 w-5 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>`;
+                sendOtpBtn.disabled = true;
+                const originalText = sendOtpBtn.textContent;
+                sendOtpBtn.innerHTML = `<svg class="animate-spin h-5 w-5 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>`;
 
-                    try {
-                        const res = await fetch(`{{ route('booking.public.send_otp') }}`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('input[name="_token"]').value },
-                            body: JSON.stringify({ phone: phone, full_name: fullName })
-                        });
-                        const data = await res.json();
-                        if (res.ok && data.success) {
-                            showMessage(data.message || 'کد تایید پیامک شد.', 'success');
-                            document.getElementById('otp_code').focus();
-                            startOtpTimer(data.resend_in || 60);
-                        } else {
-                            showMessage(data.message || 'خطا در ارسال کد.', 'error');
-                            if (data.resend_in) startOtpTimer(data.resend_in); else sendOtpBtn.disabled = false;
+                try {
+                    const res = await fetch(sendOtpUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                        body: JSON.stringify({ phone: phone })
+                    });
+                    const data = await res.json();
+                    if (res.ok && data.success) {
+                        lastOtpPhone = phone;
+                        otpSent = true; otpVerified = false; isNewClient = false;
+                        otpFieldsContainer.classList.remove('hidden');
+                        newClientFields.classList.add('hidden');
+                        verifiedClientBox.classList.add('hidden');
+                        showMessage(data.message || 'کد تایید پیامک شد.', 'success');
+                        if (data.dev_otp && devOtpBox && devOtpValue) {
+                            devOtpValue.textContent = data.dev_otp;
+                            devOtpBox.classList.remove('hidden');
                         }
-                    } catch (error) {
-                        showMessage('خطای شبکه. بررسی اتصال.', 'error'); sendOtpBtn.disabled = false;
-                    } finally {
-                        if(!sendOtpBtn.disabled || otpTimerContainer.classList.contains('hidden') === false) {} else sendOtpBtn.disabled = false;
-                        if(sendOtpBtn.innerHTML.includes('svg')) sendOtpBtn.textContent = originalText;
+                        document.getElementById('otp_code').focus();
+                        startOtpTimer(data.resend_in || 60);
+                    } else {
+                        const firstError = data.errors ? Object.values(data.errors)[0]?.[0] : null;
+                        showMessage(firstError || data.message || 'خطا در ارسال کد.', 'error');
+                        if (data.resend_in) startOtpTimer(data.resend_in); else sendOtpBtn.disabled = false;
                     }
-                });
-            }
+                } catch (error) {
+                    showMessage('خطای شبکه. بررسی اتصال.', 'error'); sendOtpBtn.disabled = false;
+                } finally {
+                    if (sendOtpBtn.innerHTML.includes('svg')) sendOtpBtn.textContent = originalText;
+                }
+            });
+
+            verifyOtpBtn?.addEventListener('click', async () => {
+                const phone = clientPhone.value.trim();
+                const code = document.getElementById('otp_code').value.trim();
+                otpMessage.classList.add('hidden');
+
+                if (!code) { showMessage('لطفاً کد تایید پیامکی را وارد کنید.', 'error'); return; }
+
+                verifyOtpBtn.disabled = true;
+                try {
+                    const res = await fetch(verifyOtpUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                        body: JSON.stringify({ phone: phone, code: code })
+                    });
+                    const data = await res.json();
+                    if (res.ok && data.success) {
+                        otpVerified = true;
+                        otpTimerContainer.classList.add('hidden');
+                        clientPhone.readOnly = true;
+                        sendOtpBtn?.classList.add('hidden');
+                        if (data.registered) {
+                            isNewClient = false;
+                            window.bookingClientAuthenticated = true;
+                            otpFieldsContainer.classList.add('hidden');
+                            newClientFields.classList.add('hidden');
+                            verifiedClientBox.classList.remove('hidden');
+                            document.getElementById('verified-client-name').textContent = (data.client && data.client.full_name) || 'حساب شما تایید شد';
+                            document.getElementById('verified-client-phone').textContent = (data.client && data.client.phone) || phone;
+                        } else {
+                            isNewClient = true;
+                            otpFieldsContainer.classList.add('hidden');
+                            newClientFields.classList.remove('hidden');
+                            if (data.phone) clientPhone.value = data.phone;
+                            clientFullName?.focus();
+                        }
+                    } else {
+                        const firstError = data.errors ? Object.values(data.errors)[0]?.[0] : null;
+                        showMessage(firstError || data.message || 'کد تایید نامعتبر است یا منقضی شده است.', 'error');
+                    }
+                } catch (error) {
+                    showMessage('خطای شبکه. بررسی اتصال.', 'error');
+                } finally {
+                    verifyOtpBtn.disabled = false;
+                }
+            });
 
             // ====== CALENDAR LOGIC ====== //
             const clearSlots = (message = 'تاریخ را انتخاب کنید') => {

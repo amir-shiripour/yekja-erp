@@ -1460,7 +1460,7 @@ class WorkflowEngine
         if (empty($currencyLabel)) {
             $currencyLabel = 'تومان';
             if (class_exists(Setting::class)) {
-                $currSetting = strtolower(Setting::where('key', 'currency')->value('value')
+                $currSetting = strtolower(get_setting('currency')
                     ?? Setting::where('key', 'payment_currency')->value('value')
                     ?? 'rial');
                 $currencyLabel = in_array($currSetting, ['rial', 'irr', 'ریال']) ? 'ریال' : 'تومان';
@@ -1863,7 +1863,7 @@ class WorkflowEngine
 
                 $currencyLabel = $invoice?->currency_label;
                 if (empty($currencyLabel) && class_exists(Setting::class)) {
-                    $currSetting = strtolower(Setting::where('key', 'currency')->value('value')
+                    $currSetting = strtolower(get_setting('currency')
                         ?? Setting::where('key', 'payment_currency')->value('value')
                         ?? 'rial');
                     $currencyLabel = in_array($currSetting, ['rial', 'irr', 'ریال']) ? 'ریال' : 'تومان';
@@ -2001,7 +2001,7 @@ class WorkflowEngine
 
                 $currencyLabel = 'تومان';
                 if (class_exists(Setting::class)) {
-                    $currSetting = strtolower(Setting::where('key', 'currency')->value('value')
+                    $currSetting = strtolower(get_setting('currency')
                         ?? Setting::where('key', 'payment_currency')->value('value')
                         ?? 'rial');
                     $currencyLabel = in_array($currSetting, ['rial', 'irr', 'ریال']) ? 'ریال' : 'تومان';

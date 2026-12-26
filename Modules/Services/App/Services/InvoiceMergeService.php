@@ -65,7 +65,7 @@ class InvoiceMergeService
         $clientName = $firstInvoice->client_name;
         $clientPhone = $firstInvoice->client_phone;
         $clientEmail = $firstInvoice->client_email;
-        $currency = $firstInvoice->currency ?? Setting::where('key', 'currency')->value('value') ?? 'toman';
+        $currency = $firstInvoice->currency ?? get_setting('currency') ?? 'toman';
 
         // Issue date and Due date determination
         $issueDate = $invoices->pluck('issue_date')->filter()->min() ?? now();
@@ -124,7 +124,7 @@ class InvoiceMergeService
         $grandTotal = max(0, $subtotal + $totalTax - $totalDiscount);
 
         // Apply rounding settings if configured
-        $settings = Setting::pluck('value', 'key')->toArray();
+        $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
         $roundingMode = $settings['services_rounding_mode'] ?? 'none';
         $roundingFactor = (int)($settings['services_rounding_factor'] ?? 1000);
         $roundedGrandTotal = $grandTotal;

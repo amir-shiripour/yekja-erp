@@ -160,15 +160,24 @@ class TenantQuotaService
 
         // 1. Check direct tenant settings
         $features = data_get($tenant->settings, 'features');
-        if (is_array($features)) {
+        $explicitFeatures = is_array($features);
+        $onlineBookingMissingFromTenantList = false;
+
+        if ($explicitFeatures) {
             if (in_array($keyName, $features, true)) {
                 return true;
             }
             if (array_key_exists($keyName, $features)) {
                 return (bool)$features[$keyName];
             }
-            // Explicit features set on tenant: feature is disabled
-            return false;
+            // Legacy packages stored only quotas in the feature list. When a
+            // tenant has the booking module, online booking follows the module
+            // instead of being switched off by a missing feature key.
+            if ($quotaKey === QuotaKey::OnlineBooking && $keyName === 'online_booking') {
+                $onlineBookingMissingFromTenantList = true;
+            } else {
+                return false;
+            }
         }
 
         // 2. Check package features (only when tenant settings has no features configured)
@@ -176,11 +185,20 @@ class TenantQuotaService
             $package = $tenant->package ?: ResellerPackage::find($tenant->package_id);
             if ($package && is_array($package->features)) {
                 if (in_array($keyName, $package->features, true)) {
-                    return true;
+                    return !$onlineBookingMissingFromTenantList;
                 }
                 if (array_key_exists($keyName, $package->features)) {
-                    return (bool)$package->features[$keyName];
+                    return !$onlineBookingMissingFromTenantList && (bool)$package->features[$keyName];
                 }
+            }
+
+            // A package that includes the booking module but never listed
+            // online_booking as a feature still gets online booking.
+            if ($quotaKey === QuotaKey::OnlineBooking
+                && $package
+                && is_array($package->modules)
+                && in_array('booking', array_map('strtolower', $package->modules), true)) {
+                return true;
             }
         }
 

@@ -5,6 +5,7 @@ namespace App\Auth;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Tenancy\TenantManager;
+use App\Tenancy\TenantRoleBoundary;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -28,11 +29,22 @@ class TenantLoginHandoff
     {
         // Without a shared cache store the ticket cannot be read on the other
         // side. Fall back to the plain dashboard link instead of an error page.
-        if (config('cache.default') === 'array') {
+        // The array store is only allowed inside the isolated test process,
+        // where both sides of the handshake share the same in-memory cache.
+        if (config('cache.default') === 'array' && !app()->runningUnitTests()) {
             return null;
         }
 
         if (!Route::has('tenant.sso-login') || empty($user->id)) {
+            return null;
+        }
+
+        // The handoff is only for a valid member of this exact workspace.
+        // Platform staff and accounts bound to another workspace are refused
+        // before a ticket is ever minted.
+        $boundary = app(TenantRoleBoundary::class);
+        if (!$boundary->hasValidTenantIdentity($user)
+            || (int) $user->tenant_id !== (int) $tenant->id) {
             return null;
         }
 

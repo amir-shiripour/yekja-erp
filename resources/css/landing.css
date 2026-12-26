@@ -1,0 +1,161 @@
+@import "tailwindcss" source(none);
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Only the public tenant landing, its auth pages and the portal components it
+   uses are scanned, so this bundle stays small (no admin/leaflet/quill utilities). */
+@source "../views/themes/tenant-landing";
+@source "../views/components/portal";
+@source "../views/partials/jalali-date-picker.blade.php";
+@source "../../Modules/Clients/resources/views/portal/auth";
+
+@font-face {
+    font-family: "IRANYekanX";
+    src: url("/resources/fonts/iranYekanX/IRANYekanXVFaNumVF.woff2") format("woff2-variations");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+@theme {
+    --font-sans: "IRANYekanX", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ---------- Landing surface tokens ----------
+   Secondary : --landing-ink (deep brand tone for the dark footer band) */
+:root {
+    --landing-ink: oklch(from var(--portal-brand) .22 min(c, .08) h);
+    --landing-ink-2: oklch(from var(--portal-brand) .30 min(c, .07) h);
+}
+:root.dark {
+    --landing-ink: oklch(from var(--portal-brand) .17 min(c, .05) h);
+    --landing-ink-2: oklch(from var(--portal-brand) .24 min(c, .05) h);
+}
+@supports not (color: oklch(from red l c h)) {
+    :root {
+        --landing-ink: #1f2937;
+        --landing-ink-2: #374151;
+    }
+}
+
+html {
+    direction: rtl;
+    font-family: var(--font-sans);
+    font-variation-settings: "wght" 400;
+    font-optical-sizing: auto;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+/* `dir-ltr`/`dir-rtl` were Tailwind v3 utilities removed in v4; views across the
+   portal still use them, so register them as real utilities here. */
+@utility dir-ltr {
+    direction: ltr;
+}
+
+@utility dir-rtl {
+    direction: rtl;
+}
+
+/* ---------- Hero entrance (single purposeful run, respects reduced motion) ---------- */
+@keyframes hero-in {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+}
+.hero-in {
+    animation: hero-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--hero-delay, 0ms);
+}
+@media (prefers-reduced-motion: reduce) {
+    .hero-in { animation: none !important; opacity: 1 !important; transform: none !important; }
+}
+
+/* ---------- Comfortable touch targets for compact pill buttons ---------- */
+:is(a, button).h-9, :is(a, button).h-10 {
+    min-height: 2.75rem;
+}
+
+/* ---------- AA contrast for amount meta text on page background ---------- */
+#booking p.text-gray-500, #booking span.text-gray-500 {
+    color: var(--color-gray-700, #374151);
+}
+:root.dark #booking p.text-gray-500, :root.dark #booking span.text-gray-500 {
+    color: var(--color-gray-300, #d1d5db);
+}
+
+/* ---------- Header scroll state ---------- */
+#site-header { transition: box-shadow 0.3s ease, background-color 0.3s ease; }
+#site-header.is-scrolled {
+    box-shadow: 0 8px 30px -12px rgb(0 0 0 / 0.12);
+}
+:root.dark #site-header.is-scrolled {
+    box-shadow: 0 8px 30px -12px rgb(0 0 0 / 0.5);
+}
+#scroll-progress {
+    transform-origin: right center;
+    transform: scaleX(0);
+    transition: transform 0.1s linear;
+}
+
+/* ---------- OTP input slots (staff + client auth) ---------- */
+.auth-otp {
+    position: relative;
+    display: flex;
+    gap: 0.5rem;
+    cursor: text;
+}
+.auth-otp > input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: text;
+    font-size: 16px; /* iOS: keep zoom away */
+}
+.auth-otp-slot {
+    flex: 1 1 0%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 3.25rem;
+    border-radius: 0.9rem;
+    border: 1.5px solid var(--color-gray-200);
+    background: var(--color-gray-50);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--color-gray-900);
+    position: relative;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    user-select: none;
+}
+:root.dark .auth-otp-slot {
+    border-color: var(--color-gray-700);
+    background: var(--color-gray-800);
+    color: var(--color-gray-100);
+}
+.auth-otp-slot.is-filled {
+    border-color: color-mix(in srgb, var(--portal-primary) 45%, var(--color-gray-200));
+}
+.auth-otp-slot.is-active {
+    border-color: var(--portal-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--portal-primary) 22%, transparent);
+    background: #fff;
+}
+:root.dark .auth-otp-slot.is-active { background: var(--color-gray-900); }
+.auth-otp-caret {
+    position: absolute;
+    bottom: 0.45rem;
+    left: 50%;
+    width: 2px;
+    height: 1.1rem;
+    margin-left: -1px;
+    border-radius: 1px;
+    background: var(--portal-primary);
+    animation: otp-caret 1s steps(1) infinite;
+}
+@keyframes otp-caret {
+    50% { opacity: 0; }
+}

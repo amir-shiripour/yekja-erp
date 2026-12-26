@@ -35,8 +35,7 @@ class SettingsController extends Controller
 
     public function index()
     {
-        $settingsCollection = Setting::all()->pluck('value', 'key');
-        $settings = $settingsCollection->toArray(); // Convert to array
+        $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->allForTenant(null); // Convert to array
 
         // JSON keys that need decoding
         $jsonKeys = [
@@ -466,10 +465,7 @@ class SettingsController extends Controller
                 $value = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             }
 
-            Setting::updateOrCreate(
-                ['key' => $key],
-                ['value' => $value]
-            );
+            app(\Modules\Settings\Services\TenantSettingsService::class)->setGlobal($key, $value);
         }
 
         $successMsg = 'تنظیمات با موفقیت ذخیره شد.';
@@ -538,14 +534,14 @@ class SettingsController extends Controller
 
         try {
             // Delete old file
-            $oldPath = Setting::where('key', $key)->value('value');
+            $oldPath = app(\Modules\Settings\Services\TenantSettingsService::class)->getForTenant(null, $key);
             $this->deleteOldSettingFile($oldPath);
 
             // Upload and optimize file using FileUploadTrait
             $storedPath = $this->uploadFile($file, 'settings', 'public');
             $newPath = 'storage/' . $storedPath;
 
-            Setting::updateOrCreate(['key' => $key], ['value' => $newPath]);
+            app(\Modules\Settings\Services\TenantSettingsService::class)->setGlobal($key, $newPath);
             Log::info("handleSettingFileUpload: File for {$key} uploaded and optimized successfully.", ['path' => $newPath]);
 
         } catch (Exception $e) {

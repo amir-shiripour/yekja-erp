@@ -149,7 +149,7 @@
 
         {{-- Full Pagination Bar --}}
         <div x-show="!isCompactSingle()"
-             class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-3.5 py-3 sm:px-5 sm:py-4 border-t border-gray-100 dark:border-gray-700/60 bg-gray-50/40 dark:bg-gray-800/40 rounded-b-2xl">
+             class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 px-3.5 py-3 sm:px-5 sm:py-4 border-t border-gray-100 dark:border-gray-700/60 bg-gray-50/40 dark:bg-gray-800/40 rounded-b-2xl">
 
             {{-- Row 1 (Mobile locked left/right) & Info+PerPage (Desktop) --}}
             <div class="flex items-center justify-between sm:justify-start gap-2 sm:gap-3 w-full sm:w-auto text-xs text-gray-500 dark:text-gray-400">
@@ -211,7 +211,7 @@
                  tabindex="0"
                  @keydown.arrow-right.prevent="goTo({{ $pageVar }} - 1)"
                  @keydown.arrow-left.prevent="goTo({{ $pageVar }} + 1)"
-                 class="hidden sm:inline-flex items-center gap-1.5 outline-hidden">
+                 class="hidden sm:inline-flex flex-wrap items-center gap-1.5 outline-hidden">
                 {{-- First Page (when last > 5) --}}
                 <template x-if="({{ $totalPagesExpr }}) > 5">
                     <button type="button"
@@ -329,10 +329,10 @@
                     <span>قبلی</span>
                 </button>
 
-                <div class="relative" @click.outside="jumpOpen = false">
+                <div class="relative flex-1 min-w-0" @click.outside="jumpOpen = false">
                     <button type="button"
                             @click="jumpOpen = !jumpOpen"
-                            class="inline-flex items-center gap-1 h-8 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/50 text-[11px] font-black text-indigo-700 dark:text-indigo-300 tabular-nums cursor-pointer">
+                            class="w-full inline-flex items-center justify-center gap-1 h-8 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/50 text-[11px] font-black text-indigo-700 dark:text-indigo-300 tabular-nums cursor-pointer">
                         <span>صفحه</span>
                         <span x-text="toFa({{ $pageVar }})"></span>
                         <span>از</span>
@@ -516,7 +516,7 @@
                  }
              }"
              :class="navigating ? 'opacity-75 pointer-events-none' : ''"
-             class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-3.5 py-3 sm:px-5 sm:py-4 border-t border-gray-100 dark:border-gray-700/60 bg-gray-50/40 dark:bg-gray-800/40 rounded-b-2xl transition-opacity">
+             class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 px-3.5 py-3 sm:px-5 sm:py-4 border-t border-gray-100 dark:border-gray-700/60 bg-gray-50/40 dark:bg-gray-800/40 rounded-b-2xl transition-opacity">
 
             {{-- Row 1: Summary + Custom Per-Page Dropdown --}}
             <div class="flex items-center justify-between sm:justify-start gap-2 sm:gap-3 w-full sm:w-auto text-xs text-gray-500 dark:text-gray-400">
@@ -576,7 +576,7 @@
                      tabindex="0"
                      @if($prevUrl) @keydown.arrow-right.prevent="goToUrl('{{ $prevUrl }}')" @endif
                      @if($nextUrl) @keydown.arrow-left.prevent="goToUrl('{{ $nextUrl }}')" @endif
-                     class="hidden sm:inline-flex items-center gap-1.5 outline-hidden">
+                     class="hidden sm:inline-flex flex-wrap items-center gap-1.5 outline-hidden">
                     {{-- Loading Indicator --}}
                     <span x-show="navigating" x-cloak class="inline-flex items-center justify-center w-6 h-6 text-indigo-600 dark:text-indigo-400">
                         <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
@@ -726,10 +726,10 @@
                         </span>
                     @endif
 
-                    <div class="relative" @click.outside="jumpOpen = false">
+                    <div class="relative flex-1 min-w-0" @click.outside="jumpOpen = false">
                         <button type="button"
                                 @click="jumpOpen = !jumpOpen"
-                                class="inline-flex items-center gap-1 h-8 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/50 text-[11px] font-black text-indigo-700 dark:text-indigo-300 tabular-nums cursor-pointer">
+                                class="w-full inline-flex items-center justify-center gap-1 h-8 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/50 text-[11px] font-black text-indigo-700 dark:text-indigo-300 tabular-nums cursor-pointer">
                             <span>صفحه {{ $faNum($currentPage) }} از {{ $faNum($lastPage) }}</span>
                             <svg class="w-3 h-3 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>

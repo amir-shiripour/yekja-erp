@@ -3,13 +3,18 @@
 namespace App\Support;
 
 /**
- * Single place to read and normalize Iranian mobile numbers.
+ * Single place to read and normalize Iranian domestic mobile numbers.
  *
- * Stored numbers use the local 09XXXXXXXXX form. This helper accepts spaces,
- * dashes, Persian digits and the +98 / 0098 prefixes.
+ * Canonical local form is 09XXXXXXXXX (11 ASCII digits starting with 09).
+ * Normalization accepts Persian/Arabic digits and formatting separators
+ * (spaces, dashes, parentheses) plus +98 / 0098 / 98 / leading-zero-omitted forms.
+ * Letters and stray symbols are NOT stripped, so they cannot slip past validation.
  */
 class MobileNumber
 {
+    /** Anchored, linear-time local mobile pattern (after normalize()). */
+    public const LOCAL_PATTERN = '/^09\d{9}$/';
+
     public static function toEnglish(?string $value): string
     {
         if ($value === null || $value === '') {
@@ -29,24 +34,41 @@ class MobileNumber
             return '';
         }
 
-        $digits = (string) preg_replace('/\D/', '', self::toEnglish($value));
+        // Remove only common phone formatting separators, never arbitrary text.
+        $clean = (string) preg_replace('/[\s\-()]+/', '', self::toEnglish($value));
 
-        if (str_starts_with($digits, '0098')) {
-            $digits = substr($digits, 4);
-        } elseif (str_starts_with($digits, '98') && strlen($digits) === 12) {
-            $digits = substr($digits, 2);
+        if (str_starts_with($clean, '+')) {
+            $clean = substr($clean, 1);
+        }
+        if (str_starts_with($clean, '00')) {
+            $clean = substr($clean, 2);
         }
 
-        if (strlen($digits) === 10 && str_starts_with($digits, '9')) {
-            $digits = '0' . $digits;
+        if (strlen($clean) === 12 && str_starts_with($clean, '98')) {
+            return '0' . substr($clean, 2);
         }
 
-        return $digits;
+        if (strlen($clean) === 10 && str_starts_with($clean, '9')) {
+            return '0' . $clean;
+        }
+
+        return $clean;
     }
 
     public static function isMobile(?string $value): bool
     {
-        return (bool) preg_match('/^09\d{9}$/', self::normalize($value));
+        return preg_match(self::LOCAL_PATTERN, self::normalize($value)) === 1;
+    }
+
+    /**
+     * Whether a raw input looks like a phone number (digits, +, separators)
+     * rather than an email or text username.
+     */
+    public static function looksLikePhone(?string $value): bool
+    {
+        $value = trim(self::toEnglish($value));
+
+        return $value !== '' && (bool) preg_match('/^[+0-9\s\-()]+$/', $value);
     }
 
     /**
@@ -75,11 +97,11 @@ class MobileNumber
 
     public static function mask(?string $value): string
     {
-        $mobile = self::normalize($value);
-
-        if (strlen($mobile) !== 11) {
+        if (!self::isMobile($value)) {
             return '';
         }
+
+        $mobile = self::normalize($value);
 
         return substr($mobile, 0, 4) . '***' . substr($mobile, -4);
     }

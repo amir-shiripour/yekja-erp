@@ -394,7 +394,7 @@ class ResellerInvoiceController extends Controller
         $invoice->load(['items', 'tenant.subAccount.user', 'package', 'payments.user']);
         [$resellerSettings, $currency, $currencyLabel] = $this->getResellerSettings($reseller->id);
         $settings = Cache::remember('resellerhub:global_settings', 300, static function () {
-            return Setting::pluck('value', 'key')->toArray();
+            return app(\Modules\Settings\Services\TenantSettingsService::class)->all();
         });
 
         $paymentCurrency = strtolower($settings['payment_currency'] ?? 'toman');

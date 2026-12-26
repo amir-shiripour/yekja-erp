@@ -37,6 +37,71 @@ class ClientFormService
     }
 
     /**
+     * Fields of the active client form that are shown on public registration.
+     */
+    public function registrationFields(): array
+    {
+        try {
+            $form = ClientForm::active();
+        } catch (\Throwable $e) {
+            return [];
+        }
+
+        $fields = $form ? ($form->schema['fields'] ?? []) : [];
+
+        return array_values(array_filter($fields, function ($field) {
+            if (empty($field['show_in_registration']) || empty($field['id'])) {
+                return false;
+            }
+            return ! in_array($field['id'], ['username', 'password', 'status_id', 'notes', 'case_number', 'booking_waitlist'], true);
+        }));
+    }
+
+    /**
+     * Fields of the active client form ready for the public booking form.
+     */
+    public function registrationFieldsForView(): array
+    {
+        $fields = [];
+
+        foreach ($this->registrationFields() as $field) {
+            $fid = $field['id'] ?? null;
+            if (! $fid || in_array($fid, ['full_name', 'phone'], true)) {
+                continue;
+            }
+            $fields[] = [
+                'id' => $fid,
+                'label' => $field['label'] ?? $fid,
+                'type' => $field['type'] ?? 'text',
+                'required' => ! empty($field['required']),
+                'placeholder' => $field['placeholder'] ?? '',
+                'options' => $this->fieldOptions($field),
+            ];
+        }
+
+        return $fields;
+    }
+
+    /**
+     * Selectable options of a client form field.
+     */
+    public function fieldOptions(array $field): array
+    {
+        $raw = $field['options_json'] ?? ($field['options'] ?? null);
+        if (is_string($raw) && $raw !== '') {
+            $parsed = json_decode($raw, true);
+            if (is_array($parsed)) {
+                return array_values(array_map('strval', $parsed));
+            }
+            return array_values(array_filter(array_map('trim', explode("\n", $raw)), fn ($v) => $v !== ''));
+        }
+        if (is_array($raw)) {
+            return array_values(array_map('strval', $raw));
+        }
+        return [];
+    }
+
+    /**
      * Generate validation rules based on the form schema.
      *
      * @param bool $isUpdate Whether this is for an update operation.

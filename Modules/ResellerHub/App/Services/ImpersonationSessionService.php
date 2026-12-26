@@ -6,6 +6,7 @@ namespace Modules\ResellerHub\App\Services;
 
 use App\Models\Tenant;
 use App\Models\User;
+use App\Tenancy\TenantRoleBoundary;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -143,13 +144,55 @@ final class ImpersonationSessionService
         if ($user === null
             || (int) $user->id !== (int) ($record['target_user_id'] ?? 0)
             || (int) session(self::BY) !== (int) $record['impersonator_id']
-            || (int) $user->tenant_id !== (int) $record['tenant_id']) {
+            || (int) session(self::TENANT) !== (int) $record['tenant_id']
+            || (int) $user->tenant_id !== (int) $record['tenant_id']
+            || !app(TenantRoleBoundary::class)->hasValidTenantIdentity($user)
+            || !$this->requestContextMatches($record)) {
             return null;
         }
 
         $record['jti'] = $jti;
 
         return $record;
+    }
+
+    /**
+     * The impersonation is bound to the browser context that opened it. A
+     * copied tenant cookie used from another browser/IP fails closed instead
+     * of silently continuing as an impersonated tenant admin.
+     *
+     * @param array<string,mixed> $record
+     */
+    protected function requestContextMatches(array $record): bool
+    {
+        $expectedUa = $record['user_agent_hash'] ?? null;
+
+        if (!is_string($expectedUa) || $expectedUa === '') {
+            return false;
+        }
+
+        if (!app()->bound('request')) {
+            return true;
+        }
+
+        $request = request();
+
+        if (!hash_equals($expectedUa, md5((string) $request->userAgent()))) {
+            return false;
+        }
+
+        $expectedIp = (string) ($record['ip_address'] ?? '');
+        $currentIp = (string) $request->ip();
+
+        if ($expectedIp !== '' && $expectedIp !== $currentIp) {
+            $locals = ['127.0.0.1', '::1'];
+
+            if (!(in_array($expectedIp, $locals, true) && in_array($currentIp, $locals, true))) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function isImpersonating(): bool

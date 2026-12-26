@@ -15,7 +15,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Public landing page module providers: each active module may contribute
+        // hero/sections/FAQ/CTA data; order is decided by priority().
+        $this->app->tag([
+            \App\Tenancy\PublicSite\Landing\BookingLandingProvider::class,
+            \App\Tenancy\PublicSite\Landing\MarketLandingProvider::class,
+            \App\Tenancy\PublicSite\Landing\PresenceLandingProvider::class,
+        ], 'landing.providers');
     }
 
     /**

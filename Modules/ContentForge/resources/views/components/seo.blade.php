@@ -1,7 +1,7 @@
 @props(['post'])
 
 @php
-    $globalSettings = \Modules\Settings\Entities\Setting::pluck('value', 'key')->toArray();
+    $globalSettings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
     $appName = $globalSettings['app_name'] ?? config('app.name', 'CRM هوشمند');
 @endphp
 

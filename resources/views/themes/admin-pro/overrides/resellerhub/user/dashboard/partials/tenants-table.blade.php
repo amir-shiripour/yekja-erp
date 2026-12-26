@@ -2,7 +2,6 @@
     use App\Models\Tenant;
     use App\Tenancy\TenantManager;
     use Modules\ResellerHub\App\Enums\PackageColor;
-    use Modules\ResellerHub\App\Enums\PackageIcon;
     use Modules\ResellerHub\App\Models\ResellerKycTier;
     use Modules\ResellerHub\App\Models\ResellerPackage;
 
@@ -24,6 +23,7 @@
         ['value' => 'active', 'label' => 'فعال (' . reseller_fa_num($activeTenants) . ')'],
         ['value' => 'pending_payment', 'label' => 'در انتظار پرداخت (' . reseller_fa_num($pendingPaymentTenants ?? 0) . ')'],
         ['value' => 'suspended', 'label' => 'مسدود / معلق (' . reseller_fa_num($suspendedTenants) . ')'],
+        ['value' => 'expiring', 'label' => 'در آستانه انقضا' . (isset($expiringTenantsCount) ? ' (' . reseller_fa_num($expiringTenantsCount) . ')' : '')],
         ['value' => 'expired', 'label' => 'منقضی شده (' . reseller_fa_num($expiredTenants) . ')'],
     ];
     $ttKycOptions = array_merge(
@@ -39,6 +39,10 @@
         ['value' => 'expires_at_desc', 'label' => 'انقضا (دورترین)'],
     ];
     $ttHasFilters = request()->hasAny(['search', 'q', 'status', 'kyc_level', 'sort_by', 'sort_order']);
+    // x-ui.link-button wraps its slot in a <span>; this lays out a leading icon inside it
+    $lbIcon = '[&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5';
+    // x-ui.copy-button as a plain small icon (no circle); the copied state (adds shadow-md) turns the tick green
+    $copyPlain = 'size-5! bg-transparent! border-0! shadow-none! text-gray-400! hover:text-indigo-600! dark:hover:text-indigo-400! [&.shadow-md]:bg-transparent! [&.shadow-md]:text-emerald-600! [&_svg.text-white]:text-emerald-600!';
 @endphp
 
 {{-- Filter Bar (admin-pro: inline card on desktop, bottom sheet on mobile via header trigger) --}}
@@ -61,7 +65,7 @@
                        name="search"
                        value="{{ request('search', request('q')) }}"
                        placeholder="جستجو بر اساس نام سامانه، کاربر، سابدامین، شماره تماس..."
-                       class="w-full h-[42px] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 ps-10 pe-3 text-xs sm:text-sm font-medium text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-hidden transition-all">
+                       class="w-full h-[42px] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 ps-10 pe-3 text-xs sm:text-sm font-medium text-gray-900 dark:text-white placeholder:text-gray-400 placeholder:text-xs dark:placeholder:text-gray-500 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-hidden transition-all">
             </div>
         </div>
 
@@ -103,24 +107,10 @@
     </x-ui.filter-bar>
 </form>
 
-<div
-    class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs overflow-hidden transition-all">
-    {{-- Card Header --}}
-    <div
-        class="px-5 sm:px-6 py-4 border-b border-gray-100 dark:border-gray-700/40 flex items-center justify-between gap-4">
-        <div class="flex items-center gap-2 min-w-0">
-            <span
-                class="text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M4 6h16M4 12h16M4 18h7"/>
-                </svg>
-            </span>
-            <h2 class="text-sm sm:text-base font-black text-gray-900 dark:text-white truncate">
-                سامانه‌ها و کاربران
-            </h2>
-        </div>
-    </div>
+<x-ui.card title="سامانه‌ها و کاربران" body-class="flex-1 min-w-0"
+           class="max-md:bg-transparent! max-md:border-0! max-md:shadow-none!"
+           header-class="max-md:px-0.5! max-md:pt-0! max-md:pb-3! max-md:border-0!">
+    <x-slot:icon><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"/></svg></x-slot:icon>
 
     @if($tenants->isEmpty() && (empty($unassignedSubAccounts) || $unassignedSubAccounts->isEmpty()))
         <div class="p-4 sm:p-6">
@@ -129,10 +119,7 @@
                                   description="عبارت جستجو یا وضعیت را تغییر دهید تا نتایج نمایش داده شوند.">
                     <x-slot:icon><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg></x-slot:icon>
                     <x-slot:actions>
-                        <a href="{{ route('reseller.tenants.index') }}"
-                           class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/60 shadow-2xs transition-colors">
-                            پاک کردن فیلترها
-                        </a>
+                        <x-ui.link-button tone="gray" :arrow="false" :href="route('reseller.tenants.index')">پاک کردن فیلترها</x-ui.link-button>
                     </x-slot:actions>
                 </x-ui.empty-state>
             @else
@@ -140,21 +127,17 @@
                                   description="با زدن دکمه زیر می‌توانید در عرض چند ثانیه، اولین سامانه اختصاصی مشتری خود را راه‌اندازی و واگذار نمایید.">
                     <x-slot:icon><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg></x-slot:icon>
                     <x-slot:actions>
-                        <a href="{{ route('reseller.tenants.create') }}"
-                           class="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M12 4v16m8-8H4"/>
-                            </svg>
-                            <span>راه‌اندازی اولین سامانه</span>
-                        </a>
+                        <x-ui.link-button variant="solid" :arrow="false" :class="$lbIcon" :href="route('reseller.tenants.create')">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                            راه‌اندازی اولین سامانه
+                        </x-ui.link-button>
                     </x-slot:actions>
                 </x-ui.empty-state>
             @endif
         </div>
     @else
         {{-- Desktop Table View (>= md) --}}
-        <div class="hidden md:block overflow-x-auto min-h-[260px] group/scroll"
+        <div class="hidden md:block overflow-x-auto scrollbar-thin min-h-[260px] group/scroll"
              x-data="{
                  atEnd: true,
                  measure() {
@@ -170,25 +153,26 @@
             <table class="w-full text-right text-sm">
                 <thead>
                 <tr class="border-b border-gray-100 dark:border-gray-700/40 bg-gray-50/60 dark:bg-gray-900/35 text-gray-500 dark:text-gray-400 text-xs">
-                    <th scope="col" class="py-3.5 px-4 sm:px-5 font-bold text-start">
-                        <x-resellerhub::sort-header col="name" label="نام CRM"/>
+                    <th scope="col" class="py-3.5 px-4 font-bold text-start">
+                        <span class="inline-flex items-center gap-1.5">
+                            <x-resellerhub::sort-header col="name" label="نام CRM"/>
+                            <span class="text-gray-300 dark:text-gray-600">/</span>
+                            <x-resellerhub::sort-header col="subdomain" label="آدرس دسترسی"/>
+                        </span>
                     </th>
-                    <th scope="col" class="py-3.5 px-4 sm:px-5 font-bold text-start">
+                    <th scope="col" class="py-3.5 px-4 font-bold text-start">
                         <x-resellerhub::sort-header col="status" label="وضعیت دسترسی"/>
                     </th>
-                    <th scope="col" class="py-3.5 px-4 sm:px-5 font-bold text-start">
+                    <th scope="col" class="py-3.5 px-4 font-bold text-start">
                         <x-resellerhub::sort-header col="kyc_level" label="سطح احراز هویت"/>
                     </th>
-                    <th scope="col" class="py-3.5 px-4 sm:px-5 font-bold text-start">
+                    <th scope="col" class="py-3.5 px-4 font-bold text-start">
                         <x-resellerhub::sort-header col="expires_at" label="اعتبار لایسنس"/>
                     </th>
-                    <th scope="col" class="py-3.5 px-4 sm:px-5 font-bold text-start">
+                    <th scope="col" class="py-3.5 px-4 font-bold text-start">
                         طرح و پکیج
                     </th>
-                    <th scope="col" class="py-3.5 px-4 sm:px-5 font-bold text-start">
-                        <x-resellerhub::sort-header col="subdomain" label="آدرس دسترسی"/>
-                    </th>
-                    <th scope="col" class="py-3.5 px-4 sm:px-5 font-bold text-end">
+                    <th scope="col" class="py-3.5 px-4 font-bold text-end">
                         عملیات
                     </th>
                     <th scope="col" class="w-12 py-3.5 px-2 sticky end-0 z-10 before:pointer-events-none before:absolute before:inset-y-0 before:start-0 before:w-px before:bg-gray-200 dark:before:bg-gray-700/70 before:transition-opacity before:duration-300 after:pointer-events-none after:absolute after:inset-y-0 after:end-full after:w-4 after:bg-linear-to-r after:from-gray-900/[0.06] dark:after:from-black/30 after:to-transparent after:transition-opacity after:duration-300 group-[.tt-at-end]/scroll:before:opacity-0 group-[.tt-at-end]/scroll:after:opacity-0 bg-white dark:bg-gray-800 shadow-[inset_0_0_0_9999px_rgba(249,250,251,0.6)] dark:shadow-[inset_0_0_0_9999px_rgba(17,24,39,0.35)]">
@@ -242,17 +226,23 @@
                     @endphp
                     <tr class="group hover:bg-indigo-50/25 dark:hover:bg-indigo-950/20 transition-all duration-200"
                         id="row-tenant-{{ $tenant->id }}">
-                        <td class="py-4 px-4 sm:px-5 relative">
-                            <div
-                                class="absolute right-0 top-2 bottom-2 w-1 bg-transparent group-hover:bg-indigo-500 rounded-l transition-all duration-200"></div>
+                        <td class="py-4 px-4 relative">
                             <div class="min-w-0">
                                 <a href="{{ route('reseller.tenants.show', $tenant->id) }}"
-                                   class="font-bold text-xs sm:text-sm text-gray-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors truncate block">
+                                   class="font-bold text-xs sm:text-sm text-gray-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors truncate block max-w-[220px]">
                                     {{ $tenant->name ?: $tenant->subdomain }}
                                 </a>
+                                <div class="flex items-center gap-1 mt-1">
+                                    <a href="//{{ $displayUrl }}" target="_blank" rel="noopener noreferrer"
+                                       class="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline dir-ltr text-start font-bold truncate max-w-[170px]"
+                                       title="{{ $displayUrl }}">
+                                        {{ $displayUrl }}
+                                    </a>
+                                    <x-ui.copy-button :text="$fullTenantUrl" :class="$copyPlain . ' shrink-0'" />
+                                </div>
                             </div>
                         </td>
-                        <td class="py-4 px-4 sm:px-5" id="tenant-status-{{ $tenant->id }}">
+                        <td class="py-4 px-4" id="tenant-status-{{ $tenant->id }}">
                             @if($tenant->status === 'active')
                                 <x-ui.badge variant="emerald" size="md">فعال</x-ui.badge>
                             @elseif($tenant->status === 'suspended')
@@ -269,25 +259,25 @@
                                 </span>
                             @endif
                         </td>
-                        <td class="py-4 px-4 sm:px-5">
+                        <td class="py-4 px-4">
                             @php
                                 $tKycLvl = (int) ($tenant->kyc_level ?? 0);
                                 $tKycModel = $kycTierMap->get($tKycLvl);
                             @endphp
                             @if($tKycLvl <= 0)
-                                <x-ui.badge variant="amber">احراز نشده (۰)</x-ui.badge>
+                                <x-ui.badge variant="amber">احراز نشده</x-ui.badge>
                             @else
                                 <span
-                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap border {{ $tKycModel ? $tKycModel->badgeClasses() : 'bg-emerald-50 text-emerald-700 border-emerald-200' }}">
-                                    {{ $tKycModel ? $tKycModel->name : ('سطح ' . reseller_fa_num($tKycLvl)) }}
+                                    title="{{ $tKycModel?->name }}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap border {{ $tKycModel ? $tKycModel->badgeClasses() : 'bg-emerald-50 text-emerald-700 border-emerald-200' }}">
+                                    {{ 'سطح ' . reseller_fa_num($tKycLvl) }}
                                 </span>
                             @endif
                         </td>
-                        <td class="py-4 px-4 sm:px-5" id="tenant-expires-{{ $tenant->id }}">
+                        <td class="py-4 px-4" id="tenant-expires-{{ $tenant->id }}">
                             @if($tPackage && !$canRenew)
                                 <div class="flex items-center gap-2.5 whitespace-nowrap">
                                     <span
-                                        class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-100 dark:border-indigo-800/60 shadow-2xs">
+                                        class="text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
                                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                   d="M5 13l4 4L19 7"/>
@@ -301,8 +291,7 @@
                                 </div>
                             @elseif($tenant->plan_expires_at)
                                 <div class="flex items-center gap-2.5 whitespace-nowrap">
-                                    <span
-                                        class="w-8 h-8 rounded-xl {{ $badgeClass }} flex items-center justify-center shrink-0 border shadow-2xs">
+                                    <span class="{{ $daysTextClass }} flex items-center justify-center shrink-0">
                                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                   d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -336,7 +325,7 @@
                             @else
                                 <div class="flex items-center gap-2.5 whitespace-nowrap">
                                     <span
-                                        class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-100 dark:border-indigo-800/60 shadow-2xs">
+                                        class="text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
                                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                   d="M5 13l4 4L19 7"/>
@@ -350,20 +339,12 @@
                                 </div>
                             @endif
                         </td>
-                        <td class="py-4 px-4 sm:px-5">
+                        <td class="py-4 px-4">
                             @if($tPackage)
-                                @php
-                                    $pkgColor = PackageColor::fromOrDefault($tPackage->color ?? null);
-                                    $pkgIcon = PackageIcon::fromOrDefault($tPackage->icon ?? null);
-                                @endphp
                                 <div class="flex items-center gap-2.5 whitespace-nowrap">
-                                    <span
-                                        class="w-8 h-8 rounded-xl {{ $pkgColor->lightClass() }} flex items-center justify-center shrink-0 border shadow-2xs">
-                                        {!! $pkgIcon->svg('w-4 h-4') !!}
-                                    </span>
                                     <div class="min-w-0">
-                                        <span
-                                            class="font-bold text-xs sm:text-sm text-gray-900 dark:text-white block truncate">
+                                        <span title="{{ $tPackage->name }}"
+                                            class="font-bold text-xs sm:text-sm text-gray-900 dark:text-white block truncate max-w-[170px]">
                                             {{ $tPackage->name }}
                                         </span>
                                         <span
@@ -374,14 +355,6 @@
                                 </div>
                             @elseif($tModulesCount > 0)
                                 <div class="flex items-center gap-2.5 whitespace-nowrap">
-                                    <span
-                                        class="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-50 to-indigo-50 dark:from-violet-950/60 dark:to-indigo-950/60 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0 border border-violet-200/70 dark:border-violet-800/60 shadow-2xs">
-                                        <svg class="w-4 h-4 text-violet-600 dark:text-violet-400" fill="currentColor"
-                                             viewBox="0 0 20 20">
-                                            <path
-                                                d="M7 3a1 1 0 000 2h6a1 1 0 100-2H7zM4 7a1 1 0 011-1h10a1 1 0 110 2H5a1 1 0 01-1-1zM2 11a2 2 0 012-2h12a2 2 0 012 2v4a2 2 0 01-2 2H4a2 2 0 01-2-2v-4z"/>
-                                        </svg>
-                                    </span>
                                     <div class="min-w-0">
                                         <span
                                             class="font-black text-xs sm:text-sm text-violet-900 dark:text-violet-200 block truncate">
@@ -394,13 +367,6 @@
                                 </div>
                             @else
                                 <div class="flex items-center gap-2.5 whitespace-nowrap">
-                                    <span
-                                        class="w-8 h-8 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 flex items-center justify-center shrink-0 border border-gray-200/70 dark:border-gray-700/60 shadow-2xs">
-                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                  d="M20 12H4"/>
-                                        </svg>
-                                    </span>
                                     <div class="min-w-0">
                                         <span
                                             class="font-bold text-xs sm:text-sm text-gray-600 dark:text-gray-400 block truncate">
@@ -414,38 +380,24 @@
                             @endif
                         </td>
 
-                        <td class="py-4 px-4 sm:px-5">
-                            <div class="inline-flex items-center gap-1.5">
-                                <a href="//{{ $displayUrl }}" target="_blank" rel="noopener noreferrer"
-                                   class="text-xs text-indigo-600 dark:text-indigo-400 hover:underline dir-ltr text-start font-bold truncate max-w-[170px]"
-                                   title="{{ $displayUrl }}">
-                                    {{ $displayUrl }}
-                                </a>
-                                <x-ui.copy-button :text="$fullTenantUrl" class="shrink-0" />
-                            </div>
-                        </td>
-                        <td class="py-4 px-4 sm:px-5 text-end whitespace-nowrap">
+                        <td class="py-4 px-4 text-end whitespace-nowrap">
                             <div class="inline-flex items-center justify-end gap-1.5 flex-nowrap shrink-0">
                                 @if(!$tenant->isPendingPayment())
                                     <form method="POST" action="{{ $tenantUrl }}" target="_blank"
                                           class="inline-flex items-center m-0 p-0 shrink-0">
                                         @csrf
-                                        <button type="submit"
-                                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white dark:bg-indigo-950/60 dark:hover:bg-indigo-600 dark:text-indigo-300 dark:hover:text-white text-xs font-bold transition-all shadow-2xs active:scale-95 cursor-pointer shrink-0"
-                                                title="ورود مستقیم به پنل مدیریت سامانه (SSO)">
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
-                                                 viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                      d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
-                                            </svg>
-                                            <span>ورود</span>
-                                        </button>
+                                        <x-ui.link-button :arrow="false" :class="$lbIcon" data-prevent-double-click
+                                                          x-on:click="$el.closest('form').requestSubmit()"
+                                                          title="ورود مستقیم به پنل مدیریت سامانه (SSO)">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
+                                            <span class="max-2xl:sr-only">ورود</span>
+                                        </x-ui.link-button>
                                     </form>
                                 @endif
                                 @if($canRenew && !$tenant->isPendingPayment() && auth()->user()->can('resellerhub.tenants.renew'))
-                                    <button type="button"
+                                    <x-ui.link-button tone="emerald" :arrow="false" :class="$lbIcon"
                                             id="btn-renew-{{ $tenant->id }}"
-                                            @click="openRenewModalByElement($el)"
+                                            x-on:click="openRenewModalByElement($el)"
                                             data-id="{{ $tenant->id }}"
                                             data-name="{{ e($tenant->name) }}"
                                             data-subdomain="{{ e($displayUrl) }}"
@@ -453,14 +405,10 @@
                                             data-expires="{{ e($tenant->jalali_plan_expires_at ?? 'نامحدود') }}"
                                             data-periods="{{ e(json_encode($tPeriods, JSON_THROW_ON_ERROR)) }}"
                                             data-url="{{ route('reseller.tenants.renew', $tenant->id) }}"
-                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white dark:bg-emerald-950/60 dark:hover:bg-emerald-600 dark:text-emerald-300 dark:hover:text-white text-xs font-bold transition-all shadow-2xs cursor-pointer active:scale-95 shrink-0"
                                             title="تمدید اشتراک">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                        </svg>
-                                        <span>تمدید</span>
-                                    </button>
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                        <span class="max-2xl:sr-only">تمدید</span>
+                                    </x-ui.link-button>
                                 @endif
                             </div>
                         </td>
@@ -472,7 +420,7 @@
                                          toggle(el) {
                                              if (this.open) { this.open = false; return; }
                                              const rect = el.getBoundingClientRect();
-                                             const menuWidth = 205;
+                                             const menuWidth = 225;
                                              const menuHeight = 180;
                                              const margin = 6;
                                              const spaceBelow = window.innerHeight - rect.bottom;
@@ -515,11 +463,11 @@
                                              :style="'top: ' + coords.top + 'px; left: ' + coords.left + 'px;'"
                                              style="display: none;"
                                              dir="rtl"
-                                             class="fixed w-52 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200/90 dark:border-gray-700/80 shadow-2xl py-1.5 z-[99999] text-xs font-bold divide-y divide-gray-100 dark:divide-gray-700/60">
+                                             class="fixed w-56 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-xl p-1.5 z-[99999] text-xs font-bold divide-y divide-gray-100 dark:divide-gray-700/60">
 
                                             <div class="py-1">
                                                 <a href="{{ route('reseller.tenants.show', $tenant->id) }}"
-                                                   class="flex items-center gap-2 px-3.5 py-2 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/60 transition-colors">
+                                                   class="flex items-center gap-2 px-3 py-2 rounded-xl text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/60 transition-colors">
                                                     <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor"
                                                          viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round"
@@ -531,7 +479,7 @@
                                                     <span>مشاهده جزئیات سامانه</span>
                                                 </a>
                                                 <a href="{{ route('reseller.tenants.edit', $tenant->id) }}"
-                                                   class="flex items-center gap-2 px-3.5 py-2 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors">
+                                                   class="flex items-center gap-2 px-3 py-2 rounded-xl text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors">
                                                     <svg class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0"
                                                          fill="none" stroke="currentColor"
                                                          viewBox="0 0 24 24">
@@ -543,7 +491,7 @@
                                                 </a>
                                                 @if($tenant->subAccount)
                                                     <a href="{{ route('reseller.sub-accounts.show', $tenant->subAccount->id) }}"
-                                                       class="flex items-center gap-2 px-3.5 py-2 text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/40 transition-colors">
+                                                       class="flex items-center gap-2 px-3 py-2 rounded-xl text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/40 transition-colors">
                                                         <svg class="w-4 h-4 text-purple-400" fill="none"
                                                              stroke="currentColor" viewBox="0 0 24 24">
                                                             <path stroke-linecap="round" stroke-linejoin="round"
@@ -567,7 +515,7 @@
                                                             data-owner="{{ e($tenant->subAccount?->name ?? '—') }}"
                                                             data-suspended="{{ $tenant->status === 'suspended' ? 'true' : 'false' }}"
                                                             data-url="{{ route('reseller.tenants.toggle-status', $tenant->id) }}"
-                                                            class="w-full flex items-center gap-2 px-3.5 py-2 text-start transition-colors cursor-pointer {{ $tenant->status === 'suspended' ? 'text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40' : 'text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40' }}">
+                                                            class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-start transition-colors cursor-pointer {{ $tenant->status === 'suspended' ? 'text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40' : 'text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40' }}">
                                                         @if($tenant->status === 'suspended')
                                                             <svg class="w-4 h-4 shrink-0" fill="none"
                                                                  viewBox="0 0 24 24" stroke="currentColor"
@@ -601,7 +549,7 @@
                                                                 subdomain: '{{ addslashes($displayUrl) }}',
                                                                 delete_url: '{{ route('reseller.tenants.destroy', $tenant->id) }}'
                                                             })"
-                                                            class="w-full flex items-center gap-2 px-3.5 py-2 text-start text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer">
+                                                            class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-start text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer">
                                                         <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24"
                                                              stroke="currentColor" stroke-width="2">
                                                             <path stroke-linecap="round" stroke-linejoin="round"
@@ -632,7 +580,7 @@
                                                                 ])->values(), JSON_THROW_ON_ERROR) }},
                                                                 delete_url: '{{ route('reseller.sub-accounts.destroy', $subAcc->id) }}'
                                                             })"
-                                                            class="w-full flex items-center gap-2 px-3.5 py-2 text-start text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer border-t border-gray-100 dark:border-gray-700/60">
+                                                            class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-start text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer border-t border-gray-100 dark:border-gray-700/60">
                                                         <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24"
                                                              stroke="currentColor" stroke-width="2">
                                                             <path stroke-linecap="round" stroke-linejoin="round"
@@ -652,7 +600,7 @@
                     @foreach($unassignedSubAccounts as $unassigned)
                         <tr class="group bg-amber-50/15 dark:bg-amber-950/10 hover:bg-amber-50/30 dark:hover:bg-amber-950/20 transition-all duration-200"
                             id="row-unassigned-{{ $unassigned->id }}">
-                            <td class="py-4 px-4 sm:px-5 relative">
+                            <td class="py-4 px-4 relative">
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-2 flex-wrap">
                                         <a href="{{ route('reseller.sub-accounts.show', $unassigned->id) }}"
@@ -663,15 +611,15 @@
                                     </div>
                                 </div>
                             </td>
-                            <td class="py-4 px-4 sm:px-5">
+                            <td class="py-4 px-4">
                                 <x-ui.badge variant="emerald" size="md">فعال</x-ui.badge>
                             </td>
                             {{-- KYC column (unassigned users have no system yet) --}}
-                            <td class="py-4 px-4 sm:px-5"></td>
-                            <td class="py-4 px-4 sm:px-5">
+                            <td class="py-4 px-4"></td>
+                            <td class="py-4 px-4">
                                 <div class="flex items-center gap-2.5 whitespace-nowrap text-gray-400">
                                     <span
-                                        class="w-8 h-8 rounded-xl bg-gray-50/60 dark:bg-gray-800/30 text-gray-400 flex items-center justify-center shrink-0 border border-dashed border-gray-200 dark:border-gray-700">
+                                        class="text-gray-400 flex items-center justify-center shrink-0">
                                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                   d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -683,37 +631,22 @@
                                     </div>
                                 </div>
                             </td>
-                            <td class="py-4 px-4 sm:px-5">
+                            <td class="py-4 px-4">
                                 <div class="flex items-center gap-2.5 whitespace-nowrap text-gray-400">
-                                    <span
-                                        class="w-8 h-8 rounded-xl bg-gray-50/60 dark:bg-gray-800/30 text-gray-400 flex items-center justify-center shrink-0 border border-dashed border-gray-200 dark:border-gray-700">
-                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                  d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
-                                        </svg>
-                                    </span>
                                     <div class="min-w-0">
                                         <span class="text-xs font-bold text-gray-400 block">تخصیص‌ نیافته</span>
                                         <span class="text-[11px] text-gray-400 block">بدون اشتراک</span>
                                     </div>
                                 </div>
                             </td>
-                            <td class="py-4 px-4 sm:px-5">
-                                <span class="text-xs text-gray-400">—</span>
-                            </td>
-                            <td class="py-4 px-4 sm:px-5 text-end whitespace-nowrap">
+                            <td class="py-4 px-4 text-end whitespace-nowrap">
                                 <div class="inline-flex items-center justify-end gap-2 shrink-0">
                                     @can('resellerhub.tenants.create')
-                                        <a href="{{ route('reseller.tenants.create', ['sub_account_id' => $unassigned->id]) }}"
-                                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-xs"
-                                           title="ساخت سامانه برای این کاربر">
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
-                                                 viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                      d="M12 4v16m8-8H4"/>
-                                            </svg>
-                                            <span>تخصیص سامانه</span>
-                                        </a>
+                                        <x-ui.link-button variant="solid" :arrow="false" :class="$lbIcon" title="ساخت سامانه برای این کاربر"
+                                                          :href="route('reseller.tenants.create', ['sub_account_id' => $unassigned->id])">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                                            <span class="max-2xl:sr-only">تخصیص سامانه</span>
+                                        </x-ui.link-button>
                                     @endcan
 
                                     @can('resellerhub.sub-accounts.delete')
@@ -745,7 +678,7 @@
 
         {{-- Mobile Cards View (< md) --}}
         <div
-            class="md:hidden p-3.5 sm:p-4 space-y-3.5 bg-gray-50/60 dark:bg-gray-900/35 border-t border-gray-100 dark:border-gray-700/40">
+            class="md:hidden space-y-3.5">
             @foreach($tenants as $tenant)
                 @php
                     $tenantUrl = route('reseller.tenants.login-as', $tenant->id);
@@ -784,23 +717,18 @@
                     }
 
                     $mPkgColor = $tPackage ? PackageColor::fromOrDefault($tPackage->color) : null;
-                    $mPkgIcon = $tPackage ? PackageIcon::fromOrDefault($tPackage->icon) : null;
                 @endphp
                 <div
-                    class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs hover:border-indigo-200 dark:hover:border-indigo-800/60 transition-all overflow-hidden"
+                    class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs hover:border-indigo-200 dark:hover:border-indigo-800/60 transition-colors"
                     id="card-tenant-{{ $tenant->id }}">
                     {{-- Header Partition: Title & Status --}}
                     <div
-                        class="p-3.5 sm:p-4 bg-gray-50/60 dark:bg-gray-900/35 border-b border-gray-100 dark:border-gray-700/40 flex items-start justify-between gap-3">
+                        class="p-3.5 sm:p-4 bg-gray-50/60 dark:bg-gray-900/35 border-b border-gray-100 dark:border-gray-700/40 rounded-t-2xl flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                         <div class="min-w-0 flex-1">
                             <a href="{{ route('reseller.tenants.show', $tenant->id) }}"
                                class="font-bold text-sm text-gray-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors truncate block">
                                 {{ $tenant->name ?: $tenant->subdomain }}
                             </a>
-                            <div class="flex items-center gap-1.5 mt-1 text-xs text-gray-500 dark:text-gray-400">
-                                <span class="truncate">{{ $displayUrl }}</span>
-                                <x-ui.copy-button :text="$fullTenantUrl" class="shrink-0" />
-                            </div>
                         </div>
 
                         {{-- Status Badge --}}
@@ -815,41 +743,36 @@
                                 <x-ui.badge variant="neutral">منقضی</x-ui.badge>
                             @endif
                         </div>
+
+                        {{-- Address: own full-width line, pinned to the card's left edge, copy right after the text --}}
+                        <div dir="ltr" class="basis-full min-w-0 flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+                            <span class="truncate">{{ $displayUrl }}</span>
+                            <x-ui.copy-button :text="$fullTenantUrl" :class="$copyPlain . ' shrink-0'" />
+                        </div>
                     </div>
 
                     {{-- Body Partition: Package & Expiration --}}
                     <div class="p-3.5 sm:p-4 flex items-center justify-between text-xs flex-wrap gap-3">
                         <div class="flex items-center gap-1.5">
-                            @if($tPackage && $mPkgColor && $mPkgIcon)
+                            @if($tPackage && $mPkgColor)
                                 <span
                                     class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold {{ $mPkgColor->lightClass() }}">
-                                    {!! $mPkgIcon->svg('w-3.5 h-3.5') !!}
                                     <span>{{ $tPackage->name }}</span>
                                 </span>
                             @elseif($tModulesCount > 0)
                                 <span
                                     class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-black bg-gradient-to-r from-violet-50 to-indigo-50 dark:from-violet-950/50 dark:to-indigo-950/50 text-violet-700 dark:text-violet-300 border border-violet-200/80 dark:border-violet-800/60 shadow-2xs">
-                                    <svg class="w-3.5 h-3.5 text-violet-600 dark:text-violet-400 shrink-0"
-                                         fill="currentColor" viewBox="0 0 20 20">
-                                        <path
-                                            d="M7 3a1 1 0 000 2h6a1 1 0 100-2H7zM4 7a1 1 0 011-1h10a1 1 0 110 2H5a1 1 0 01-1-1zM2 11a2 2 0 012-2h12a2 2 0 012 2v4a2 2 0 01-2 2H4a2 2 0 01-2-2v-4z"/>
-                                    </svg>
                                     <span>سفارشی ({{ reseller_fa_num($tModulesCount) }} ماژول)</span>
                                 </span>
                             @else
                                 <span
                                     class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400 border border-gray-200/80 dark:border-gray-700/60">
-                                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24"
-                                         stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                              d="M20 12H4"/>
-                                    </svg>
                                     <span>بدون پکیج</span>
                                 </span>
                             @endif
                         </div>
 
-                        <div class="text-start">
+                        <div class="text-start ms-auto">
                             @if($tenant->plan_expires_at)
                                 <span class="font-bold tabular-nums {{ $mDaysTextColor }}">
                                     {{ $mDaysText }}
@@ -862,29 +785,25 @@
 
                     {{-- Footer Partition: Complete 8-Action Operations on Mobile --}}
                     <div
-                        class="p-3 sm:p-3.5 bg-gray-50/60 dark:bg-gray-900/35 border-t border-gray-100 dark:border-gray-700/40 space-y-2">
+                        class="p-3 sm:p-3.5 bg-gray-50/60 dark:bg-gray-900/35 border-t border-gray-100 dark:border-gray-700/40 rounded-b-2xl space-y-2">
                         {{-- Row 1: Primary SSO & Renewal Actions --}}
                         <div class="flex items-center gap-2">
                             @if(!$tenant->isPendingPayment())
                                 <form method="POST" action="{{ $tenantUrl }}" target="_blank" class="flex-1 m-0 p-0">
                                     @csrf
-                                    <button type="submit"
-                                            class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white dark:bg-indigo-950/60 dark:hover:bg-indigo-600 dark:text-indigo-300 dark:hover:text-white border border-indigo-100 dark:border-indigo-900/40 text-xs font-bold transition-all shadow-2xs active:scale-95 cursor-pointer whitespace-nowrap"
-                                            title="ورود مستقیم به پنل مدیریت سامانه (SSO)">
-                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor"
-                                             viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                  d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
-                                        </svg>
-                                        <span>ورود سریع</span>
-                                    </button>
+                                    <x-ui.link-button :arrow="false" :class="$lbIcon . ' w-full justify-center py-2'" data-prevent-double-click
+                                                      x-on:click="$el.closest('form').requestSubmit()"
+                                                      title="ورود مستقیم به پنل مدیریت سامانه (SSO)">
+                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
+                                        ورود سریع
+                                    </x-ui.link-button>
                                 </form>
                             @endif
 
                             @if($canRenew && !$tenant->isPendingPayment() && auth()->user()->can('resellerhub.tenants.renew'))
-                                <button type="button"
+                                <x-ui.link-button tone="emerald" :arrow="false" :class="$lbIcon . ' flex-1 justify-center py-2'"
                                         id="btn-renew-m-{{ $tenant->id }}"
-                                        @click="openRenewModalByElement($el)"
+                                        x-on:click="openRenewModalByElement($el)"
                                         data-id="{{ $tenant->id }}"
                                         data-name="{{ e($tenant->name) }}"
                                         data-subdomain="{{ e($displayUrl) }}"
@@ -892,201 +811,68 @@
                                         data-expires="{{ e($tenant->jalali_plan_expires_at ?? 'نامحدود') }}"
                                         data-periods="{{ e(json_encode($tPeriods, JSON_THROW_ON_ERROR)) }}"
                                         data-url="{{ route('reseller.tenants.renew', $tenant->id) }}"
-                                        class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white dark:bg-emerald-950/60 dark:hover:bg-emerald-600 dark:text-emerald-300 dark:hover:text-white border border-emerald-100 dark:border-emerald-900/40 text-xs font-bold transition-all shadow-2xs cursor-pointer active:scale-95 whitespace-nowrap"
                                         title="تمدید سفارش">
-                                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor"
-                                         viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                              d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                    </svg>
-                                    <span>تمدید سفارش</span>
-                                </button>
+                                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    تمدید سفارش
+                                </x-ui.link-button>
                             @endif
                         </div>
 
                         {{-- Row 2: Secondary Details, Edit & More Operations Dropdown --}}
                         <div class="flex items-center gap-2">
-                            <a href="{{ route('reseller.tenants.show', $tenant->id) }}"
-                               class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-gray-50 text-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700/60 dark:text-gray-200 border border-gray-200 dark:border-gray-700 text-xs font-bold transition-all shadow-2xs cursor-pointer active:scale-95 whitespace-nowrap"
-                               title="مشاهده جزئیات سامانه">
-                                <svg class="w-3.5 h-3.5 text-gray-500 dark:text-gray-400 shrink-0" fill="none"
-                                     stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                          d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                </svg>
-                                <span>جزئیات</span>
-                            </a>
+                            <x-ui.link-button tone="gray" :arrow="false" :class="$lbIcon . ' flex-1 justify-center py-2'"
+                                              :href="route('reseller.tenants.show', $tenant->id)" title="مشاهده جزئیات سامانه">
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                جزئیات
+                            </x-ui.link-button>
 
-                            <a href="{{ route('reseller.tenants.edit', $tenant->id) }}"
-                               class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/40 text-xs font-bold transition-all shadow-2xs cursor-pointer active:scale-95 whitespace-nowrap"
-                               title="ویرایش اطلاعات سامانه">
-                                <svg class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" fill="none"
-                                     stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                          d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                                </svg>
-                                <span>ویرایش</span>
-                            </a>
+                            <x-ui.link-button tone="amber" :arrow="false" :class="$lbIcon . ' flex-1 justify-center py-2'"
+                                              :href="route('reseller.tenants.edit', $tenant->id)" title="ویرایش اطلاعات سامانه">
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                ویرایش
+                            </x-ui.link-button>
 
-                            {{-- 3-Dots Menu Button --}}
-                            <div class="relative inline-flex items-center text-start shrink-0"
-                                 x-data="{
-                                     open: false,
-                                     coords: { top: 0, left: 0 },
-                                     toggle(el) {
-                                         if (this.open) { this.open = false; return; }
-                                         const rect = el.getBoundingClientRect();
-                                         const menuWidth = 220;
-                                         const menuHeight = 220;
-                                         const margin = 6;
-                                         const spaceBelow = window.innerHeight - rect.bottom;
-                                         const spaceAbove = rect.top;
-
-                                         let top = (spaceBelow >= menuHeight + margin || spaceBelow >= spaceAbove)
-                                             ? (rect.bottom + margin)
-                                             : (rect.top - menuHeight - margin);
-
-                                         let left = rect.left;
-                                         if (left + menuWidth > window.innerWidth - 12) {
-                                             left = window.innerWidth - menuWidth - 12;
-                                         }
-                                         if (left < 12) { left = 12; }
-
-                                         this.coords = { top: Math.round(top), left: Math.round(left) };
-                                         this.open = true;
-                                     }
-                                 }">
-                                <x-ui.action-button x-on:click.stop="toggle($el)" title="سایر اقدامات" aria-label="سایر اقدامات">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                              d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/>
-                                    </svg>
-                                    </x-ui.action-button>
-
-                                <template x-teleport="body">
-                                    <div x-show="open"
-                                         data-tenant-dropdown="true"
-                                         @click.outside="open = false"
-                                         @scroll.window.capture="open = false"
-                                         @resize.window="open = false"
-                                         @keydown.escape.window="open = false"
-                                         x-transition:enter="transition ease-out duration-100"
-                                         x-transition:enter-start="transform opacity-0 scale-95"
-                                         x-transition:enter-end="transform opacity-100 scale-100"
-                                         x-transition:leave="transition ease-in duration-75"
-                                         x-transition:leave-start="transform opacity-100 scale-100"
-                                         x-transition:leave-end="transform opacity-0 scale-95"
-                                         :style="'top: ' + coords.top + 'px; left: ' + coords.left + 'px;'"
-                                         style="display: none;"
-                                         dir="rtl"
-                                         class="fixed w-56 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200/90 dark:border-gray-700/80 shadow-2xl py-1.5 z-[99999] text-xs font-bold divide-y divide-gray-100 dark:divide-gray-700/60">
-
-                                        {{-- SubAccount Profile Link --}}
-                                        @if($tenant->subAccount)
-                                            <div class="py-1">
-                                                <a href="{{ route('reseller.sub-accounts.show', $tenant->subAccount->id) }}"
-                                                   class="flex items-center gap-2 px-3.5 py-2 text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/40 transition-colors">
-                                                    <svg class="w-4 h-4 text-purple-400 shrink-0" fill="none"
-                                                         stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                              stroke-width="2"
-                                                              d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-                                                    </svg>
-                                                    <span>مشاهده پرونده کاربر خریدار</span>
-                                                </a>
-                                            </div>
-                                        @endif
-
-                                        {{-- Suspend / Unsuspend --}}
-                                        @if(!$tenant->isPendingPayment() && auth()->user()->can('resellerhub.tenants.toggle-status'))
-                                            <div class="py-1">
-                                                <button type="button"
-                                                        id="btn-toggle-m-{{ $tenant->id }}"
-                                                        @click="open = false; openSuspendModalByElement($el)"
-                                                        data-id="{{ $tenant->id }}"
-                                                        data-name="{{ e($tenant->name) }}"
-                                                        data-subdomain="{{ e($displayUrl) }}"
-                                                        data-owner="{{ e($tenant->subAccount?->name ?? '—') }}"
-                                                        data-suspended="{{ $tenant->status === 'suspended' ? 'true' : 'false' }}"
-                                                        data-url="{{ route('reseller.tenants.toggle-status', $tenant->id) }}"
-                                                        class="w-full flex items-center gap-2 px-3.5 py-2 text-start transition-colors cursor-pointer {{ $tenant->status === 'suspended' ? 'text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40' : 'text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40' }}">
-                                                    @if($tenant->status === 'suspended')
-                                                        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24"
-                                                             stroke="currentColor" stroke-width="2">
-                                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                                  d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/>
-                                                        </svg>
-                                                        <span>رفع مسدودیت سامانه</span>
-                                                    @else
-                                                        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24"
-                                                             stroke="currentColor" stroke-width="2">
-                                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                                  d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zM10 7a2 2 0 114 0v4h-4V7z"/>
-                                                        </svg>
-                                                        <span>مسدودسازی موقت سامانه</span>
-                                                    @endif
-                                                </button>
-                                            </div>
-                                        @endif
-
-                                        {{-- Delete Actions Section --}}
-                                        <div class="py-1">
-                                            {{-- 1. Delete Tenant --}}
-                                            @can('resellerhub.tenants.delete')
-                                                <button type="button"
-                                                        id="btn-tenant-delete-m-{{ $tenant->id }}"
-                                                        @click="open = false; openTenantDeleteModal({
-                                                        id: {{ $tenant->id }},
-                                                        name: '{{ addslashes($tenant->name ?: $tenant->subdomain) }}',
-                                                        subdomain: '{{ addslashes($displayUrl) }}',
-                                                        delete_url: '{{ route('reseller.tenants.destroy', $tenant->id) }}'
-                                                    })"
-                                                        class="w-full flex items-center gap-2 px-3.5 py-2 text-start text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer">
-                                                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24"
-                                                         stroke="currentColor" stroke-width="2">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                                    </svg>
-                                                    <span>حذف این سامانه</span>
-                                                </button>
-                                            @endcan
-
-                                            {{-- 2. Delete SubAccount (If attached to buyer) --}}
-                                            @if($tenant->subAccount && auth()->user()->can('resellerhub.sub-accounts.delete'))
-                                                @php
-                                                    $mSubAcc = $tenant->subAccount;
-                                                    $mConnTenants = $mSubAcc->getConnectedTenants();
-                                                @endphp
-                                                <button type="button"
-                                                        id="btn-subaccount-delete-m-{{ $tenant->id }}"
-                                                        @click="open = false; openSubAccountDeleteModal({
-                                                        id: {{ $mSubAcc->id }},
-                                                        name: '{{ addslashes($mSubAcc->name) }}',
-                                                        company: '{{ addslashes($mSubAcc->company_name ?? '') }}',
-                                                        tenants_count: {{ $mConnTenants->count() }},
-                                                        tenants: {{ json_encode($mConnTenants->map(fn($t) => [
-                                                            'id' => $t->id,
-                                                            'name' => $t->name ?: $t->subdomain,
-                                                            'subdomain' => $t->subdomain,
-                                                            'status' => $t->status,
-                                                        ])->values(), JSON_THROW_ON_ERROR) }},
-                                                        delete_url: '{{ route('reseller.sub-accounts.destroy', $mSubAcc->id) }}'
-                                                    })"
-                                                        class="w-full flex items-center gap-2 px-3.5 py-2 text-start text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer border-t border-gray-100 dark:border-gray-700/60">
-                                                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24"
-                                                         stroke="currentColor" stroke-width="2">
-                                                        <path stroke-linecap="round" stroke-linejoin="round"
-                                                              d="M13 7a4 4 0 11-8 0 4 4 0 018 0zM9 14a6 6 0 00-6 6v1h12v-1a6 6 0 00-6-6zM17 9l4 4m0-4l-4 4"/>
-                                                    </svg>
-                                                    <span>حذف کاربر زیرمجموعه</span>
-                                                </button>
-                                            @endif
-                                        </div>
-                                    </div>
-                                </template>
-                            </div>
+                            {{-- More actions (x-ui.kebab-menu) --}}
+                            <x-ui.kebab-menu label="سایر اقدامات" width="w-56">
+                                @if($tenant->subAccount)
+                                    <x-portal.dropdown-item icon="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                                                            :href="route('reseller.sub-accounts.show', $tenant->subAccount->id)">مشاهده پرونده کاربر خریدار</x-portal.dropdown-item>
+                                @endif
+                                @if(!$tenant->isPendingPayment() && auth()->user()->can('resellerhub.tenants.toggle-status'))
+                                    <x-portal.dropdown-item :icon="$tenant->status === 'suspended' ? 'M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z' : 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zM10 7a2 2 0 114 0v4h-4V7z'"
+                                            id="btn-toggle-m-{{ $tenant->id }}"
+                                            x-on:click="openSuspendModalByElement($el)"
+                                            data-id="{{ $tenant->id }}"
+                                            data-name="{{ e($tenant->name) }}"
+                                            data-subdomain="{{ e($displayUrl) }}"
+                                            data-owner="{{ e($tenant->subAccount?->name ?? '—') }}"
+                                            data-suspended="{{ $tenant->status === 'suspended' ? 'true' : 'false' }}"
+                                            data-url="{{ route('reseller.tenants.toggle-status', $tenant->id) }}">{{ $tenant->status === 'suspended' ? 'رفع مسدودیت سامانه' : 'مسدودسازی موقت سامانه' }}</x-portal.dropdown-item>
+                                @endif
+                                @can('resellerhub.tenants.delete')
+                                    <x-portal.dropdown-item icon="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" :danger="true"
+                                            id="btn-tenant-delete-m-{{ $tenant->id }}"
+                                            x-on:click="openTenantDeleteModal({ id: {{ $tenant->id }}, name: '{{ addslashes($tenant->name ?: $tenant->subdomain) }}', subdomain: '{{ addslashes($displayUrl) }}', delete_url: '{{ route('reseller.tenants.destroy', $tenant->id) }}' })">حذف این سامانه</x-portal.dropdown-item>
+                                @endcan
+                                @if($tenant->subAccount && auth()->user()->can('resellerhub.sub-accounts.delete'))
+                                    @php
+                                        $mSubAcc = $tenant->subAccount;
+                                        $mConnTenants = $mSubAcc->getConnectedTenants();
+                                        $mSubAccPayload = [
+                                            'id' => $mSubAcc->id,
+                                            'name' => $mSubAcc->name,
+                                            'company' => $mSubAcc->company_name ?? '',
+                                            'tenants_count' => $mConnTenants->count(),
+                                            'tenants' => $mConnTenants->map(fn($t) => ['id' => $t->id, 'name' => $t->name ?: $t->subdomain, 'subdomain' => $t->subdomain, 'status' => $t->status])->values(),
+                                            'delete_url' => route('reseller.sub-accounts.destroy', $mSubAcc->id),
+                                        ];
+                                    @endphp
+                                    <x-portal.dropdown-item icon="M13 7a4 4 0 11-8 0 4 4 0 018 0zM9 14a6 6 0 00-6 6v1h12v-1a6 6 0 00-6-6zM17 9l4 4m0-4l-4 4" :danger="true"
+                                            id="btn-subaccount-delete-m-{{ $tenant->id }}"
+                                            :data-payload="json_encode($mSubAccPayload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)"
+                                            x-on:click="openSubAccountDeleteModal(JSON.parse($el.dataset.payload))">حذف کاربر زیرمجموعه</x-portal.dropdown-item>
+                                @endif
+                            </x-ui.kebab-menu>
                         </div>
                     </div>
                 </div>
@@ -1095,10 +881,10 @@
             @if(isset($unassignedSubAccounts) && $unassignedSubAccounts->isNotEmpty())
                 @foreach($unassignedSubAccounts as $unassigned)
                     <div
-                        class="bg-white dark:bg-gray-800 rounded-2xl border border-amber-200/80 dark:border-amber-800/60 shadow-xs overflow-hidden"
+                        class="bg-white dark:bg-gray-800 rounded-2xl border border-amber-200/80 dark:border-amber-800/60 shadow-xs"
                         id="card-unassigned-{{ $unassigned->id }}">
                         <div
-                            class="p-3.5 sm:p-4 bg-amber-50/40 dark:bg-amber-950/20 border-b border-amber-100 dark:border-amber-900/40 flex items-center justify-between">
+                            class="p-3.5 sm:p-4 bg-amber-50/40 dark:bg-amber-950/20 border-b border-amber-100 dark:border-amber-900/40 rounded-t-2xl flex items-center justify-between gap-3">
                             <a href="{{ route('reseller.sub-accounts.show', $unassigned->id) }}"
                                class="font-bold text-sm text-gray-900 dark:text-white hover:text-purple-600 transition">
                                 {{ $unassigned->company_name ?: $unassigned->name }}
@@ -1107,33 +893,25 @@
                         </div>
                         <div class="p-3.5 sm:p-4 flex items-center justify-end gap-3">
                             <div class="flex items-center gap-2">
-                                <a href="{{ route('reseller.tenants.create', ['sub_account_id' => $unassigned->id]) }}"
-                                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-xs active:scale-95 whitespace-nowrap">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                              d="M12 4v16m8-8H4"/>
-                                    </svg>
-                                    <span>تخصیص سامانه</span>
-                                </a>
+                                <x-ui.link-button variant="solid" :arrow="false" :class="$lbIcon"
+                                                  :href="route('reseller.tenants.create', ['sub_account_id' => $unassigned->id])">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                                    تخصیص سامانه
+                                </x-ui.link-button>
                                 @can('resellerhub.sub-accounts.delete')
-                                    <button type="button"
+                                    <x-ui.link-button tone="rose" :arrow="false" :class="$lbIcon"
                                             id="btn-subaccount-delete-unassigned-m-{{ $unassigned->id }}"
-                                            @click="openSubAccountDeleteModal({
+                                            x-on:click="openSubAccountDeleteModal({
                                                 id: {{ $unassigned->id }},
                                                 name: '{{ addslashes($unassigned->name) }}',
                                                 company: '{{ addslashes($unassigned->company_name ?? '') }}',
                                                 tenants_count: 0,
                                                 tenants: [],
                                                 delete_url: '{{ route('reseller.sub-accounts.destroy', $unassigned->id) }}'
-                                            })"
-                                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-bold transition border border-rose-200/60 dark:border-rose-900/40 active:scale-95 cursor-pointer whitespace-nowrap">
-                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                             stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                        </svg>
-                                        <span>حذف</span>
-                                    </button>
+                                            })">
+                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                        حذف
+                                    </x-ui.link-button>
                                 @endcan
                             </div>
                         </div>
@@ -1147,4 +925,4 @@
             <x-ui.pagination :paginator="$tenants" item-label="سامانه" />
         </div>
     @endif
-</div>
+</x-ui.card>

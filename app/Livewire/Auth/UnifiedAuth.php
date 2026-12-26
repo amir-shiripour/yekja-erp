@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\MobileNumber;
 use App\Tenancy\Scopes\TenantUserScope;
 use App\Tenancy\TenantManager;
+use App\Tenancy\TenantRoleBoundary;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -286,9 +287,24 @@ class UnifiedAuth extends Component
             return null;
         }
 
-        $user = PostAuthRedirector::findUserByMobile($this->identifier);
+        $tenantManager = app(TenantManager::class);
+        $tenant = $tenantManager->getTenant();
+        $user = PostAuthRedirector::findUserByMobile($this->identifier, $tenant?->id);
 
         if ($user) {
+            if ($tenant) {
+                $boundary = app(TenantRoleBoundary::class);
+
+                if ((int) $user->tenant_id !== (int) $tenant->id
+                    || !$boundary->hasValidTenantIdentity($user)) {
+                    session()->forget(['auth.verified_mobile', 'auth.verified_at']);
+                    $this->code = '';
+                    $this->error = 'حساب کاربری شما متعلق به این سازمان یا کلینیک نمی‌باشد.';
+
+                    return null;
+                }
+            }
+
             $this->login($user);
 
             return redirect()->to($redirector->for($user));
@@ -296,7 +312,7 @@ class UnifiedAuth extends Component
 
         // A workspace login page only signs in its own members; new accounts
         // are created from the central site, never from a tenant's login page.
-        if (app(TenantManager::class)->hasTenant()) {
+        if ($tenantManager->hasTenant()) {
             session()->forget(['auth.verified_mobile', 'auth.verified_at']);
             $this->step = 'identifier';
             $this->code = '';
@@ -344,6 +360,16 @@ class UnifiedAuth extends Component
             session()->forget(['auth.verified_mobile', 'auth.verified_at']);
             $this->step = 'identifier';
             $this->error = 'زمان تایید شماره به پایان رسید. دوباره تلاش کنید.';
+            return null;
+        }
+
+        // Accounts are created on the central site only, even if a Livewire
+        // client calls completeSignup directly while a tenant context is bound.
+        if (app(TenantManager::class)->hasTenant()) {
+            session()->forget(['auth.verified_mobile', 'auth.verified_at']);
+            $this->step = 'identifier';
+            $this->error = 'ایجاد حساب جدید در صفحه ورود سازمان‌ها امکان‌پذیر نیست.';
+
             return null;
         }
 
@@ -508,12 +534,29 @@ class UnifiedAuth extends Component
         // The active website theme may ship its own markup for this flow.
         $theme = strtolower((string) (function_exists('get_setting') ? get_setting('app_theme', 'default') : 'default'));
 
+        // A tenant workspace can pin its own public auth theme via web_theme_key.
+        try {
+            $tenantManager = app(TenantManager::class);
+            if ($tenantManager->hasTenant()) {
+                $tenant = $tenantManager->getTenant();
+                $settings = is_array($tenant->settings ?? null) ? $tenant->settings : [];
+                $appearance = is_array($settings['appearance'] ?? null) ? $settings['appearance'] : [];
+                $tenantTheme = strtolower(trim((string) ($appearance['web_theme_key'] ?? '')));
+                if (preg_match('/^[a-z0-9_-]+$/', $tenantTheme)) {
+                    $theme = $tenantTheme;
+                }
+            }
+        } catch (Throwable) {
+        }
+
         return view(view()->exists("themes.{$theme}.auth.unified-auth") ? "themes.{$theme}.auth.unified-auth" : 'livewire.auth.unified-auth');
     }
 
     protected function login(User $user): void
     {
-        Auth::login($user, true);
+        // Never write a host-wide remember cookie from a workspace login: it
+        // would survive across path-based tenants and browser tabs.
+        Auth::login($user, !app(TenantManager::class)->hasTenant());
 
         session()->regenerate();
 

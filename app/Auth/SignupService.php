@@ -5,6 +5,7 @@ namespace App\Auth;
 use App\Models\User;
 use App\Support\MobileNumber;
 use App\Tenancy\Scopes\TenantUserScope;
+use App\Tenancy\TenantRoleBoundary;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -49,12 +50,29 @@ class SignupService
     public function createAccount(array $attributes, ?Role $role = null, array $customFields = []): User
     {
         return DB::transaction(function () use ($attributes, $role, $customFields) {
+            $tenantId = $attributes['tenant_id'] ?? null;
+            $boundary = app(TenantRoleBoundary::class);
+
+            // Public sign-up may only ever receive a boundary-safe role. A
+            // tenant-bound account must never carry a platform-only role, and
+            // platform-only roles (including the shared ceiling "admin") are
+            // not self-service registration roles at all.
+            if ($role) {
+                if (!$boundary->isPublicRegistrationRole((string) $role->name)) {
+                    throw new \InvalidArgumentException('Role is not allowed for public registration.');
+                }
+
+                if ($tenantId !== null && $boundary->isPlatformOnlyRole((string) $role->name)) {
+                    throw new \InvalidArgumentException('Platform role cannot be assigned to a workspace member.');
+                }
+            }
+
             $user = User::create([
                 'name' => trim((string) $attributes['name']),
                 'mobile' => $attributes['mobile'] ?? null,
                 'email' => $attributes['email'],
                 'password' => $attributes['password'] ?? Hash::make(Str::random(40)),
-                'tenant_id' => $attributes['tenant_id'] ?? null,
+                'tenant_id' => $tenantId,
             ]);
 
             // Direct workspace sign-up starts with no role: provisioning then
@@ -81,6 +99,15 @@ class SignupService
     public function provisionWorkspace(User $user): ?string
     {
         if (!$this->workspaceAvailable()) {
+            return null;
+        }
+
+        $boundary = app(TenantRoleBoundary::class);
+
+        if (!empty($user->tenant_id)
+            || $boundary->isPlatformStaff($user)
+            || $boundary->hasPlatformOnlyRole($user)
+            || !$boundary->canBindToTenant($user, null)) {
             return null;
         }
 

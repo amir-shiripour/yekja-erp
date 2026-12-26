@@ -109,7 +109,7 @@ class InvoiceController extends Controller
         $statuses = Status::whereIn('type', ['invoice', 'payment'])->orderBy('sort_order')->get();
 
         $customers = Client::orderBy('full_name')->get();
-        $currency = Setting::where('key', 'currency')->value('value') ?? 'toman';
+        $currency = get_setting('currency') ?? 'toman';
         $showFreeForZero = (bool)(Setting::where('key', 'services_show_free_for_zero_invoices')->value('value') ?? false);
 
         return view('services::invoices.index', compact(
@@ -142,7 +142,7 @@ class InvoiceController extends Controller
         $proformas = $query->paginate(20)->withQueryString();
 
         $customers = Client::orderBy('full_name')->get();
-        $currency = Setting::where('key', 'currency')->value('value') ?? 'toman';
+        $currency = get_setting('currency') ?? 'toman';
 
         return view('services::proformas.index', compact('proformas', 'customers', 'currency'));
     }
@@ -277,7 +277,7 @@ class InvoiceController extends Controller
     {
         $this->authorize('create', Invoice::class);
 
-        $settings = Setting::pluck('value', 'key')->toArray();
+        $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
         $currency = $settings['currency'] ?? $settings['payment_currency'] ?? 'toman';
         $defaultTaxRate = $settings['services_default_tax_rate'] ?? 9;
         $taxMode = $settings['services_tax_mode'] ?? 'invoice';
@@ -508,7 +508,7 @@ class InvoiceController extends Controller
             $data = $request->validated();
             $isProforma = $data['invoice_type'] === 'proforma';
 
-        $settings = Setting::pluck('value', 'key')->toArray();
+        $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
         $taxMode = $settings['services_tax_mode'] ?? 'invoice';
         $taxApplyCustomFields = !empty($settings['services_tax_apply_custom_fields']);
 
@@ -647,7 +647,7 @@ class InvoiceController extends Controller
 
         $invoice->load('items.service.customFields', 'customer', 'status', 'activities.user');
 
-        $settings = Setting::pluck('value', 'key')->toArray();
+        $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
         $currency = $settings['currency'] ?? 'toman';
         $activePaymentMethods = $this->activePaymentMethods($settings);
         $zarinpalActive = !empty($settings['zarinpal_active']);
@@ -680,7 +680,7 @@ class InvoiceController extends Controller
 
         $invoice->load('items.service.customFields');
 
-        $settings = Setting::pluck('value', 'key')->toArray();
+        $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
         $inst = $this->installmentSettings($settings);
 
         $invoiceStatuses = Status::whereIn('type', ['invoice', 'payment'])->orderBy('sort_order')->get();
@@ -722,7 +722,7 @@ class InvoiceController extends Controller
 
         $data = $request->validated();
 
-        $settings = Setting::pluck('value', 'key')->toArray();
+        $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
         $taxMode = $settings['services_tax_mode'] ?? 'invoice';
         $taxApplyCustomFields = !empty($settings['services_tax_apply_custom_fields']);
 
@@ -873,7 +873,7 @@ class InvoiceController extends Controller
         }
 
         $invoice->load('items.service', 'customer', 'status');
-        $settings = Setting::pluck('value', 'key')->toArray();
+        $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
         $servicesCurrency = strtolower($invoice->currency ?? $settings['currency'] ?? 'toman');
         $paymentCurrency = strtolower($settings['payment_currency'] ?? 'toman');
 
@@ -958,7 +958,7 @@ class InvoiceController extends Controller
         try {
             $invoice->refresh();
 
-        $settings = Setting::pluck('value', 'key')->toArray();
+        $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
         $servicesCurrency = strtolower($invoice->currency ?? $settings['currency'] ?? 'toman');
         $paymentCurrency = strtolower($settings['payment_currency'] ?? 'toman');
 
@@ -1561,7 +1561,7 @@ class InvoiceController extends Controller
         $invoice->status_id = $status->id;
 
         if ($status->convertsToInvoice() && !$invoice->invoice_number) {
-            $settings = Setting::pluck('value', 'key')->toArray();
+            $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
             $invoiceAuto = !empty($settings['services_invoice_auto_numbering']) || !empty($settings['services_invoice_auto']);
             $invoiceNumber = $invoiceAuto ? Invoice::generateNumber() : null;
 
@@ -1701,7 +1701,7 @@ class InvoiceController extends Controller
 
         $invoice->load('items.service.customFields', 'customer', 'status', 'payments');
 
-        $settings = Setting::pluck('value', 'key')->toArray();
+        $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
         $currency = $settings['currency'] ?? 'toman';
         $sellerInfo = $this->sellerInfo();
         [$siteName, $appLogo] = $this->siteBrand($settings, $sellerInfo);
@@ -1721,7 +1721,7 @@ class InvoiceController extends Controller
         @ini_set('memory_limit', '512M');
         $invoice->load('items.service.customFields', 'customer', 'status', 'payments');
 
-        $settings = Setting::pluck('value', 'key')->toArray();
+        $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
         $currency = $settings['currency'] ?? 'toman';
         $sellerInfo = $this->sellerInfo();
         [$siteName, $appLogo] = $this->siteBrand($settings, $sellerInfo);
@@ -1824,7 +1824,7 @@ class InvoiceController extends Controller
                 return back()->with('error', 'این پیش‌فاکتور قبلاً به فاکتور تبدیل شده است.');
             }
 
-            $settings = Setting::pluck('value', 'key')->toArray();
+            $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
             $invoiceAuto = !empty($settings['services_invoice_auto_numbering']) || !empty($settings['services_invoice_auto']);
             $invoiceNumber = $request->invoice_number;
 
@@ -2381,7 +2381,7 @@ class InvoiceController extends Controller
 
     private function sellerInfo(): array
     {
-        $s = Setting::all()->pluck('value', 'key');
+        $s = collect(app(\Modules\Settings\Services\TenantSettingsService::class)->all());
 
         $pick = function (array $keys) use ($s) {
             foreach ($keys as $key) {

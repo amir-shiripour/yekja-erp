@@ -106,6 +106,7 @@
                         <option value="select" @selected($fieldType==='select' )>منوی افتادنی (select)</option>
                         <option value="radio" @selected($fieldType==='radio' )>دکمه رادیویی / تک‌انتخابی (radio)</option>
                         <option value="checkbox" @selected($fieldType==='checkbox' )>چک‌باکس / چندانتخابی (checkbox)</option>
+                        <option value="range" @selected($fieldType==='range' )>اسلایدر بازه‌ای (range) — گزینه‌ها: حداقل,حداکثر</option>
                         <option value="select-user-by-role" @selected($fieldType==='select-user-by-role' )>انتخاب کاربر بر اساس نقش (select-user-by-role)</option>
                     </select>
                 </div>
@@ -346,6 +347,7 @@
                         <option value="select">منوی افتادنی (select)</option>
                         <option value="radio">دکمه رادیویی / تک‌انتخابی (radio)</option>
                         <option value="checkbox">چک‌باکس / چندانتخابی (checkbox)</option>
+                        <option value="range">اسلایدر بازه‌ای (range) — گزینه‌ها: حداقل,حداکثر</option>
                         <option value="select-user-by-role">انتخاب کاربر بر اساس نقش (select-user-by-role)</option>
                     </select>
                 </div>
