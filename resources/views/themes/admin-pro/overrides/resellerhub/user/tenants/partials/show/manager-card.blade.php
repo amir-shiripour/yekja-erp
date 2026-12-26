@@ -60,10 +60,7 @@
                                 <div class="flex items-center gap-2 min-w-0">
                                     <span
                                         class="font-bold text-gray-800 dark:text-gray-200 truncate">مرحله {{ reseller_fa_num($kSub->tier) }}</span>
-                                    <span
-                                        class="px-2 py-0.5 rounded-md border text-[10px] font-bold {{ $kSub->statusEnum()->badgeClass() }}">
-                                        {{ $kSub->statusEnum()->label() }}
-                                    </span>
+                                    <x-ui.badge :variant="match ($kSub->statusEnum()->value) { 'approved' => 'emerald', 'rejected' => 'rose', 'pending' => 'amber', default => 'gray' }">{{ $kSub->statusEnum()->label() }}</x-ui.badge>
                                 </div>
                                 @if($kSub->isPending())
                                     <form method="POST" action="{{ route('reseller.kyc.approve', $kSub->id) }}"

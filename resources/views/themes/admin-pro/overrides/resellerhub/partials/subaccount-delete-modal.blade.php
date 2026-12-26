@@ -41,16 +41,24 @@
                 <span class="text-xs font-bold text-gray-700 dark:text-gray-300 block"
                       x-text="connectedTenantsTitle()"></span>
                 <div
-                    class="max-h-36 overflow-y-auto rounded-2xl border border-gray-200/80 dark:border-gray-700/60 bg-gray-50/60 dark:bg-gray-900/35 divide-y divide-gray-100 dark:divide-gray-700/50 p-1.5 text-xs">
-                    <template x-for="t in (subAccount?.tenants || [])" :key="t.id">
-                        <div
+                    class="rounded-2xl border border-gray-200/80 dark:border-gray-700/60 bg-gray-50/60 dark:bg-gray-900/35 divide-y divide-gray-100 dark:divide-gray-700/50 p-1.5 text-xs">
+                    {{-- no inner scroll: the first 6, the rest unfolds --}}
+                    <template x-for="(t, i) in (subAccount?.tenants || [])" :key="t.id">
+                        <div x-show="i < 6 || showAllTenants" x-collapse
                             class="px-3 py-2 rounded-lg flex items-center justify-between gap-3 hover:bg-white dark:hover:bg-gray-700/60 transition-colors">
-                            <span class="font-black text-gray-800 dark:text-gray-200 truncate"
+                            <span class="shrink-0 max-w-1/2 font-black text-gray-800 dark:text-gray-200 wrap-anywhere"
                                   x-text="t.name || t.subdomain"></span>
                             <span
-                                class="font-mono text-xs text-gray-500 dark:text-gray-400 dir-ltr shrink-0 bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded-md"
+                                class="font-mono text-xs text-gray-500 dark:text-gray-400 dir-ltr min-w-0 break-all bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded-md"
                                 x-text="t.subdomain"></span>
                         </div>
+                    </template>
+                    <template x-if="(subAccount?.tenants || []).length > 6">
+                        <button type="button" @click="showAllTenants = !showAllTenants" :aria-expanded="showAllTenants.toString()"
+                                class="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-lg font-bold text-gray-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-700/60 transition-colors cursor-pointer">
+                            <span x-text="showAllTenants ? 'نمایش کمتر' : 'نمایش بیشتر (' + toPersianDigits(subAccount.tenants.length - 6) + ')'"></span>
+                            <svg class="w-3.5 h-3.5 transition-transform duration-300" :class="showAllTenants && 'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </button>
                     </template>
                 </div>
             </div>
@@ -169,6 +177,7 @@
             holdProgress: 0,
             isHolding: false,
             holdDuration: 1600, // 1.6 seconds (dqnamo style)
+            showAllTenants: false,
             holdStartTime: null,
             animFrame: null,
 
@@ -197,6 +206,7 @@
             init() {
                 window.openSubAccountDeleteModal = (data) => {
                     this.subAccount = data;
+                    this.showAllTenants = false;
                     this.resetAll();
                     this.open = true;
                 };
