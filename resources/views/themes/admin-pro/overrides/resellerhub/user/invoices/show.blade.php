@@ -91,11 +91,6 @@
     ]);
 
     // related-document banners (item addition / upgrade / renewal)
-    $tones = [
-        'emerald' => 'bg-emerald-50/50 dark:bg-emerald-950/15 border-emerald-100 dark:border-emerald-900/40',
-        'sky' => 'bg-sky-50/50 dark:bg-sky-950/15 border-sky-100 dark:border-sky-900/40',
-        'purple' => 'bg-purple-50/50 dark:bg-purple-950/15 border-purple-100 dark:border-purple-900/40',
-    ];
     $icon = [
         'invoice' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
         'card' => 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z',
@@ -116,7 +111,7 @@
         'check' => 'M5 13l4 4L19 7',
         'warn' => 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z',
         'info' => 'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
-        'bag' => 'M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z',
+        'link' => 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1',
         'gear' => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z',
         'bars' => 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
         'down' => 'M19 9l-7 7-7-7',
@@ -127,15 +122,12 @@
         $link = $orderModel
             ? [route('reseller.orders.show', $orderModel->id), 'مشاهده سفارش مرتبط']
             : ($invoice->parentInvoice ? [route('reseller.invoices.show', $invoice->parentInvoice->id), 'مشاهده فاکتور پایه'] : null);
-        $banners[] = ['tone' => 'emerald', 'icon' => $icon['plus'], 'title' => 'این صورتحساب جهت افزودن ماژول / قابلیت به سفارش صادر گردیده است',
-            'tip' => 'این سند بابت افزودن ماژول‌ها و دسترسی‌های جدید به سامانه CRM می‌باشد.', 'links' => $link ? [$link] : []];
+        $banners[] = ['title' => 'این صورتحساب جهت افزودن ماژول / قابلیت به سفارش صادر گردیده است', 'links' => $link ? [$link] : []];
     } elseif ($invoice->parentInvoice) {
         $banners[] = $invoice->isUpgrade()
-            ? ['tone' => 'emerald', 'icon' => $icon['up'], 'title' => 'این صورتحساب جهت ارتقای پکیج صادر گردیده است',
-               'tip' => 'این سند بابت مابه‌التفاوت ارتقای پکیج سامانه CRM نسبت به فاکتور قبلی می‌باشد.',
+            ? ['title' => 'این صورتحساب جهت ارتقای پکیج صادر گردیده است',
                'links' => [[route('reseller.invoices.show', $invoice->parentInvoice->id), 'مشاهده فاکتور قبلی']]]
-            : ['tone' => 'sky', 'icon' => $icon['refresh'], 'title' => 'این صورتحساب جهت تمدید صادر گردیده است',
-               'tip' => 'این سند تمدید دوره اشتراک قبلی سامانه CRM می‌باشد.',
+            : ['title' => 'این صورتحساب جهت تمدید صادر گردیده است',
                'links' => [[route('reseller.invoices.show', $invoice->parentInvoice->id), 'مشاهده فاکتور پایه']]];
     }
 
@@ -235,81 +227,67 @@
             session()->forget(['success', 'error']);
         @endphp
         @foreach($pageFlash as $tone => $msg)
-            <x-portal.alert :tone="$tone" :title="$tone === 'success' ? 'انجام شد' : 'خطا'" role="{{ $tone === 'success' ? 'status' : 'alert' }}"
-                            class="rounded-2xl! {{ $tone === 'success' ? 'dark:bg-emerald-950/30! dark:text-emerald-300!' : 'dark:bg-rose-950/30! dark:text-rose-300!' }}">{{ $msg }}</x-portal.alert>
+            {{-- the message is the title, so there is no separate heading; plain icon; on mobile the close button sits in the corner so the text gets the full width --}}
+            <x-portal.alert :tone="$tone" :title="$msg" role="{{ $tone === 'success' ? 'status' : 'alert' }}"
+                            class="rounded-2xl! items-center! py-2! [&>span]:size-5! [&>span]:bg-transparent! [&>button>span]:text-xs! max-sm:relative max-sm:gap-2! max-sm:px-3! max-sm:pt-4! max-sm:pb-2.5! max-sm:[&>button>span]:text-[11px]! max-sm:[&>button:last-child]:absolute max-sm:[&>button:last-child]:top-1 max-sm:[&>button:last-child]:left-1 max-sm:[&>button:last-child]:size-6! max-sm:[&>button:last-child>svg]:size-3! {{ $tone === 'success' ? 'dark:bg-emerald-950/30! dark:text-emerald-300!' : 'dark:bg-rose-950/30! dark:text-rose-300!' }}" />
         @endforeach
 
-        {{-- Connected order --}}
-        @if($invoice->order)
-            <div class="rounded-2xl border p-4 sm:p-5 {{ $tones['emerald'] }}">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-5">
-                    <div class="flex items-start gap-2 sm:gap-3 min-w-0">
-                        <span class="flex items-center justify-center shrink-0 text-emerald-600 dark:text-emerald-400">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['bag'] }}"/></svg>
-                        </span>
+        {{-- Related documents: connected order, base/previous invoice, later renewals; one row each --}}
+        @if($invoice->order || $banners || $invoice->renewals->isNotEmpty())
+            @php
+                $docRow = 'py-4 flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-6';
+                $docTitle = 'text-xs sm:text-sm font-bold text-gray-900 dark:text-white leading-relaxed';
+                $docBtn = 'max-md:w-full justify-center max-md:py-2!';
+            @endphp
+            <x-ui.card title="اسناد مرتبط" icon-tone="emerald" body-class="px-4 sm:px-6 divide-y divide-gray-100 dark:divide-gray-700/50">
+                <x-slot:icon><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['link'] }}"/></svg></x-slot:icon>
+
+                @if($invoice->order)
+                    <div class="{{ $docRow }}">
                         <div class="min-w-0 flex-1">
-                            <h3 class="font-black text-xs sm:text-sm text-gray-900 dark:text-white leading-relaxed flex items-center gap-x-2 gap-y-1 flex-wrap">
-                                <span>این صورتحساب به سفارش متصل است:</span>
-                                <span class="text-indigo-600 dark:text-indigo-400 tabular-nums">{{ $invoice->order->order_number }}</span>
+                            <h3 class="{{ $docTitle }} flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <span>سفارش متصل:</span>
+                                <span class="tabular-nums break-all" dir="ltr">{{ $invoice->order->order_number }}</span>
                                 <x-ui.badge :variant="$invoice->order->status_enum?->color() ?? 'gray'">{{ $invoice->order->status_label }}</x-ui.badge>
                             </h3>
-                            {{-- mobile: label/value rows; sm+: one inline line --}}
-                            <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-3 gap-y-2 sm:gap-y-1 text-xs text-gray-500 dark:text-gray-400 mt-3 sm:mt-1.5 text-start [&>span:not(.dot)]:flex [&>span:not(.dot)]:justify-between [&>span:not(.dot)]:gap-2 sm:[&>span:not(.dot)]:inline">
-                                <span>دوره اشتراک: <strong class="text-gray-800 dark:text-gray-200">{{ $invoice->order->billing_cycle_label }}</strong></span>
-                                <span class="dot hidden sm:inline text-gray-300 dark:text-gray-600">•</span>
-                                <span>سررسید تمدید دوره بعد: <strong class="text-indigo-600 dark:text-indigo-400 tabular-nums">{{ $date($invoice->order->renewal_date ?? $invoice->order->end_date) }}</strong></span>
+                            {{-- mobile: label/value rows; md+: one inline line --}}
+                            <dl class="mt-2 flex flex-col md:flex-row md:flex-wrap gap-x-6 gap-y-1.5 text-xs [&>div]:flex [&>div]:justify-between [&>div]:gap-1.5 [&_dt]:text-gray-500 dark:[&_dt]:text-gray-400 [&_dd]:font-bold [&_dd]:text-gray-800 dark:[&_dd]:text-gray-200">
+                                <div><dt>دوره اشتراک:</dt><dd>{{ $invoice->order->billing_cycle_label }}</dd></div>
+                                <div><dt>سررسید تمدید دوره بعد:</dt><dd class="tabular-nums">{{ $date($invoice->order->renewal_date ?? $invoice->order->end_date) }}</dd></div>
                                 @if($invoice->order->renewal_price)
-                                    <span class="dot hidden sm:inline text-gray-300 dark:text-gray-600">•</span>
-                                    <span>مبلغ تمدید دوره: <strong class="text-gray-800 dark:text-gray-200"><x-ui.money :amount="$invoice->order->renewal_price" :currency="$currencyLabel" /></strong></span>
+                                    <div><dt>مبلغ تمدید دوره:</dt><dd><x-ui.money :amount="$invoice->order->renewal_price" :currency="$currencyLabel" /></dd></div>
                                 @endif
-                            </div>
+                            </dl>
                         </div>
+                        <x-ui.link-button :class="$docBtn" :href="route('reseller.orders.show', $invoice->order->id)">مشاهده سفارش و لایسنس</x-ui.link-button>
                     </div>
-                    <x-ui.link-button variant="solid" tone="emerald" class="max-sm:w-full justify-center px-3.5! py-2!" :href="route('reseller.orders.show', $invoice->order->id)">مشاهده سفارش و لایسنس</x-ui.link-button>
-                </div>
-            </div>
-        @endif
+                @endif
 
-        {{-- Related documents (item addition / upgrade / renewal / later renewals) --}}
-        @foreach($banners as $b)
-            <div class="rounded-2xl border p-4 sm:p-5 {{ $tones[$b['tone']] }}">
-                <div class="flex items-center justify-between gap-3 flex-wrap">
-                    <div class="flex items-start sm:items-center gap-2 sm:gap-3 min-w-0">
-                        <span class="flex items-center justify-center shrink-0 max-sm:mt-0.5 {{ $b['tone'] === 'sky' ? 'text-sky-600 dark:text-sky-400' : 'text-emerald-600 dark:text-emerald-400' }}">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $b['icon'] }}"/></svg>
-                        </span>
-                        <div class="flex items-center gap-1.5 min-w-0">
-                            <h3 class="text-xs sm:text-sm font-black text-gray-900 dark:text-white leading-relaxed">{{ $b['title'] }}</h3>
-                        </div>
+                @foreach($banners as $b)
+                    <div class="{{ $docRow }}">
+                        <h3 class="{{ $docTitle }} min-w-0">{{ $b['title'] }}</h3>
+                        @foreach($b['links'] as [$href, $text])
+                            <x-ui.link-button :class="$docBtn" :href="$href">{{ $text }}</x-ui.link-button>
+                        @endforeach
                     </div>
-                    @foreach($b['links'] as [$href, $text])
-                        <x-ui.link-button variant="solid" tone="emerald" :class="'max-sm:ms-auto px-3.5! py-2! ' . ($b['tone'] === 'sky' ? 'bg-sky-600! hover:bg-sky-700!' : '')" :href="$href">{{ $text }}</x-ui.link-button>
-                    @endforeach
-                </div>
-            </div>
-        @endforeach
+                @endforeach
 
-        @if($invoice->renewals->isNotEmpty())
-            <div class="rounded-2xl border p-4 sm:p-5 {{ $tones['purple'] }}">
-                <div class="flex items-center justify-between gap-3 flex-wrap">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <span class="flex items-center justify-center shrink-0 text-purple-600 dark:text-purple-400">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['clock'] }}"/></svg>
-                        </span>
-                        <div class="flex items-center gap-1.5 min-w-0">
-                            <h3 class="text-xs sm:text-sm font-black text-gray-900 dark:text-white leading-relaxed">فاکتورهای تمدید دوره‌های بعدی برای این سند:</h3>
+                @if($invoice->renewals->isNotEmpty())
+                    <div class="{{ $docRow }}">
+                        <div class="flex items-center gap-1.5 min-w-0 md:shrink-0">
+                            <h3 class="{{ $docTitle }}">فاکتورهای تمدید دوره‌های بعدی</h3>
                             <x-ui.info-tip :text="'تاکنون ' . $faNum($invoice->renewals->count()) . ' دوره تمدید برای این سامانه صادر شده است.'" title="فاکتورهای تمدید" class="shrink-0"/>
                         </div>
+                        <x-ui.show-more :count="$invoice->renewals->count()" button-class="" class="flex flex-wrap md:justify-end gap-2 min-w-0">
+                            @foreach($invoice->renewals as $ren)
+                                <div class="max-md:grow" @if($loop->index >= 6) x-show="more" x-collapse x-cloak @endif>
+                                    <x-ui.link-button :class="$docBtn . ' tabular-nums'" :href="route('reseller.invoices.show', $ren->id)">فاکتور #{{ $faNum($ren->invoice_number) }}</x-ui.link-button>
+                                </div>
+                            @endforeach
+                        </x-ui.show-more>
                     </div>
-                    <x-ui.show-more :count="$invoice->renewals->count()" button-class="" class="flex flex-wrap gap-2 min-w-0">
-                        @foreach($invoice->renewals as $ren)
-                            <div @if($loop->index >= 6) x-show="more" x-collapse x-cloak @endif>
-                                <x-ui.link-button tone="purple" class="px-3.5! py-2! tabular-nums bg-purple-100/70! hover:bg-purple-100! dark:bg-purple-900/40! dark:hover:bg-purple-900/60!" :href="route('reseller.invoices.show', $ren->id)">فاکتور #{{ $faNum($ren->invoice_number) }}</x-ui.link-button>
-                            </div>
-                        @endforeach
-                    </x-ui.show-more>
-                </div>
-            </div>
+                @endif
+            </x-ui.card>
         @endif
 
         {{-- Customer --}}
@@ -375,15 +353,15 @@
                                 </span>
                                 <div class="min-w-0 flex-1">
                                     <p class="text-xs font-bold text-gray-900 dark:text-gray-100 leading-5 break-words">{{ $entry['displayTitle'] }}</p>
-                                    @if($entry['showDesc'])
-                                        <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1 leading-relaxed break-words">{{ $item->description }}</p>
-                                    @endif
                                 </div>
                             </div>
-                            @if(!$isItemized)
+                            @if(!$isItemized && !$entry['isSetupFee'])
                                 <x-ui.badge :variant="$typeVariants[$item->item_type] ?? 'gray'" class="shrink-0">{{ $item->type_label }}</x-ui.badge>
                             @endif
                         </div>
+                        @if($entry['showDesc'])
+                            <p class="text-[11px] text-gray-500 dark:text-gray-400 -mt-1 leading-relaxed break-words">{{ $item->description }}</p>
+                        @endif
 
                         @if(count($entry['extractedLimits']) > 0)
                             <div class="flex items-center gap-1.5 flex-wrap">
@@ -413,15 +391,15 @@
                                         @endif
                                     @endif
                                 </div>
-                                <div>
+                                <div class="text-gray-700 dark:text-gray-300">
                                     @if($entry['isPackage'] || $entry['isUpgrade'])
-                                        <x-ui.badge variant="emerald">محاسبه در خلاصه مالی</x-ui.badge>
+                                        محاسبه در خلاصه مالی
                                     @elseif($entry['isModule'])
-                                        <x-ui.badge variant="gray">شامل در پکیج</x-ui.badge>
+                                        شامل در پکیج
                                     @elseif($entry['isSetupFee'])
-                                        <x-ui.badge variant="amber">هزینه یکباره راه‌اندازی</x-ui.badge>
+                                        هزینه یکباره راه‌اندازی
                                     @elseif($entry['isExtra'])
-                                        <x-ui.badge variant="sky">خدمت جانبی اختصاصی</x-ui.badge>
+                                        خدمت جانبی اختصاصی
                                     @elseif(($item->total_price ?? 0) > 0 || ($item->unit_price ?? 0) > 0)
                                         <span class="font-bold text-gray-900 dark:text-white"><x-ui.money :amount="$item->total_price ?: $item->unit_price" :currency="$currencyLabel" /></span>
                                     @else
@@ -486,7 +464,7 @@
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-700/50">
                     @foreach($preparedItems as $entry)
                         @php $item = $entry['model']; @endphp
-                        <tr class="hover:bg-gray-50/60 dark:hover:bg-gray-900/20 transition-colors {{ $item->row_bg_class }}">
+                        <tr class="hover:bg-gray-50/60 dark:hover:bg-gray-900/20 transition-colors {{ $entry['isSetupFee'] ? '' : $item->row_bg_class }}">
                             @if(!$isItemized)
                                 <td class="px-4 py-3.5">
                                     <div class="flex items-start gap-2.5">
@@ -548,19 +526,19 @@
                                         <span class="font-normal text-gray-400">—</span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3.5 text-center whitespace-nowrap">
+                                <td class="px-4 py-3.5 text-center whitespace-nowrap text-xs text-gray-700 dark:text-gray-300">
                                     @if($entry['isPackage'] || $entry['isUpgrade'])
-                                        <x-ui.badge variant="emerald">محاسبه در خلاصه مالی</x-ui.badge>
+                                        محاسبه در خلاصه مالی
                                     @elseif($entry['isModule'])
-                                        <x-ui.badge variant="gray" :dot="true">شامل در پکیج (بدون هزینه مجزا)</x-ui.badge>
+                                        شامل در پکیج (بدون هزینه مجزا)
                                     @elseif($entry['isSetupFee'])
-                                        <x-ui.badge variant="amber">هزینه یکباره راه‌اندازی</x-ui.badge>
+                                        هزینه یکباره راه‌اندازی
                                     @elseif($entry['isExtra'])
-                                        <x-ui.badge variant="sky">خدمت جانبی اختصاصی</x-ui.badge>
+                                        خدمت جانبی اختصاصی
                                     @elseif(($item->total_price ?? 0) > 0 || ($item->unit_price ?? 0) > 0)
                                         <span class="text-xs font-bold text-gray-900 dark:text-white"><x-ui.money :amount="$item->total_price ?: $item->unit_price" :currency="$currencyLabel" /></span>
                                     @else
-                                        <x-ui.badge variant="gray">بدون هزینه</x-ui.badge>
+                                        بدون هزینه
                                     @endif
                                 </td>
                             @else
@@ -600,18 +578,18 @@
             <div class="p-4 sm:p-6 max-xl:mt-3 max-xl:rounded-2xl max-xl:border max-xl:shadow-xs max-xl:bg-white max-xl:dark:bg-gray-800 xl:border-t xl:rounded-b-2xl xl:bg-gray-50/70 xl:dark:bg-gray-900/30 border-gray-100 dark:border-gray-700/50">
                 <dl class="w-full space-y-3 text-sm">
                     <div class="flex justify-between items-center gap-3 text-gray-600 dark:text-gray-400">
-                        <dt class="font-medium">جمع مبالغ اقلام:</dt>
+                        <dt class="font-medium text-gray-800 dark:text-gray-200">جمع مبالغ اقلام:</dt>
                         <dd class="font-bold text-gray-800 dark:text-gray-200"><x-ui.money :amount="$invoice->subtotal" :currency="$currencyLabel" /></dd>
                     </div>
                     @if($invoice->tax_amount > 0)
                         <div class="flex justify-between items-center gap-3 text-amber-600 dark:text-amber-400">
-                            <dt class="font-medium">مالیات و عوارض ({{ $faNum($invoice->tax_percent) }}٪):</dt>
+                            <dt class="font-medium text-gray-800 dark:text-gray-200">مالیات و عوارض ({{ $faNum($invoice->tax_percent) }}٪):</dt>
                             <dd class="font-bold"><x-ui.money :class="$plus" :amount="$invoice->tax_amount" :currency="$currencyLabel" /></dd>
                         </div>
                     @endif
                     @if($pkgItemDiscount > 0)
                         <div class="flex justify-between items-center gap-3 text-rose-600 dark:text-rose-400">
-                            <dt class="font-medium flex items-center gap-1.5">
+                            <dt class="font-medium text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
                                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['tag'] }}"/></svg>
                                 تخفیف پکیج:
                             </dt>
@@ -620,19 +598,19 @@
                     @endif
                     @if($invoice->discount_amount > $pkgItemDiscount)
                         <div class="flex justify-between items-center gap-3 text-rose-600 dark:text-rose-400">
-                            <dt class="font-medium">تخفیف عمومی فاکتور:</dt>
+                            <dt class="font-medium text-gray-800 dark:text-gray-200">تخفیف عمومی فاکتور:</dt>
                             <dd class="font-bold"><x-ui.money :class="$minus" :amount="$invoice->discount_amount - $pkgItemDiscount" :currency="$currencyLabel" /></dd>
                         </div>
                     @elseif($invoice->discount_amount > 0 && $pkgItemDiscount == 0)
                         <div class="flex justify-between items-center gap-3 text-rose-600 dark:text-rose-400">
-                            <dt class="font-medium">مجموع تخفیف‌ها:</dt>
+                            <dt class="font-medium text-gray-800 dark:text-gray-200">مجموع تخفیف‌ها:</dt>
                             <dd class="font-bold"><x-ui.money :class="$minus" :amount="$invoice->discount_amount" :currency="$currencyLabel" /></dd>
                         </div>
                     @endif
                     @if(!empty($invoice->meta['rounding']['is_rounded']))
                         @php $roundDiff = (int)($invoice->meta['rounding']['diff'] ?? 0); @endphp
                         <div class="flex justify-between items-center gap-3 {{ $roundDiff > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
-                            <dt class="font-medium">تعدیل رندسازی مبلغ:</dt>
+                            <dt class="font-medium text-gray-800 dark:text-gray-200">تعدیل رندسازی مبلغ:</dt>
                             <dd class="font-bold"><x-ui.money :class="$roundDiff > 0 ? $plus : $minus" :amount="abs($roundDiff)" :currency="$currencyLabel" /></dd>
                         </div>
                     @endif
@@ -708,7 +686,7 @@
                                 @endif
                             </dl>
                         <x-slot:footer>
-                            <x-ui.link-button tone="purple" :arrow="false" :class="$lbIcon . ' w-full justify-center py-2!'" :href="route('reseller.packages.show', $effectivePackage->id)" target="_blank">
+                            <x-ui.link-button tone="gray" :arrow="false" :class="$lbIcon . ' w-full justify-center py-2!'" :href="route('reseller.packages.show', $effectivePackage->id)" target="_blank">
                                 مشاهده جزییات کامل پکیج<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['external'] }}"/></svg>
                             </x-ui.link-button>
                         </x-slot:footer>
@@ -801,7 +779,7 @@
                             <x-slot:icon><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['card'] }}"/></svg></x-slot:icon>
                             @if(!$isCanceled && $remainingAmount > 0)
                                 <x-slot:actions>
-                                    <x-ui.link-button tone="emerald" :arrow="false" :class="$lbIcon" :href="route('reseller.invoices.payment', $invoice->id)">
+                                    <x-ui.link-button variant="solid" tone="emerald" :arrow="false" :class="$lbIcon" :href="route('reseller.invoices.payment', $invoice->id)">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>ثبت پرداخت جدید
                                     </x-ui.link-button>
                                 </x-slot:actions>
@@ -990,7 +968,7 @@
                     انصراف
                 </button>
                 <button type="submit" :disabled="isCancellingPayment"
-                        class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-bold shadow-xs shadow-rose-600/20 transition-colors cursor-pointer flex items-center gap-2">
+                        class="px-5 py-2.5 rounded-xl bg-amber-700 hover:bg-amber-800 disabled:opacity-50 text-white text-xs font-bold shadow-xs shadow-amber-700/20 transition-colors cursor-pointer flex items-center gap-2">
                     <svg x-show="isCancellingPayment" x-cloak class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
                     <span>بله، پرداخت لغو شود</span>
                 </button>

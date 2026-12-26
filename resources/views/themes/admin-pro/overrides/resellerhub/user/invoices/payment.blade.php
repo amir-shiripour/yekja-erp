@@ -2,8 +2,6 @@
 @extends('layouts.user')
 @section('title', 'ثبت پرداختی فاکتور #' . $invoice->invoice_number)
 
-@include('partials.jalali-date-picker')
-
 @php
     $conversionFactor = $conversionFactor ?? 1.0;
     $currency         = $currency ?? 'toman';
@@ -53,8 +51,9 @@
     }
 
     $hasOnlineMethod = $useGlobalPayment && in_array('online', $activePaymentMethods) && count($onlineGateways) > 0;
-    $hasTransferMethod = !$useGlobalPayment || (in_array('transfer', $activePaymentMethods) && count($bankTransferAccounts) > 0);
-    $hasPosMethod = !$useGlobalPayment || (in_array('pos', $activePaymentMethods) && count($posDevices) > 0);
+    // accounts and devices exist only in the global settings; without them there is nothing to pick
+    $hasTransferMethod = $useGlobalPayment && count($bankTransferAccounts) > 0;
+    $hasPosMethod = $useGlobalPayment && is_array($posDevices) && count($posDevices) > 0;
     $hasCodMethod = $useGlobalPayment && in_array('cod', $activePaymentMethods);
 
     $hasManual = $hasTransferMethod || $hasPosMethod || $hasCodMethod;
@@ -63,34 +62,24 @@
     $paidAmount   = $invoice->calculatePaidAmount() * $conversionFactor;
     $dueAmount    = max(0, $invoiceTotal - $paidAmount);
 
-    // amount + smaller currency label
-    $money = fn ($v) => new \Illuminate\Support\HtmlString(
-        '<span class="tabular-nums">' . e(reseller_fa_num(number_format((float) $v))) . '</span> <span class="text-[0.75em] font-medium opacity-75">' . e($currencyLabel) . '</span>'
-    );
-
-    $card = 'p-3 sm:p-4 rounded-xl border text-start transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40';
+    $card = 'p-3 sm:p-4 rounded-xl border text-start transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40';
     $on = 'border-indigo-500 bg-indigo-50/60 dark:bg-indigo-950/30 ring-2 ring-indigo-500/15';
     $off = 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:border-indigo-300 dark:hover:border-indigo-700';
-    $sectionCard = 'bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs';
-    $sectionHead = 'px-4 sm:px-6 py-3.5 sm:py-4 border-b border-gray-100 dark:border-gray-700/50 flex flex-wrap items-center justify-between gap-2';
     $stepNo = 'flex items-center justify-center w-6 h-6 rounded-full text-white font-bold text-xs shrink-0';
-    $sectionTitle = 'text-sm sm:text-base font-black text-gray-900 dark:text-white';
+    $sectionTitle = 'flex items-center gap-2.5 min-w-0 text-sm sm:text-base font-black text-gray-900 dark:text-white';
     $label = 'block text-xs font-bold text-gray-700 dark:text-gray-300';
+    $methodLimit = 6; // cards per group before «نمایش بیشتر»
     $input = 'w-full h-[42px] rounded-xl border border-gray-200 dark:border-gray-700 px-3 text-sm font-bold text-center placeholder:text-xs placeholder:font-medium placeholder:text-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-colors';
 @endphp
 
 @section('content')
-    <div class="max-w-screen-2xl mx-auto space-y-6 sm:space-y-8" x-data="paymentWizard()">
-        <x-ui.leave-confirm />
+    <div class="max-w-screen-2xl mx-auto space-y-6 sm:space-y-8" x-data="paymentWizard()"
+         @pageshow.window="if ($event.persisted) isSubmitting = false">
 
         {{-- Header (admin-pro hero box) --}}
-        <header class="{{ $sectionCard }} p-4 sm:p-6">
+        <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs p-4 sm:p-6">
             <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-                <a href="{{ route('reseller.invoices.show', $invoice->id) }}" title="بازگشت به فاکتور" aria-label="بازگشت به فاکتور"
-                   @click.prevent="$dispatch('confirm-leave', { url: $el.href })"
-                   class="ml-1 inline-flex items-center justify-center shrink-0 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors">
-                    <svg class="w-4 h-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-                </a>
+                <x-ui.back-button :href="route('reseller.invoices.show', $invoice->id)" label="بازگشت به فاکتور" :guard="true" class="ml-1!" />
                 <span class="flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
                     <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
                 </span>
@@ -102,34 +91,34 @@
             </div>
         </header>
 
-        {{-- Invoice summary: captured once, shown as an accordion on mobile/tablet and as the sidebar card on lg --}}
+        {{-- Invoice summary: captured once, shown as an accordion on mobile/tablet and as the sidebar card on xl --}}
         @php ob_start(); @endphp
         <dl class="space-y-3 text-xs sm:text-sm">
-                        <div class="flex justify-between items-center gap-3">
+                        <div class="flex flex-wrap justify-between items-center gap-x-3 gap-y-1">
                             <dt class="font-medium text-gray-500 dark:text-gray-400 shrink-0">مشتری:</dt>
                             <dd class="font-bold text-gray-900 dark:text-gray-100 text-end break-words min-w-0">{{ $invoice->sub_account_name ?? '—' }}</dd>
                         </div>
                         @if($invoice->tenant)
-                            <div class="flex justify-between items-center gap-3">
+                            <div class="flex flex-wrap justify-between items-center gap-x-3 gap-y-1">
                                 <dt class="font-medium text-gray-500 dark:text-gray-400 shrink-0">سامانه:</dt>
                                 <dd class="font-bold text-indigo-600 dark:text-indigo-400 text-end break-words min-w-0">{{ $invoice->tenant->name }}</dd>
                             </div>
                         @endif
-                        <div class="flex justify-between items-center gap-3">
+                        <div class="flex flex-wrap justify-between items-center gap-x-3 gap-y-1">
                             <dt class="font-medium text-gray-500 dark:text-gray-400 shrink-0">مبلغ کل فاکتور:</dt>
-                            <dd class="font-bold text-gray-900 dark:text-gray-100 shrink-0">{{ $money($invoiceTotal) }}</dd>
+                            <dd class="font-bold text-gray-900 dark:text-gray-100 shrink-0"><x-ui.money :amount="$invoiceTotal" :currency="$currencyLabel" /></dd>
                         </div>
-                        <div class="flex justify-between items-center gap-3 pb-3 border-b border-dashed border-gray-200 dark:border-gray-700">
+                        <div class="flex flex-wrap justify-between items-center gap-x-3 gap-y-1 pb-3 border-b border-dashed border-gray-200 dark:border-gray-700">
                             <dt class="font-medium text-gray-500 dark:text-gray-400 shrink-0">پرداخت شده قبلی:</dt>
-                            <dd class="font-bold text-emerald-600 dark:text-emerald-400 shrink-0">{{ $money($paidAmount) }}</dd>
+                            <dd class="font-bold text-emerald-600 dark:text-emerald-400 shrink-0"><x-ui.money :amount="$paidAmount" :currency="$currencyLabel" /></dd>
                         </div>
                         <div class="p-3 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/40 flex flex-wrap justify-between items-center gap-2">
                             <dt class="font-bold text-amber-800 dark:text-amber-300 text-xs">مانده بدهی فاکتور:</dt>
-                            <dd class="font-black text-lg text-amber-700 dark:text-amber-300">{{ $money($dueAmount) }}</dd>
+                            <dd class="font-black text-lg text-amber-700 dark:text-amber-300"><x-ui.money :amount="$dueAmount" :currency="$currencyLabel" /></dd>
                         </div>
                     </dl>
         @php $summaryList = new \Illuminate\Support\HtmlString(ob_get_clean()); @endphp
-        <x-ui.accordion-card title="خلاصه وضعیت فاکتور" class="lg:hidden" body-class="p-4">
+        <x-ui.accordion-card title="خلاصه وضعیت فاکتور" class="xl:hidden" body-class="p-4">
             {{ $summaryList }}
         </x-ui.accordion-card>
 
@@ -147,26 +136,32 @@
 
         <form id="paymentForm" data-leave-guard @if($demoPayment) onsubmit="event.preventDefault(); event.stopImmediatePropagation(); window.toast?.info('حالت دمو: پرداخت ارسال نشد'); return false;" @endif action="{{ route('reseller.invoices.payment.store', $invoice->id) }}" method="POST"
               @submit.prevent="submitForm"
-              class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
+              class="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-6 items-start">
             @csrf
 
-            {{-- Main column --}}
-            <div class="lg:col-span-8 xl:col-span-9 space-y-4 sm:space-y-6 min-w-0">
+            {{-- Main column. Below xl both columns dissolve into one list: type, method, wallet, rows + submit, totals --}}
+            <div class="max-xl:contents xl:col-span-8 2xl:col-span-9 xl:space-y-6 min-w-0">
 
                 {{-- Step 1: payment type --}}
-                <section x-ref="stepType" class="{{ $sectionCard }}">
-                    <div class="{{ $sectionHead }}">
-                        <h2 class="flex items-center gap-2.5 {{ $sectionTitle }}">
-                            <span class="{{ $stepNo }} bg-indigo-600">۱</span>
-                            انتخاب نوع پرداخت
-                        </h2>
-                    </div>
-                    <div class="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <x-ui.card x-ref="stepType" class="max-xl:order-1 min-w-0" body-class="p-4 sm:p-6">
+                    <x-slot:header>
+                        <h2 class="{{ $sectionTitle }}"><span class="{{ $stepNo }} bg-indigo-600">۱</span> انتخاب نوع پرداخت</h2>
+                    </x-slot:header>
+                    @if(!$hasOnlineMethod && !$hasManual)
+                        <x-ui.empty-state title="هیچ روش پرداختی در دسترس نیست" class="py-8! rounded-2xl!"
+                                          :description="$useGlobalPayment ? 'هنوز درگاه، حساب بانکی یا کارتخوانی در تنظیمات سیستم فعال نشده است.' : 'گزینه «فراخوانی روش‌های پرداخت از تنظیمات سیستم» در تنظیمات مالی خاموش است.'">
+                            <x-slot:icon><svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg></x-slot:icon>
+                            @unless($useGlobalPayment)
+                                <x-slot:actions><x-ui.link-button class="px-4! py-2!" :href="route('reseller.settings.index', ['tab' => 'finance'])">تنظیمات مالی</x-ui.link-button></x-slot:actions>
+                            @endunless
+                        </x-ui.empty-state>
+                    @else
+                    <div class="grid grid-cols-1 {{ $hasOnlineMethod && $hasManual ? 'sm:grid-cols-2' : '' }} gap-3">
                         @if($hasOnlineMethod)
-                            <button type="button" @click="setPaymentType('online')"
+                            <button type="button" @click="setPaymentType('online')" :aria-pressed="(paymentType === 'online').toString()"
                                     class="{{ $card }} flex sm:flex-col items-center sm:justify-center sm:text-center gap-3"
                                     :class="paymentType === 'online' ? '{{ $on }}' : '{{ $off }}'">
-                                <span class="w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-white dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700 shadow-2xs flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+                                <span class="flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
                                     <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path stroke-linecap="round" d="M2.5 9.5h19"/><path stroke-linecap="round" d="M6 14.5h4"/></svg>
                                 </span>
                                 <span class="text-xs font-bold" :class="paymentType === 'online' ? 'text-indigo-700 dark:text-indigo-300' : 'text-gray-700 dark:text-gray-300'">پرداخت آنلاین</span>
@@ -174,21 +169,22 @@
                         @endif
 
                         @if($hasManual)
-                            <button type="button" @click="setPaymentType('manual')"
+                            <button type="button" @click="setPaymentType('manual')" :aria-pressed="(paymentType === 'manual').toString()"
                                     class="{{ $card }} flex sm:flex-col items-center sm:justify-center sm:text-center gap-3"
                                     :class="paymentType === 'manual' ? '{{ $on }}' : '{{ $off }}'">
-                                <span class="w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl bg-white dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700 shadow-2xs flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+                                <span class="flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
                                     <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.75"/><path stroke-linecap="round" d="M5.5 9v0M18.5 15v0"/></svg>
                                 </span>
                                 <span class="text-xs font-bold" :class="paymentType === 'manual' ? 'text-indigo-700 dark:text-indigo-300' : 'text-gray-700 dark:text-gray-300'">پرداخت بانکی / پوز / در محل</span>
                             </button>
                         @endif
                     </div>
-                </section>
+                    @endif
+                </x-ui.card>
 
                 {{-- Step 2: exact method --}}
-                <div data-step="methods" x-data="{ methodsOpen: !!paymentType }" x-init="$watch('paymentType', v => $nextTick(() => methodsOpen = !!v))" x-show="methodsOpen" x-collapse x-cloak>
-                    <x-ui.accordion-card title="انتخاب روش دقیق پرداخت">
+                <div data-step="methods" class="max-xl:order-2 min-w-0" x-data="{ methodsOpen: !!paymentType }" x-init="$watch('paymentType', v => $nextTick(() => methodsOpen = !!v))" x-show="methodsOpen" x-collapse x-cloak>
+                    <x-ui.accordion-card title="انتخاب روش دقیق پرداخت" :open="true">
                         <x-slot:icon><span class="{{ $stepNo }} bg-indigo-600">۲</span></x-slot:icon>
                         {{-- switching type swaps the panels; animate the box height instead of jumping --}}
                         <div x-init="$watch('paymentType', (v, o) => { if (!o) return; const from = $el.offsetHeight; $nextTick(() => { const to = $el.offsetHeight; if (from !== to) $el.animate([{ height: from + 'px', overflow: 'hidden' }, { height: to + 'px', overflow: 'hidden' }], { duration: 300, easing: 'cubic-bezier(.4,0,.2,1)' }); }) })">
@@ -201,9 +197,9 @@
 
                             {{-- Online gateways --}}
                             @if($hasOnlineMethod)
-                                <div x-show="paymentType === 'online'" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                                <x-ui.show-more :count="count($onlineGateways)" :limit="$methodLimit" button-class="sm:col-span-2 xl:col-span-3" x-show="paymentType === 'online'" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 [&>*]:min-w-0">
                                     @foreach($onlineGateways as $key => $name)
-                                        <button type="button" @click="toggleMethod('{{ $key }}', 'درگاه {{ $name }}', '{{ $key }}')"
+                                        <button type="button" @if($loop->index >= $methodLimit) x-show="more || isMethodSelected('{{ $key }}')" x-collapse x-cloak @endif :aria-pressed="isMethodSelected('{{ $key }}').toString()" @click="toggleMethod('{{ $key }}', 'درگاه {{ $name }}', '{{ $key }}')"
                                                 class="{{ $card }} flex items-center justify-between gap-3"
                                                 :class="isMethodSelected('{{ $key }}') ? '{{ $on }}' : '{{ $off }}'">
                                             <span class="flex items-center gap-3 min-w-0">
@@ -212,7 +208,7 @@
                                             {{ $check("isMethodSelected('" . $key . "')") }}
                                         </button>
                                     @endforeach
-                                </div>
+                                </x-ui.show-more>
                             @endif
 
                             {{-- Manual: transfer / POS / COD --}}
@@ -220,7 +216,7 @@
                                 @if($hasTransferMethod)
                                     <div class="space-y-2.5">
                                         <h3 class="text-xs font-bold text-gray-600 dark:text-gray-400">کارت به کارت / حواله بانکی</h3>
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <x-ui.show-more :count="count($bankTransferAccounts)" :limit="$methodLimit" class="grid grid-cols-1 sm:grid-cols-2 gap-3 [&>*]:min-w-0">
                                             @foreach($bankTransferAccounts as $account)
                                                 @php
                                                     $accId = 'transfer-' . ($account['id'] ?? '');
@@ -232,7 +228,7 @@
                                                     }
                                                     $title = !empty($bankName) ? $bankName : (!empty($ownerName) ? $ownerName : 'حساب بانکی');
                                                 @endphp
-                                                <button type="button" @click="toggleMethod('{{ $accId }}', 'حواله/کارت {{ reseller_fa_num($title) }}')"
+                                                <button type="button" @if($loop->index >= $methodLimit) x-show="more || isMethodSelected('{{ $accId }}')" x-collapse x-cloak @endif :aria-pressed="isMethodSelected('{{ $accId }}').toString()" @click="toggleMethod('{{ $accId }}', 'حواله/کارت {{ reseller_fa_num($title) }}')"
                                                         class="{{ $card }} flex flex-col gap-3"
                                                         :class="isMethodSelected('{{ $accId }}') ? '{{ $on }}' : '{{ $off }}'">
                                                     <span class="w-full flex items-start justify-between gap-3">
@@ -260,17 +256,17 @@
                                                     @endif
                                                 </button>
                                             @endforeach
-                                        </div>
+                                        </x-ui.show-more>
                                     </div>
                                 @endif
 
                                 @if($hasPosMethod)
                                     <div class="space-y-2.5">
                                         <h3 class="text-xs font-bold text-gray-600 dark:text-gray-400">دستگاه‌های کارتخوان (POS)</h3>
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <x-ui.show-more :count="count($posDevices)" :limit="$methodLimit" class="grid grid-cols-1 sm:grid-cols-2 gap-3 [&>*]:min-w-0">
                                             @foreach($posDevices as $device)
                                                 @php $posId = 'pos-' . ($device['id'] ?? ''); @endphp
-                                                <button type="button" @click="toggleMethod('{{ $posId }}', 'دستگاه پوز {{ $device['name'] ?? '' }}')"
+                                                <button type="button" @if($loop->index >= $methodLimit) x-show="more || isMethodSelected('{{ $posId }}')" x-collapse x-cloak @endif :aria-pressed="isMethodSelected('{{ $posId }}').toString()" @click="toggleMethod('{{ $posId }}', 'دستگاه پوز {{ $device['name'] ?? '' }}')"
                                                         class="{{ $card }} flex items-center justify-between gap-3"
                                                         :class="isMethodSelected('{{ $posId }}') ? '{{ $on }}' : '{{ $off }}'">
                                                     <span class="flex items-center gap-3 min-w-0">
@@ -282,7 +278,7 @@
                                                     {{ $check("isMethodSelected('" . $posId . "')") }}
                                                 </button>
                                             @endforeach
-                                        </div>
+                                        </x-ui.show-more>
                                     </div>
                                 @endif
 
@@ -290,7 +286,7 @@
                                     <div class="space-y-2.5">
                                         <h3 class="text-xs font-bold text-gray-600 dark:text-gray-400">پرداخت در محل (COD)</h3>
                                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                            <button type="button" @click="toggleMethod('cod', 'پرداخت در محل (COD)')"
+                                            <button type="button" :aria-pressed="isMethodSelected('cod').toString()" @click="toggleMethod('cod', 'پرداخت در محل (COD)')"
                                                     class="{{ $card }} flex items-center justify-between gap-3"
                                                     :class="isMethodSelected('cod') ? '{{ $on }}' : '{{ $off }}'">
                                                 <span class="flex items-center gap-3 min-w-0">
@@ -307,21 +303,22 @@
                 </div>
 
                 {{-- Step 3: payment rows + date + submit --}}
-                <section x-show="!!(paymentType || selectedRows.length > 0)" x-collapse x-cloak class="{{ $sectionCard }}">
-                    <div class="{{ $sectionHead }} flex-nowrap!">
-                        <h2 class="flex items-center gap-2.5 min-w-0 {{ $sectionTitle }}">
-                            <span class="{{ $stepNo }} bg-emerald-600">۳</span>
-                            جدول ردیف‌های پرداختی و نهایی‌سازی
-                        </h2>
-                        <x-ui.badge variant="emerald" size="md" class="shrink-0">
+                <div class="max-xl:order-4 min-w-0" x-show="!!(paymentType || selectedRows.length > 0)" x-collapse x-cloak>
+                <x-ui.card body-class="p-4 sm:p-6 space-y-5" header-class="flex-nowrap!">
+                    <x-slot:header>
+                        <h2 class="{{ $sectionTitle }}"><span class="{{ $stepNo }} bg-emerald-600">۳</span> جدول ردیف‌های پرداختی و نهایی‌سازی</h2>
+                        <x-ui.badge variant="emerald" class="shrink-0 max-md:hidden">
                             <span class="tabular-nums" x-text="selectedRows.length.toLocaleString('fa-IR')"></span> ردیف
                         </x-ui.badge>
-                    </div>
+                    </x-slot:header>
+                        {{-- submit errors (total above the debt, nothing selected); goes away once the amounts change --}}
+                        <div x-ref="formError" x-show="formError" x-collapse x-cloak>
+                            <x-ui.alert variant="error"><span class="font-bold" x-text="formError"></span></x-ui.alert>
+                        </div>
 
-                    <div class="p-4 sm:p-6 space-y-5">
                         <template x-if="selectedRows.length === 0">
                             <x-ui.empty-state title="هنوز هیچ روش پرداختی انتخاب نشده است."
-                                              description="لطفاً از کارت‌های بالا یا کیف پول مشتری، روش پرداخت دلخواه خود را انتخاب فرمایید." class="py-8! rounded-2xl!">
+                                              description="لطفاً از کارت‌های بالا یا کیف پول مشتری، روش پرداخت دلخواه خود را انتخاب کنید." class="py-8! rounded-2xl!">
                                 <x-slot:icon>
                                     <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
                                 </x-slot:icon>
@@ -329,18 +326,21 @@
                         </template>
 
                         <div x-show="selectedRows.length > 0" class="space-y-3">
+                            <div class="md:hidden flex justify-end">
+                                <x-ui.badge variant="emerald"><span class="tabular-nums" x-text="selectedRows.length.toLocaleString('fa-IR')"></span> ردیف</x-ui.badge>
+                            </div>
                             <template x-for="(row, index) in selectedRows" :key="row.id">
                                 <div class="p-3.5 sm:p-4 rounded-xl bg-gray-50 dark:bg-gray-900/40 flex flex-col md:flex-row md:items-end gap-3 md:gap-4"
                                      :data-row="index">
                                     {{-- Hidden inputs --}}
                                     <template x-if="row.type === 'wallet'">
-                                        <div>
+                                        <div class="hidden">
                                             <input type="hidden" name="use_wallet" value="1">
                                             <input type="hidden" name="wallet_amount" :value="getNumericAmount(row.amount)">
                                         </div>
                                     </template>
                                     <template x-if="row.type === 'direct'">
-                                        <div>
+                                        <div class="hidden">
                                             <input type="hidden" :name="'payment_items[' + row.method + '][method]'" :value="row.method">
                                             <input type="hidden" :name="'payment_items[' + row.method + '][amount]'" :value="getNumericAmount(row.amount)">
                                             <input type="hidden" :name="'payment_items[' + row.method + '][transaction_id]'" :value="row.transaction_id">
@@ -349,7 +349,7 @@
                                     </template>
 
                                     {{-- Title (+ mobile delete) --}}
-                                    <div class="flex items-center justify-between gap-2.5 md:min-w-[200px] md:self-center">
+                                    <div class="flex items-center justify-between gap-2.5 md:min-w-[200px] xl:min-w-[130px] 2xl:min-w-[200px] md:self-center">
                                         <div class="flex items-center gap-2.5 min-w-0">
                                             <div class="min-w-0">
                                                 <span class="block text-xs font-bold text-gray-900 dark:text-white break-words" x-text="row.title"></span>
@@ -361,7 +361,7 @@
 
                                     {{-- Amount --}}
                                     <div class="w-full md:flex-1 md:max-w-xs">
-                                        <label :for="'amount-' + index" class="{{ $label }} mb-2">مبلغ پرداختی این ردیف ({{ $currencyLabel }})</label>
+                                        <x-ui.field-label x-bind:for="'amount-' + index">مبلغ پرداختی این ردیف ({{ $currencyLabel }})</x-ui.field-label>
                                         <input type="text" inputmode="numeric" :id="'amount-' + index" data-amount
                                                :value="row.amount"
                                                @input="row.amount = formatPriceInput($event.target.value); $event.target.removeAttribute('data-invalid')"
@@ -398,7 +398,7 @@
                         {{-- Date & submit --}}
                         <div class="pt-5 border-t border-gray-100 dark:border-gray-700/50 space-y-4">
                             <div class="sm:max-w-xs">
-                                <label for="payment_date" class="{{ $label }} mb-2">تاریخ واریز پرداختی‌ها</label>
+                                <x-ui.field-label for="payment_date">تاریخ واریز پرداختی‌ها</x-ui.field-label>
                                 <input type="text" id="payment_date" name="paid_at" x-model="paidAtDate" readonly data-jdp-only-date
                                        placeholder="انتخاب تاریخ..."
                                        class="{{ $input }} cursor-pointer bg-white dark:bg-gray-900 text-gray-900 dark:text-white tabular-nums">
@@ -410,65 +410,59 @@
                                 <span x-text="isSubmitting ? 'در حال پردازش...' : (hasOnlyOnlineWithoutRef ? 'اتصال به درگاه و پرداخت آنلاین' : 'ثبت نهایی تمامی پرداختی‌ها')">ثبت نهایی تمامی پرداختی‌ها</span>
                             </button>
                         </div>
-                    </div>
-                </section>
+                </x-ui.card>
+                </div>
             </div>
 
             {{-- Sidebar: summary, wallet, breakdown --}}
-            <div class="lg:col-span-4 xl:col-span-3 space-y-4 sm:space-y-6 lg:sticky lg:top-24">
-                <section class="hidden lg:block {{ $sectionCard }}">
-                    <div class="{{ $sectionHead }}">
-                        <h3 class="{{ $sectionTitle }}">خلاصه وضعیت فاکتور</h3>
-                    </div>
-                    <div class="p-4 sm:p-5">{{ $summaryList }}</div>
-                </section>
+            <div class="max-xl:contents xl:col-span-4 2xl:col-span-3 xl:space-y-6 xl:sticky xl:top-24 min-w-0">
+                <x-ui.card title="خلاصه وضعیت فاکتور" class="max-xl:hidden" body-class="p-4 sm:p-5">{{ $summaryList }}</x-ui.card>
 
                 @if(isset($customerWallet) && $customerWallet->balance > 0)
-                    <section class="rounded-2xl border border-emerald-100 dark:border-emerald-900/40 bg-emerald-50/40 dark:bg-emerald-950/15 shadow-xs">
-                        <div class="px-4 sm:px-5 py-3.5 border-b border-emerald-100 dark:border-emerald-900/40 flex items-center gap-2.5">
-                            <span class="flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300 shrink-0">
-                                <svg class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-                            </span>
-                            <div class="min-w-0">
-                                <h3 class="text-xs font-black text-gray-900 dark:text-white">پرداخت از کیف پول مشتری</h3>
-                                <p class="text-xs text-gray-600 dark:text-gray-400 mt-0.5">موجودی: <strong class="text-emerald-700 dark:text-emerald-300 font-bold">{{ $money($customerWallet->balance * $conversionFactor) }}</strong></p>
+                    <x-ui.card class="max-xl:order-3 min-w-0 bg-emerald-50/40! dark:bg-emerald-950/15! border-emerald-100! dark:border-emerald-900/40!"
+                               header-class="border-emerald-100! dark:border-emerald-900/40!" body-class="p-4 sm:p-5">
+                        <x-slot:header>
+                            <div class="flex items-start gap-2.5 min-w-0">
+                                <span class="text-emerald-600 dark:text-emerald-400 shrink-0">
+                                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                                </span>
+                                <div class="min-w-0">
+                                    <h2 class="text-sm font-black text-gray-900 dark:text-white">پرداخت از کیف پول مشتری</h2>
+                                    <p class="text-xs text-gray-600 dark:text-gray-400 mt-1">موجودی: <x-ui.money class="font-bold text-emerald-700 dark:text-emerald-300" :amount="$customerWallet->balance * $conversionFactor" :currency="$currencyLabel" /></p>
+                                </div>
                             </div>
-                        </div>
-                        <div class="p-4 sm:p-5">
+                        </x-slot:header>
                             <x-ui.checkbox color="emerald" checked-expr="isWalletSelected()" x-on:change="toggleWallet()"
                                            label-expr="isWalletSelected() ? 'کسر از کیف پول فعال است' : 'افزودن کیف پول به پرداختی‌ها'" />
-                        </div>
-                    </section>
+                    </x-ui.card>
                 @endif
 
-                <section x-show="selectedRows.length > 0" x-collapse x-cloak class="{{ $sectionCard }}">
-                    <div class="{{ $sectionHead }}">
-                        <h3 class="{{ $sectionTitle }} flex items-center gap-2">
-                            <svg class="w-4.5 h-4.5 text-indigo-600 dark:text-indigo-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-                            ترکیب پرداختی‌های این فرم
-                        </h3>
-                    </div>
-                    <dl class="p-4 sm:p-5 space-y-2.5 text-xs">
+                <div class="max-xl:order-5 min-w-0" x-show="selectedRows.length > 0" x-collapse x-cloak>
+                <x-ui.card title="ترکیب پرداختی‌های این فرم" body-class="p-4 sm:p-5">
+                    <x-slot:icon><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg></x-slot:icon>
+                    <dl class="space-y-2.5 text-xs">
                         <div class="flex justify-between items-center gap-3 text-gray-600 dark:text-gray-300" x-show="walletDeduction > 0">
                             <dt class="font-medium">کسر از کیف پول:</dt>
-                            <dd class="font-bold text-emerald-600 dark:text-emerald-400"><span class="tabular-nums" x-text="faPrice(walletDeduction)"></span> <span class="text-[0.75em] opacity-75">{{ $currencyLabel }}</span></dd>
+                            <dd class="font-bold text-emerald-600 dark:text-emerald-400"><x-ui.money expr="walletDeduction" :currency="$currencyLabel" /></dd>
                         </div>
                         <div class="flex justify-between items-center gap-3 text-gray-600 dark:text-gray-300" x-show="totalDirectPaymentsAmount > 0">
                             <dt class="font-medium">مجموع مستقیم:</dt>
-                            <dd class="font-bold text-indigo-600 dark:text-indigo-400"><span class="tabular-nums" x-text="faPrice(totalDirectPaymentsAmount)"></span> <span class="text-[0.75em] opacity-75">{{ $currencyLabel }}</span></dd>
+                            <dd class="font-bold text-indigo-600 dark:text-indigo-400"><x-ui.money expr="totalDirectPaymentsAmount" :currency="$currencyLabel" /></dd>
                         </div>
                         <div class="pt-2.5 border-t border-gray-100 dark:border-gray-700 flex justify-between items-center gap-3">
                             <dt class="font-black text-gray-900 dark:text-white">مجموع پرداختی فرم:</dt>
-                            <dd class="font-black text-base text-emerald-600 dark:text-emerald-400"><span class="tabular-nums" x-text="faPrice(totalPaidInForm)"></span> <span class="text-[0.75em] opacity-75">{{ $currencyLabel }}</span></dd>
+                            <dd class="font-black text-base text-emerald-600 dark:text-emerald-400"><x-ui.money expr="totalPaidInForm" :currency="$currencyLabel" /></dd>
                         </div>
                         <div class="flex justify-between items-center gap-3 text-gray-500 dark:text-gray-400">
                             <dt class="font-medium">مانده بدهی نهایی:</dt>
-                            <dd class="font-bold" :class="remainingUnpaidInForm === 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'"><span class="tabular-nums" x-text="faPrice(remainingUnpaidInForm)"></span> <span class="text-[0.75em] opacity-75">{{ $currencyLabel }}</span></dd>
+                            <dd class="font-bold" :class="remainingUnpaidInForm === 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'"><x-ui.money expr="remainingUnpaidInForm" :currency="$currencyLabel" /></dd>
                         </div>
                     </dl>
-                </section>
+                </x-ui.card>
+                </div>
             </div>
         </form>
+        <x-ui.leave-confirm />
     </div>
 
     @push('scripts')
@@ -484,11 +478,20 @@
                     paidAtDate: '',
 
                     selectedRows: [],
+                    formError: '',
 
                     // x-ui.toast (the module's showResellerNotice modal isn't loaded on this page)
                     notify(message, title) {
                         if (window.toast) window.toast.error(message, title);
                         else if (typeof window.showResellerNotice === 'function') window.showResellerNotice({ title, message, type: 'warning' });
+                    },
+
+                    // submit errors show as an alert box on top of the rows, not as a toast
+                    showFormError(message, input) {
+                        this.formError = message;
+                        // the box is still display:none in this tick, and hidden elements can't be scrolled to
+                        this.$nextTick(() => requestAnimationFrame(() => this.$refs.formError.scrollIntoView({ behavior: 'smooth', block: 'center' })));
+                        if (input) setTimeout(() => input.focus({ preventScroll: true }), 350);
                     },
 
                     focusInvalid(el) {
@@ -627,6 +630,11 @@
 
                         this.setDefaultDates();
 
+                        this.$watch('totalPaidInForm', () => {
+                            this.formError = '';
+                            document.querySelectorAll('#paymentForm [data-amount][data-invalid]').forEach(i => i.removeAttribute('data-invalid'));
+                        });
+
                         // server-side validation failed: toast + bring the error box into view
                         if (this.$refs.serverErrors) {
                             this.$nextTick(() => {
@@ -676,18 +684,16 @@
                         let totalPaid = this.totalPaidInForm;
 
                         if (totalPaid <= 0) {
-                            this.notify('لطفاً حداقل یک روش پرداخت را انتخاب یا مبلغی وارد کنید.', 'روش پرداخت');
                             const amount = [...document.querySelectorAll('#paymentForm [data-amount]')].find(i => this.getNumericAmount(i.value) <= 0);
                             if (amount) amount.setAttribute('data-invalid', '');
-                            this.focusInvalid(amount || this.$refs.stepType);
+                            this.showFormError('لطفاً حداقل یک روش پرداخت را انتخاب یا مبلغی وارد کنید.', amount);
                             return;
                         }
 
                         if (totalPaid > this.dueAmount) {
-                            this.notify('مجموع مبالغ پرداختی (' + this.formatPriceInput(totalPaid) + ' ' + @json($currencyLabel) +') نمی‌تواند بیشتر از مانده بدهی فاکتور (' + this.formatPriceInput(this.dueAmount) + ' ' + @json($currencyLabel) +') باشد.', 'مبلغ پرداختی');
                             const amounts = [...document.querySelectorAll('#paymentForm [data-amount]')];
                             amounts.forEach(i => i.setAttribute('data-invalid', ''));
-                            this.focusInvalid(amounts[0]);
+                            this.showFormError('مجموع مبالغ پرداختی (' + this.formatPriceInput(totalPaid) + ' ' + @json($currencyLabel) +') نمی‌تواند بیشتر از مانده بدهی فاکتور (' + this.formatPriceInput(this.dueAmount) + ' ' + @json($currencyLabel) +') باشد.', amounts[0]);
                             return;
                         }
 
@@ -717,15 +723,11 @@
                         if (num_str === '') return '';
                         return Number(num_str).toLocaleString('en-US');
                     },
-
-                    // display-only: Persian digits for the summary
-                    faPrice(val) {
-                        return Number(val || 0).toLocaleString('en-US').replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
-                    },
                 }));
             });
         </script>
     @endpush
 
     @include('resellerhub::partials.toast')
+    @include('partials.jalali-date-picker')
 @endsection
