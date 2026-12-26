@@ -171,7 +171,7 @@
 
         {{-- Below xl: heading and cards sit directly on the page; the white box and the table start at xl --}}
         <x-ui.card title="فهرست فاکتورها" body-class="flex-1"
-                   header-class="max-xl:px-0! max-xl:pt-0! max-xl:mt-6! max-xl:pb-3! max-xl:border-b-0!"
+                   header-class="max-xl:px-0! max-xl:pt-0! max-xl:mt-6! max-xl:pb-4! max-xl:border-b-0! max-xl:[&_h2]:text-base! max-xl:[&_svg]:size-5!"
                    class="max-xl:bg-transparent! max-xl:border-0! max-xl:shadow-none! max-xl:rounded-none!">
             <x-slot:icon><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['invoice'] }}"/></svg></x-slot:icon>
 
@@ -287,7 +287,7 @@
                 <div class="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-3.5 [&>*]:min-w-0">
                     @foreach($invoices as $invoice)
                         @php($r = $invRow($invoice))
-                        <x-ui.card body-class="p-3.5 flex-1 space-y-3 text-xs" header-class="px-3.5! py-3! flex-nowrap! items-start!" footer-class="p-3!">
+                        <x-ui.card body-class="p-3.5 flex-1 space-y-3 text-xs" header-class="px-3.5! py-3! flex-nowrap! items-start! rounded-t-2xl bg-white dark:bg-gray-900" footer-class="p-3!">
                             <x-slot:header>
                                 <div class="min-w-0 flex flex-wrap items-center gap-1.5">
                                     <a href="{{ route('reseller.invoices.show', $invoice->id) }}"
@@ -299,18 +299,25 @@
                                 <x-ui.badge :variant="$r['variant']" class="shrink-0">{{ $invoice->status_label }}</x-ui.badge>
                             </x-slot:header>
 
-                            <div class="flex items-start justify-between gap-3">
-                                <div class="min-w-0">
+                            <div class="space-y-2.5 [&>div]:flex [&>div]:flex-wrap [&>div]:items-baseline [&>div]:justify-between [&>div]:gap-x-3 [&>div]:gap-y-1 [&>div>span:first-child]:text-gray-500 dark:[&>div>span:first-child]:text-gray-400">
+                                <div>
+                                    <span>زیرمجموعه</span>
                                     @if($invoice->tenant)
-                                        <a href="{{ route('reseller.tenants.show', $invoice->tenant_id) }}" class="block font-bold text-gray-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 break-words transition-colors">{{ $invoice->sub_account_name ?: $invoice->tenant->name }}</a>
+                                        <a href="{{ route('reseller.tenants.show', $invoice->tenant_id) }}" class="min-w-0 font-bold text-gray-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 break-words transition-colors">{{ $invoice->sub_account_name ?: $invoice->tenant->name }}</a>
                                     @else
-                                        <div class="font-bold text-gray-900 dark:text-white break-words">{{ $invoice->sub_account_name ?: '—' }}</div>
-                                    @endif
-                                    @if($r['contact'])
-                                        <div class="mt-1.5 text-[11px] text-gray-500 dark:text-gray-400 tabular-nums break-all text-right" dir="ltr">{{ $r['contact'] }}</div>
+                                        <span class="min-w-0 font-bold text-gray-900 dark:text-white break-words">{{ $invoice->sub_account_name ?: '—' }}</span>
                                     @endif
                                 </div>
-                                <x-ui.badge :variant="$r['online'] ? 'purple' : 'neutral'" class="shrink-0 text-[10px]!">{{ $r['online'] ? 'خرید از سایت' : 'ثبت دستی' }}</x-ui.badge>
+                                @if($r['contact'])
+                                    <div>
+                                        <span>{{ $invoice->sub_account_mobile ? 'موبایل' : 'ایمیل' }}</span>
+                                        <span class="min-w-0 font-bold text-gray-700 dark:text-gray-300 tabular-nums break-all" dir="ltr">{{ $r['contact'] }}</span>
+                                    </div>
+                                @endif
+                                <div>
+                                    <span>منبع</span>
+                                    <x-ui.badge :variant="$r['online'] ? 'purple' : 'neutral'" class="text-[10px]!">{{ $r['online'] ? 'خرید از سایت' : 'ثبت دستی' }}</x-ui.badge>
+                                </div>
                             </div>
 
                             <div class="pt-3 border-t border-gray-100 dark:border-gray-700/40 space-y-2.5 [&>div]:flex [&>div]:flex-wrap [&>div]:items-baseline [&>div]:justify-between [&>div]:gap-x-3 [&>div]:gap-y-1 [&>div>span:first-child]:text-gray-500 dark:[&>div>span:first-child]:text-gray-400">
