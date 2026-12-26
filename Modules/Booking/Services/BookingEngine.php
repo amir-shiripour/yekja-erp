@@ -42,7 +42,10 @@ class BookingEngine
      *   'rule_source' => string, // GLOBAL, SERVICE, SERVICE_PROVIDER, EXCEPTION
      * ]
      */
-    public function resolveDayPolicy(?int $serviceId, int $providerUserId, Carbon $localDate): array
+    /** @var array<string, bool> Presence memo shared by all days of one generateSlots() run. */
+    protected array $rulePresenceCache = [];
+
+    public function resolveDayPolicy(?int $serviceId, int $providerUserId, Carbon $localDate, bool $usePresenceCache = false): array
     {
         $scheduleTz = config('booking.timezones.schedule', 'Asia/Tehran');
         $localDate = $localDate->copy()->timezone($scheduleTz)->startOfDay();
@@ -91,41 +94,71 @@ class BookingEngine
             ];
         }
 
+        // GLOBAL availability rules can be shared across tenants (tenant_id NULL)
+        // or belong to the current tenant.
+        $tenantId = null;
+        try {
+            $tenantManager = app(\App\Tenancy\TenantManager::class);
+            $tenantId = $tenantManager->hasTenant() ? $tenantManager->getTenantId() : null;
+        } catch (\Throwable) {
+        }
+        $globalScopeQuery = function ($query) use ($tenantId) {
+            return $query->withoutGlobalScope(\App\Tenancy\Scopes\TenantScope::class)
+                ->where(function ($q) use ($tenantId) {
+                    $q->whereNull('tenant_id');
+                    if ($tenantId) {
+                        $q->orWhere('tenant_id', $tenantId);
+                    }
+                });
+        };
+
         // --------------------
         // Check scope presence for Provider, Service, Global
         // If a scope has configured rules in DB, but no rule/exception for today,
         // then that scope is NOT active today (is_closed = true).
         // --------------------
-        $providerHasAnyRules = BookingAvailabilityRule::query()
-                ->where('scope_type', BookingAvailabilityRule::SCOPE_SERVICE_PROVIDER)
-                ->where('scope_id', $providerUserId)
-                ->exists() || BookingAvailabilityException::query()
-                ->where('scope_type', BookingAvailabilityException::SCOPE_SERVICE_PROVIDER)
-                ->where('scope_id', $providerUserId)
-                ->exists();
+        $providerHasAnyRules = $this->scopeHasAnyRules(
+            'provider:' . $providerUserId,
+            $usePresenceCache,
+            fn () => BookingAvailabilityRule::query()
+                    ->where('scope_type', BookingAvailabilityRule::SCOPE_SERVICE_PROVIDER)
+                    ->where('scope_id', $providerUserId)
+                    ->exists() || BookingAvailabilityException::query()
+                    ->where('scope_type', BookingAvailabilityException::SCOPE_SERVICE_PROVIDER)
+                    ->where('scope_id', $providerUserId)
+                    ->exists()
+        );
 
-        $serviceHasAnyRules = $serviceId ? (BookingAvailabilityRule::query()
-                ->where('scope_type', BookingAvailabilityRule::SCOPE_SERVICE)
-                ->where('scope_id', $serviceId)
-                ->exists() || BookingAvailabilityException::query()
-                ->where('scope_type', BookingAvailabilityException::SCOPE_SERVICE)
-                ->where('scope_id', $serviceId)
-                ->exists()) : false;
+        $serviceHasAnyRules = $serviceId ? $this->scopeHasAnyRules(
+            'service:' . $serviceId,
+            $usePresenceCache,
+            fn () => BookingAvailabilityRule::query()
+                    ->where('scope_type', BookingAvailabilityRule::SCOPE_SERVICE)
+                    ->where('scope_id', $serviceId)
+                    ->exists() || BookingAvailabilityException::query()
+                    ->where('scope_type', BookingAvailabilityException::SCOPE_SERVICE)
+                    ->where('scope_id', $serviceId)
+                    ->exists()
+        ) : false;
 
-        $globalHasAnyRules = BookingAvailabilityRule::query()
-                ->where('scope_type', BookingAvailabilityRule::SCOPE_GLOBAL)
-                ->exists() || BookingAvailabilityException::query()
-                ->where('scope_type', BookingAvailabilityException::SCOPE_GLOBAL)
-                ->exists();
+        $globalHasAnyRules = $this->scopeHasAnyRules(
+            'global',
+            $usePresenceCache,
+            fn () => $globalScopeQuery(BookingAvailabilityRule::query())
+                    ->where('scope_type', BookingAvailabilityRule::SCOPE_GLOBAL)
+                    ->exists() || $globalScopeQuery(BookingAvailabilityException::query())
+                    ->where('scope_type', BookingAvailabilityException::SCOPE_GLOBAL)
+                    ->exists()
+        );
 
         $layers = [];
 
         // 1. GLOBAL Layer
-        $globalEx = BookingAvailabilityException::query()
+        $globalEx = $globalScopeQuery(BookingAvailabilityException::query())
             ->where('scope_type', BookingAvailabilityException::SCOPE_GLOBAL)
             ->whereDate('local_date', $localDateStr)
             ->first();
-        $globalRule = BookingAvailabilityRule::query()
+        $globalRule = $globalScopeQuery(BookingAvailabilityRule::query())
             ->where('scope_type', BookingAvailabilityRule::SCOPE_GLOBAL)
             ->where('weekday', $weekday)
             ->first();
@@ -318,6 +351,19 @@ class BookingEngine
             'custom_schedule_enabled' => (bool)($svc->custom_schedule_enabled ?? false),
             'rule_source' => $ruleSource,
         ];
+    }
+
+    protected function scopeHasAnyRules(string $key, bool $useCache, callable $resolver): bool
+    {
+        if (!$useCache) {
+            return (bool) $resolver();
+        }
+
+        if (!array_key_exists($key, $this->rulePresenceCache)) {
+            $this->rulePresenceCache[$key] = (bool) $resolver();
+        }
+
+        return $this->rulePresenceCache[$key];
     }
 
     protected function extractLayerConfig(
@@ -549,9 +595,10 @@ class BookingEngine
         }
 
         $slotsOut = [];
+        $this->rulePresenceCache = [];
 
         for ($date = $from->copy(); $date->lte($to); $date->addDay()) {
-            $policy = $this->resolveDayPolicy($serviceId, $providerUserId, $date);
+            $policy = $this->resolveDayPolicy($serviceId, $providerUserId, $date, true);
 
             if ($policy['is_closed'] || empty($policy['work_windows'])) {
                 Log::warning('[BookingEngine::generateSlots] Day skipped because closed or work_windows empty', [
@@ -686,23 +733,28 @@ class BookingEngine
                         }
                     }
 
-                    if ($includePast || $slotRemaining === null || $slotRemaining > 0 || $isSyncBlocked) {
-                        $slotsOut[] = [
-                            'local_date' => $date->toDateString(),
-                            'start_at_utc' => $slotStartUtc->toIso8601String(),
-                            'end_at_utc' => $slotEndUtc->toIso8601String(),
-                            'start_at_view' => $slotStartUtc->copy()->timezone($viewerTz)->toIso8601String(),
-                            'end_at_view' => $slotEndUtc->copy()->timezone($viewerTz)->toIso8601String(),
-                            'start_time' => $slotStartUtc->copy()->timezone($viewerTz)->format('H:i'),
-                            'end_time' => $slotEndUtc->copy()->timezone($viewerTz)->format('H:i'),
-                            'remaining_capacity' => $slotRemaining, // null => unlimited
-                            'capacity_per_slot' => $capacityPerSlot,
-                            'capacity_per_day_remaining' => $dailyRemaining,
-                            'buffer_before_minutes' => $bufBefore,
-                            'buffer_after_minutes' => $bufAfter,
-                            'sync_blocked' => $isSyncBlocked,
-                        ];
-                    }
+                    // Return every non-past slot, including full ones. Full slots
+                    // are flagged with remaining_capacity = 0 / sync_blocked = true
+                    // so the booking UI can render them as disabled ("تکمیل")
+                    // instead of letting the user click and hit a server error.
+                    $isAvailable = !$isSyncBlocked && ($slotRemaining === null || $slotRemaining > 0);
+
+                    $slotsOut[] = [
+                        'local_date' => $date->toDateString(),
+                        'start_at_utc' => $slotStartUtc->toIso8601String(),
+                        'end_at_utc' => $slotEndUtc->toIso8601String(),
+                        'start_at_view' => $slotStartUtc->copy()->timezone($viewerTz)->toIso8601String(),
+                        'end_at_view' => $slotEndUtc->copy()->timezone($viewerTz)->toIso8601String(),
+                        'start_time' => $slotStartUtc->copy()->timezone($viewerTz)->format('H:i'),
+                        'end_time' => $slotEndUtc->copy()->timezone($viewerTz)->format('H:i'),
+                        'remaining_capacity' => $slotRemaining, // null => unlimited
+                        'capacity_per_slot' => $capacityPerSlot,
+                        'capacity_per_day_remaining' => $dailyRemaining,
+                        'buffer_before_minutes' => $bufBefore,
+                        'buffer_after_minutes' => $bufAfter,
+                        'sync_blocked' => $isSyncBlocked,
+                        'is_available' => $isAvailable,
+                    ];
 
                     $cursor->addMinutes($stepMinutes);
                 }
@@ -720,6 +772,75 @@ class BookingEngine
             'slots_count' => count($slotsOut),
             'slots' => array_map(fn($s) => $s['start_time'] . ' - ' . $s['end_time'] . ' (Cap: ' . var_export($s['remaining_capacity'], true) . ')', $slotsOut),
         ]);
+
+        return $slotsOut;
+    }
+
+    /**
+     * Find the next free slots for a service/provider, starting from a local date.
+     *
+     * @return array<int, array<string, mixed>> First available slots (same shape as generateSlots()).
+     */
+    public function nextAvailableSlots(
+        int $serviceId,
+        int $providerUserId,
+        ?string $fromLocalDate = null,
+        int $days = 14,
+        int $limit = 3,
+        ?string $viewerTimezone = null
+    ): array {
+        $scheduleTz = config('booking.timezones.schedule', 'Asia/Tehran');
+        $viewerTz = $viewerTimezone ?: config('booking.timezones.display_default', $scheduleTz);
+
+        $start = $fromLocalDate
+            ? Carbon::createFromFormat('Y-m-d', $fromLocalDate, $scheduleTz)->startOfDay()
+            : Carbon::now($scheduleTz)->startOfDay();
+
+        $days = max(1, min(60, $days));
+        $limit = max(1, $limit);
+        $slotsOut = [];
+
+        for ($i = 0; $i < $days && count($slotsOut) < $limit; $i++) {
+            $date = $start->copy()->addDays($i);
+            $dateStr = $date->toDateString();
+
+            try {
+                $slots = $this->generateSlots($serviceId, $providerUserId, $dateStr, $dateStr, viewerTimezone: $viewerTz);
+            } catch (\Throwable $e) {
+                Log::warning('[BookingEngine::nextAvailableSlots] generateSlots failed', [
+                    'serviceId' => $serviceId,
+                    'providerUserId' => $providerUserId,
+                    'date' => $dateStr,
+                    'error' => $e->getMessage(),
+                ]);
+                continue;
+            }
+
+            $dayAvailable = [];
+            foreach ($slots as $slot) {
+                if (empty($slot['is_available']) || !empty($slot['sync_blocked'])) {
+                    continue;
+                }
+
+                $remaining = $slot['remaining_capacity'] ?? null;
+                if ($remaining !== null && (int) $remaining <= 0) {
+                    continue;
+                }
+
+                $dayAvailable[] = $slot;
+            }
+
+            // Work windows are not guaranteed to be stored in chronological
+            // order, so sort the day's open slots to return the truly nearest one.
+            usort($dayAvailable, fn ($a, $b) => strcmp((string) ($a['start_at_utc'] ?? ''), (string) ($b['start_at_utc'] ?? '')));
+
+            foreach ($dayAvailable as $slot) {
+                $slotsOut[] = $slot;
+                if (count($slotsOut) >= $limit) {
+                    break;
+                }
+            }
+        }
 
         return $slotsOut;
     }

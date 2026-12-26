@@ -23,8 +23,8 @@ class UserPaymentSettingsController extends Controller
         // Require permission
         abort_unless(auth()->user()->can('settings.payment.manage'), 403, 'دسترسی غیرمجاز');
 
-        $settingsCollection = Setting::all()->pluck('value', 'key');
-        $settings = $settingsCollection->toArray();
+        // Global platform defaults overlaid by this tenant's own overrides.
+        $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
 
         $jsonKeys = [
             'installment_types',
@@ -165,18 +165,55 @@ class UserPaymentSettingsController extends Controller
             'installment_due_days'
         ];
 
+        // Resolve tenant KYC gate once for both defaulting and persistence.
+        $kycGate = null;
+        $kycTenant = null;
+        if (class_exists(TenantManager::class) && class_exists(KycGateService::class)) {
+            $tenantManager = app(TenantManager::class);
+            if ($tenantManager->hasTenant() && !$tenantManager->isBypassed()) {
+                $kycTenant = $tenantManager->getTenant();
+                $kycGate = app(KycGateService::class);
+            }
+        }
+        $lockedKycKeys = $kycGate ? $kycGate->lockedPaymentSettingKeys($kycTenant) : [];
+
         foreach ($nullableArrayKeys as $key) {
             if (!$request->has($key)) {
+                if (in_array($key, $lockedKycKeys, true)) {
+                    // Locked feature: never write an empty tenant override that
+                    // would shadow inherited settings after a KYC upgrade.
+                    unset($data[$key]);
+                    continue;
+                }
+
+                if ($key === 'active_payment_methods' && $kycGate) {
+                    // When every method is KYC-locked the form renders no
+                    // checkboxes at all; preserve the inherited selection.
+                    $hasAnyAllowed = false;
+                    foreach (['online', 'pos', 'transfer', 'cod', 'installment'] as $method) {
+                        if ($kycGate->canUsePaymentMethod($kycTenant, $method)) {
+                            $hasAnyAllowed = true;
+                            break;
+                        }
+                    }
+                    if (!$hasAnyAllowed) {
+                        unset($data[$key]);
+                        continue;
+                    }
+                }
+
                 $data[$key] = [];
             }
         }
 
         // Enforce tenant KYC capability gates before persisting any payment configuration
-        if (class_exists(TenantManager::class) && class_exists(KycGateService::class)) {
-            $tenantManager = app(TenantManager::class);
-            if ($tenantManager->hasTenant() && !$tenantManager->isBypassed()) {
-                app(KycGateService::class)
-                    ->assertPaymentSettingsAllowed($tenantManager->getTenant(), $data);
+        if ($kycGate) {
+            $kycGate->assertPaymentSettingsAllowed($kycTenant, $data);
+
+            // Strip any locked-feature keys (even if the guard above did not
+            // inspect them, e.g. a bare status flag without an active method).
+            foreach ($lockedKycKeys as $lockedKey) {
+                unset($data[$lockedKey]);
             }
         }
 
@@ -229,10 +266,9 @@ class UserPaymentSettingsController extends Controller
                 $value = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             }
 
-            Setting::updateOrCreate(
-                ['key' => $key],
-                ['value' => $value]
-            );
+            // Inside a tenant request this writes a tenant-scoped override and
+            // never overwrites the platform default row.
+            app(\Modules\Settings\Services\TenantSettingsService::class)->set($key, $value);
         }
 
         return back()->with('success', 'تنظیمات مالی و پرداخت با موفقیت بروزرسانی شد.');

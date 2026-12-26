@@ -28,19 +28,17 @@ class CureController extends Controller
 
         // 2. Direct query from 'settings' table (reliable method)
         try {
-            $settingRow = DB::table('settings')
-                ->where('key', 'installment_types')
-                ->first();
+            $settingValue = app(\Modules\Settings\Services\TenantSettingsService::class)->get('installment_types');
 
-            if ($settingRow && !empty($settingRow->value)) {
-                $decoded = json_decode($settingRow->value, true);
+            if (!empty($settingValue)) {
+                $decoded = json_decode($settingValue, true);
 
                 if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
                     return $decoded;
                 } else {
                     \Log::error('Installment Types JSON Decode Error', [
                         'error' => json_last_error_msg(),
-                        'raw_value' => $settingRow->value
+                        'raw_value' => $settingValue
                     ]);
                 }
             }
@@ -55,14 +53,13 @@ class CureController extends Controller
 
     private function applyRoundingSettings(BookingSetting $settings): BookingSetting
     {
-        $rows = DB::table('settings')
-            ->whereIn('key', [
-                'installment_rounding_mode',
-                'installment_rounding_factor',
-                'installment_due_days',
-                'installment_min_cheque_amount',
-            ])
-            ->pluck('value', 'key');
+        $allSettings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
+        $rows = collect([
+            'installment_rounding_mode',
+            'installment_rounding_factor',
+            'installment_due_days',
+            'installment_min_cheque_amount',
+        ])->mapWithKeys(fn ($key) => [$key => $allSettings[$key] ?? null])->all();
 
         // ── Rounding Mode ──
         $rawMode = $rows['installment_rounding_mode'] ?? null;
@@ -118,7 +115,7 @@ class CureController extends Controller
 
         $minChequeAmount = 0;
         try {
-            $minRow = DB::table('settings')->where('key', 'installment_min_cheque_amount')->value('value');
+            $minRow = app(\Modules\Settings\Services\TenantSettingsService::class)->get('installment_min_cheque_amount');
             if ($minRow !== null) {
                 $decoded = json_decode($minRow, true);
                 $minChequeAmount = is_numeric($decoded) ? (float)$decoded : (is_numeric($minRow) ? (float)$minRow : 0);

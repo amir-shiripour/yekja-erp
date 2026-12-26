@@ -13,7 +13,8 @@ class BookingAuditLog extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'user_id',
+        
+        'tenant_id','user_id',
         'action',
         'entity_type',
         'entity_id',

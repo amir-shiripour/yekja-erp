@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Modules\Settings\Entities\Setting;
+use App\Models\Tenant;
+use App\Tenancy\PlatformTenantBootstrapper;
+use App\Tenancy\PublicSite\Landing\LandingComposer;
+use App\Tenancy\TenantManager;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Modules\Settings\Entities\Setting;
 
 class PageController extends Controller
 {
@@ -13,6 +17,21 @@ class PageController extends Controller
      */
     public function home()
     {
+        // Tenant subdomains / custom domains get their own public landing page
+        // composed from active modules (portal design system) instead of the
+        // central Yekja website.
+        try {
+            $tenantManager = app(TenantManager::class);
+            if ($tenantManager->hasTenant()) {
+                return $this->tenantHome($tenantManager->getTenant());
+            }
+        } catch (\Throwable $e) {
+            Log::error('[PageController::home] tenant landing failed', [
+                'error' => $e->getMessage(),
+                'file' => $e->getFile() . ':' . $e->getLine(),
+            ]);
+        }
+
         $siteDisplayType = 'landing';
         $appTheme = 'default';
 
@@ -172,6 +191,24 @@ class PageController extends Controller
         $viewPath = $themeManager->resolveView('index', "themes.{$appThemeLower}.index");
 
         return view($viewPath, $data);
+    }
+
+    /**
+     * Public landing page of a tenant (subdomain / custom domain).
+     *
+     * All content is composed from active module landing providers
+     * (see App\Tenancy\PublicSite\Landing\LandingComposer) — the controller
+     * stays thin and module-agnostic.
+     */
+    protected function tenantHome(?Tenant $tenant)
+    {
+        if (!$tenant) {
+            abort(404);
+        }
+
+        $data = app(LandingComposer::class)->compose($tenant);
+
+        return view('themes.' . PlatformTenantBootstrapper::TENANT_WEB_THEME . '.index', $data);
     }
 
     /**

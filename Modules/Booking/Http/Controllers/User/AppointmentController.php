@@ -620,9 +620,7 @@ class AppointmentController extends Controller
             default                                 => $serviceBasePrice,
         };
 
-        $settingsMap = \Illuminate\Support\Facades\Schema::hasTable('settings')
-            ? \Modules\Settings\Entities\Setting::query()->pluck('value', 'key')->toArray()
-            : [];
+        $settingsMap = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
 
         // سیستم واحد پول اصلی را از settings#payment بررسی می‌کند (اگر تومان است، ورودی کاربر به ریال تبدیل می‌شود)
         $systemCurrency = strtolower($settingsMap['payment_currency'] ?? $settings->currency_unit ?? 'toman');
@@ -647,9 +645,7 @@ class AppointmentController extends Controller
             default                                => 'بدون پرداخت',
         };
 
-        $settingsMap = \Illuminate\Support\Facades\Schema::hasTable('settings')
-            ? \Modules\Settings\Entities\Setting::query()->pluck('value', 'key')->toArray()
-            : [];
+        $settingsMap = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
 
         $rawActiveMethods = $settingsMap['active_payment_methods'] ?? ['online'];
         $activePaymentMethods = is_string($rawActiveMethods)
@@ -800,9 +796,7 @@ class AppointmentController extends Controller
             'paid_at_jalali' => ['nullable', 'string', 'max:20'],
         ]);
 
-        $settingsMap = \Illuminate\Support\Facades\Schema::hasTable('settings')
-            ? \Modules\Settings\Entities\Setting::query()->pluck('value', 'key')->toArray()
-            : [];
+        $settingsMap = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
 
         $systemCurrency = strtolower($settingsMap['payment_currency'] ?? $settings->currency_unit ?? 'toman');
         $currencyUnit = ($systemCurrency === 'toman' || $systemCurrency === 'irt') ? 'IRT' : 'IRR';
@@ -891,9 +885,7 @@ class AppointmentController extends Controller
 
         $wasPaidBefore = ($payment->status === BookingPayment::STATUS_PAID);
 
-        $settingsMap = \Illuminate\Support\Facades\Schema::hasTable('settings')
-            ? \Modules\Settings\Entities\Setting::query()->pluck('value', 'key')->toArray()
-            : [];
+        $settingsMap = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
 
         $systemCurrency = strtolower($settingsMap['payment_currency'] ?? $settings->currency_unit ?? 'toman');
         $currencyUnit = ($systemCurrency === 'toman' || $systemCurrency === 'irt') ? 'IRT' : 'IRR';

@@ -7,8 +7,10 @@ use App\Models\User;
 use App\Support\MobileNumber;
 use App\Tenancy\Scopes\TenantUserScope;
 use App\Tenancy\TenantManager;
+use App\Tenancy\TenantRoleBoundary;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -33,18 +35,44 @@ class PostAuthRedirector
             return $checkout;
         }
 
-        if ($this->hasRole($user, 'super-admin')) {
-            return $this->centralUrl($this->safeIntended($request, '/admin') ?: $this->adminHome());
+        $boundary = app(TenantRoleBoundary::class);
+
+        // A tenant-bound account must never carry a platform-only role. If a
+        // corrupted legacy row still does, fail closed instead of granting
+        // either the platform panel or the workspace.
+        if (!empty($user->tenant_id) && $boundary->hasPlatformOnlyRole($user)) {
+            Log::warning('[security] rejected tenant-bound platform role identity during login', [
+                'user_id' => $user->id,
+                'tenant_id' => $user->tenant_id,
+                'roles' => $boundary->platformRolesOn($user),
+            ]);
+
+            $this->endCentralSession();
+
+            return $this->centralUrl('/login');
         }
 
-        if ($this->hasRole($user, 'reseller')) {
-            $path = $this->safeIntended($request, '/reseller', '/user/reseller')
-                ?: (Route::has('reseller.dashboard') ? '/user/reseller/dashboard' : '/user/dashboard');
+        // Platform-side identities live outside every workspace.
+        if (empty($user->tenant_id)) {
+            $roles = $boundary->roleNames($user);
 
-            return $this->centralUrl($path);
+            if (in_array('super-admin', $roles, true) || in_array(TenantRoleBoundary::CEILING_ROLE, $roles, true)) {
+                return $this->centralUrl($this->safeIntended($request, '/admin') ?: $this->adminHome());
+            }
+
+            if ($boundary->isResellerAccount($user)) {
+                $path = $this->safeIntended($request, '/reseller', '/user/reseller')
+                    ?: (Route::has('reseller.dashboard') ? '/user/reseller/dashboard' : '/user/dashboard');
+
+                return $this->centralUrl($path);
+            }
+
+            if ($boundary->isPlatformStaff($user)) {
+                return $this->centralUrl($this->adminHome());
+            }
         }
 
-        if (!empty($user->tenant_id)) {
+        if ($boundary->hasValidTenantIdentity($user)) {
             $tenant = Tenant::find($user->tenant_id);
 
             if ($tenant && $tenant->isActive()) {
@@ -57,7 +85,7 @@ class PostAuthRedirector
             return $subAccountTenant;
         }
 
-        $intended = $this->safeIntended($request, '/user', '/admin');
+        $intended = $this->safeIntended($request, '/user');
 
         return $intended ?: url('/user/dashboard');
     }
@@ -185,6 +213,18 @@ class PostAuthRedirector
 
     protected function subAccountTenantUrl(User $user): ?string
     {
+        // Only an unbound, non-platform account may be matched to a buyer
+        // sub-account. A platform member or a member of another workspace
+        // must never be carried into a different tenant by mobile number.
+        if (!empty($user->tenant_id)) {
+            return null;
+        }
+
+        $boundary = app(TenantRoleBoundary::class);
+        if ($boundary->isPlatformStaff($user) || $boundary->hasPlatformOnlyRole($user)) {
+            return null;
+        }
+
         $class = \Modules\ResellerHub\App\Models\ResellerSubAccount::class;
 
         if (!class_exists($class)) {
@@ -220,7 +260,7 @@ class PostAuthRedirector
         return null;
     }
 
-    public static function findUserByMobile(string $mobile): ?User
+    public static function findUserByMobile(string $mobile, ?int $tenantId = null): ?User
     {
         $variants = MobileNumber::storageVariants($mobile);
 
@@ -230,6 +270,7 @@ class PostAuthRedirector
 
         return User::withoutGlobalScope(TenantUserScope::class)
             ->whereIn('mobile', $variants)
+            ->when($tenantId !== null && $tenantId > 0, fn ($query) => $query->where('tenant_id', $tenantId))
             ->first();
     }
 }

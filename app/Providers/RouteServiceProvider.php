@@ -29,6 +29,46 @@ class RouteServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
 
+        // Public booking OTP verification: throttle brute-force guesses of the short numeric code.
+        // Keyed by phone + IP (so an attacker cannot guess one number from many IPs or spray many
+        // numbers from one IP). 5 attempts / 5 minutes makes brute-forcing a 5-6 digit code
+        // infeasible while still allowing normal typo retries. The response is localized JSON
+        // so the booking page's fetch() shows a clear Persian message and starts the cooldown.
+        RateLimiter::for('booking-otp-verify', function (Request $request) {
+            $phone = trim((string) $request->input('phone', ''));
+            $key = 'booking:verify:' . sha1($phone . '|' . $request->ip());
+            $response = function (Request $request, array $headers) {
+                $seconds = (int) ($headers['Retry-After'] ?? 300);
+
+                return response()->json([
+                    'success' => false,
+                    'message' => "تعداد تلاش‌های ناموفق برای تایید کد بیش از حد مجاز است. لطفاً {$seconds} ثانیه بعد دوباره تلاش کنید.",
+                    'retry_after' => $seconds,
+                ], 429);
+            };
+
+            return [
+                Limit::perMinutes(5, 5)->by($key)->response($response),
+                Limit::perMinute(30)->by('booking:verify:ip:' . $request->ip())->response($response),
+            ];
+        });
+
+        // Public booking OTP send: complement the per-phone DB cooldown with a per-IP cap
+        // to prevent SMS pumping against many different numbers from a single source.
+        RateLimiter::for('booking-otp-send', function (Request $request) {
+            return Limit::perMinute(10)
+                ->by('booking:send:ip:' . $request->ip())
+                ->response(function (Request $request, array $headers) {
+                    $seconds = (int) ($headers['Retry-After'] ?? 60);
+
+                    return response()->json([
+                        'success' => false,
+                        'message' => "تعداد درخواست‌های ارسال کد از این دستگاه بیش از حد مجاز است. لطفاً {$seconds} ثانیه بعد دوباره تلاش کنید.",
+                        'resend_in' => $seconds,
+                    ], 429);
+                });
+        });
+
         $this->routes(function () {
             Route::middleware('api')
                 ->prefix('api')

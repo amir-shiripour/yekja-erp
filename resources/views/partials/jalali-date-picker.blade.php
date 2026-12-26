@@ -67,15 +67,35 @@
             background: #4338ca; /* indigo-700 */
         }
 
-        /* تایم‌پیکر (ساعت/دقیقه) */
-        jdp-container .jdp-time-container .jdp-time select {
-            background: #f9fafb; /* gray-50 */
-            border-radius: .75rem;
-            border: 1px solid #e5e7eb;
+        /* کانتینرهای سربرگ (wrapper های DIV هم پس‌زمینه سفید در CSS کتابخانه دارند) */
+        jdp-container .jdp-months,
+        jdp-container .jdp-years {
+            color: #111827;
+            fill: currentColor;
         }
 
-        jdp-container .jdp-time-container.jdp-only-time .jdp-time select {
+        jdp-container .jdp-month,
+        jdp-container .jdp-year,
+        jdp-container .jdp-time {
             background: #f9fafb;
+            color: #111827;
+            border-radius: .75rem;
+            overflow: hidden;
+        }
+
+        jdp-container .jdp-month select,
+        jdp-container .jdp-month input,
+        jdp-container .jdp-year select,
+        jdp-container .jdp-year input,
+        jdp-container .jdp-time select,
+        jdp-container .jdp-time input {
+            background: transparent !important;
+            color: inherit;
+            border: 0;
+        }
+
+        jdp-container .jdp-time-container {
+            background: transparent !important;
         }
 
         /* ناوبری سال/ماه (+ / -) */
@@ -84,6 +104,12 @@
             border-radius: .5rem;
             border-color: #e5e7eb;
             background-color: #f9fafb;
+            color: #374151;
+        }
+
+        jdp-container .jdp-icon-plus svg,
+        jdp-container .jdp-icon-minus svg {
+            fill: currentColor;
         }
 
         jdp-container .jdp-icon-plus:hover,
@@ -147,8 +173,8 @@
         .dark jdp-container .jdp-btn-empty,
         .dark jdp-container .jdp-btn-today {
             background: #4f46e5; /* indigo-600 */
-            color: #e5e7eb;
-            box-shadow: 0 10px 30px rgba(88, 80, 236, 0.65);
+            color: #ffffff;
+            box-shadow: none;
         }
 
         .dark jdp-container .jdp-btn-close:hover,
@@ -157,32 +183,48 @@
             background: #4338ca; /* indigo-700 */
         }
 
-        /* آیکون‌های + و - در دارک */
+        /* رنگ متن سربرگ و آیکون‌های + و - در دارک */
+        .dark jdp-container .jdp-months,
+        .dark jdp-container .jdp-years {
+            color: #e5e7eb;
+            fill: currentColor;
+        }
+
         .dark jdp-container .jdp-icon-plus,
         .dark jdp-container .jdp-icon-minus {
             border-color: #374151; /* gray-700 */
-            background-color: #020617; /* slate-950 */
+            background-color: #0f172a; /* slate-900 */
+            color: #e5e7eb;
         }
 
         .dark jdp-container .jdp-icon-plus svg,
         .dark jdp-container .jdp-icon-minus svg {
-            fill: #e5e7eb;
+            fill: currentColor;
         }
 
-        /* ورودی‌ها و سلکت‌های هدر (سال/ماه/ساعت/دقیقه) در دارک */
+        /* wrapper و ورودی‌های هدر (سال/ماه/ساعت/دقیقه) در دارک */
+        .dark jdp-container .jdp-month,
+        .dark jdp-container .jdp-year,
+        .dark jdp-container .jdp-time {
+            background-color: #0f172a; /* slate-900 */
+            color: #f9fafb;
+        }
+
         .dark jdp-container .jdp-month input,
         .dark jdp-container .jdp-month select,
         .dark jdp-container .jdp-year input,
         .dark jdp-container .jdp-year select,
         .dark jdp-container .jdp-time input,
         .dark jdp-container .jdp-time select {
-            background-color: #020617; /* slate-950 */
+            background-color: transparent !important;
             color: #f9fafb;
         }
 
-        .dark jdp-container .jdp-time-container .jdp-time select {
-            background-color: #020617;
-            border-color: #374151; /* gray-700 */
+        .dark jdp-container .jdp-month option,
+        .dark jdp-container .jdp-year option,
+        .dark jdp-container .jdp-time option {
+            background-color: #0f172a;
+            color: #f9fafb;
         }
 
         /* فوکوس ورودی‌های دارک */

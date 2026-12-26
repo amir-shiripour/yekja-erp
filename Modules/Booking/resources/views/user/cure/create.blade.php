@@ -1,7 +1,7 @@
 @extends('layouts.user')
 @include('partials.jalali-date-picker')
 @php
-    $rawDueDaysVal = \Modules\Settings\Entities\Setting::where('key', 'installment_due_days')->value('value');
+    $rawDueDaysVal = get_setting('installment_due_days');
     $decodedDueDays = [];
     if ($rawDueDaysVal) {
         $decoded = json_decode($rawDueDaysVal, true);
@@ -15,7 +15,7 @@
         }
     }
 
-    $rawRoundingMode = \Modules\Settings\Entities\Setting::where('key', 'installment_rounding_mode')->value('value');
+    $rawRoundingMode = get_setting('installment_rounding_mode');
     $roundingMode = 'none';
     if ($rawRoundingMode !== null) {
         $decoded = json_decode($rawRoundingMode, true);
@@ -26,7 +26,7 @@
         $roundingMode = 'none';
     }
 
-    $rawRoundingFactor = \Modules\Settings\Entities\Setting::where('key', 'installment_rounding_factor')->value('value');
+    $rawRoundingFactor = get_setting('installment_rounding_factor');
     $roundingFactor = 1000;
     if ($rawRoundingFactor !== null) {
         $decoded = json_decode($rawRoundingFactor, true);

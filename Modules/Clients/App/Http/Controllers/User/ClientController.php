@@ -491,7 +491,7 @@ class ClientController extends Controller
         }
 
         $currency = class_exists(Setting::class)
-            ? (Setting::where('key', 'currency')->value('value') ?? 'toman')
+            ? (get_setting('currency') ?? 'toman')
             : 'toman';
 
         return view('clients::user.clients.show', compact(

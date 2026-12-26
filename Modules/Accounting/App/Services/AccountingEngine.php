@@ -250,7 +250,7 @@ class AccountingEngine
             throw new Exception('سرفصل‌های پیش‌فرض برای درآمد یا حساب‌های دریافتنی در تنظیمات حسابداری مشخص نشده است.');
         }
 
-        $sourceCurrency = $invoice->currency ?? (\Modules\Settings\Entities\Setting::where('key', 'currency')->value('value') ?? 'toman');
+        $sourceCurrency = $invoice->currency ?? (get_setting('currency') ?? 'toman');
         $totalAmount = CurrencyService::amountInRial((float) ($invoice->total ?? 0), $sourceCurrency);
         $taxAmount = CurrencyService::amountInRial((float) ($invoice->tax_amount ?? 0), $sourceCurrency);
         $taxableAmount = $totalAmount - $taxAmount;
@@ -453,7 +453,7 @@ class AccountingEngine
             $sourceCurrency = $payment->invoice->currency ?? null;
         }
         if (!$sourceCurrency && \Nwidart\Modules\Facades\Module::has('Services')) {
-            $sourceCurrency = \Modules\Settings\Entities\Setting::where('key', 'currency')->value('value') ?? 'toman';
+            $sourceCurrency = get_setting('currency') ?? 'toman';
         }
         $rawAmount = (float) ($payment->amount ?? 0);
         $amount = CurrencyService::amountInRial($rawAmount, $sourceCurrency);
@@ -470,7 +470,7 @@ class AccountingEngine
             $transferId = Str::startsWith((string)$method, 'transfer-')
                 ? str_replace('transfer-', '', $method)
                 : ($payment->gateway ?: '');
-            $settingsStr = Setting::where('key', 'bank_transfer_accounts')->value('value');
+            $settingsStr = get_setting('bank_transfer_accounts');
             if ($settingsStr) {
                 $accounts = json_decode($settingsStr, true);
                 if (is_array($accounts)) {
@@ -510,7 +510,7 @@ class AccountingEngine
             $posId = Str::startsWith((string)$method, 'pos-')
                 ? str_replace('pos-', '', $method)
                 : ($payment->gateway ?: '');
-            $settingsStr = Setting::where('key', 'pos_devices')->value('value');
+            $settingsStr = get_setting('pos_devices');
             if ($settingsStr) {
                 $devices = json_decode($settingsStr, true);
                 if (is_array($devices)) {
@@ -733,7 +733,7 @@ class AccountingEngine
                 $sourceCurrency = $payment->invoice->currency ?? null;
             }
             if (!$sourceCurrency && \Nwidart\Modules\Facades\Module::has('Services')) {
-                $sourceCurrency = \Modules\Settings\Entities\Setting::where('key', 'currency')->value('value') ?? 'toman';
+                $sourceCurrency = get_setting('currency') ?? 'toman';
             }
             $rawAmount = (float) ($payment->amount ?? 0);
             $amount = CurrencyService::amountInRial($rawAmount, $sourceCurrency);
@@ -837,7 +837,7 @@ class AccountingEngine
             return null;
         }
 
-        $sourceCurrency = $invoice->currency ?? (\Modules\Settings\Entities\Setting::where('key', 'currency')->value('value') ?? 'toman');
+        $sourceCurrency = $invoice->currency ?? (get_setting('currency') ?? 'toman');
         $totalAmount = CurrencyService::amountInRial((float) ($invoice->total ?? 0), $sourceCurrency);
         $taxAmount = CurrencyService::amountInRial((float) ($invoice->tax_amount ?? 0), $sourceCurrency);
         $taxableAmount = $totalAmount - $taxAmount;

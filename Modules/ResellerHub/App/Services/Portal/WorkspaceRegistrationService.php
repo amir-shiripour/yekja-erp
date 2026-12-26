@@ -4,6 +4,7 @@ namespace Modules\ResellerHub\App\Services\Portal;
 
 use App\Models\Tenant;
 use App\Models\User;
+use App\Tenancy\TenantRoleBoundary;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -35,7 +36,13 @@ class WorkspaceRegistrationService
      */
     public function register(User $user, ?string $package = null, ?string $period = null): ?string
     {
-        if (!$this->isAvailable() || !empty($user->tenant_id)) {
+        $boundary = app(TenantRoleBoundary::class);
+
+        if (!$this->isAvailable()
+            || !empty($user->tenant_id)
+            || $boundary->isPlatformStaff($user)
+            || $boundary->hasPlatformOnlyRole($user)
+            || !$boundary->canBindToTenant($user, null)) {
             return null;
         }
 
@@ -68,7 +75,7 @@ class WorkspaceRegistrationService
 
             $subdomain = ResellerHelper::generateTenantSubdomain($reseller?->id, $user->mobile, $user->name);
 
-            $tenant = DB::transaction(function () use ($user, $reseller, $targetPackage, $months, $subdomain, $period) {
+            $tenant = DB::transaction(function () use ($user, $reseller, $targetPackage, $months, $subdomain, $period, $boundary) {
                 $subAccount = ResellerSubAccount::firstOrCreate(
                     [
                         'reseller_id' => $reseller?->id,
@@ -124,9 +131,15 @@ class WorkspaceRegistrationService
                     $subAccount->update(['tenant_id' => $tenant->id]);
                 }
 
+                if (!$boundary->canBindToTenant($user, (int) $tenant->id)) {
+                    throw new \RuntimeException('Platform staff account cannot be bound to a workspace.');
+                }
+
                 if (!$user->tenant_id) {
                     $user->update(['tenant_id' => $tenant->id]);
                 }
+
+                $boundary->stripPlatformOnlyRoles($user);
 
                 if (method_exists($user, 'assignRole')) {
                     try {

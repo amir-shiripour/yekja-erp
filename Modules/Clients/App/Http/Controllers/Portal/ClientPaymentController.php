@@ -190,14 +190,12 @@ class ClientPaymentController extends Controller
                 } catch (\Exception $e) {}
             }
 
-            $settingsMap = \Illuminate\Support\Facades\Schema::hasTable('settings')
-                ? \Modules\Settings\Entities\Setting::query()->pluck('value', 'key')->toArray()
-                : [];
+            $settingsMap = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
 
             $activeRaw = $settingsMap['active_payment_methods'] ?? '[]';
             $activeMethods = is_string($activeRaw) ? json_decode($activeRaw, true) : (array) $activeRaw;
-            if (empty($activeMethods) || !is_array($activeMethods)) {
-                $activeMethods = ['online', 'pos', 'transfer', 'cod', 'installment'];
+            if (!is_array($activeMethods)) {
+                $activeMethods = [];
             }
 
             $allMethodLabels = [
@@ -288,6 +286,11 @@ class ClientPaymentController extends Controller
                 $availablePaymentMethods['cod'] = $allMethodLabels['cod'];
             }
 
+            if (class_exists(\Modules\ResellerHub\App\Services\Kyc\KycGateService::class)) {
+                $availablePaymentMethods = app(\Modules\ResellerHub\App\Services\Kyc\KycGateService::class)
+                    ->filterPaymentMethodsForCurrentTenant($availablePaymentMethods);
+            }
+
             $paymentSubItems = [
                 'online' => $onlineGateways,
                 'transfer' => array_values(array_map(fn($a) => [
@@ -344,14 +347,12 @@ class ClientPaymentController extends Controller
                 $invoice->load('status');
             }
 
-            $settingsMap = \Illuminate\Support\Facades\Schema::hasTable('settings')
-                ? \Modules\Settings\Entities\Setting::query()->pluck('value', 'key')->toArray()
-                : [];
+            $settingsMap = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
 
             $activeRaw = $settingsMap['active_payment_methods'] ?? '[]';
             $activeMethods = is_string($activeRaw) ? json_decode($activeRaw, true) : (array) $activeRaw;
-            if (empty($activeMethods) || !is_array($activeMethods)) {
-                $activeMethods = ['online', 'pos', 'transfer', 'cod', 'installment'];
+            if (!is_array($activeMethods)) {
+                $activeMethods = [];
             }
 
             $allMethodLabels = [
@@ -428,6 +429,11 @@ class ClientPaymentController extends Controller
             }
             if (in_array('cod', $activeMethods) && ($settingsMap['cod_status'] ?? '') === 'active') {
                 $availablePaymentMethods['cod'] = $allMethodLabels['cod'];
+            }
+
+            if (class_exists(\Modules\ResellerHub\App\Services\Kyc\KycGateService::class)) {
+                $availablePaymentMethods = app(\Modules\ResellerHub\App\Services\Kyc\KycGateService::class)
+                    ->filterPaymentMethodsForCurrentTenant($availablePaymentMethods);
             }
 
             $paymentSubItems = [
@@ -516,9 +522,7 @@ class ClientPaymentController extends Controller
             'receipt_file.required' => 'لطفاً تصویر یا فایل رسید پرداخت را آپلود نمایید.',
         ]);
 
-        $settingsMap = \Illuminate\Support\Facades\Schema::hasTable('settings')
-            ? \Modules\Settings\Entities\Setting::query()->pluck('value', 'key')->toArray()
-            : [];
+        $settingsMap = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
 
         $activeRaw = $settingsMap['active_payment_methods'] ?? '[]';
         $activeMethods = is_string($activeRaw) ? json_decode($activeRaw, true) : (array) $activeRaw;
@@ -559,11 +563,20 @@ class ClientPaymentController extends Controller
             return back()->with('error', 'روش پرداخت انتخاب شده غیرفعال یا نامعتبر است.');
         }
 
+        // Runtime KYC gate: block methods the tenant's KYC tier has not unlocked.
+        if (class_exists(\Modules\ResellerHub\App\Services\Kyc\KycGateService::class)
+            && !app(\Modules\ResellerHub\App\Services\Kyc\KycGateService::class)->canUsePaymentMethodForCurrentTenant((string) $method)) {
+            return back()->with('error', 'روش پرداخت انتخاب شده برای این مجموعه فعال نیست.');
+        }
+
         if ($method === 'online') {
             try {
                 $paymentService = app(\Modules\Booking\Services\PaymentService::class);
                 $gateway = $request->input('sub_item'); // e.g. zarinpal, zibal, behpardakht
-                session(['client_payment_return_url' => url()->previous()]);
+                session(['client_payment_return_url' => [
+                    'payment_id' => (int) $payment->id,
+                    'url' => url()->previous(),
+                ]]);
                 $result = $paymentService->startGateway($payment, $gateway);
                 
                 $url = $result['payment_url'] ?? $result['url'] ?? null;
@@ -584,7 +597,7 @@ class ClientPaymentController extends Controller
             $payerMobile = $request->input('payer_mobile');
 
             if (\Illuminate\Support\Facades\Schema::hasTable('settings')) {
-                $settingsMap = \Modules\Settings\Entities\Setting::query()->pluck('value', 'key')->toArray();
+                $settingsMap = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
                 $rawAccounts = is_string($settingsMap['bank_transfer_accounts'] ?? null) 
                     ? (json_decode($settingsMap['bank_transfer_accounts'], true) ?: []) 
                     : (array) ($settingsMap['bank_transfer_accounts'] ?? []);

@@ -28,7 +28,7 @@ class RegistrationRequestController extends Controller
     {
         $role = $registrationRequest->role;
 
-        if (!$role) {
+        if (!$role || !app(\App\Tenancy\TenantRoleBoundary::class)->isPublicRegistrationRole((string) $role->name)) {
             return redirect()->route('admin.registration-requests.index')
                 ->with('error', 'نقش کاربری این درخواست معتبر نیست.');
         }

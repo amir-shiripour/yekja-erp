@@ -323,7 +323,136 @@ class UpdateResellerSettingsAction
             $data[ResellerSettingKey::PortalValueItems->value] = is_array($items) ? $items : [];
         }
 
+        // 9. Tenant Landing (Homepage) Settings
+        if ($request->has(ResellerSettingKey::LandingPrimaryColor->value)) {
+            $color = trim((string) ($validated[ResellerSettingKey::LandingPrimaryColor->value] ?? ''));
+            $data[ResellerSettingKey::LandingPrimaryColor->value] = $color !== '' ? $color : null;
+        }
+        foreach ([
+            ResellerSettingKey::LandingHeroBadge,
+            ResellerSettingKey::LandingHeroTitle,
+            ResellerSettingKey::LandingHeroSubtitle,
+            ResellerSettingKey::LandingAboutTitle,
+            ResellerSettingKey::LandingAboutText,
+            ResellerSettingKey::LandingContainerWidth,
+            ResellerSettingKey::LandingHeroLayout,
+            ResellerSettingKey::LandingHeroCtaLabel,
+            ResellerSettingKey::LandingHeroLoginLabel,
+            ResellerSettingKey::LandingHeroVisualTitle,
+            ResellerSettingKey::LandingComparisonBeforeTitle,
+            ResellerSettingKey::LandingComparisonAfterTitle,
+            ResellerSettingKey::LandingCtaPrimaryLabel,
+            ResellerSettingKey::LandingCtaSecondaryLabel,
+            ResellerSettingKey::LandingCtaTone,
+            ResellerSettingKey::LandingStickyCtaLabel,
+            ResellerSettingKey::LandingMetaDescription,
+            ResellerSettingKey::LandingOgTitle,
+            ResellerSettingKey::LandingOgDescription,
+            ResellerSettingKey::LandingContactHours,
+        ] as $key) {
+            if (array_key_exists($key->value, $validated)) {
+                $data[$key->value] = trim((string) ($validated[$key->value] ?? ''));
+            }
+        }
+        $landingRowShapes = [
+            ResellerSettingKey::LandingHeroVisualItems->value => ['label', 'value', 'icon'],
+            ResellerSettingKey::LandingComparisonRows->value => ['title', 'before', 'after'],
+            ResellerSettingKey::LandingSteps->value => ['title', 'text'],
+        ];
+        foreach ([
+            ResellerSettingKey::LandingFeatures,
+            ResellerSettingKey::LandingStats,
+            ResellerSettingKey::LandingFaqItems,
+            ResellerSettingKey::LandingHeroVisualItems,
+            ResellerSettingKey::LandingComparisonRows,
+            ResellerSettingKey::LandingSteps,
+        ] as $key) {
+            if (!array_key_exists($key->value, $validated)) {
+                continue;
+            }
+            $data[$key->value] = isset($landingRowShapes[$key->value])
+                ? $this->normalizeLandingRows($validated[$key->value], $landingRowShapes[$key->value])
+                : (is_array($validated[$key->value]) ? array_values($validated[$key->value]) : []);
+        }
+        if (array_key_exists(ResellerSettingKey::LandingHeroTrustBadges->value, $validated)) {
+            $badges = $validated[ResellerSettingKey::LandingHeroTrustBadges->value];
+            $data[ResellerSettingKey::LandingHeroTrustBadges->value] = is_array($badges)
+                ? array_values(array_filter(array_map('trim', $badges), static fn ($value) => $value !== ''))
+                : [];
+        }
+        if (array_key_exists(ResellerSettingKey::LandingSectionIntros->value, $validated)) {
+            $data[ResellerSettingKey::LandingSectionIntros->value] = $this->normalizeLandingSectionIntros(
+                $validated[ResellerSettingKey::LandingSectionIntros->value]
+            );
+        }
+        foreach ([
+            ResellerSettingKey::LandingShowBooking,
+            ResellerSettingKey::LandingShowFeatures,
+            ResellerSettingKey::LandingShowAbout,
+            ResellerSettingKey::LandingShowStats,
+            ResellerSettingKey::LandingShowFaq,
+            ResellerSettingKey::LandingHeroVisualEnabled,
+            ResellerSettingKey::LandingShowComparison,
+            ResellerSettingKey::LandingShowSteps,
+            ResellerSettingKey::LandingShowCta,
+            ResellerSettingKey::LandingShowStickyCta,
+        ] as $key) {
+            if ($request->has($key->value)) {
+                $data[$key->value] = $request->boolean($key->value) ? 1 : 0;
+            }
+        }
+
         return $data;
+    }
+
+    /**
+     * Keep only the allowed copy fields for a repeatable landing section row.
+     */
+    protected function normalizeLandingRows(mixed $items, array $fields): array
+    {
+        if (!is_array($items)) {
+            return [];
+        }
+
+        $normalized = [];
+        foreach ($items as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $row = [];
+            foreach ($fields as $field) {
+                $row[$field] = trim((string) ($item[$field] ?? ''));
+            }
+            if (array_filter($row, static fn ($value) => $value !== '') !== []) {
+                $normalized[] = $row;
+            }
+        }
+
+        return array_values($normalized);
+    }
+
+    /**
+     * Section intros are an associative array keyed by section slug.
+     */
+    protected function normalizeLandingSectionIntros(mixed $items): array
+    {
+        if (!is_array($items)) {
+            return [];
+        }
+
+        $normalized = [];
+        foreach ($items as $section => $copy) {
+            if (!is_string($section) || !is_array($copy)) {
+                continue;
+            }
+            $normalized[$section] = [
+                'eyebrow' => trim((string) ($copy['eyebrow'] ?? '')),
+                'title' => trim((string) ($copy['title'] ?? '')),
+                'subtitle' => trim((string) ($copy['subtitle'] ?? '')),
+            ];
+        }
+
+        return $normalized;
     }
 
     /**

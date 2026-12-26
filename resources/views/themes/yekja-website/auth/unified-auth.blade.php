@@ -10,12 +10,32 @@
         default => 'ورود به حساب',
     };
     $codeLengthDigits = str_replace(array_map('strval', range(0, 9)), ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'], (string) $codeLength);
+    $signupIntent = request()->query('intent') === 'signup';
+    $authTenantBrand = '';
+    $authTenantLogo = '';
+    try {
+        $tm = app(\App\Tenancy\TenantManager::class);
+        if ($tm->hasTenant()) {
+            $t = $tm->getTenant();
+            $tb = is_array($t->branding) ? $t->branding : [];
+            $authTenantBrand = trim((string) ($tb['brand_title'] ?? '')) ?: (string) ($t->name ?? '');
+            $logo = trim((string) ($tb['brand_logo'] ?? ''));
+            if ($logo !== '') {
+                $authTenantLogo = preg_match('#^https?://#i', $logo) ? $logo : asset('storage/' . ltrim($logo, '/'));
+            }
+        }
+    } catch (\Throwable) {
+    }
 @endphp
+@include('partials.mobile-validation')
 
 <div class="auth-wrap">
     <div class="auth-head">
-        <img class="auth-logo" src="{{ asset('themes/yekja-website/images/icon-512x512.webp') }}" alt="لوگوی یکجا" width="64" height="64" />
-        <h1 class="section-h2">ورود یا ثبت‌نام در یکجا</h1>
+        <img class="auth-logo" src="{{ $authTenantLogo !== '' ? $authTenantLogo : asset('themes/yekja-website/images/icon-512x512.webp') }}" alt="{{ $authTenantBrand !== '' ? $authTenantBrand : 'لوگوی یکجا' }}" width="64" height="64" />
+        <h1 class="section-h2">{{ $signupIntent ? 'ثبت‌نام' : 'ورود یا ثبت‌نام' }} در {{ $authTenantBrand !== '' ? $authTenantBrand : 'یکجا' }}</h1>
+        @if($signupIntent && $step === 'identifier')
+            <p class="auth-sub">برای ساخت حساب جدید، شماره موبایل یا ایمیل خود را وارد کنید.</p>
+        @endif
     </div>
 
     <div class="auth-card">
@@ -51,21 +71,54 @@
 
         {{-- Step 1: identifier --}}
         @if ($step === 'identifier')
-            <form wire:submit="submitIdentifier" class="yk-form-grid">
-                <div class="yk-field">
-                    <label for="identifier">{{ ['mobile' => 'شماره موبایل', 'email' => 'ایمیل'][$method] ?? 'شماره موبایل یا ایمیل' }}</label>
-                    <input id="identifier" class="yk-input" type="{{ $method === 'email' ? 'email' : 'text' }}" dir="ltr"
-                           inputmode="{{ $method === 'mobile' ? 'tel' : ($method === 'email' ? 'email' : 'text') }}"
-                           wire:model="identifier" autofocus autocomplete="username"
-                           placeholder="{{ ['mobile' => '09123456789', 'email' => 'you@example.com'][$method] ?? '09123456789 یا you@example.com' }}" />
-                    @error('identifier') <p class="auth-error">{{ $message }}</p> @enderror
-                </div>
+            {{-- Mobile regex validation via shared window.IrMobile; capture on wrapper beats Livewire's submit listener --}}
+            <div x-data="{
+                    val: @js($identifier),
+                    attempted: false,
+                    isMobileInput() {
+                        const v = (this.val || '').trim();
+                        if (@js($method) === 'mobile') return true;
+                        return v !== '' && !v.includes('@');
+                    },
+                    mobileState() {
+                        if (!this.isMobileInput()) return 'neutral';
+                        const v = (this.val || '').trim();
+                        if (window.IrMobile.isValid(v)) return 'valid';
+                        // خطا فقط پس از تلاش برای ارسال فرم نمایش داده شود، نه هنگام تایپ
+                        if (this.attempted) return 'invalid';
+                        return 'neutral';
+                    },
+                    validateSubmit(e) {
+                        this.val = this.$refs.identifierInput.value;
+                        if (this.isMobileInput() && !window.IrMobile.isValid(this.val)) {
+                            this.attempted = true;
+                            e.preventDefault();
+                            e.stopPropagation();
+                        }
+                    }
+                 }"
+                 @submit.capture="validateSubmit($event)">
+                <form wire:submit="submitIdentifier" class="yk-form-grid">
+                    <div class="yk-field">
+                        <label for="identifier">{{ ['mobile' => 'شماره موبایل', 'email' => 'ایمیل'][$method] ?? 'شماره موبایل یا ایمیل' }}</label>
+                        <input id="identifier" x-ref="identifierInput" class="yk-input" type="{{ $method === 'email' ? 'email' : 'text' }}" dir="ltr"
+                               inputmode="{{ $method === 'mobile' ? 'tel' : ($method === 'email' ? 'email' : 'text') }}"
+                               wire:model="identifier" autofocus autocomplete="username"
+                               @input="val = $event.target.value"
+                               :style="mobileState() === 'invalid' ? 'border-color:#fb7185;box-shadow:0 0 0 3px rgba(244,63,94,.12);' : (mobileState() === 'valid' ? 'border-color:#34d399;' : '')"
+                               placeholder="{{ ['mobile' => '09123456789', 'email' => 'you@example.com'][$method] ?? '09123456789 یا you@example.com' }}" />
+                        <p x-show="mobileState() === 'invalid'" x-cloak class="auth-error">
+                            فرمت شماره موبایل صحیح نیست. شماره باید ۱۱ رقمی و با ۰۹ شروع شود (مثلاً 09123456789).
+                        </p>
+                        @error('identifier') <p class="auth-error">{{ $message }}</p> @enderror
+                    </div>
 
-                <button type="submit" class="btn btn-gold auth-submit" wire:loading.attr="disabled">
-                    <span wire:loading.remove>ادامه</span>
-                    <span wire:loading>در حال بررسی...</span>
-                </button>
-            </form>
+                    <button type="submit" class="btn btn-gold auth-submit" wire:loading.attr="disabled">
+                        <span wire:loading.remove>ادامه</span>
+                        <span wire:loading>در حال بررسی...</span>
+                    </button>
+                </form>
+            </div>
         @endif
 
         {{-- Step 2: OTP code --}}

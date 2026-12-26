@@ -403,6 +403,7 @@ return [
         'invalid_package' => 'The selected package is invalid or inactive. Please refresh the page.',
         'payment_required' => 'This package requires online payment; free registration is not available.',
         'unexpected_error' => 'An unexpected error occurred while creating your order. Please try again or contact support.',
+        'platform_staff_cannot_purchase' => 'Platform staff and workspace accounts cannot make purchases from this checkout.',
         'checkout' => [
             'title' => 'Set up your CRM system',
             'subtitle' => 'Your dedicated business system will be ready to use in under a minute.',

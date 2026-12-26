@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Tenancy\TenantManager;
+use App\Tenancy\TenantRoleBoundary;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -67,7 +68,12 @@ class TenantSsoController extends Controller
 
         $user = User::where('tenant_id', $tenantId)->find($userId);
 
-        if (!$user) {
+        if (!$user || !app(TenantRoleBoundary::class)->hasValidTenantIdentity($user)) {
+            Log::warning('[security] Refused SSO login target with invalid tenant identity.', [
+                'tenant_id' => $tenantId,
+                'user_id' => $userId,
+            ]);
+
             return redirect()->route('login')->withErrors([
                 'email' => __('resellerhub::messages.sso.admin_not_found'),
             ]);
@@ -224,14 +230,38 @@ class TenantSsoController extends Controller
         $user = Auth::guard('web')->user();
         $fingerprint = $returnData['impersonator_fingerprint'] ?? null;
         $fingerprintOk = !is_string($fingerprint) || $fingerprint === '' || hash_equals($fingerprint, $impersonation->fingerprint());
+        $isPlatformOperator = false;
 
-        if ($user && (int) $user->id === (int) $returnData['impersonator_id'] && $fingerprintOk) {
+        if ($user && empty($user->tenant_id)) {
+            $boundary = app(TenantRoleBoundary::class);
+            $isPlatformOperator = $boundary->isPlatformStaff($user)
+                || $boundary->roleNames($user) === [];
+
+            if (!$isPlatformOperator && class_exists(\Modules\ResellerHub\App\Models\Reseller::class)) {
+                try {
+                    $isPlatformOperator = \Modules\ResellerHub\App\Models\Reseller::where('user_id', $user->id)->exists();
+                } catch (Throwable) {
+                }
+            }
+        }
+
+        if ($isPlatformOperator
+            && (int) $user->id === (int) $returnData['impersonator_id']
+            && $fingerprintOk) {
             // The central session is intact: just go home. No login, no session
             // regeneration, no CSRF rotation — other open tabs keep working.
             return redirect()->to($targetPath)->with('success', __('resellerhub::messages.sso.return_success'));
         }
 
         $impersonation->forgetSessionState();
+
+        if ($user !== null && !$isPlatformOperator) {
+            // A tenant-bound (or otherwise non-operator) session must never be
+            // treated as the platform identity that opened an impersonation.
+            return redirect()->route('login')->withErrors([
+                'email' => __('resellerhub::messages.sso.expired_token'),
+            ]);
+        }
 
         if ($user === null) {
             // The central session is gone. Nobody is signed in automatically:

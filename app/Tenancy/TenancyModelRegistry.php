@@ -357,14 +357,21 @@ PHP;
                 /** @var Model $instance */
                 $instance = new $modelClass();
                 $table = $instance->getTable();
-                $hasTenantColumn = Schema::hasTable($table) && Schema::hasColumn($table, 'tenant_id');
+                $tableExists = Schema::hasTable($table);
+                $hasTenantColumn = $tableExists && Schema::hasColumn($table, 'tenant_id');
 
                 $traits = class_uses_recursive($modelClass);
                 $hasTrait = in_array(BelongsToTenant::class, $traits, true);
                 $isBound = isset(static::$bound[$modelClass]);
 
                 $protection = $hasTrait ? 'Trait (BelongsToTenant)' : ($isBound ? 'Zero-Touch Dynamic Scope' : 'Unprotected');
-                $status = ($hasTrait || $isBound) ? 'active' : 'unprotected';
+                if (!$tableExists) {
+                    $status = 'table_missing';
+                } elseif (($hasTrait || $isBound) && !$hasTenantColumn) {
+                    $status = 'missing_tenant_column';
+                } else {
+                    $status = ($hasTrait || $isBound) ? 'active' : 'unprotected';
+                }
 
                 $baseName = class_basename($modelClass);
                 $moduleName = static::extractModuleName($modelClass);

@@ -17,6 +17,33 @@ class TenantRoleBoundary
     public const CEILING_ROLE = 'admin';
 
     /**
+     * Roles that belong to the platform / reseller side only. A user holding
+     * any of these roles must NEVER belong to a tenant workspace (`tenant_id`
+     * has to stay null). The shared `admin` row is deliberately not listed:
+     * it is valid both as a tenant admin (with tenant_id) and a platform admin
+     * (without tenant_id).
+     */
+    public const PLATFORM_ONLY_ROLES = [
+        'super-admin',
+        'reseller',
+        'reseller-owner',
+        'reseller-billing',
+        'reseller-support',
+        'reseller-super-admin',
+    ];
+
+    /**
+     * Reseller-side roles that may open the reseller panel.
+     */
+    public const RESELLER_ROLES = [
+        'reseller',
+        'reseller-owner',
+        'reseller-billing',
+        'reseller-support',
+        'reseller-super-admin',
+    ];
+
+    /**
      * Permission prefixes strictly reserved for platform infrastructure / system administration.
      * Any role possessing ANY of these permissions is automatically disqualified from tenant workspaces,
      * regardless of its name.
@@ -53,6 +80,8 @@ class TenantRoleBoundary
         'resellerhub.',
         'registration-requests.',
         'modules.',
+        'roles.',
+        'tenants.',
     ];
 
     /**
@@ -105,6 +134,169 @@ class TenantRoleBoundary
     }
 
     /**
+     * Is this role reserved for the platform / reseller side?
+     */
+    public function isPlatformOnlyRole(string $roleName): bool
+    {
+        return in_array($roleName, self::PLATFORM_ONLY_ROLES, true);
+    }
+
+    /**
+     * Read a user's role names without assuming the roles relation is loaded
+     * or that the role tables are reachable (in-memory test models).
+     *
+     * @return array<int, string>
+     */
+    public function roleNames(User $user): array
+    {
+        try {
+            if (!$user->relationLoaded('roles') && method_exists($user, 'loadMissing')) {
+                $user->loadMissing('roles');
+            }
+
+            $roles = $user->relationLoaded('roles')
+                ? $user->roles
+                : (method_exists($user, 'roles') ? $user->roles()->get() : collect());
+
+            return collect($roles)
+                ->pluck('name')
+                ->filter(static fn ($name) => is_string($name) && $name !== '')
+                ->values()
+                ->all();
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Platform-only roles the user still carries (must be empty for tenant members).
+     *
+     * @return array<int, string>
+     */
+    public function platformRolesOn(User $user): array
+    {
+        return array_values(array_filter(
+            $this->roleNames($user),
+            fn (string $name) => $this->isPlatformOnlyRole($name)
+        ));
+    }
+
+    public function hasPlatformOnlyRole(User $user): bool
+    {
+        return $this->platformRolesOn($user) !== [];
+    }
+
+    /**
+     * Is this user a platform operator (super-admin / reseller side)?
+     * Tenant-bound users are never operators, even with a platform-only role.
+     */
+    public function isPlatformOperator(User $user): bool
+    {
+        return empty($user->tenant_id) && $this->hasPlatformOnlyRole($user);
+    }
+
+    /**
+     * Is this user platform staff that may never be silently bound to a tenant?
+     * A null-tenant plain `admin` is a platform administrator.
+     */
+    public function isPlatformStaff(User $user): bool
+    {
+        if (!empty($user->tenant_id)) {
+            return false;
+        }
+
+        return $this->hasPlatformOnlyRole($user) || in_array(self::CEILING_ROLE, $this->roleNames($user), true);
+    }
+
+    /**
+     * Is this user a reseller-side account usable on the reseller panel?
+     */
+    public function isResellerAccount(User $user): bool
+    {
+        if (!empty($user->tenant_id)) {
+            return false;
+        }
+
+        return array_intersect(self::RESELLER_ROLES, $this->roleNames($user)) !== [];
+    }
+
+    /**
+     * Does this user satisfy the workspace identity invariant?
+     * A tenant member must never carry a platform-only role.
+     */
+    public function hasValidTenantIdentity(User $user): bool
+    {
+        return !empty($user->tenant_id) && !$this->hasPlatformOnlyRole($user);
+    }
+
+    /**
+     * May this account be attached to a tenant workspace?
+     *
+     * Platform staff (null-tenant super-admin / reseller / platform admin) and
+     * any account carrying a platform-only role are permanently platform-side:
+     * they never become tenant members. A user already bound to a different
+     * workspace cannot be silently moved either.
+     */
+    public function canBindToTenant(User $user, ?int $tenantId = null): bool
+    {
+        if ($this->isPlatformStaff($user) || $this->hasPlatformOnlyRole($user)) {
+            return false;
+        }
+
+        if ($tenantId !== null
+            && !empty($user->tenant_id)
+            && (int) $user->tenant_id !== (int) $tenantId) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Remove every platform-only role from a user while keeping tenant roles.
+     * Used before migrating legacy rows and as a last-resort guard before
+     * attaching an account to a workspace. Returns true when anything changed.
+     */
+    public function stripPlatformOnlyRoles(User $user): bool
+    {
+        $roles = $this->platformRolesOn($user);
+
+        if ($roles === [] || !method_exists($user, 'removeRole')) {
+            return false;
+        }
+
+        $changed = false;
+
+        foreach ($roles as $roleName) {
+            try {
+                $user->removeRole($roleName);
+                $changed = true;
+            } catch (\Throwable) {
+                // Fail closed elsewhere: hasPlatformOnlyRole() still denies access.
+            }
+        }
+
+        if ($changed) {
+            try {
+                $user->unsetRelation('roles');
+            } catch (\Throwable) {
+            }
+        }
+
+        return $changed;
+    }
+
+    /**
+     * Role rows that may never be offered or assigned inside a workspace.
+     *
+     * @return array<int, string>
+     */
+    public function platformRoleNames(): array
+    {
+        return self::PLATFORM_ONLY_ROLES;
+    }
+
+    /**
      * Get all roles allowed to be assigned within a tenant context.
      *
      * Rules:
@@ -119,7 +311,7 @@ class TenantRoleBoundary
     {
         $prefixes = $this->allPlatformPrefixes();
 
-        return Role::where('name', '!=', 'super-admin')
+        return Role::whereNotIn('name', self::PLATFORM_ONLY_ROLES)
             ->where(function ($query) use ($prefixes, $tenantId) {
                 // System roles: must either be CEILING_ROLE ('admin') OR have NO platform permissions
                 $query->where(function ($sys) use ($prefixes) {
@@ -154,7 +346,7 @@ class TenantRoleBoundary
      */
     public function isPublicRegistrationRole(string $roleName): bool
     {
-        if (in_array($roleName, ['super-admin', self::CEILING_ROLE], true)) {
+        if ($this->isPlatformOnlyRole($roleName) || $roleName === self::CEILING_ROLE) {
             return false;
         }
 
@@ -165,8 +357,12 @@ class TenantRoleBoundary
         }
 
         foreach ($role->permissions()->pluck('name') as $permission) {
+            if ($this->isPlatformAbility((string) $permission)) {
+                return false;
+            }
+
             foreach ($this->allPlatformPrefixes() as $prefix) {
-                if (str_starts_with($permission, $prefix)) {
+                if (str_starts_with((string) $permission, $prefix)) {
                     return false;
                 }
             }
@@ -205,11 +401,8 @@ class TenantRoleBoundary
      */
     public function isUserOutsideCeiling(User $user, ?int $tenantId = null): bool
     {
-        if ($user->hasRole('super-admin')) {
-            return true;
-        }
+        $userRoles = $this->roleNames($user);
 
-        $userRoles = $user->roles()->pluck('name')->all();
         if (empty($userRoles)) {
             return false;
         }

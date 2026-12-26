@@ -6,6 +6,7 @@ use Modules\Booking\Entities\BookingPayment;
 use Modules\Booking\Entities\BookingService;
 use Modules\Booking\Entities\BookingServiceProvider;
 use Modules\Booking\Entities\BookingSetting;
+use App\Services\Payment\GatewayCallback;
 use App\Services\PaymentService as GlobalPaymentService;
 use Illuminate\Support\Facades\Log;
 use Modules\Settings\Entities\Setting;
@@ -87,7 +88,7 @@ class PaymentService
      */
     public function startGateway(BookingPayment $payment, ?string $gateway = null): array
     {
-        $settings = Setting::all()->pluck('value', 'key');
+        $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
         $defaultGateway = $gateway ?: ($settings['default_payment_gateway'] ?? null);
 
         if (!$defaultGateway) {
@@ -124,16 +125,32 @@ class PaymentService
             );
 
             if ($result['success']) {
-                $payment->update(['gateway_ref' => $result['authority']]);
+                $authority = (string) $result['authority'];
+                $meta = array_merge($payment->meta ?? [], array_filter([
+                    'gateway' => $defaultGateway,
+                    'authority' => $authority,
+                    'order_id' => isset($result['order_id']) ? (string) $result['order_id'] : null,
+                ], static fn ($value) => $value !== null && $value !== ''));
+
+                // Keep gateway_ref as the initiation authority so repeated
+                // callbacks can always be matched against it; the settlement
+                // reference is stored separately in transaction_ref.
+                $payment->update([
+                    'gateway_ref' => $authority,
+                    'meta' => $meta,
+                ]);
 
                 return [
                     'payment_url' => $result['payment_url'],
-                    'gateway_ref' => $result['authority'],
+                    'gateway_ref' => $authority,
                 ];
             } else {
                 Log::error('Gateway request failed', ['result' => $result]);
                 return ['payment_url' => null, 'gateway_ref' => null];
             }
+        } catch (\Modules\ResellerHub\App\Exceptions\KycRequiredException $e) {
+            // Surface the KYC requirement instead of masking it as a gateway outage.
+            throw $e;
         } catch (\Exception $e) {
             Log::error('Error starting gateway payment', ['exception' => $e->getMessage()]);
             return ['payment_url' => null, 'gateway_ref' => null];
@@ -142,107 +159,189 @@ class PaymentService
 
     /**
      * Verify the payment response from the gateway.
-     * پشتیبانی از زیبال و زرین‌پال با پارامترهای callback متفاوت
+     * All gateways share the same rules: authority match, idempotency for an
+     * already-paid payment, amount validation in Rials, and cleanup on failure.
      */
     public function verifyGatewayPayment(BookingPayment $payment, string $gateway, array $requestData, AppointmentService $appointmentService): array
     {
-        // --- استخراج پارامترها بر اساس درگاه ---
-        if ($gateway === 'zibal') {
-            // زیبال: trackId + success
-            $authority = $requestData['trackId'] ?? null;
-            $status    = ($requestData['success'] ?? null) == 1 ? 'OK' : 'NOK';
-        } elseif ($gateway === 'behpardakht') {
-            // به‌پرداخت ملت: RefId + ResCode
-            $authority = $requestData['RefId'] ?? null;
-            $resCode   = (string) ($requestData['ResCode'] ?? '-1');
-            $status    = ($resCode === '0' || $resCode === '00') ? 'OK' : 'NOK';
-        } elseif ($gateway === 'sep' || $gateway === 'saman') {
-            // سامان کیش: Token / RefNum + State / Status
-            $token     = $requestData['Token'] ?? null;
-            $refNum    = $requestData['RefNum'] ?? null;
-            $resNum    = $requestData['ResNum'] ?? null;
-            $authority = $token ?: ($resNum ?: $refNum);
-            $sepState  = strtoupper((string) ($requestData['State'] ?? ''));
-            $sepStatus = (int) ($requestData['Status'] ?? -1);
-            $status    = ($sepState === 'OK' && $sepStatus === 2 && !empty($refNum)) ? 'OK' : 'NOK';
-        } else {
-            // زرین‌پال و سایر درگاه‌ها: Authority + Status
-            $authority = $requestData['Authority'] ?? null;
-            $status    = $requestData['Status'] ?? null;
-        }
+        $gateway = strtolower(trim($gateway));
+        $callback = GatewayCallback::parse($gateway, $requestData);
+        $authority = $callback['authority'];
 
-        if (!$authority || !$payment) {
+        if (!$authority) {
             return ['valid' => false, 'success' => false, 'message' => 'اطلاعات پرداخت معتبر نیست.'];
         }
 
-        if ($gateway === 'sep' || $gateway === 'saman') {
-            $matched = ($payment->gateway_ref === (string) ($requestData['Token'] ?? ''))
-                    || ($payment->gateway_ref === (string) ($requestData['ResNum'] ?? ''))
-                    || ($payment->gateway_ref === (string) ($requestData['RefNum'] ?? ''))
-                    || ($payment->gateway_ref === (string) $authority);
-            if (!$matched && !empty($payment->gateway_ref)) {
-                return ['valid' => false, 'success' => false, 'message' => 'تراکنش نامعتبر است.'];
-            }
-        } else {
-            if ($payment->gateway_ref !== (string) $authority) {
-                return ['valid' => false, 'success' => false, 'message' => 'تراکنش نامعتبر است.'];
-            }
+        $meta = is_array($payment->meta) ? $payment->meta : [];
+        $storedAuthority = trim((string) ($meta['authority'] ?? $payment->gateway_ref ?? ''));
+        if ($storedAuthority !== '' && !GatewayCallback::authorityMatches($storedAuthority, $gateway, $requestData)) {
+            return ['valid' => false, 'success' => false, 'message' => 'تراکنش نامعتبر است.'];
         }
 
-        if ($status === 'NOK') {
-            $payment->update(['status' => BookingPayment::STATUS_CANCELLED]);
-            return ['valid' => true, 'success' => false, 'message' => 'پرداخت توسط کاربر لغو شد.'];
+        // Idempotency: a duplicate bank callback or a page refresh must land on
+        // the success state instead of failing because the payment is settled.
+        if ($payment->status === BookingPayment::STATUS_PAID) {
+            return [
+                'valid' => true,
+                'success' => true,
+                'already_paid' => true,
+                'message' => 'پرداخت قبلاً با موفقیت انجام شده است.'
+                    . ($payment->transaction_ref ? ' کد پیگیری: ' . $payment->transaction_ref : ''),
+            ];
+        }
+
+        if ($callback['failed']) {
+            return $this->failBookingPayment(
+                $payment,
+                BookingPayment::STATUS_CANCELLED,
+                'پرداخت توسط کاربر لغو شد.',
+                $appointmentService
+            );
         }
 
         try {
             $globalPaymentService = new GlobalPaymentService($gateway);
+            $dataToVerify = $this->buildVerifyPayload($gateway, $authority, $callback['status'], $requestData, $payment);
 
-            // داده‌هایی که به verifyPayment پاس می‌دیم - برای هر درگاه فرمت خاص خود را دارد
-            if ($gateway === 'zibal') {
-                $dataToVerify = [
-                    'trackId' => $authority,
-                    'success' => 1,
-                    'Amount'  => $payment->amount,
-                ];
-            } elseif ($gateway === 'behpardakht') {
-                $dataToVerify = array_merge($requestData, [
-                    'RefId'  => $authority,
-                    'Amount' => $payment->amount,
-                ]);
-            } elseif ($gateway === 'sep' || $gateway === 'saman') {
-                $dataToVerify = array_merge($requestData, [
-                    'RefNum' => $requestData['RefNum'] ?? null,
-                    'Token'  => $requestData['Token'] ?? $authority,
-                    'Amount' => $payment->amount,
-                ]);
-            } else {
-                $dataToVerify = [
-                    'Authority' => $authority,
-                    'Status'    => $status,
-                    'Amount'    => $payment->amount,
-                ];
-            }
+            // Booking amounts are stored in Rials; never convert them twice.
+            $result = $globalPaymentService->verifyPayment($dataToVerify, true);
 
-            $result = $globalPaymentService->verifyPayment($dataToVerify);
+            if (!empty($result['success'])) {
+                $expectedRials = (int) round((float) $payment->amount);
+                $reportedRials = $result['amount_rials'] ?? null;
 
-            if ($result['success']) {
-                $appointmentService->markPaymentPaid($payment->id, $result['ref_id']);
+                if (!is_numeric($reportedRials)) {
+                    Log::critical('[Booking][Payment] Gateway reported success without a verified amount', [
+                        'payment_id' => $payment->id,
+                        'gateway' => $gateway,
+                    ]);
+
+                    return $this->failBookingPayment($payment, BookingPayment::STATUS_FAILED, 'خطا در تایید مبلغ پرداخت.', $appointmentService);
+                }
+
+                if (abs((int) round((float) $reportedRials) - $expectedRials) > 1) {
+                    Log::critical('[Booking][Payment] Amount mismatch during verification', [
+                        'payment_id' => $payment->id,
+                        'gateway' => $gateway,
+                        'reported_rials' => (int) round((float) $reportedRials),
+                        'expected_rials' => $expectedRials,
+                    ]);
+
+                    return $this->failBookingPayment($payment, BookingPayment::STATUS_FAILED, 'مبلغ پرداخت با مبلغ نوبت مطابقت ندارد.', $appointmentService);
+                }
+
+                $refId = (string) ($result['ref_id'] ?? '');
+                $appointmentService->markPaymentPaid($payment->id, $refId !== '' ? $refId : null);
+                $this->dispatchBookingPaymentConfirmed($payment->fresh());
+
                 return [
                     'valid'   => true,
                     'success' => true,
-                    'message' => 'پرداخت با موفقیت انجام شد و نوبت شما تایید شد. کد پیگیری: ' . $result['ref_id']
-                ];
-            } else {
-                $payment->update(['status' => BookingPayment::STATUS_FAILED]);
-                return [
-                    'valid'   => true,
-                    'success' => false,
-                    'message' => 'خطا در تایید پرداخت: ' . $result['message']
+                    'message' => 'پرداخت با موفقیت انجام شد و نوبت شما تایید شد. کد پیگیری: ' . $refId,
                 ];
             }
-        } catch (\Exception $e) {
-            Log::error('Payment verification failed for booking', ['exception' => $e->getMessage()]);
-            return ['valid' => true, 'success' => false, 'message' => 'خطا در سیستم تایید پرداخت.'];
+
+            $errorCode = $result['code'] ?? null;
+            if ($errorCode !== null && (int) $errorCode === -52) {
+                // Transport failure: outcome is unknown. Keep the payment pending so a
+                // retry/reconciliation can settle it; the timeout job cleans it up.
+                Log::warning('[Booking][Payment] Gateway verification transport error', [
+                    'payment_id' => $payment->id,
+                    'gateway' => $gateway,
+                    'message' => $result['message'] ?? null,
+                ]);
+
+                return [
+                    'valid' => true,
+                    'success' => false,
+                    'retryable' => true,
+                    'message' => 'خطا در سیستم تایید پرداخت.',
+                ];
+            }
+
+            return $this->failBookingPayment(
+                $payment,
+                BookingPayment::STATUS_FAILED,
+                'خطا در تایید پرداخت: ' . ($result['message'] ?? 'خطای ناشناخته'),
+                $appointmentService
+            );
+        } catch (\Throwable $e) {
+            Log::error('Payment verification failed for booking', [
+                'payment_id' => $payment->id,
+                'gateway' => $gateway,
+                'exception' => $e->getMessage(),
+            ]);
+
+            return ['valid' => true, 'success' => false, 'retryable' => true, 'message' => 'خطا در سیستم تایید پرداخت.'];
+        }
+    }
+
+    /**
+     * Build the gateway-specific verify payload. Amount is always the Rial value.
+     */
+    protected function buildVerifyPayload(string $gateway, string $authority, ?string $status, array $requestData, BookingPayment $payment): array
+    {
+        if ($gateway === 'zibal') {
+            return [
+                'trackId' => $authority,
+                'success' => 1,
+                'Amount'  => $payment->amount,
+            ];
+        }
+
+        if ($gateway === 'behpardakht') {
+            return array_merge($requestData, [
+                'RefId'  => $authority,
+                'Amount' => $payment->amount,
+            ]);
+        }
+
+        if ($gateway === 'sep' || $gateway === 'saman') {
+            return array_merge($requestData, [
+                'RefNum' => $requestData['RefNum'] ?? null,
+                'Token'  => $requestData['Token'] ?? $authority,
+                'Amount' => $payment->amount,
+            ]);
+        }
+
+        return [
+            'Authority' => $authority,
+            'Status'    => $status,
+            'Amount'    => $payment->amount,
+        ];
+    }
+
+    /**
+     * Mark the payment as failed/cancelled and release the slot immediately so
+     * the capacity is not blocked until the timeout job runs.
+     */
+    protected function failBookingPayment(BookingPayment $payment, string $status, string $message, AppointmentService $appointmentService): array
+    {
+        if ($payment->status === BookingPayment::STATUS_PENDING) {
+            $payment->update(['status' => $status]);
+        }
+
+        $appointmentService->releasePendingPaymentAppointment(
+            (int) $payment->appointment_id,
+            $status === BookingPayment::STATUS_CANCELLED ? 'پرداخت توسط کاربر لغو شد.' : 'پرداخت ناموفق بود.'
+        );
+
+        return ['valid' => true, 'success' => false, 'message' => $message];
+    }
+
+    /**
+     * Notify the Accounting module (listener registered for "booking_payment_confirmed").
+     * Failures are isolated so a misconfigured accounting setup never blocks a confirmed payment.
+     */
+    protected function dispatchBookingPaymentConfirmed(BookingPayment $payment): void
+    {
+        try {
+            event('booking_payment_confirmed', [$payment]);
+        } catch (\Throwable $e) {
+            Log::warning('[Booking][Payment] Accounting hook failed', [
+                'payment_id' => $payment->id,
+                'error' => $e->getMessage(),
+            ]);
         }
     }
 }

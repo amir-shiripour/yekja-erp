@@ -13,7 +13,8 @@ class TreatmentPlanWorkflowBinding extends Model
     protected $table = 'treatment_plan_workflow_bindings';
 
     protected $fillable = [
-        'treatment_plan_id',
+        
+        'tenant_id','treatment_plan_id',
         'workflow_id',
         'scope',
         'item_key',

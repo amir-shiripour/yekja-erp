@@ -24,7 +24,7 @@ class StoreInvoiceRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $settings = Setting::pluck('value', 'key')->toArray();
+        $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
         $invoiceAuto = !empty($settings['services_invoice_auto_numbering']) || !empty($settings['services_invoice_auto']);
         $proformaAuto = !empty($settings['services_proforma_invoice_auto']);
 

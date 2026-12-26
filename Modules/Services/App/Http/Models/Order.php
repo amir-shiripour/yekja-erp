@@ -196,7 +196,7 @@ class Order extends Model
         if ($this->relationLoaded('invoice') && $this->invoice) {
             return $this->invoice->currency_label;
         }
-        $curr = strtolower(\Modules\Settings\Entities\Setting::where('key', 'currency')->value('value') ?? 'rial');
+        $curr = strtolower(get_setting('currency') ?? 'rial');
         return in_array($curr, ['rial', 'irr', 'ریال']) ? 'ریال' : 'تومان';
     }
 

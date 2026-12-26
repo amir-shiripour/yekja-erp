@@ -51,12 +51,28 @@ class BookingCategory extends Model
 
         $slug = $base;
         $i = 1;
-        while (static::withoutGlobalScope(\App\Tenancy\Scopes\TenantScope::class)->where('slug', $slug)->exists()) {
+        while (static::slugExistsForCurrentTenant($slug)) {
             $slug = $base . '-' . $i;
             $i++;
         }
 
         return $slug;
+    }
+
+    /**
+     * Slugs are unique per tenant (including the central/direct tenant_id NULL scope),
+     * matching the composite unique index (tenant_id, slug).
+     */
+    protected static function slugExistsForCurrentTenant(string $slug): bool
+    {
+        $tenantId = app(\App\Tenancy\TenantManager::class)->getTenantId();
+
+        $query = static::withoutGlobalScope(\App\Tenancy\Scopes\TenantScope::class)
+            ->where('slug', $slug);
+
+        return $tenantId === null
+            ? $query->whereNull('tenant_id')->exists()
+            : $query->where('tenant_id', $tenantId)->exists();
     }
 
     public function creator(): BelongsTo

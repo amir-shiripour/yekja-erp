@@ -135,4 +135,80 @@ class KycFinancialGateTest extends TestCase
         $this->assertFalse($gate->can($tier1, KycCapability::PaymentOnlineGateway));
         $this->assertFalse($gate->can($tier2, KycCapability::PaymentOnlineGateway));
     }
+
+    public function test_capabilities_missing_from_db_tiers_fall_back_to_enum_default(): void
+    {
+        // Tiers exist but never mention POS / COD: they must still require level 1.
+        ResellerKycTier::create([
+            'reseller_id' => 9, 'level' => 1, 'name' => 'پایه',
+            'unlocked_capabilities' => [KycCapability::PaymentCardToCard->value],
+            'is_active' => true,
+        ]);
+
+        $gate = app(KycGateService::class);
+        $this->assertSame(1, $gate->requiredLevel(KycCapability::PaymentPos, 9));
+        $this->assertSame(1, $gate->requiredLevel(KycCapability::PaymentCashOnDelivery, 9));
+        $this->assertSame(2, $gate->requiredLevel(KycCapability::PaymentOnlineGateway, 9));
+
+        $tier0 = new Tenant(['reseller_id' => 9, 'kyc_level' => 0]);
+        $tier1 = new Tenant(['reseller_id' => 9, 'kyc_level' => 1]);
+
+        $this->assertFalse($gate->can($tier0, KycCapability::PaymentPos));
+        $this->assertFalse($gate->can($tier0, KycCapability::PaymentCashOnDelivery));
+        $this->assertTrue($gate->can($tier1, KycCapability::PaymentPos));
+        $this->assertTrue($gate->can($tier1, KycCapability::PaymentCashOnDelivery));
+    }
+
+    public function test_filter_payment_methods_matches_the_tenant_tier(): void
+    {
+        ResellerKycTier::create([
+            'reseller_id' => 9, 'level' => 1, 'name' => 'پایه',
+            'unlocked_capabilities' => [KycCapability::PaymentCardToCard->value],
+            'is_active' => true,
+        ]);
+
+        $gate = app(KycGateService::class);
+        $methods = [
+            'online' => 'Online',
+            'transfer' => 'Transfer',
+            'pos' => 'POS',
+            'cod' => 'COD',
+            'installment' => 'Installment',
+        ];
+
+        $tier0 = new Tenant(['reseller_id' => 9, 'kyc_level' => 0]);
+        $tier1 = new Tenant(['reseller_id' => 9, 'kyc_level' => 1]);
+        $tier2 = new Tenant(['reseller_id' => 9, 'kyc_level' => 2]);
+
+        $this->assertSame([], $gate->filterPaymentMethods($tier0, $methods));
+        $this->assertSame(['transfer', 'pos', 'cod'], array_keys($gate->filterPaymentMethods($tier1, $methods)));
+        $this->assertSame(array_keys($methods), array_keys($gate->filterPaymentMethods($tier2, $methods)));
+    }
+
+    public function test_locked_payment_setting_keys_follow_kyc_capabilities(): void
+    {
+        ResellerKycTier::create([
+            'reseller_id' => 9, 'level' => 1, 'name' => 'پایه',
+            'unlocked_capabilities' => [KycCapability::PaymentCardToCard->value],
+            'is_active' => true,
+        ]);
+
+        $gate = app(KycGateService::class);
+        $tier0 = new Tenant(['reseller_id' => 9, 'kyc_level' => 0]);
+        $tier1 = new Tenant(['reseller_id' => 9, 'kyc_level' => 1]);
+
+        $locked0 = $gate->lockedPaymentSettingKeys($tier0);
+        $this->assertContains('zibal_status', $locked0);
+        $this->assertContains('bank_transfer_accounts', $locked0);
+        $this->assertContains('pos_status', $locked0);
+        $this->assertContains('cod_status', $locked0);
+        $this->assertContains('installment_types', $locked0);
+
+        $locked1 = $gate->lockedPaymentSettingKeys($tier1);
+        $this->assertNotContains('bank_transfer_accounts', $locked1);
+        $this->assertNotContains('pos_status', $locked1);
+        $this->assertNotContains('cod_status', $locked1);
+        $this->assertContains('zibal_status', $locked1);
+        $this->assertContains('installment_types', $locked1);
+    }
 }

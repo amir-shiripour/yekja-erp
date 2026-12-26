@@ -24,5 +24,7 @@ class VerifyCsrfToken extends Middleware
         'get-started/checkout/verify/*',
         'reseller/invoices/*/verify',
         'reseller/invoices/*/verify/*',
+        'user/reseller/invoices/*/verify',
+        'user/reseller/invoices/*/verify/*',
     ];
 }

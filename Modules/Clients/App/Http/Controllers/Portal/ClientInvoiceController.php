@@ -165,14 +165,12 @@ class ClientInvoiceController extends Controller
         }
 
         // Settings and Payment methods
-        $settingsMap = Schema::hasTable('settings')
-            ? Setting::query()->pluck('value', 'key')->toArray()
-            : [];
+        $settingsMap = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
 
         $activeRaw = $settingsMap['active_payment_methods'] ?? '[]';
         $activeMethods = is_string($activeRaw) ? json_decode($activeRaw, true) : (array) $activeRaw;
-        if (empty($activeMethods) || !is_array($activeMethods)) {
-            $activeMethods = ['online', 'pos', 'transfer', 'cod', 'installment'];
+        if (!is_array($activeMethods)) {
+            $activeMethods = [];
         }
 
         $allMethodLabels = [
@@ -250,6 +248,11 @@ class ClientInvoiceController extends Controller
             $availablePaymentMethods['cod'] = $allMethodLabels['cod'];
         }
 
+        if (class_exists(\Modules\ResellerHub\App\Services\Kyc\KycGateService::class)) {
+            $availablePaymentMethods = app(\Modules\ResellerHub\App\Services\Kyc\KycGateService::class)
+                ->filterPaymentMethodsForCurrentTenant($availablePaymentMethods);
+        }
+
         $paymentSubItems = [
             'online' => $onlineGateways,
             'transfer' => array_values(array_map(fn($a) => [
@@ -293,7 +296,7 @@ class ClientInvoiceController extends Controller
             ->with(['status', 'service', 'items.service.customFields', 'customer', 'payments'])
             ->findOrFail($id);
 
-        $settings = Setting::pluck('value', 'key')->toArray();
+        $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
         $currency = $settings['currency'] ?? 'toman';
 
         $sellerInfo = $this->sellerInfo($settings);
@@ -328,7 +331,7 @@ class ClientInvoiceController extends Controller
     private function sellerInfo(array $settings = []): array
     {
         if (empty($settings)) {
-            $settings = Setting::all()->pluck('value', 'key')->toArray();
+            $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
         }
 
         $pick = function (array $keys) use ($settings) {
@@ -422,10 +425,14 @@ class ClientInvoiceController extends Controller
                 : 'nullable',
         ]);
 
-        $settingsMap = Schema::hasTable('settings')
-            ? Setting::query()->pluck('value', 'key')->toArray()
-            : [];
+        $settingsMap = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
         $allowPartial = ($settingsMap['services_allow_partial_payment'] ?? '0') === '1';
+
+        // Runtime KYC gate: never accept a payment method the tenant's tier has not unlocked.
+        if (class_exists(\Modules\ResellerHub\App\Services\Kyc\KycGateService::class)
+            && !app(\Modules\ResellerHub\App\Services\Kyc\KycGateService::class)->canUsePaymentMethodForCurrentTenant((string) $method)) {
+            return back()->with('error', 'روش پرداخت انتخاب شده برای این مجموعه فعال نیست.');
+        }
 
         $remaining = max(0, $invoice->total - $invoice->paid_amount);
         if ($remaining <= 0) {
@@ -622,7 +629,7 @@ class ClientInvoiceController extends Controller
                 })
                 ->latest()
                 ->first();
-            $gateway = $pendingPayment?->gateway ?: Setting::where('key', 'default_payment_gateway')->value('value') ?: 'zarinpal';
+            $gateway = $pendingPayment?->gateway ?: app(\Modules\Settings\Services\TenantSettingsService::class)->get('default_payment_gateway') ?: 'zarinpal';
         }
 
         $payment = Payment::where('invoice_id', $invoice->id)
@@ -671,7 +678,7 @@ class ClientInvoiceController extends Controller
             $globalPaymentService = new GlobalPaymentService($gateway);
 
             $dataToVerify = $request->all();
-            $invoiceCurrency = strtolower($invoice->currency ?? Setting::where('key', 'currency')->value('value') ?? 'rial');
+            $invoiceCurrency = strtolower($invoice->currency ?? app(\Modules\Settings\Services\TenantSettingsService::class)->get('currency') ?? 'rial');
             $isRial = in_array($invoiceCurrency, ['rial', 'irr', 'ریال']);
             $amountInRials = $isRial ? (int)($payment?->amount ?? $invoice->total) : (int)(($payment?->amount ?? $invoice->total) * 10);
 

@@ -153,7 +153,7 @@ class BookingUpgradeMultiTenancyTest extends TestCase
         $this->assertEquals('fixed', $srvA->base_price_mode);
         $this->assertFalse($srvA->requires_tooth_selection);
 
-        // Now create identical names under Tenant B — global slug lookup must avoid UNIQUE constraint failure
+        // Now create identical names under Tenant B — slugs are unique per tenant, so both tenants keep the same slug
         $this->tenantManager->setTenant($this->tenantB);
         $this->actingAs($this->adminB);
 
@@ -167,8 +167,10 @@ class BookingUpgradeMultiTenancyTest extends TestCase
             'payment_mode' => BookingService::PAYMENT_MODE_NONE,
         ]);
 
-        $this->assertNotEquals($catA->slug, $catB->slug);
-        $this->assertNotEquals($srvA->slug, $srvB->slug);
+        $this->assertEquals($catA->slug, $catB->slug);
+        $this->assertEquals($srvA->slug, $srvB->slug);
+        $this->assertEquals($this->tenantA->id, $catA->tenant_id);
+        $this->assertEquals($this->tenantB->id, $catB->tenant_id);
         $this->assertEquals($this->tenantB->id, $srvB->tenant_id);
         $this->assertDatabaseHas('booking_service_providers', [
             'service_id' => $srvB->id,

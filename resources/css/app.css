@@ -54,6 +54,16 @@ html {
     display: none;
 }
 
+/* `dir-ltr`/`dir-rtl` were Tailwind v3 utilities removed in v4; views across the
+   portal still use them, so register them as real utilities here. */
+@utility dir-ltr {
+    direction: ltr;
+}
+
+@utility dir-rtl {
+    direction: rtl;
+}
+
 /* Leaflet Custom Styles */
 .leaflet-container {
     z-index: 0; /* Fix z-index issue with modals/dropdowns */

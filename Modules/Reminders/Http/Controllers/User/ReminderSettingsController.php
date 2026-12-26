@@ -15,7 +15,7 @@ class ReminderSettingsController extends Controller
      */
     public function index()
     {
-        $settings = Setting::all()->pluck('value', 'key');
+        $settings = collect(app(\Modules\Settings\Services\TenantSettingsService::class)->all());
 
         // دیکود کردن نقش‌ها و کاربران ارجاع
         $escalationRoles = isset($settings['reminders_escalation_roles']) 
