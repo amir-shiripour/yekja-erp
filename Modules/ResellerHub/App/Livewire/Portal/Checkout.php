@@ -19,7 +19,9 @@ use Modules\ResellerHub\App\Helpers\ResellerHelper;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Services\PaymentService;
+use App\Tenancy\TenantRoleBoundary;
 use Modules\ResellerHub\App\Enums\InvoiceType;
 use Modules\ResellerHub\App\Enums\InvoiceStatus;
 use Modules\ResellerHub\App\Models\ResellerSubAccount;
@@ -86,6 +88,27 @@ class Checkout extends Component
 
         if (request()->has('period')) {
             $this->billingPeriod = request()->query('period');
+        }
+
+        // Restore the checkout form after a guest signed in to pay.
+        if ($user && is_array($draft = session()->pull('auth.checkout_draft'))) {
+            if (!empty($draft['selectedPackageId'])) {
+                $this->selectedPackageId = (int) $draft['selectedPackageId'];
+            }
+            if (!empty($draft['billingPeriod'])) {
+                $this->billingPeriod = (string) $draft['billingPeriod'];
+            }
+            if (!empty($draft['subdomain'])) {
+                $this->subdomain = (string) $draft['subdomain'];
+            }
+            if (!empty($draft['whiteLabelType'])) {
+                $this->whiteLabelType = in_array($draft['whiteLabelType'], ['default', 'custom'], true) ? $draft['whiteLabelType'] : 'default';
+            }
+            $this->brandTitle = (string) ($draft['brandTitle'] ?? $this->brandTitle);
+            $this->brandPrimaryColor = (string) ($draft['brandPrimaryColor'] ?? $this->brandPrimaryColor);
+            $this->brandFooterText = (string) ($draft['brandFooterText'] ?? $this->brandFooterText);
+            $this->supportPhone = (string) ($draft['supportPhone'] ?? $this->supportPhone);
+            $this->supportEmail = (string) ($draft['supportEmail'] ?? $this->supportEmail);
         }
 
         $reseller = $this->resolveReseller();
@@ -508,11 +531,50 @@ class Checkout extends Component
      */
     protected function redirectGuestToLogin()
     {
+        session(['auth.checkout_draft' => [
+            'selectedPackageId' => $this->selectedPackageId,
+            'billingPeriod' => $this->billingPeriod,
+            'subdomain' => $this->subdomain,
+            'whiteLabelType' => $this->whiteLabelType,
+            'brandTitle' => $this->brandTitle,
+            'brandPrimaryColor' => $this->brandPrimaryColor,
+            'brandFooterText' => $this->brandFooterText,
+            'supportPhone' => $this->supportPhone,
+            'supportEmail' => $this->supportEmail,
+        ]]);
+
         return redirect()->route('login', array_filter([
             'intent' => 'signup',
             'package' => $this->selectedPackageId,
             'period' => $this->billingPeriod,
         ]));
+    }
+
+    /**
+     * A checkout buyer is always a central, non-platform account with no
+     * workspace yet. Livewire actions can be called directly, so the rule is
+     * enforced on submit, not only in mount().
+     */
+    protected function rejectIneligibleBuyer(User $user): mixed
+    {
+        if (!empty($user->tenant_id)) {
+            return redirect()->route('user.dashboard');
+        }
+
+        $boundary = app(TenantRoleBoundary::class);
+
+        if ($boundary->isPlatformStaff($user) || $boundary->hasPlatformOnlyRole($user)) {
+            Log::warning('[security] Blocked platform staff from portal checkout.', [
+                'user_id' => $user->id,
+                'roles' => $boundary->platformRolesOn($user),
+            ]);
+
+            $this->addError('payment', __('resellerhub::messages.portal.platform_staff_cannot_purchase'));
+
+            return false;
+        }
+
+        return true;
     }
 
     public function pay()
@@ -521,6 +583,11 @@ class Checkout extends Component
 
         if (!$user) {
             return $this->redirectGuestToLogin();
+        }
+
+        $eligible = $this->rejectIneligibleBuyer($user);
+        if ($eligible !== true) {
+            return $eligible ?: null;
         }
 
         if (!$this->assertCheckoutStateIsValid()) {
@@ -705,6 +772,22 @@ class Checkout extends Component
         }
 
         if (!empty($result['success']) && !empty($result['payment_url'])) {
+            // Persist the initiation authority/order id so the callback can be matched
+            // to this exact payment attempt (same contract as the booking gateway).
+            try {
+                $meta = is_array($invoice->meta) ? $invoice->meta : [];
+                $meta['gateway'] = $gateway;
+                $meta['gateway_authority'] = (string) ($result['authority'] ?? '');
+                if (!empty($result['order_id'])) {
+                    $meta['gateway_order_id'] = (string) $result['order_id'];
+                }
+                $invoice->forceFill(['meta' => $meta])->save();
+            } catch (Throwable $metaException) {
+                Log::warning('[Checkout] Could not persist gateway authority: ' . $metaException->getMessage(), [
+                    'invoice_id' => $invoice->id,
+                ]);
+            }
+
             Log::info(json_encode([
                 'checkout_id' => $invoice->meta['checkout_id'] ?? $invoice->invoice_number,
                 'invoice_id' => $invoice->id,
@@ -732,6 +815,11 @@ class Checkout extends Component
 
         if (!$user) {
             return $this->redirectGuestToLogin();
+        }
+
+        $eligible = $this->rejectIneligibleBuyer($user);
+        if ($eligible !== true) {
+            return $eligible ?: null;
         }
 
         if (!$this->assertCheckoutStateIsValid()) {

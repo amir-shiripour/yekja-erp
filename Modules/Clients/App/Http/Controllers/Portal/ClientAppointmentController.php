@@ -133,14 +133,12 @@ class ClientAppointmentController extends Controller
             }
         }
 
-        $settingsMap = \Illuminate\Support\Facades\Schema::hasTable('settings')
-            ? \Modules\Settings\Entities\Setting::query()->pluck('value', 'key')->toArray()
-            : [];
+        $settingsMap = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
 
         $activeRaw = $settingsMap['active_payment_methods'] ?? '[]';
         $activeMethods = is_string($activeRaw) ? json_decode($activeRaw, true) : (array) $activeRaw;
-        if (empty($activeMethods) || !is_array($activeMethods)) {
-            $activeMethods = ['online', 'pos', 'transfer', 'cod', 'installment'];
+        if (!is_array($activeMethods)) {
+            $activeMethods = [];
         }
 
         $allMethodLabels = [
@@ -217,6 +215,11 @@ class ClientAppointmentController extends Controller
         // ۵. پرداخت اقساطی / چک
         if (in_array('installment', $activeMethods) && ($settingsMap['installment_status'] ?? '') === 'active') {
             $availablePaymentMethods['installment'] = $allMethodLabels['installment'];
+        }
+
+        if (class_exists(\Modules\ResellerHub\App\Services\Kyc\KycGateService::class)) {
+            $availablePaymentMethods = app(\Modules\ResellerHub\App\Services\Kyc\KycGateService::class)
+                ->filterPaymentMethodsForCurrentTenant($availablePaymentMethods);
         }
 
         $paymentSubItems = [

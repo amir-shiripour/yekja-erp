@@ -36,7 +36,7 @@
     $showWalletTab       = ($walletModule && $walletModule->installed && $walletModule->active)
                         || (\Nwidart\Modules\Facades\Module::has('Wallet') && \Nwidart\Modules\Facades\Module::isEnabled('Wallet'));
 
-    $currency      = $currency ?? (class_exists(\Modules\Settings\Entities\Setting::class) ? (\Modules\Settings\Entities\Setting::where('key', 'currency')->value('value') ?? 'toman') : 'toman');
+    $currency      = $currency ?? (class_exists(\Modules\Settings\Entities\Setting::class) ? (get_setting('currency') ?? 'toman') : 'toman');
     $currencyLabel = $currency === 'rial' ? 'ریال' : 'تومان';
 
     $clientWallet        = $clientWallet ?? null;

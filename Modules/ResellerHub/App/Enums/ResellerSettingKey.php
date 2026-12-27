@@ -104,6 +104,51 @@ enum ResellerSettingKey: string
     case PortalValueText = 'portal_value_text';
     case PortalValueItems = 'portal_value_items';
 
+    // Tenant Landing (Homepage) Settings
+    case LandingPrimaryColor = 'landing_primary_color';
+    case LandingHeroBadge = 'landing_hero_badge';
+    case LandingHeroTitle = 'landing_hero_title';
+    case LandingHeroSubtitle = 'landing_hero_subtitle';
+    case LandingAboutTitle = 'landing_about_title';
+    case LandingAboutText = 'landing_about_text';
+    case LandingFeatures = 'landing_features';
+    case LandingStats = 'landing_stats';
+    case LandingFaqItems = 'landing_faq_items';
+    case LandingTestimonials = 'landing_testimonials';
+    case LandingShowTestimonials = 'landing_show_testimonials';
+    case LandingShowBooking = 'landing_show_booking';
+    case LandingShowFeatures = 'landing_show_features';
+    case LandingShowAbout = 'landing_show_about';
+    case LandingShowStats = 'landing_show_stats';
+    case LandingShowFaq = 'landing_show_faq';
+    case LandingShowMarket = 'landing_show_market';
+    case LandingShowPortal = 'landing_show_portal';
+    case LandingContainerWidth = 'landing_container_width';
+    case LandingHeroLayout = 'landing_hero_layout';
+    case LandingHeroCtaLabel = 'landing_hero_cta_label';
+    case LandingHeroLoginLabel = 'landing_hero_login_label';
+    case LandingHeroTrustBadges = 'landing_hero_trust_badges';
+    case LandingHeroVisualEnabled = 'landing_hero_visual_enabled';
+    case LandingHeroVisualTitle = 'landing_hero_visual_title';
+    case LandingHeroVisualItems = 'landing_hero_visual_items';
+    case LandingSectionIntros = 'landing_section_intros';
+    case LandingShowComparison = 'landing_show_comparison';
+    case LandingComparisonBeforeTitle = 'landing_comparison_before_title';
+    case LandingComparisonAfterTitle = 'landing_comparison_after_title';
+    case LandingComparisonRows = 'landing_comparison_rows';
+    case LandingShowSteps = 'landing_show_steps';
+    case LandingSteps = 'landing_steps';
+    case LandingShowCta = 'landing_show_cta';
+    case LandingCtaPrimaryLabel = 'landing_cta_primary_label';
+    case LandingCtaSecondaryLabel = 'landing_cta_secondary_label';
+    case LandingCtaTone = 'landing_cta_tone';
+    case LandingShowStickyCta = 'landing_show_sticky_cta';
+    case LandingStickyCtaLabel = 'landing_sticky_cta_label';
+    case LandingMetaDescription = 'landing_meta_description';
+    case LandingOgTitle = 'landing_og_title';
+    case LandingOgDescription = 'landing_og_description';
+    case LandingContactHours = 'landing_contact_hours';
+
     /**
      * Resolve ResellerSettingKey instance safely from string or self.
      */

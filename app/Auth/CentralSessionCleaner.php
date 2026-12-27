@@ -95,7 +95,7 @@ class CentralSessionCleaner
             return false;
         }
 
-        $data = @unserialize(base64_decode($payload));
+        $data = @unserialize(base64_decode($payload), ['allowed_classes' => false]);
 
         if (!is_array($data)) {
             return false;

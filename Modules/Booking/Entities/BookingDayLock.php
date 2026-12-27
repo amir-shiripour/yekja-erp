@@ -9,7 +9,8 @@ class BookingDayLock extends Model
     protected $table = 'booking_day_locks';
 
     protected $fillable = [
-        'service_id',
+        
+        'tenant_id','service_id',
         'provider_user_id',
         'local_date',
     ];

@@ -13,7 +13,8 @@ class BookingAvailabilityRule extends Model
     public const SCOPE_SERVICE_PROVIDER = 'SERVICE_PROVIDER';
 
     protected $fillable = [
-        'scope_type',
+        
+        'tenant_id','scope_type',
         'scope_id',
         'weekday',
         'is_closed',

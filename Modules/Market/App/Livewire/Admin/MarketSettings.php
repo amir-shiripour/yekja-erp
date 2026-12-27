@@ -142,7 +142,7 @@ class MarketSettings extends Component
         $this->map_api_key = MarketSetting::getValue('map.api_key', '');
 
         // Load active payment methods from general system settings dynamically
-        $genSettings = \Modules\Settings\Entities\Setting::all()->pluck('value', 'key')->toArray();
+        $genSettings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
         $activeSystemMethods = json_decode($genSettings['active_payment_methods'] ?? '[]', true);
         if (!is_array($activeSystemMethods)) $activeSystemMethods = [];
 

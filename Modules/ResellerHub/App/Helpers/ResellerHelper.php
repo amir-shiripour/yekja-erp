@@ -746,7 +746,7 @@ class ResellerHelper
      */
     public static function filterCommercialFeatures(array $features): array
     {
-        $validKeys = array_map(fn(QuotaKey $c) => $c->value, array_filter(QuotaKey::cases(), fn(QuotaKey $c) => $c->isFeature()));
+        $validKeys = array_map(fn(QuotaKey $c) => $c->value, QuotaKey::cases());
         return array_values(array_filter($features, fn($f) => in_array($f, $validKeys, true)));
     }
 

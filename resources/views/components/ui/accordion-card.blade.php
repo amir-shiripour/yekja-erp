@@ -7,19 +7,27 @@
     'headerClass' => '',
     'mobileSubtitle' => false,
     'wrapTitle' => false,
+    'tone' => null, // null => default palette | 'portal' => uses portal CSS variables
 ])
 
 @php
-    $iconTone = match ($variant) {
-        'emerald', 'success' => 'text-emerald-600 dark:text-emerald-400',
-        'amber', 'warning'   => 'text-amber-600 dark:text-amber-400',
-        'rose', 'danger'     => 'text-rose-600 dark:text-rose-400',
-        'sky', 'blue'        => 'text-sky-600 dark:text-sky-400',
-        'teal'               => 'text-teal-600 dark:text-teal-400',
-        'purple'             => 'text-purple-600 dark:text-purple-400',
-        'neutral'            => 'text-gray-600 dark:text-gray-300',
-        default              => 'text-indigo-600 dark:text-indigo-400',
-    };
+    $isPortal = $tone === 'portal';
+    $iconTone = $isPortal
+        ? 'text-(--portal-tint-ink)'
+        : match ($variant) {
+            'emerald', 'success' => 'text-emerald-600 dark:text-emerald-400',
+            'amber', 'warning'   => 'text-amber-600 dark:text-amber-400',
+            'rose', 'danger'     => 'text-rose-600 dark:text-rose-400',
+            'sky', 'blue'        => 'text-sky-600 dark:text-sky-400',
+            'teal'               => 'text-teal-600 dark:text-teal-400',
+            'purple'             => 'text-purple-600 dark:text-purple-400',
+            'neutral'            => 'text-gray-600 dark:text-gray-300',
+            default              => 'text-indigo-600 dark:text-indigo-400',
+        };
+    $toggleHover = $isPortal
+        ? 'hover:text-(--portal-tint-ink) hover:bg-(--portal-tint) hover:border-transparent'
+        : 'hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:border-indigo-200 dark:hover:border-indigo-700/60';
+    $toggleRotated = $isPortal ? 'text-(--portal-tint-ink)' : 'text-indigo-600 dark:text-indigo-400';
 @endphp
 
 <div x-data="{
@@ -80,9 +88,9 @@
                     :aria-expanded="accordionOpen"
                     :title="accordionOpen ? 'بستن بخش' : 'باز کردن بخش'"
                     aria-label="تغییر وضعیت نمایش {{ $title }}"
-                    class="w-8 h-8 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/50 text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:border-indigo-200 dark:hover:border-indigo-700/60 flex items-center justify-center transition-all duration-200 cursor-pointer shrink-0">
+                    class="w-8 h-8 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/50 text-gray-500 dark:text-gray-400 {{ $toggleHover }} flex items-center justify-center transition-all duration-200 cursor-pointer shrink-0">
                 <svg class="w-4 h-4 transition-transform duration-300 ease-out"
-                     :class="accordionOpen ? 'rotate-180 text-indigo-600 dark:text-indigo-400' : ''"
+                     :class="accordionOpen ? 'rotate-180 {{ $toggleRotated }}' : ''"
                      fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                 </svg>

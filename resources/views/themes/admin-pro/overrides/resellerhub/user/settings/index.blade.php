@@ -35,6 +35,7 @@
         'branding'      => ['label' => 'برند و ظاهر', 'icon' => 'sparkles'],
         'finance'       => ['label' => 'مالی و فاکتور', 'icon' => 'coin'],
         'portal'        => ['label' => 'پرتال و تعرفه‌ها', 'icon' => 'globe'],
+        'landing'       => ['label' => 'تنظیمات صفحه اصلی', 'icon' => 'home'],
         'kyc'           => ['label' => 'احراز هویت', 'icon' => 'identification'],
     ];
 
@@ -111,6 +112,7 @@
                     'sparkles' => 'M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01',
                     'coin' => 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
                     'globe' => 'M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9',
+                    'home' => 'M3 12l9-9 9 9M5 10v10a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V10',
                     'identification' => 'M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2',
                     'bolt' => 'M13 10V3L4 14h7v7l9-11h-7z',
                     'shield-check' => 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z',
@@ -147,6 +149,9 @@
 
             {{-- Tab: Portal & Public Pricing Customization --}}
             @include('resellerhub::user.settings.tabs.tab-portal')
+
+            {{-- Tab: Tenant Landing (Homepage) Settings --}}
+            @include('resellerhub::user.settings.tabs.tab-landing')
 
             {{-- Tab 5: Automation & Workflows --}}
 

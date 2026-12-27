@@ -61,7 +61,7 @@ class ServicesController extends Controller
 
         $categories = ServiceCategory::active()->orderBy('name')->get();
         $statuses = Status::where('type', 'service')->orderBy('sort_order')->get();
-        $currency = Setting::where('key', 'currency')->value('value') ?? 'toman';
+        $currency = get_setting('currency') ?? 'toman';
 
         return view('services::services.index', compact('services', 'categories', 'statuses', 'currency'));
     }
@@ -69,7 +69,7 @@ class ServicesController extends Controller
     public function create()
     {
         $this->authorize('create', Service::class);
-        $currency = Setting::where('key', 'currency')->value('value') ?? 'toman';
+        $currency = get_setting('currency') ?? 'toman';
 
         return view('services::services.create', [
             'categories' => ServiceCategory::active()->orderBy('name')->get(),
@@ -107,7 +107,7 @@ class ServicesController extends Controller
             ->whereHas('status', fn($s) => $s->where('name', 'paid'))->sum('total') ?? 0;
 
         $recentInvoices = $service->invoices()->with('status')->latest()->limit(5)->get();
-        $currency = Setting::where('key', 'currency')->value('value') ?? 'toman';
+        $currency = get_setting('currency') ?? 'toman';
 
         return view('services::services.show', compact(
             'service',
@@ -121,7 +121,7 @@ class ServicesController extends Controller
     {
         $this->authorize('update', $service);
         $service->load('customFields');
-        $currency = Setting::where('key', 'currency')->value('value') ?? 'toman';
+        $currency = get_setting('currency') ?? 'toman';
 
         return view('services::services.create', [
             'service' => $service,

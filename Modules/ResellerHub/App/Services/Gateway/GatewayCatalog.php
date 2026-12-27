@@ -119,7 +119,7 @@ final class GatewayCatalog
         $available = self::getAvailableGateways();
 
         try {
-            $default = Setting::where('key', 'default_payment_gateway')->value('value');
+            $default = app(\Modules\Settings\Services\TenantSettingsService::class)->get('default_payment_gateway');
             if ($default === 'saman') {
                 $default = 'sep';
             }

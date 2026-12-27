@@ -1,4 +1,5 @@
 <x-guest-layout>
+    @include('partials.mobile-validation')
     <div class="flex min-h-screen flex-col items-center justify-center bg-gray-50 p-6 dark:bg-gray-950">
 
         {{-- لوگو و عنوان --}}
@@ -13,7 +14,18 @@
         </div>
 
         {{-- کارت فرم با کنترل وضعیت مراحل (step) در Alpine.js --}}
-        <div class="w-full max-w-lg rounded-2xl bg-white p-8 shadow-xl shadow-gray-200/50 dark:bg-gray-900 dark:shadow-none border border-gray-100 dark:border-gray-800 mb-8" x-data="{ step: 1 }">
+        <div class="w-full max-w-lg rounded-2xl bg-white p-8 shadow-xl shadow-gray-200/50 dark:bg-gray-900 dark:shadow-none border border-gray-100 dark:border-gray-800 mb-8"
+             x-data="{
+                 step: 1,
+                 mobile: @js((string) old('mobile', '')),
+                 mobileAttempted: false,
+                 mobileState() {
+                     const v = (this.mobile || '').trim();
+                     if (v === '') return 'neutral';
+                     if (window.IrMobile.isValid(v)) return 'valid';
+                     return this.mobileAttempted ? 'invalid' : 'neutral';
+                 }
+             }">
 
             {{-- نمایش خطاها سیستم --}}
             <x-validation-errors class="mb-6 rounded-xl bg-red-50 p-4 text-sm text-red-600 dark:bg-red-900/20 dark:text-red-400 border border-red-100 dark:border-red-900/30" />
@@ -63,7 +75,8 @@
                 </div>
             </div>
 
-            <form method="POST" action="{{ route('register') }}" class="space-y-6" enctype="multipart/form-data">
+            <form method="POST" action="{{ route('register') }}" class="space-y-6" enctype="multipart/form-data"
+                  @submit.capture="if (!window.IrMobile.isValid(mobile)) { $event.preventDefault(); $event.stopPropagation(); mobileAttempted = true; step = 1; $nextTick(() => $refs.mobile?.focus()); }">
                 @csrf
 
                 {{-- ================= مرحله 1: اطلاعات پایه ================= --}}
@@ -109,15 +122,24 @@
                     <div>
                         <label for="mobile" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">شماره موبایل</label>
                         <div class="relative">
-                            <input id="mobile" type="text" name="mobile" value="{{ old('mobile') }}" required autocomplete="mobile"
-                                   class="block w-full rounded-xl border-gray-200 bg-gray-50 py-3 pl-10 pr-4 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:bg-gray-800 dir-ltr"
+                            <input id="mobile" x-ref="mobile" x-model="mobile" type="text" name="mobile" value="{{ old('mobile') }}" required autocomplete="mobile"
+                                   :style="mobileState() === 'invalid' ? 'border-color:#fb7185;box-shadow:0 0 0 3px rgba(244,63,94,.12);' : (mobileState() === 'valid' ? 'border-color:#34d399;' : '')"
+                                   class="block w-full rounded-xl border-gray-200 bg-gray-50 py-3 pl-10 pr-10 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:bg-gray-800 dir-ltr"
                                    placeholder="09123456789" />
                             <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
                                 <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                                 </svg>
                             </div>
+                            <div x-show="mobileState() === 'valid'" x-cloak class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-emerald-500">
+                                <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            </div>
                         </div>
+                        <p x-show="mobileState() === 'invalid'" x-cloak class="mt-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                            فرمت شماره موبایل صحیح نیست. شماره باید ۱۱ رقمی و با ۰۹ شروع شود (مثلاً 09123456789).
+                        </p>
                     </div>
                 </div>
 
@@ -321,7 +343,7 @@
                     {{-- دکمه بعدی (در مرحله آخر مخفی است) --}}
                     {{-- این دکمه قبل از رفتن به مرحله بعد، فیلدهای ضروری همان مرحله را چک میکند --}}
                     <button type="button" x-show="step < 3"
-                            @click="let invalid = [...$refs['step'+step].querySelectorAll('input, select, textarea')].find(el => !el.checkValidity()); if(invalid) invalid.reportValidity(); else step++;"
+                            @click="if (step === 1 && mobile.trim() !== '' && !window.IrMobile.isValid(mobile)) { mobileAttempted = true; $refs.mobile?.focus(); } else { let invalid = [...$refs['step'+step].querySelectorAll('input, select, textarea')].find(el => !el.checkValidity()); if(invalid) invalid.reportValidity(); else step++; }"
                             class="group relative flex justify-center rounded-xl bg-indigo-600 py-2.5 px-6 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 hover:bg-indigo-500 hover:shadow-indigo-600/40 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 transition-all active:scale-[0.98]">
                         مرحله بعد
                         <span class="mr-2 flex items-center">

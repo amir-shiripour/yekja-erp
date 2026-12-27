@@ -74,16 +74,21 @@ final class PlatformOperatorContext
             /** @var User|null $impersonator */
             $impersonator = User::withoutGlobalScopes()->find($impersonatorId);
 
-            if ($impersonator === null || !method_exists($impersonator, 'hasRole')) {
+            if ($impersonator === null) {
                 return false;
             }
 
-            if ($impersonator->hasRole('super-admin') || $impersonator->hasRole('reseller')) {
+            // Only an unbound platform staff account can operate as an
+            // operator inside a tenant. A corrupted tenant-bound account that
+            // still carries super-admin/reseller is never trusted.
+            if (empty($impersonator->tenant_id)
+                && app(TenantRoleBoundary::class)->isPlatformStaff($impersonator)) {
                 return true;
             }
 
             try {
-                if (class_exists(Reseller::class)
+                if (empty($impersonator->tenant_id)
+                    && class_exists(Reseller::class)
                     && Reseller::where('user_id', $impersonator->id)->exists()) {
                     return true;
                 }

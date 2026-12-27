@@ -75,6 +75,7 @@
         ['value' => 'select', 'label' => 'منوی افتادنی (select)'],
         ['value' => 'radio', 'label' => 'دکمه رادیویی / تک‌انتخابی (radio)'],
         ['value' => 'checkbox', 'label' => 'چک‌باکس / چندانتخابی (checkbox)'],
+        ['value' => 'range', 'label' => 'اسلایدر بازه‌ای (range) — گزینه‌ها: حداقل,حداکثر'],
         ['value' => 'select-user-by-role', 'label' => 'انتخاب کاربر بر اساس نقش'],
     ];
 
@@ -319,7 +320,7 @@
                             </div>
 
                             <div class="sm:col-span-2 lg:col-span-6"
-                                 x-show="['select', 'radio', 'checkbox'].includes(field.type) || field.options.trim() !== ''">
+                                 x-show="['select', 'radio', 'checkbox', 'range'].includes(field.type) || field.options.trim() !== ''">
                                 <label class="{{ $labelClass }}">
                                     گزینه‌ها (جداشده با ویرگول انگلیسی <span class="font-mono">,</span>)
                                 </label>

@@ -1,7 +1,7 @@
 {{-- Portal button / link button. One dark primary per screen; the rest are secondary, surface (white on grey blocks) or danger.
      variant: primary | secondary | surface | danger | danger-soft · size: sm (h-9) | md (h-10) | lg (h-12) · block = full width
-     href → <a>; otherwise <button type="button"> (pass type="submit" in forms). icon = SVG path, drawn before the text. --}}
-@props(['variant' => 'primary', 'size' => 'md', 'href' => null, 'icon' => null, 'block' => false])
+     href → <a>; otherwise <button type="button"> (pass type="submit" in forms). icon = SVG path; icon-position = start (before text) | end (after text). --}}
+@props(['variant' => 'primary', 'size' => 'md', 'href' => null, 'icon' => null, 'iconPosition' => 'start', 'block' => false])
 @php
     $variants = [
         'primary' => 'bg-(--portal-primary) text-(--portal-on-primary) font-semibold hover:bg-(--portal-primary-strong) focus-visible:ring-(--portal-primary) focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900',
@@ -20,6 +20,7 @@
 @else
     <button {{ $attributes->merge(['type' => 'button'])->class($classes) }}>
 @endif
-    @if($icon)<svg class="{{ $iconSize }} shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>@endif
+    @if($icon && $iconPosition !== 'end')<svg class="{{ $iconSize }} shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>@endif
     {{ $slot }}
+    @if($icon && $iconPosition === 'end')<svg class="{{ $iconSize }} shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>@endif
 @if($href)</a>@else</button>@endif

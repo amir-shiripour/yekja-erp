@@ -24,6 +24,7 @@ class SettingsServiceProvider extends ServiceProvider
 
     public function register()
     {
+        $this->app->singleton(\Modules\Settings\Services\TenantSettingsService::class);
         $this->registerHelpers();
     }
 

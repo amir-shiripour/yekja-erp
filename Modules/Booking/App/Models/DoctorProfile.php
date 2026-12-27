@@ -9,14 +9,37 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class DoctorProfile extends Model
 {
-    protected $casts = [
-        'insurances' => 'array',
-        'visibility' => 'array',
-        'stats'      => 'array',
-    ];
+    /**
+     * Decode a JSON column that may have been stored with one or two levels
+     * of json_encode (legacy data bug). Always returns an array.
+     */
+    protected static function decodeJsonArray($value): array
+    {
+        $depth = 0;
+        while (is_string($value) && $depth < 4) {
+            $decoded = json_decode($value, true);
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                break;
+            }
+            $value = $decoded;
+            $depth++;
+        }
+        return is_array($value) ? $value : [];
+    }
+
+    public function getInsurancesAttribute($value): array
+    {
+        return self::decodeJsonArray($value);
+    }
+
+    public function getVisibilityAttribute($value): array
+    {
+        return self::decodeJsonArray($value);
+    }
 
     protected $fillable = [
-        'user_id',
+        
+        'tenant_id','user_id',
         'about_me',
         'education',
         'clinic_name',
@@ -37,8 +60,11 @@ class DoctorProfile extends Model
      */
     public function isVisible(string $section): bool
     {
-        $vis = $this->visibility ?? [];
-        return (bool) ($vis[$section] ?? false);
+        $vis = $this->visibility;
+        if (! is_array($vis) || ! array_key_exists($section, $vis)) {
+            return true;
+        }
+        return (bool) $vis[$section];
     }
 
     public function user(): BelongsTo
@@ -185,8 +211,8 @@ class DoctorProfile extends Model
             return $defaults;
         }
 
-        $decoded = is_string($value) ? json_decode($value, true) : $value;
-        return array_merge($defaults, is_array($decoded) ? $decoded : []);
+        $decoded = self::decodeJsonArray($value);
+        return array_merge($defaults, $decoded);
     }
 
     /**

@@ -18,10 +18,13 @@ use Throwable;
  */
 final class PlatformTenantBootstrapper
 {
+    /** Platform-owned public website theme for every tenant. */
+    public const TENANT_WEB_THEME = 'tenant-landing';
+
     public const DEFAULT_APPEARANCE = [
         'crm_theme_key' => 'admin-pro',
         'portal_theme_key' => 'client-portal',
-        'web_theme_key' => 'yekja-website',
+        'web_theme_key' => self::TENANT_WEB_THEME,
         'crm_enable_overrides' => 'true',
     ];
 
@@ -47,6 +50,11 @@ final class PlatformTenantBootstrapper
                 $appearance[$key] = $value;
             }
         }
+
+        // The public website theme is platform policy, not a per-tenant choice.
+        // Re-assert it even when an older snapshot contains "default" or a
+        // central theme key, so existing tenants never drift back to them.
+        $appearance['web_theme_key'] = self::TENANT_WEB_THEME;
 
         if ($appearance !== ($settings['appearance'] ?? null)) {
             $settings['appearance'] = $appearance;

@@ -41,18 +41,58 @@
 
         {{-- Step 1: identifier --}}
         @if ($step === 'identifier')
+            @include('partials.mobile-validation')
+            <div x-data="{
+                    val: @js($identifier),
+                    attempted: false,
+                    isMobileInput() {
+                        const v = (this.val || '').trim();
+                        return v !== '' && !v.includes('@');
+                    },
+                    mobileState() {
+                        if (!this.isMobileInput()) return 'neutral';
+                        const v = (this.val || '').trim();
+                        if (window.IrMobile.isValid(v)) return 'valid';
+                        if (this.attempted) return 'invalid';
+                        return 'neutral';
+                    },
+                    validateSubmit(e) {
+                        this.val = this.$refs.identifierInput.value;
+                        if (this.isMobileInput() && !window.IrMobile.isValid(this.val)) {
+                            this.attempted = true;
+                            e.preventDefault();
+                            e.stopPropagation();
+                        }
+                    }
+                 }"
+                 @submit.capture="validateSubmit($event)">
             <form wire:submit="submitIdentifier" class="space-y-5">
                 <div>
                     <label for="identifier" class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5">
                         شماره موبایل یا ایمیل
                     </label>
-                    <input id="identifier"
-                           type="text"
-                           wire:model="identifier"
-                           autofocus
-                           autocomplete="username"
-                           placeholder="09123456789 یا you@example.com"
-                           class="block w-full rounded-xl border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all dark:border-gray-700 dark:bg-gray-800 dark:text-white"/>
+                    <div class="relative">
+                        <input id="identifier"
+                               x-ref="identifierInput"
+                               type="text"
+                               dir="ltr"
+                               inputmode="tel"
+                               wire:model="identifier"
+                               autofocus
+                               autocomplete="username"
+                               @input="val = $event.target.value"
+                               :style="mobileState() === 'invalid' ? 'border-color: #fb7185; box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.12);' : (mobileState() === 'valid' ? 'border-color: #34d399;' : '')"
+                               placeholder="09123456789 یا you@example.com"
+                               class="block w-full rounded-xl border-gray-200 bg-gray-50 py-3 pr-4 pl-10 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all dark:border-gray-700 dark:bg-gray-800 dark:text-white"/>
+                        <div x-show="mobileState() === 'valid'" x-cloak class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-emerald-500">
+                            <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <p x-show="mobileState() === 'invalid'" x-cloak class="mt-2 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                        فرمت شماره موبایل صحیح نیست. شماره باید ۱۱ رقمی و با ۰۹ شروع شود (مثلاً 09123456789).
+                    </p>
                     @error('identifier')
                         <p class="mt-2 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
                     @enderror
@@ -71,6 +111,7 @@
                     </p>
                 @endif
             </form>
+            </div>
         @endif
 
         {{-- Step 2: OTP code --}}

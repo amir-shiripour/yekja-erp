@@ -35,6 +35,7 @@
         'branding'      => ['label' => 'برند و ظاهر', 'icon' => 'sparkles'],
         'finance'       => ['label' => 'مالی و فاکتور', 'icon' => 'coin'],
         'portal'        => ['label' => 'پرتال و تعرفه‌ها', 'icon' => 'globe'],
+        'landing'       => ['label' => 'تنظیمات صفحه اصلی', 'icon' => 'home'],
         'kyc'           => ['label' => 'احراز هویت', 'icon' => 'identification'],
         'tenancy'       => ['label' => 'چندمستاجری', 'icon' => 'shield-check'],
     ];
@@ -220,6 +221,13 @@
                                               d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
                                     </svg>
                                     @break
+                                @case('home')
+                                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                         stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                              d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V10"/>
+                                    </svg>
+                                    @break
                                 @case('clock')
                                     <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"
                                          stroke-width="2">
@@ -304,6 +312,9 @@
 
             {{-- Tab: Portal & Public Pricing Customization --}}
             @include('resellerhub::user.settings.tabs.tab-portal')
+
+            {{-- Tab: Tenant Landing (Homepage) Settings --}}
+            @include('resellerhub::user.settings.tabs.tab-landing')
 
             {{-- Tab 5: Automation & Workflows --}}
 

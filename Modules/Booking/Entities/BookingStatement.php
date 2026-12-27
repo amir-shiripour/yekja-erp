@@ -11,7 +11,8 @@ class BookingStatement extends Model
     use HasFactory;
 
     protected $fillable = [
-        'user_id',
+        
+        'tenant_id','user_id',
         'provider_id',
         'start_date',
         'end_date',

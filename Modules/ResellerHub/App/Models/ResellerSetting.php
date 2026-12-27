@@ -140,6 +140,49 @@ class ResellerSetting extends Model
         'portal_value_title',
         'portal_value_text',
         'portal_value_items',
+        'landing_primary_color',
+        'landing_hero_badge',
+        'landing_hero_title',
+        'landing_hero_subtitle',
+        'landing_about_title',
+        'landing_about_text',
+        'landing_features',
+        'landing_stats',
+        'landing_faq_items',
+        'landing_testimonials',
+        'landing_show_testimonials',
+        'landing_show_booking',
+        'landing_show_features',
+        'landing_show_about',
+        'landing_show_stats',
+        'landing_show_faq',
+        'landing_show_market',
+        'landing_show_portal',
+        'landing_container_width',
+        'landing_hero_layout',
+        'landing_hero_cta_label',
+        'landing_hero_login_label',
+        'landing_hero_trust_badges',
+        'landing_hero_visual_enabled',
+        'landing_hero_visual_title',
+        'landing_hero_visual_items',
+        'landing_section_intros',
+        'landing_show_comparison',
+        'landing_comparison_before_title',
+        'landing_comparison_after_title',
+        'landing_comparison_rows',
+        'landing_show_steps',
+        'landing_steps',
+        'landing_show_cta',
+        'landing_cta_primary_label',
+        'landing_cta_secondary_label',
+        'landing_cta_tone',
+        'landing_show_sticky_cta',
+        'landing_sticky_cta_label',
+        'landing_meta_description',
+        'landing_og_title',
+        'landing_og_description',
+        'landing_contact_hours',
     ];
 
     protected $casts = [
@@ -188,6 +231,28 @@ class ResellerSetting extends Model
         'kyc_capability_matrix' => 'array',
         'portal_value_enabled' => 'boolean',
         'portal_value_items' => 'array',
+        'landing_features' => 'array',
+        'landing_stats' => 'array',
+        'landing_faq_items' => 'array',
+        'landing_testimonials' => 'array',
+        'landing_show_testimonials' => 'boolean',
+        'landing_show_booking' => 'boolean',
+        'landing_show_features' => 'boolean',
+        'landing_show_about' => 'boolean',
+        'landing_show_stats' => 'boolean',
+        'landing_show_faq' => 'boolean',
+        'landing_show_market' => 'boolean',
+        'landing_show_portal' => 'boolean',
+        'landing_hero_trust_badges' => 'array',
+        'landing_hero_visual_enabled' => 'boolean',
+        'landing_hero_visual_items' => 'array',
+        'landing_section_intros' => 'array',
+        'landing_show_comparison' => 'boolean',
+        'landing_comparison_rows' => 'array',
+        'landing_show_steps' => 'boolean',
+        'landing_steps' => 'array',
+        'landing_show_cta' => 'boolean',
+        'landing_show_sticky_cta' => 'boolean',
     ];
 
     /**
@@ -391,6 +456,127 @@ class ResellerSetting extends Model
                 ],
             ],
         ];
+    }
+
+    /**
+     * Default copy for the tenant public homepage (landing) settings.
+     *
+     * @return array<string, mixed>
+     */
+    public static function getDefaultLandingContent(): array
+    {
+        // Only UI labels and structural defaults live here. Numbers, schedules,
+        // metrics, services, providers and live slots are never hardcoded; the
+        // controller derives them from real system data when the admin left a
+        // field unset. Copy arrays default to empty so sample/placeholder
+        // marketing text never appears as if it were real tenant data.
+        return [
+            'landing_primary_color' => '',
+            'landing_hero_badge' => '',
+            'landing_hero_title' => '',
+            'landing_hero_subtitle' => '',
+            'landing_about_title' => '',
+            'landing_about_text' => '',
+            'landing_features' => [],
+            'landing_stats' => [],
+            'landing_faq_items' => [],
+            'landing_show_booking' => true,
+            'landing_show_features' => true,
+            'landing_show_about' => true,
+            'landing_show_stats' => true,
+            'landing_show_faq' => true,
+            'landing_show_market' => true,
+            'landing_show_portal' => true,
+            'landing_testimonials' => [],
+            'landing_show_testimonials' => true,
+            'landing_container_width' => 'standard',
+            'landing_hero_layout' => 'split',
+            'landing_hero_cta_label' => '',
+            'landing_hero_login_label' => '',
+            'landing_hero_trust_badges' => [],
+            'landing_hero_visual_enabled' => true,
+            'landing_hero_visual_title' => '',
+            'landing_hero_visual_items' => [],
+            'landing_section_intros' => [
+                'booking' => ['eyebrow' => '', 'title' => '', 'subtitle' => ''],
+                'features' => ['eyebrow' => '', 'title' => '', 'subtitle' => ''],
+                'faq' => ['eyebrow' => '', 'title' => '', 'subtitle' => ''],
+                'contact' => ['eyebrow' => '', 'title' => '', 'subtitle' => ''],
+                'comparison' => ['eyebrow' => '', 'title' => '', 'subtitle' => ''],
+                'steps' => ['eyebrow' => '', 'title' => '', 'subtitle' => ''],
+                'cta' => ['eyebrow' => '', 'title' => '', 'subtitle' => ''],
+                'portal' => ['eyebrow' => '', 'title' => '', 'subtitle' => ''],
+                'market' => ['eyebrow' => '', 'title' => '', 'subtitle' => ''],
+            ],
+            'landing_show_comparison' => true,
+            'landing_comparison_before_title' => '',
+            'landing_comparison_after_title' => '',
+            'landing_comparison_rows' => [],
+            'landing_show_steps' => true,
+            'landing_steps' => [],
+            'landing_show_cta' => true,
+            'landing_cta_primary_label' => '',
+            'landing_cta_secondary_label' => '',
+            'landing_cta_tone' => 'dark',
+            'landing_show_sticky_cta' => true,
+            'landing_sticky_cta_label' => '',
+            'landing_meta_description' => '',
+            'landing_og_title' => '{brand}',
+            'landing_og_description' => '',
+            'landing_contact_hours' => '',
+        ];
+    }
+
+    /**
+     * Resolved landing config for a reseller (stored values over defaults).
+     *
+     * @return array<string, mixed>
+     */
+    public static function getLandingConfig(?int $resellerId): array
+    {
+        $config = self::getDefaultLandingContent();
+        $setting = $resellerId ? self::findForReseller($resellerId) : null;
+
+        if (!$setting) {
+            return $config;
+        }
+
+        foreach ($config as $key => $default) {
+            $value = $setting->getAttribute($key);
+
+            if (str_starts_with($key, 'landing_show_')) {
+                if (!is_null($value)) {
+                    $config[$key] = (bool) $value;
+                }
+                continue;
+            }
+
+            if ($key === 'landing_section_intros') {
+                $merged = is_array($default) ? $default : [];
+                if (is_array($value)) {
+                    foreach ($value as $section => $copy) {
+                        if (is_string($section) && is_array($copy)) {
+                            $merged[$section] = array_merge($default[$section] ?? [], $copy);
+                        }
+                    }
+                }
+                $config[$key] = $merged;
+                continue;
+            }
+
+            if (is_array($default)) {
+                if (is_array($value) && !empty($value)) {
+                    $config[$key] = $value;
+                }
+                continue;
+            }
+
+            if (!is_null($value) && trim((string) $value) !== '') {
+                $config[$key] = (string) $value;
+            }
+        }
+
+        return $config;
     }
 
     /**

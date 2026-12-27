@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\ResellerHub\App\Services;
 
+use App\Services\Payment\GatewayCallback;
 use App\Services\PaymentService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -66,20 +67,37 @@ class InvoicePaymentService
                 ];
             }
 
-            $incomingAuthority = (string)(
-                $callbackData['Authority']
-                ?? $callbackData['authority']
-                ?? $callbackData['TrackId']
-                ?? ''
-            );
+            // Already settled (duplicate callback / page refresh): idempotent success.
+            if ($invoice->isPaid()) {
+                $paidPayment = $invoice->payments()
+                    ->whereIn('status', ResellerInvoicePayment::SETTLED_STATUSES)
+                    ->latest('id')
+                    ->first();
+                $settledRef = (string) ($paidPayment?->transaction_id ?? $invoice->transaction_ref ?? '');
+
+                return [
+                    'success' => true,
+                    'message' => __('resellerhub::messages.invoices.online_payment_verified', ['ref' => $settledRef]),
+                    'ref_id' => $settledRef !== '' ? $settledRef : null,
+                    'already_paid' => true,
+                    'payment' => $paidPayment,
+                ];
+            }
+
+            $gateway = $gateway ?: ($callbackData['gateway'] ?? ResellerHelper::getDefaultGateway());
+            $callback = GatewayCallback::parse((string) $gateway, $callbackData);
+            $authorityCandidates = GatewayCallback::authorityCandidates((string) $gateway, $callbackData);
+            $incomingAuthority = (string) ($callback['authority'] ?? '');
 
             //Check if this authority was already processed and verified
-            if (!empty($incomingAuthority)) {
+            if (!empty($authorityCandidates)) {
                 $alreadyPaid = $invoice->payments()
-                    ->where('status', 'paid')
-                    ->where(function ($q) use ($incomingAuthority) {
-                        $q->where('transaction_id', $incomingAuthority)
-                            ->orWhere('notes', 'like', "%{$incomingAuthority}%");
+                    ->whereIn('status', ResellerInvoicePayment::SETTLED_STATUSES)
+                    ->where(function ($q) use ($authorityCandidates) {
+                        $q->whereIn('transaction_id', $authorityCandidates);
+                        foreach ($authorityCandidates as $candidate) {
+                            $q->orWhere('notes', 'like', "%{$candidate}%");
+                        }
                     })
                     ->first();
 
@@ -94,21 +112,21 @@ class InvoicePaymentService
                 }
             }
 
-            $gateway = $gateway ?: ($callbackData['gateway'] ?? ResellerHelper::getDefaultGateway());
-
             //Find pending payment specifically tied to this invoice and authority
             $pendingPayment = null;
-            if (!empty($incomingAuthority)) {
+            if (!empty($authorityCandidates)) {
                 $pendingPayment = $invoice->payments()
                     ->where('status', 'pending')
                     ->where('method', 'online')
-                    ->where('transaction_id', $incomingAuthority)
+                    ->whereIn('transaction_id', $authorityCandidates)
                     ->first();
             }
 
             if (!$pendingPayment) {
                 $candidate = $invoice->payments()->where('status', 'pending')->where('method', 'online')->latest()->first();
-                if ($candidate && (empty($incomingAuthority) || str_starts_with($candidate->transaction_id, 'ONLINE-') || $candidate->transaction_id === $incomingAuthority)) {
+                if ($candidate && (empty($incomingAuthority)
+                    || str_starts_with((string) $candidate->transaction_id, 'ONLINE-')
+                    || in_array((string) $candidate->transaction_id, $authorityCandidates, true))) {
                     $pendingPayment = $candidate;
                 }
             }
@@ -130,6 +148,26 @@ class InvoicePaymentService
                     'message' => __('resellerhub::messages.invoices.already_paid'),
                     'ref_id' => $pendingPayment->transaction_id,
                     'already_paid' => true,
+                    'payment' => $pendingPayment,
+                ];
+            }
+
+            // Explicit bank cancellation: settle locally without calling verify again.
+            if ($callback['failed']) {
+                $pendingPayment->update(['status' => 'failed']);
+                $errorMessage = __('resellerhub::messages.invoices.payment_failed');
+
+                try {
+                    $this->workflowService->onPaymentFailed($invoice, (string) $gateway, $errorMessage);
+                } catch (Throwable $we) {
+                    Log::warning('[InvoicePaymentService] payment failed workflow warning: ' . $we->getMessage());
+                }
+
+                return [
+                    'success' => false,
+                    'message' => $errorMessage,
+                    'ref_id' => null,
+                    'already_paid' => false,
                     'payment' => $pendingPayment,
                 ];
             }

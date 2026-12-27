@@ -51,7 +51,7 @@ class ServicePackageController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        $currency = Setting::where('key', 'currency')->value('value') ?? 'toman';
+        $currency = get_setting('currency') ?? 'toman';
 
         return view('services::packages.index', compact('packages', 'currency'));
     }
@@ -63,7 +63,7 @@ class ServicePackageController extends Controller
         $services = Service::active()->with(['customFields' => function ($q) {
             $q->where('show_in_invoice', true)->orWhereNull('show_in_invoice');
         }])->orderBy('name')->get();
-        $currency = Setting::where('key', 'currency')->value('value') ?? 'toman';
+        $currency = get_setting('currency') ?? 'toman';
         $marketModuleEnabled = $this->isMarketModuleEnabled();
         $products = $this->getProductsForPackage();
         $marketAttributes = $this->getMarketAttributesForPackage();
@@ -312,7 +312,7 @@ class ServicePackageController extends Controller
         $package->load(['items.service.customFields' => function ($q) {
             $q->where('show_in_invoice', true)->orWhereNull('show_in_invoice');
         }]);
-        $currency = Setting::where('key', 'currency')->value('value') ?? 'toman';
+        $currency = get_setting('currency') ?? 'toman';
 
         return view('services::packages.show', compact('package', 'currency'));
     }
@@ -327,7 +327,7 @@ class ServicePackageController extends Controller
         $services = Service::active()->with(['customFields' => function ($q) {
             $q->where('show_in_invoice', true)->orWhereNull('show_in_invoice');
         }])->orderBy('name')->get();
-        $currency = Setting::where('key', 'currency')->value('value') ?? 'toman';
+        $currency = get_setting('currency') ?? 'toman';
         $marketModuleEnabled = $this->isMarketModuleEnabled();
         $products = $this->getProductsForPackage();
         $marketAttributes = $this->getMarketAttributesForPackage();

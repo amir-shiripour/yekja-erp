@@ -182,6 +182,78 @@ class UpdateResellerSettingsRequest extends FormRequest
                 $this->merge(['portal_value_items' => $cleanItems]);
             }
         }
+
+        if ($this->has('landing_features') && is_string($this->input('landing_features'))) {
+            $decoded = json_decode($this->input('landing_features'), true);
+            if (is_array($decoded)) {
+                $cleanFeatures = [];
+                foreach ($decoded as $item) {
+                    if (!is_array($item)) {
+                        continue;
+                    }
+                    $title = trim((string)($item['title'] ?? ''));
+                    $text = trim((string)($item['text'] ?? ''));
+                    $icon = trim((string)($item['icon'] ?? 'sparkles'));
+                    if ($title !== '' || $text !== '') {
+                        $cleanFeatures[] = ['icon' => $icon ?: 'sparkles', 'title' => $title, 'text' => $text];
+                    }
+                }
+                $this->merge(['landing_features' => $cleanFeatures]);
+            }
+        }
+
+        if ($this->has('landing_stats') && is_string($this->input('landing_stats'))) {
+            $decoded = json_decode($this->input('landing_stats'), true);
+            if (is_array($decoded)) {
+                $cleanStats = [];
+                foreach ($decoded as $item) {
+                    if (!is_array($item)) {
+                        continue;
+                    }
+                    $value = trim((string)($item['value'] ?? ''));
+                    $label = trim((string)($item['label'] ?? ''));
+                    if ($value !== '' || $label !== '') {
+                        $cleanStats[] = ['value' => $value, 'label' => $label];
+                    }
+                }
+                $this->merge(['landing_stats' => $cleanStats]);
+            }
+        }
+
+        if ($this->has('landing_faq_items') && is_string($this->input('landing_faq_items'))) {
+            $decoded = json_decode($this->input('landing_faq_items'), true);
+            if (is_array($decoded)) {
+                $cleanFaq = [];
+                foreach ($decoded as $item) {
+                    if (!is_array($item)) {
+                        continue;
+                    }
+                    $q = trim((string)($item['q'] ?? ''));
+                    $a = trim((string)($item['a'] ?? ''));
+                    if ($q !== '' || $a !== '') {
+                        $cleanFaq[] = ['q' => $q, 'a' => $a];
+                    }
+                }
+                $this->merge(['landing_faq_items' => $cleanFaq]);
+            }
+        }
+
+        // Structural landing settings are submitted as JSON from Alpine models.
+        foreach ([
+            'landing_hero_trust_badges',
+            'landing_hero_visual_items',
+            'landing_section_intros',
+            'landing_comparison_rows',
+            'landing_steps',
+            'landing_testimonials',
+        ] as $field) {
+            if ($this->has($field) && is_string($this->input($field))) {
+                $decoded = json_decode($this->input($field), true);
+                if (is_array($decoded)) {
+                    $this->merge([$field => $decoded]);
+                }
+            }
+        }
     }
 
     /**
@@ -294,6 +366,74 @@ class UpdateResellerSettingsRequest extends FormRequest
             'portal_value_items' => ['nullable', 'array', 'max:12'],
             'portal_value_items.*.title' => ['nullable', 'string', 'max:150'],
             'portal_value_items.*.text' => ['nullable', 'string', 'max:1000'],
+
+            // Tenant Landing (Homepage) Settings
+            'landing_primary_color' => ['nullable', 'string', 'regex:/^#([a-f0-9]{6}|[a-f0-9]{3})$/i'],
+            'landing_hero_badge' => ['nullable', 'string', 'max:150'],
+            'landing_hero_title' => ['nullable', 'string', 'max:255'],
+            'landing_hero_subtitle' => ['nullable', 'string', 'max:1000'],
+            'landing_about_title' => ['nullable', 'string', 'max:255'],
+            'landing_about_text' => ['nullable', 'string', 'max:3000'],
+            'landing_features' => ['nullable', 'array', 'max:12'],
+            'landing_features.*.icon' => ['nullable', 'string', 'max:30'],
+            'landing_features.*.title' => ['nullable', 'string', 'max:150'],
+            'landing_features.*.text' => ['nullable', 'string', 'max:600'],
+            'landing_stats' => ['nullable', 'array', 'max:8'],
+            'landing_stats.*.value' => ['nullable', 'string', 'max:50'],
+            'landing_stats.*.label' => ['nullable', 'string', 'max:100'],
+            'landing_faq_items' => ['nullable', 'array', 'max:15'],
+            'landing_faq_items.*.q' => ['nullable', 'string', 'max:255'],
+            'landing_faq_items.*.a' => ['nullable', 'string', 'max:2000'],
+            'landing_testimonials' => ['nullable', 'array', 'max:6'],
+            'landing_testimonials.*.name' => ['nullable', 'string', 'max:120'],
+            'landing_testimonials.*.role' => ['nullable', 'string', 'max:120'],
+            'landing_testimonials.*.text' => ['nullable', 'string', 'max:600'],
+            'landing_testimonials.*.rating' => ['nullable', 'integer', 'min:1', 'max:5'],
+            'landing_show_testimonials' => ['nullable', 'boolean'],
+            'landing_show_booking' => ['nullable', 'boolean'],
+            'landing_show_features' => ['nullable', 'boolean'],
+            'landing_show_about' => ['nullable', 'boolean'],
+            'landing_show_stats' => ['nullable', 'boolean'],
+            'landing_show_faq' => ['nullable', 'boolean'],
+            'landing_show_market' => ['nullable', 'boolean'],
+            'landing_show_portal' => ['nullable', 'boolean'],
+            'landing_container_width' => ['nullable', 'in:compact,standard,wide'],
+            'landing_hero_layout' => ['nullable', 'in:split,centered'],
+            'landing_hero_cta_label' => ['nullable', 'string', 'max:80'],
+            'landing_hero_login_label' => ['nullable', 'string', 'max:80'],
+            'landing_hero_trust_badges' => ['nullable', 'array', 'max:6'],
+            'landing_hero_trust_badges.*' => ['nullable', 'string', 'max:80'],
+            'landing_hero_visual_enabled' => ['nullable', 'boolean'],
+            'landing_hero_visual_title' => ['nullable', 'string', 'max:150'],
+            'landing_hero_visual_items' => ['nullable', 'array', 'max:4'],
+            'landing_hero_visual_items.*.label' => ['nullable', 'string', 'max:80'],
+            'landing_hero_visual_items.*.value' => ['nullable', 'string', 'max:50'],
+            'landing_hero_visual_items.*.icon' => ['nullable', 'string', 'max:30'],
+            'landing_section_intros' => ['nullable', 'array'],
+            'landing_section_intros.*.eyebrow' => ['nullable', 'string', 'max:120'],
+            'landing_section_intros.*.title' => ['nullable', 'string', 'max:200'],
+            'landing_section_intros.*.subtitle' => ['nullable', 'string', 'max:500'],
+            'landing_show_comparison' => ['nullable', 'boolean'],
+            'landing_comparison_before_title' => ['nullable', 'string', 'max:120'],
+            'landing_comparison_after_title' => ['nullable', 'string', 'max:120'],
+            'landing_comparison_rows' => ['nullable', 'array', 'max:8'],
+            'landing_comparison_rows.*.title' => ['nullable', 'string', 'max:150'],
+            'landing_comparison_rows.*.before' => ['nullable', 'string', 'max:300'],
+            'landing_comparison_rows.*.after' => ['nullable', 'string', 'max:300'],
+            'landing_show_steps' => ['nullable', 'boolean'],
+            'landing_steps' => ['nullable', 'array', 'max:6'],
+            'landing_steps.*.title' => ['nullable', 'string', 'max:150'],
+            'landing_steps.*.text' => ['nullable', 'string', 'max:500'],
+            'landing_show_cta' => ['nullable', 'boolean'],
+            'landing_cta_primary_label' => ['nullable', 'string', 'max:80'],
+            'landing_cta_secondary_label' => ['nullable', 'string', 'max:80'],
+            'landing_cta_tone' => ['nullable', 'in:dark,tint'],
+            'landing_show_sticky_cta' => ['nullable', 'boolean'],
+            'landing_sticky_cta_label' => ['nullable', 'string', 'max:120'],
+            'landing_meta_description' => ['nullable', 'string', 'max:500'],
+            'landing_og_title' => ['nullable', 'string', 'max:255'],
+            'landing_og_description' => ['nullable', 'string', 'max:500'],
+            'landing_contact_hours' => ['nullable', 'string', 'max:120'],
 
             // Platform (infrastructure) modules selection (super-admin only)
             'platform_modules_present' => ['nullable'],

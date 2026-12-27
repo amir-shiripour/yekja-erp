@@ -31,7 +31,7 @@ class PaymentService
     {
         // Load settings from the database
         // نکته برای آینده: بهتر است این قسمت Cache شود تا پرفورمنس دیتابیس افت نکند
-        $settings = Setting::all()->pluck('value', 'key');
+        $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
 
         $this->currency = $settings['payment_currency'] ?? 'toman';
 
@@ -128,16 +128,35 @@ class PaymentService
         throw new \Exception("Payment gateway {$this->gateway} not supported.");
     }
 
-    public function verifyPayment(array $data)
+    /**
+     * Convert an amount in Rials back to the system currency.
+     */
+    protected function fromRials(int $amountInRials): int
+    {
+        if ($this->currency === 'toman') {
+            return (int) round($amountInRials / 10);
+        }
+
+        return $amountInRials;
+    }
+
+    /**
+     * Verify a gateway callback.
+     *
+     * @param  array  $data  Callback data; "Amount" is in the system currency unless $alreadyInRials is true.
+     * @param  bool   $alreadyInRials  Pass true when "Amount" was stored in Rials (e.g. booking payments)
+     *                                 so the amount is never converted twice.
+     */
+    public function verifyPayment(array $data, bool $alreadyInRials = false)
     {
         if ($this->gateway === 'zarinpal') {
-            return $this->verifyZarinpalPayment($data);
+            return $this->verifyZarinpalPayment($data, $alreadyInRials);
         } elseif ($this->gateway === 'zibal') {
-            return $this->verifyZibalPayment($data);
+            return $this->verifyZibalPayment($data, $alreadyInRials);
         } elseif ($this->gateway === 'behpardakht') {
-            return $this->verifyBehpardakhtPayment($data);
+            return $this->verifyBehpardakhtPayment($data, $alreadyInRials);
         } elseif ($this->gateway === 'sep' || $this->gateway === 'saman') {
-            return $this->verifySepPayment($data);
+            return $this->verifySepPayment($data, $alreadyInRials);
         }
         // Add other gateways here
         throw new \Exception("Payment gateway {$this->gateway} not supported.");
@@ -228,7 +247,7 @@ class PaymentService
         return $this->requestZarinpalPayment($amountInRials, $description, $userEmail, $userMobile, $callbackUrl, true);
     }
 
-    protected function verifyZarinpalPayment(array $data)
+    protected function verifyZarinpalPayment(array $data, bool $alreadyInRials = false)
     {
         if (!$this->merchantId) {
             throw new \Exception("کد مرچنت زرین‌پال تنظیم نشده است.");
@@ -251,7 +270,9 @@ class PaymentService
             ? 'https://sandbox.zarinpal.com/pg/v4/payment/verify.json'
             : 'https://api.zarinpal.com/pg/v4/payment/verify.json';
 
-        $amountInRials = $this->getAmountInRials($amount);
+        $amountInRials = $alreadyInRials
+            ? (int) round((float) $amount)
+            : $this->getAmountInRials((float) $amount);
 
         $verifyData = [
             'merchant_id' => $this->merchantId,
@@ -281,7 +302,7 @@ class PaymentService
                     'success' => true,
                     'ref_id' => (string)$result['data']['ref_id'],
                     'authority' => (string)$authority,
-                    'amount' => (int)round((float)$amount),
+                    'amount' => $this->fromRials($amountInRials),
                     'amount_rials' => $amountInRials,
                     'currency' => $this->currency,
                     'is_duplicate' => ($result['data']['code'] == 101),
@@ -385,7 +406,7 @@ class PaymentService
         return $this->requestZibalPayment($amountInRials, $description, $userEmail, $userMobile, $callbackUrl, true);
     }
 
-    protected function verifyZibalPayment(array $data)
+    protected function verifyZibalPayment(array $data, bool $alreadyInRials = false)
     {
         if (!$this->merchantId) {
             throw new \Exception("کد مرچنت زیبال تنظیم نشده است.");
@@ -429,15 +450,14 @@ class PaymentService
             $result = $response->json();
 
             if (isset($result['result']) && ($result['result'] == 100 || $result['result'] == 101)) {
-                $zibalRials = isset($result['amount']) ? (int)$result['amount'] : ($amount ? $this->getAmountInRials((float)$amount) : null);
-                $verifiedAmount = null;
-                if ($zibalRials !== null) {
-                    $verifiedAmount = ($this->currency === 'toman')
-                        ? (int)round($zibalRials / 10)
-                        : $zibalRials;
-                } elseif ($amount !== null) {
-                    $verifiedAmount = (int)round((float)$amount);
-                }
+                $zibalRials = isset($result['amount'])
+                    ? (int) $result['amount']
+                    : ($amount !== null
+                        ? ($alreadyInRials ? (int) round((float) $amount) : $this->getAmountInRials((float) $amount))
+                        : null);
+                $verifiedAmount = $zibalRials !== null
+                    ? $this->fromRials($zibalRials)
+                    : ($amount !== null ? (int) round((float) $amount) : null);
 
                 return [
                     'success' => true,
@@ -687,7 +707,7 @@ class PaymentService
         return $this->requestBehpardakhtPayment($amountInRials, $description, $userEmail, $userMobile, $callbackUrl, true, $orderId);
     }
 
-    protected function verifyBehpardakhtPayment(array $data)
+    protected function verifyBehpardakhtPayment(array $data, bool $alreadyInRials = false)
     {
         if (!$this->terminalId || !$this->username || !$this->password) {
             throw new \Exception("اطلاعات شماره ترمینال، نام کاربری یا رمز عبور به‌پرداخت ملت در تنظیمات سیستم ثبت نشده است.");
@@ -746,14 +766,21 @@ class PaymentService
                 }
 
                 $amountInCur = $data['Amount'] ?? ($data['amount'] ?? null);
-                $amountRials = $amountInCur ? $this->getAmountInRials((float)$amountInCur) : null;
+                $amountRials = $amountInCur !== null
+                    ? ($alreadyInRials
+                        ? (int) round((float) $amountInCur)
+                        : $this->getAmountInRials((float) $amountInCur))
+                    : null;
+                $amountSystem = $amountInCur !== null
+                    ? ($alreadyInRials ? $this->fromRials((int) $amountRials) : (int) round((float) $amountInCur))
+                    : null;
 
                 return [
                     'success' => true,
                     'ref_id' => (string)$saleReferenceId,
                     'authority' => (string)$refId,
                     'order_id' => $saleOrderId,
-                    'amount' => $amountInCur !== null ? (int)round((float)$amountInCur) : null,
+                    'amount' => $amountSystem,
                     'amount_rials' => $amountRials,
                     'currency' => $this->currency,
                     'is_duplicate' => ($verifyResponse === '43'),
@@ -1035,7 +1062,7 @@ class PaymentService
     /**
      * تایید نهایی تراکنش سامان کیش (VerifyTransaction).
      */
-    protected function verifySepPayment(array $data)
+    protected function verifySepPayment(array $data, bool $alreadyInRials = false)
     {
         if (!$this->sepTerminalId) {
             throw new \Exception("شماره ترمینال سامان کیش (سپ) در تنظیمات سیستم ثبت نشده است.");
@@ -1093,14 +1120,15 @@ class PaymentService
             if ($resultCode === 0 || $resultCode === 2) {
                 $detail = $result['TransactionDetail'] ?? [];
                 $sepRials = $detail['AffectiveAmount'] ?? ($detail['OrginalAmount'] ?? null);
-                $verifiedAmount = null;
-                if ($sepRials !== null) {
-                    $verifiedAmount = ($this->currency === 'toman')
-                        ? (int)round(((float)$sepRials) / 10)
-                        : (int)$sepRials;
-                } elseif (isset($data['Amount']) || isset($data['amount'])) {
-                    $verifiedAmount = (int)round((float)($data['Amount'] ?? $data['amount']));
+                $inputAmount = $data['Amount'] ?? ($data['amount'] ?? null);
+                if ($sepRials === null && $inputAmount !== null) {
+                    $sepRials = $alreadyInRials
+                        ? (int) round((float) $inputAmount)
+                        : $this->getAmountInRials((float) $inputAmount);
                 }
+                $verifiedAmount = $sepRials !== null
+                    ? $this->fromRials((int) $sepRials)
+                    : ($inputAmount !== null ? (int) round((float) $inputAmount) : null);
 
                 return [
                     'success' => true,
@@ -1109,7 +1137,7 @@ class PaymentService
                     'rrn' => (string)($detail['RRN'] ?? ($data['RRN'] ?? ($data['Rrn'] ?? ''))),
                     'masked_pan' => (string)($detail['MaskedPan'] ?? ($data['SecurePan'] ?? '')),
                     'amount' => $verifiedAmount,
-                    'amount_rials' => $sepRials !== null ? (int)$sepRials : null,
+                    'amount_rials' => $sepRials !== null ? (int) $sepRials : null,
                     'currency' => $this->currency,
                     'original_amount' => $detail['OrginalAmount'] ?? null,
                     'affective_amount' => $detail['AffectiveAmount'] ?? null,

@@ -91,7 +91,7 @@ class AppointmentController extends Controller
             );
         } catch (\RuntimeException $e) {
             $message = match ($e->getMessage()) {
-                'Slot hold expired.' => 'زمان نگه‌داشتن موقت نوبت به پایان رسیده است. لطفاً دوباره تلاش کنید.',
+                'Slot hold expired.' => 'زمان نگه‌داشتن موقت نوبت به پایان رسیده است. لطفاً بازه زمانی مورد نظر را دوباره انتخاب و ثبت کنید.',
                 'Slot capacity is full.' => 'ظرفیت این بازه زمانی تکمیل شده است.',
                 'Day capacity is full.' => 'ظرفیت این روز تکمیل شده است.',
                 default => $e->getMessage(),

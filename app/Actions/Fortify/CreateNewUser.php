@@ -5,8 +5,10 @@ namespace App\Actions\Fortify;
 use App\Models\CustomUserField;
 use App\Models\User;
 use App\Models\UserCustomValue;
+use App\Tenancy\TenantRoleBoundary;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 use Laravel\Jetstream\Jetstream;
 
@@ -26,11 +28,21 @@ class CreateNewUser implements CreatesNewUsers
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'mobile' => ['nullable', 'string', 'max:20', 'unique:users'],
             'password' => $this->passwordRules(),
+            'role' => ['required', 'string', 'exists:roles,name'],
             'terms' => Jetstream::hasTermsAndPrivacyPolicyFeature() ? ['accepted', 'required'] : '',
         ])->validate();
 
+        $roleName = (string) $input['role'];
+
+        // Public registration may never mint a platform account or a role
+        // carrying platform-level permissions.
+        if (!app(TenantRoleBoundary::class)->isPublicRegistrationRole($roleName)) {
+            throw ValidationException::withMessages([
+                'role' => 'نقش انتخاب‌ شده برای ثبت‌نام عمومی مجاز نیست.',
+            ]);
+        }
+
         // ولیدیشن داینامیک براساس نقش انتخاب شده
-        $roleName = $input['role'];
         $fields = CustomUserField::where('role_name', $roleName)->get();
 
         $dynamicRules = [];
@@ -56,6 +68,7 @@ class CreateNewUser implements CreatesNewUsers
             'email' => $input['email'],
             'mobile' => $input['mobile'] ?? null,
             'password' => bcrypt($input['password']),
+            'tenant_id' => null,
         ]);
 
         // انتساب نقش (Spatie)

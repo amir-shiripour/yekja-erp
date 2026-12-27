@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\ResellerHub\App\Services\Kyc;
 
 use App\Models\Tenant;
+use App\Tenancy\TenantManager;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Schema;
 use Modules\ResellerHub\App\Enums\KycCapability;
@@ -186,7 +187,13 @@ class KycGateService
         $capKey = $capability instanceof KycCapability ? $capability->value : $capability;
         $policyLevel = $this->policyMatrixLevel($capKey, $resellerId);
 
-        // 1. Dynamic DB tiers (stage definitions) -> stricter of tier and policy.
+        // Enum default is the platform-wide minimum. It must still apply when a
+        // reseller's DB tiers exist but simply do not mention a capability
+        // (previously those capabilities silently required level 0).
+        $capEnum = $capability instanceof KycCapability ? $capability : KycCapability::tryFrom($capKey);
+        $fallback = $capEnum ? $capEnum->defaultTier()->value : 0;
+
+        // 1. Dynamic DB tiers (stage definitions) -> stricter of tier, policy and default.
         if ($resellerId !== null && self::hasTableCached('reseller_kyc_tiers')) {
             $tiers = $this->getActiveTiers($resellerId);
             if ($tiers->isNotEmpty()) {
@@ -198,14 +205,11 @@ class KycGateService
                     }
                 }
 
-                return max($policyLevel, $tierLevel);
+                return max($policyLevel, $tierLevel, $fallback);
             }
         }
 
         // 2. Fallback to enum default (no reseller context / DB-less unit tests).
-        $capEnum = $capability instanceof KycCapability ? $capability : KycCapability::tryFrom($capKey);
-        $fallback = $capEnum ? $capEnum->defaultTier()->value : 0;
-
         return max($policyLevel, $fallback);
     }
 
@@ -251,6 +255,137 @@ class KycGateService
                 "برای استفاده از قابلیت «{$cap->label()}» تکمیل «{$reqLabel}» الزامی است (وضعیت فعلی شما: {$curLabel})."
             );
         }
+    }
+
+    /**
+     * Map a storefront payment method key to the KYC capability that governs it.
+     */
+    public function capabilityForPaymentMethod(string $method): ?KycCapability
+    {
+        return match (strtolower(trim($method))) {
+            'online' => KycCapability::PaymentOnlineGateway,
+            'transfer' => KycCapability::PaymentCardToCard,
+            'installment' => KycCapability::PaymentInstallment,
+            'pos' => KycCapability::PaymentPos,
+            'cod' => KycCapability::PaymentCashOnDelivery,
+            default => null,
+        };
+    }
+
+    public function canUsePaymentMethod(?Tenant $tenant, string $method): bool
+    {
+        $capability = $this->capabilityForPaymentMethod($method);
+
+        return $capability === null ? true : $this->can($tenant, $capability);
+    }
+
+    public function assertPaymentMethodAllowed(?Tenant $tenant, string $method): void
+    {
+        $capability = $this->capabilityForPaymentMethod($method);
+        if ($capability !== null) {
+            $this->assertCan($tenant, $capability);
+        }
+    }
+
+    /**
+     * Remove payment methods the given tenant is not KYC-authorized to use.
+     * Works on both [method => label] and [method, ...] shapes while preserving keys.
+     *
+     * @param array<int|string, mixed> $methods
+     * @return array<int|string, mixed>
+     */
+    public function filterPaymentMethods(?Tenant $tenant, array $methods): array
+    {
+        return array_filter(
+            $methods,
+            fn ($value, $method) => $this->canUsePaymentMethod($tenant, (string) $method),
+            ARRAY_FILTER_USE_BOTH
+        );
+    }
+
+    /**
+     * Tenant resolved for the current request (null for central / bypassed contexts = unrestricted).
+     */
+    public function currentTenant(): ?Tenant
+    {
+        if (!class_exists(TenantManager::class)) {
+            return null;
+        }
+
+        $tenantManager = app(TenantManager::class);
+        if (!$tenantManager->hasTenant() || $tenantManager->isBypassed()) {
+            return null;
+        }
+
+        return $tenantManager->getTenant();
+    }
+
+    /**
+     * @param array<int|string, mixed> $methods
+     * @return array<int|string, mixed>
+     */
+    public function filterPaymentMethodsForCurrentTenant(array $methods): array
+    {
+        return $this->filterPaymentMethods($this->currentTenant(), $methods);
+    }
+
+    public function canUsePaymentMethodForCurrentTenant(string $method): bool
+    {
+        return $this->canUsePaymentMethod($this->currentTenant(), $method);
+    }
+
+    /**
+     * Payment-settings form keys owned by each capability. Used to avoid writing
+     * tenant overrides for features the tenant's KYC tier has not unlocked.
+     *
+     * @return array<string, array<int, string>>
+     */
+    public function paymentSettingKeysByCapability(): array
+    {
+        return [
+            KycCapability::PaymentOnlineGateway->value => [
+                'zarinpal_status', 'zarinpal_sandbox', 'zarinpal_merchant_id', 'zarinpal_bank_id',
+                'zibal_status', 'zibal_merchant_id', 'zibal_bank_id',
+                'behpardakht_status', 'behpardakht_username', 'behpardakht_password', 'behpardakht_terminal_id', 'behpardakht_bank_id',
+                'sep_status', 'sep_terminal_id', 'sep_bank_id',
+            ],
+            KycCapability::PaymentCardToCard->value => [
+                'bank_transfer_status', 'bank_transfer_accounts', 'bank_transfer_guidance',
+            ],
+            KycCapability::PaymentPos->value => [
+                'pos_status', 'pos_devices', 'pos_guidance',
+            ],
+            KycCapability::PaymentCashOnDelivery->value => [
+                'cod_status', 'cod_guidance',
+            ],
+            KycCapability::PaymentInstallment->value => [
+                'installment_status', 'installment_types', 'installment_due_days',
+                'installment_rounding_mode', 'installment_rounding_factor',
+                'installment_min_cheque_amount', 'installment_guidance',
+            ],
+        ];
+    }
+
+    /**
+     * Payment-settings keys a tenant must not be allowed to persist.
+     *
+     * @return array<int, string>
+     */
+    public function lockedPaymentSettingKeys(?Tenant $tenant): array
+    {
+        if (!$tenant) {
+            return [];
+        }
+
+        $locked = [];
+        foreach ($this->paymentSettingKeysByCapability() as $capKey => $keys) {
+            $capability = KycCapability::tryFrom($capKey);
+            if ($capability && !$this->can($tenant, $capability)) {
+                $locked = array_merge($locked, $keys);
+            }
+        }
+
+        return array_values(array_unique($locked));
     }
 
     /**

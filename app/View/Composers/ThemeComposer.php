@@ -73,7 +73,7 @@ class ThemeComposer
         if (file_exists(storage_path('app/installed.flag'))) {
             try {
                 if (\Illuminate\Support\Facades\Schema::hasTable('settings')) {
-                    $globalSettings = Setting::pluck('value', 'key')->toArray();
+                    $globalSettings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
                 }
             } catch (\Throwable $e) {
                 $globalSettings = [];

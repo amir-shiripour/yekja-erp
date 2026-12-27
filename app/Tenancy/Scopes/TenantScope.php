@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Schema;
 
 class TenantScope implements Scope
 {
+    protected static array $hasTableCache = [];
     protected static array $hasColumnCache = [];
     protected static array $loggedWarnings = [];
 
@@ -29,6 +30,20 @@ class TenantScope implements Scope
         }
 
         $table = $model->getTable();
+
+        if (!isset(static::$hasTableCache[$table])) {
+            static::$hasTableCache[$table] = Schema::hasTable($table);
+        }
+
+        // Module not installed / migrated yet: fail closed for tenants without
+        // emitting a critical log for every request (nothing to isolate yet).
+        if (!static::$hasTableCache[$table]) {
+            if ($tenantManager->hasTenant()) {
+                $builder->whereRaw('1 = 0');
+            }
+            return;
+        }
+
         if (!isset(static::$hasColumnCache[$table])) {
             static::$hasColumnCache[$table] = Schema::hasColumn($table, 'tenant_id');
         }

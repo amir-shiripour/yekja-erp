@@ -79,6 +79,37 @@ class BookingHandlePaymentTimeouts extends Command
 
         $this->info("Processed {$processed} timed-out appointments.");
 
+        // Stale PENDING payments attached to appointments that do not wait for payment
+        // (e.g. OPTIONAL payment mode): expire the payment attempt, keep the appointment.
+        $expiredPayments = 0;
+        $stalePayments = BookingPayment::query()
+            ->where('status', BookingPayment::STATUS_PENDING)
+            ->where('created_at', '<=', $cutoff)
+            ->whereHas('appointment', function ($sub) {
+                $sub->where('status', '!=', Appointment::STATUS_PENDING_PAYMENT);
+            })
+            ->get(['id', 'tenant_id', 'status']);
+
+        foreach ($stalePayments as $stalePayment) {
+            try {
+                if ($tenantManager && $stalePayment->tenant_id) {
+                    $tenantManager->setTenant(\App\Models\Tenant::find($stalePayment->tenant_id));
+                }
+
+                $payment = BookingPayment::query()->find($stalePayment->id);
+                if ($payment && $payment->status === BookingPayment::STATUS_PENDING) {
+                    $payment->update(['status' => BookingPayment::STATUS_CANCELLED]);
+                    $expiredPayments++;
+                }
+            } finally {
+                if ($tenantManager) {
+                    $tenantManager->setTenant($originalTenant);
+                }
+            }
+        }
+
+        $this->info("Expired {$expiredPayments} stale pending payments.");
+
         return self::SUCCESS;
     }
 }

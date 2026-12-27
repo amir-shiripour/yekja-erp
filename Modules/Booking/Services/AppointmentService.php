@@ -116,11 +116,14 @@ class AppointmentService
         int $holdId,
         array $clientInput,
         ?array $appointmentFormResponse = null,
-        bool $payNow = true
+        bool $payNow = true,
+        array $paymentOptions = []
     ): array {
         $scheduleTz = config('booking.timezones.schedule', 'Asia/Tehran');
+        $paymentMethod = $paymentOptions['method'] ?? 'online';
+        $isManualPayment = $paymentMethod && $paymentMethod !== 'online';
 
-        return DB::transaction(function () use ($holdId, $clientInput, $appointmentFormResponse, $payNow, $scheduleTz) {
+        return DB::transaction(function () use ($holdId, $clientInput, $appointmentFormResponse, $payNow, $scheduleTz, $paymentOptions, $paymentMethod, $isManualPayment) {
             /** @var BookingSlotHold $hold */
             $hold = BookingSlotHold::query()->whereKey($holdId)->lockForUpdate()->firstOrFail();
 
@@ -176,7 +179,11 @@ class AppointmentService
             $status = $autoConfirm ? Appointment::STATUS_CONFIRMED : Appointment::STATUS_PENDING;
 
             if ($needsPayment && ($settings->tax_enabled || $service->payment_mode === BookingService::PAYMENT_MODE_REQUIRED)) {
-                $status = Appointment::STATUS_PENDING_PAYMENT;
+                // Online gateway: appointment waits for payment. Manual (card-to-card/receipt):
+                // appointment waits for admin approval of the submitted receipt.
+                $status = $isManualPayment ? Appointment::STATUS_PENDING : Appointment::STATUS_PENDING_PAYMENT;
+            } elseif ($isManualPayment && $needsPayment) {
+                $status = Appointment::STATUS_PENDING;
             }
 
             $appointment = Appointment::query()->create([
@@ -190,6 +197,7 @@ class AppointmentService
                 'created_by_user_id' => null,
                 'notes' => $clientInput['notes'] ?? null,
                 'appointment_form_response_json' => $appointmentFormResponse,
+                'payment_pending_since' => $status === Appointment::STATUS_PENDING_PAYMENT ? now() : null,
             ]);
 
             $payment = null;
@@ -203,7 +211,35 @@ class AppointmentService
                     $settings->currency_unit ?? config('booking.defaults.currency_unit', 'IRR')
                 );
 
-                $gateway = $this->paymentService->startGateway($payment);
+                if ($isManualPayment) {
+                    $manual = $paymentOptions['manual'] ?? [];
+                    $meta = array_filter([
+                        'sub_item' => $manual['sub_item'] ?? null,
+                        'sub_item_label' => $manual['sub_item_label'] ?? null,
+                        'payer_name' => $manual['payer_name'] ?? null,
+                        'payer_mobile' => $manual['payer_mobile'] ?? null,
+                        'tracking_code' => $manual['tracking_code'] ?? null,
+                        'payment_date' => $manual['payment_date'] ?? null,
+                        'receipt_path' => $manual['receipt_path'] ?? null,
+                        'receipt_url' => $manual['receipt_url'] ?? null,
+                    ], fn ($v) => $v !== null && $v !== '');
+
+                    $payment->update([
+                        'type' => $paymentMethod,
+                        'status' => BookingPayment::STATUS_PENDING,
+                        'gateway_ref' => $manual['tracking_code'] ?? $payment->gateway_ref,
+                        'meta' => array_merge($payment->meta ?? [], $meta),
+                        'paid_at' => null,
+                    ]);
+                    $gateway = [];
+                } else {
+                    $gateway = $this->paymentService->startGateway($payment, $paymentOptions['gateway'] ?? null);
+                    if (empty($gateway['payment_url'])) {
+                        // Never leave an unpaid appointment behind when the gateway
+                        // cannot be initialised: roll back the whole transaction.
+                        throw new \RuntimeException('Gateway initialization failed.');
+                    }
+                }
             }
 
             // Consume hold
@@ -251,7 +287,21 @@ class AppointmentService
 
             if ($payment->status !== BookingPayment::STATUS_PAID) {
                 $payment->status = BookingPayment::STATUS_PAID;
-                $payment->gateway_ref = $gatewayRef ?: $payment->gateway_ref;
+
+                // The initiation authority stays in gateway_ref (so duplicate callbacks
+                // can still be matched); the bank/batch reference lives in transaction_ref.
+                if ($gatewayRef !== null && $gatewayRef !== '') {
+                    $payment->transaction_ref = $gatewayRef;
+                }
+
+                $meta = is_array($payment->meta) ? $payment->meta : [];
+                if ($gatewayRef !== null && $gatewayRef !== '') {
+                    $meta['ref_id'] = $gatewayRef;
+                }
+                if (!empty($meta)) {
+                    $payment->meta = $meta;
+                }
+
                 $payment->paid_at = $payment->paid_at ?: now();
                 $payment->save();
             }
@@ -292,6 +342,22 @@ class AppointmentService
 
             return $payment;
         });
+    }
+
+    /**
+     * Release an appointment that is still waiting for an online payment when the
+     * gateway reports a definite failure or the customer cancels at the bank.
+     * Keeps capacity free immediately instead of waiting for the timeout job.
+     */
+    public function releasePendingPaymentAppointment(int $appointmentId, string $reason): void
+    {
+        $appointment = Appointment::query()->whereKey($appointmentId)->first();
+
+        if (!$appointment || $appointment->status !== Appointment::STATUS_PENDING_PAYMENT) {
+            return;
+        }
+
+        $this->cancelAppointment($appointment, Appointment::STATUS_CANCELED_BY_CLIENT, $reason, null);
     }
 
     /**

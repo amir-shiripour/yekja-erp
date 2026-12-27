@@ -13,7 +13,8 @@ class BookingAvailabilityException extends Model
     public const SCOPE_SERVICE_PROVIDER = 'SERVICE_PROVIDER';
 
     protected $fillable = [
-        'scope_type',
+        
+        'tenant_id','scope_type',
         'scope_id',
         'local_date',
         'is_closed',

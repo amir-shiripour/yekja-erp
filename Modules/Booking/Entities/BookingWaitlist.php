@@ -22,7 +22,8 @@ class BookingWaitlist extends Model
     public const STATUS_CANCELED    = 'canceled';
 
     protected $fillable = [
-        'client_id',
+        
+        'tenant_id','client_id',
         'service_id',
         'provider_user_id',
         'preferred_date',

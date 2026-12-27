@@ -83,7 +83,8 @@ final class ViewOverrideResolver
     {
         return str_starts_with($relativePath, 'clients/portal/')
             || str_starts_with($relativePath, 'clients/livewire/portal/')
-            || $relativePath === 'clients/layouts/client';
+            || $relativePath === 'clients/layouts/client'
+            || str_starts_with($relativePath, 'booking/web/');
     }
 
     /**
@@ -166,7 +167,7 @@ final class ViewOverrideResolver
             if (!$tenantPortalTheme) {
                 try {
                     if (class_exists(Setting::class)) {
-                        $configured = Setting::where('key', 'client_portal_theme_key')->value('value');
+                        $configured = app(\Modules\Settings\Services\TenantSettingsService::class)->get('client_portal_theme_key');
                         if (!empty($configured)) {
                             $portalTheme = strtolower((string) $configured);
                         }

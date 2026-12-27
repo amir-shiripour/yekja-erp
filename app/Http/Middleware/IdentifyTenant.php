@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Http\Middleware\ResolveTenantPath;
 use App\Models\Tenant;
 use App\Tenancy\TenantManager;
+use App\Tenancy\TenantRoleBoundary;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -108,13 +109,21 @@ class IdentifyTenant
             app()->instance('currentTenant', $tenant);
             view()->share('currentTenant', $tenant);
 
-            if (Auth::check()) {
-                $user = Auth::user();
+            if (Auth::guard('web')->check()) {
+                $user = Auth::guard('web')->user();
 
-                $isSuperAdmin = method_exists($user, 'hasRole') && $user->hasRole('super-admin');
-
-                if (!$isSuperAdmin && (empty($user->tenant_id) || (int)$user->tenant_id !== (int)$tenant->id)) {
+                // Tenant sessions only accept a member of THIS exact tenant
+                // without any platform-only role. The old super-admin bypass
+                // let a tenant-bound platform account into arbitrary hosts.
+                if (empty($user->tenant_id)
+                    || (int) $user->tenant_id !== (int) $tenant->id
+                    || !app(TenantRoleBoundary::class)->hasValidTenantIdentity($user)) {
                     Auth::guard('web')->logout();
+
+                    if ($request->hasSession()) {
+                        $request->session()->invalidate();
+                        $request->session()->regenerateToken();
+                    }
 
                     $loginRoute = Route::has('login') ? route('login') : '/login';
                     return redirect($loginRoute)->withErrors([
@@ -140,12 +149,16 @@ class IdentifyTenant
             app()->instance('currentTenant', null);
             view()->share('currentTenant', null);
 
-            if (Auth::check()) {
-                $user = Auth::user();
-                $isSuperAdmin = method_exists($user, 'hasRole') && $user->hasRole('super-admin');
-                $isReseller = method_exists($user, 'hasRole') && $user->hasRole('reseller');
+            if (Auth::guard('web')->check()) {
+                $user = Auth::guard('web')->user();
+                $boundary = app(TenantRoleBoundary::class);
 
-                if (!$isSuperAdmin && !$isReseller && !empty($user->tenant_id)) {
+                // Only a genuinely unbound platform account belongs on central
+                // URLs. A tenant-bound account (including a corrupted
+                // super-admin row) must never be exempted by raw role name.
+                $isCentralPlatformStaff = empty($user->tenant_id) && $boundary->isPlatformStaff($user);
+
+                if (!$isCentralPlatformStaff && !empty($user->tenant_id)) {
                     // Do not trap impersonation exit, sso-return, or logout in tenant redirection loops
                     if ($request->is('user/reseller/exit-impersonation') ||
                         $request->is('reseller/exit-impersonation') ||

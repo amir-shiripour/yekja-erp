@@ -65,6 +65,13 @@ class TenancyServiceProvider extends ServiceProvider
         });
 
         Queue::before(function (JobProcessing $event) {
+            // Sync jobs execute inline inside the current request/job. Resetting
+            // the tenant here would wipe the active tenant context mid-request
+            // (e.g. broadcasting an appointment event before gateway initiation).
+            if ($event->job instanceof \Illuminate\Queue\Jobs\SyncJob) {
+                return;
+            }
+
             /** @var TenantManager $tenantManager */
             $tenantManager = app(TenantManager::class);
             $tenantManager->setTenant(null);
@@ -82,10 +89,16 @@ class TenancyServiceProvider extends ServiceProvider
         });
 
         Queue::after(function (JobProcessed $event) {
+            if ($event->job instanceof \Illuminate\Queue\Jobs\SyncJob) {
+                return;
+            }
             app(TenantManager::class)->setTenant(null);
         });
 
         Queue::failing(function (JobFailed $event) {
+            if ($event->job instanceof \Illuminate\Queue\Jobs\SyncJob) {
+                return;
+            }
             app(TenantManager::class)->setTenant(null);
         });
     }

@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Tenancy\PlatformModuleRegistry;
 use App\Tenancy\PlatformTenantBootstrapper;
 use App\Tenancy\TenantManager;
+use App\Tenancy\TenantRoleBoundary;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -83,13 +84,42 @@ class ProvisionTenantJob implements ShouldQueue
         $reportProgress(15, 'domain', 'در حال تخصیص زیردامنه و فضای اختصاصی سامانه...');
         $reportProgress(40, 'database', 'پیکربندی ساختار پایگاه داده و تنظیمات امنیتی...');
 
-        $user = User::where('tenant_id', $tenant->id)->first()
+        $boundary = app(TenantRoleBoundary::class);
+        $user = User::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->get()
+            ->first(fn (User $candidate) => $boundary->hasValidTenantIdentity($candidate))
             ?? $tenant->subAccount?->user;
+
+        // Platform staff and any account carrying a platform-only role must
+        // never be bound to a workspace by provisioning.
+        if ($user && ($boundary->isPlatformStaff($user) || $boundary->hasPlatformOnlyRole($user))) {
+            Log::warning('[security] Refused to bind platform staff during tenant provisioning job.', [
+                'tenant_id' => $tenant->id,
+                'user_id' => $user->id,
+                'roles' => $boundary->platformRolesOn($user),
+            ]);
+
+            $user = null;
+        }
+
+        if ($user && !$boundary->canBindToTenant($user, (int) $tenant->id)) {
+            Log::warning('[security] Refused invalid user binding during tenant provisioning job.', [
+                'tenant_id' => $tenant->id,
+                'user_id' => $user->id,
+                'current_tenant_id' => $user->tenant_id,
+            ]);
+
+            $user = null;
+        }
 
         if ($user) {
             if (!$user->tenant_id) {
                 $user->update(['tenant_id' => $tenant->id]);
             }
+
+            $boundary->stripPlatformOnlyRoles($user);
+
             $role = Role::firstOrCreate(
                 ['name' => 'admin', 'guard_name' => 'web'],
                 ['display_name' => 'مدیر سیستم']

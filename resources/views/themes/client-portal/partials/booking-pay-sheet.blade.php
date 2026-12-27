@@ -84,7 +84,7 @@
                     </div>
                     <div>
                         <label for="payment_date" class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">تاریخ واریز</label>
-                        <x-portal.date-input name="payment_date" id="payment_date" :value="jdate()->format('Y/m/d')" placeholder="1402/05/20" data-jdp-min-date="today" required />
+                        <x-portal.date-input name="payment_date" id="payment_date" :value="jdate()->format('Y/m/d')" placeholder="1402/05/20" data-jdp-min-date="today" />
                     </div>
                     <div class="sm:col-span-2">
                         <span class="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300">تصویر یا فایل فیش واریزی</span>

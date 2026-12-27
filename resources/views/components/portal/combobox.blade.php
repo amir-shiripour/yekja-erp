@@ -42,7 +42,7 @@
             <li role="option" :aria-selected="(o.value === value).toString()" :data-hi="(hi === i).toString()" @mousedown.prevent @click="pick(o.value)" @mousemove="hi = i"
                 class="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-gray-800 dark:text-gray-200" :class="[hi === i && 'bg-gray-100 dark:bg-gray-800', o.value === value && 'font-semibold']">
                 <span class="min-w-0 flex-1 truncate" x-text="o.label"></span>
-                <svg x-show="o.value === value" class="size-34 shrink-0 text-(--portal-primary)" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <svg x-show="o.value === value" class="size-4 shrink-0 text-(--portal-primary)" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
             </li>
         </template>
         <li x-show="canAdd" role="option" :data-hi="(hi === list.length).toString()" @mousedown.prevent @click="add()" @mousemove="hi = list.length"

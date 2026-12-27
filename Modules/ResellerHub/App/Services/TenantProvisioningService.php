@@ -13,11 +13,13 @@ use App\Models\User;
 use App\Models\WidgetSetting;
 use App\Services\Modules\ModuleMenuService;
 use App\Tenancy\TenantManager;
+use App\Tenancy\TenantRoleBoundary;
 use Carbon\Carbon;
 use Exception;
 use Modules\ResellerHub\App\Exceptions\ResellerHubException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Modules\ResellerHub\App\Models\Reseller;
 use Modules\ResellerHub\App\Models\ResellerPackage;
@@ -184,18 +186,35 @@ class TenantProvisioningService
                     ? $data['password']
                     : Str::random(12);
 
+                $boundary = app(TenantRoleBoundary::class);
+
                 $user = null;
                 if ($subAccount && $subAccount->user_id) {
                     // SECURITY: only reuse a user that already belongs to this tenant,
-                    // or an unbound user explicitly linked to the sub-account. Never
-                    // attach a user that belongs to another tenant.
-                    $user = User::where('tenant_id', $tenant->id)->find($subAccount->user_id);
+                    // or an unbound non-platform user explicitly linked to the
+                    // sub-account. Never attach a platform staff account or a user
+                    // that belongs to another tenant.
+                    $candidate = User::withoutGlobalScopes()->find($subAccount->user_id);
 
-                    if (!$user) {
-                        $candidate = User::find($subAccount->user_id);
-                        if ($candidate && !$candidate->tenant_id) {
-                            $user = $candidate;
-                        }
+                    if ($candidate && ($boundary->isPlatformStaff($candidate) || $boundary->hasPlatformOnlyRole($candidate))) {
+                        Log::warning('[security] Refused to bind platform staff account during tenant provisioning.', [
+                            'tenant_id' => $tenant->id,
+                            'sub_account_id' => $subAccount->id,
+                            'user_id' => $candidate->id,
+                            'roles' => $boundary->platformRolesOn($candidate),
+                        ]);
+
+                        throw new ResellerHubException('حساب مدیر سامانه قابل تخصیص به فضای کاری نمی‌باشد.');
+                    }
+
+                    if ($candidate
+                        && (int) $candidate->tenant_id === (int) $tenant->id
+                        && $boundary->hasValidTenantIdentity($candidate)) {
+                        $user = $candidate;
+                    } elseif ($candidate
+                        && empty($candidate->tenant_id)
+                        && $boundary->canBindToTenant($candidate, (int) $tenant->id)) {
+                        $user = $candidate;
                     }
                 }
                 // Deliberately no global mobile/email lookup: invoice/sub-account
@@ -209,12 +228,21 @@ class TenantProvisioningService
                         'password' => Hash::make($rawPassword),
                         'tenant_id' => $tenant->id,
                     ]);
-                } else {
-                    if (!$user->tenant_id) {
-                        $user->tenant_id = $tenant->id;
-                        $user->save();
+                } elseif (!$user->tenant_id) {
+                    if (!$boundary->canBindToTenant($user, (int) $tenant->id)) {
+                        throw new ResellerHubException('حساب مدیر سامانه قابل تخصیص به فضای کاری نمی‌باشد.');
                     }
+
+                    $user->tenant_id = $tenant->id;
+                    $user->save();
                 }
+
+                if (!$boundary->canBindToTenant($user, (int) $tenant->id)) {
+                    throw new ResellerHubException('حساب مدیر سامانه قابل تخصیص به فضای کاری نمی‌باشد.');
+                }
+
+                // A workspace admin can never keep a platform-only role.
+                $boundary->stripPlatformOnlyRoles($user);
 
                 // A tenant's admin is resolved through its sub-account / users.
 
@@ -694,18 +722,38 @@ class TenantProvisioningService
 
     public function ensureAdminUser(Tenant $tenant, ?User $asUser = null): User
     {
+        $boundary = app(TenantRoleBoundary::class);
+
         if ($asUser) {
+            if ($boundary->isPlatformStaff($asUser) || $boundary->hasPlatformOnlyRole($asUser)) {
+                throw new ResellerHubException('حساب مدیر سامانه قابل استفاده به عنوان مدیر فضای کاری نمی‌باشد.');
+            }
+
+            if (empty($asUser->tenant_id)) {
+                if (!$boundary->canBindToTenant($asUser, (int) $tenant->id)) {
+                    throw new ResellerHubException('حساب مدیر سامانه قابل تخصیص به فضای کاری نمی‌باشد.');
+                }
+
+                $asUser->forceFill(['tenant_id' => $tenant->id])->save();
+            } elseif ((int) $asUser->tenant_id !== (int) $tenant->id) {
+                throw new ResellerHubException('حساب مدیر سامانه متعلق به فضای کاری دیگری می‌باشد.');
+            }
+
             return $asUser;
         }
 
         $subAccount = $tenant->subAccount;
-        if ($subAccount?->user && (int)$subAccount->user->tenant_id === (int)$tenant->id) {
+        if ($subAccount?->user
+            && (int)$subAccount->user->tenant_id === (int)$tenant->id
+            && $boundary->hasValidTenantIdentity($subAccount->user)) {
             return $subAccount->user;
         }
 
-        $admin = User::where('tenant_id', $tenant->id)
+        $admin = User::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
             ->whereHas('roles', fn($q) => $q->where('name', 'admin'))
-            ->first();
+            ->get()
+            ->first(fn (User $candidate) => $boundary->hasValidTenantIdentity($candidate));
 
         if ($admin) {
             return $admin;
@@ -717,10 +765,18 @@ class TenantProvisioningService
 
         $user = null;
         if (!empty($adminMobile)) {
-            $user = User::where('tenant_id', $tenant->id)->where('mobile', $adminMobile)->first();
+            $user = User::withoutGlobalScopes()
+                ->where('tenant_id', $tenant->id)
+                ->where('mobile', $adminMobile)
+                ->get()
+                ->first(fn (User $candidate) => $boundary->hasValidTenantIdentity($candidate));
         }
         if (!$user && !empty($adminEmail)) {
-            $user = User::where('tenant_id', $tenant->id)->where('email', $adminEmail)->first();
+            $user = User::withoutGlobalScopes()
+                ->where('tenant_id', $tenant->id)
+                ->where('email', $adminEmail)
+                ->get()
+                ->first(fn (User $candidate) => $boundary->hasValidTenantIdentity($candidate));
         }
 
         if (!$user) {
@@ -732,9 +788,19 @@ class TenantProvisioningService
                 'tenant_id' => $tenant->id,
             ]);
         } elseif (!$user->tenant_id) {
+            if (!$boundary->canBindToTenant($user, (int) $tenant->id)) {
+                throw new ResellerHubException('حساب مدیر سامانه قابل تخصیص به فضای کاری نمی‌باشد.');
+            }
+
             $user->tenant_id = $tenant->id;
             $user->save();
         }
+
+        if (!$boundary->canBindToTenant($user, (int) $tenant->id)) {
+            throw new ResellerHubException('حساب مدیر سامانه قابل تخصیص به فضای کاری نمی‌باشد.');
+        }
+
+        $boundary->stripPlatformOnlyRoles($user);
 
         $role = Role::firstOrCreate(
             ['name' => 'admin', 'guard_name' => config('auth.defaults.guard', 'web')],

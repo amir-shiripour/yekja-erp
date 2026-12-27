@@ -3,7 +3,7 @@
 <div class="flex items-center justify-between gap-3 rounded-2xl bg-gray-50 px-4 py-3 dark:bg-gray-800">
     <span class="text-xs text-gray-500 dark:text-gray-400">مبلغ قابل پرداخت</span>
     <span class="flex items-center gap-2">
-        <button type="button" @click="copyAmount()" aria-label="کپی مبلغ" title="کپی مبلغ"
+        <button type="button" @click="copyAmount()" x-effect="copiedKey === 'amount' && $dispatch('portal-toast', 'مبلغ کپی شد')" aria-label="کپی مبلغ" title="کپی مبلغ"
                 class="relative grid size-6 place-items-center rounded-full bg-white text-gray-600 shadow-(--portal-shadow) transition-colors hover:text-gray-900 focus-visible:ring-2 focus-visible:ring-(--portal-primary) dark:bg-gray-700 dark:text-gray-300">
             <x-portal.copy-icon on="copiedKey === 'amount'" />
         </button>

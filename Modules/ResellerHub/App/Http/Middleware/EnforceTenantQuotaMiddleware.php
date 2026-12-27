@@ -151,10 +151,34 @@ class EnforceTenantQuotaMiddleware
     }
 
     /**
+     * Public tenant website routes and client portal routes are never blocked
+     * by quota/module redirects. They show their own status message instead.
+     */
+    protected function isPublicRoute(Request $request): bool
+    {
+        $routeName = (string) $request->route()?->getName();
+        if ($routeName === '') {
+            return false;
+        }
+
+        foreach (['booking.public.', 'booking.payment.', 'market.public.', 'client.'] as $prefix) {
+            if (str_starts_with($routeName, $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Resolve the target module slug from the current request if it belongs to a module.
      */
     protected function resolveTargetModule(Request $request): ?string
     {
+        if ($this->isPublicRoute($request)) {
+            return null;
+        }
+
         $action = $request->route()?->getActionName();
         if ($action && preg_match('/^Modules\\\\([A-Za-z0-9]+)\\\\/i', $action, $m)) {
             $slug = strtolower($m[1]);

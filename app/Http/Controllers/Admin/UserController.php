@@ -8,6 +8,7 @@ use App\Models\CustomUserField;
 use App\Models\User;
 use App\Models\UserCustomValue;
 use App\Tenancy\TenantManager;
+use App\Tenancy\TenantRoleBoundary;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -95,6 +96,11 @@ class UserController extends Controller
         }
 
         $roleNames = $validated['roles'];
+        $roleBoundaryError = $this->roleBoundaryError($roleNames, $tenantId);
+        if ($roleBoundaryError !== null) {
+            return back()->withErrors(['roles' => $roleBoundaryError])->withInput();
+        }
+
         $fields   = $this->fieldsForRoles($roleNames);
 
         $request->validate($this->dynamicRules($fields)); // ولیدیشن داینامیک
@@ -217,6 +223,11 @@ class UserController extends Controller
         }
 
         $roleNames = $validated['roles'];
+        $roleBoundaryError = $this->roleBoundaryError($roleNames, $tenantId);
+        if ($roleBoundaryError !== null) {
+            return back()->withErrors(['roles' => $roleBoundaryError])->withInput();
+        }
+
         $fields   = $this->fieldsForRoles($roleNames);
 
         $request->validate($this->dynamicRules($fields)); // ولیدیشن داینامیک
@@ -286,6 +297,30 @@ class UserController extends Controller
     }
 
     /* ===================== Protected helpers ===================== */
+
+    /**
+     * Enforce the platform/workspace role boundary on role assignment.
+     * Tenant members may only receive boundary-safe tenant roles; platform
+     * accounts may not receive tenant-scoped custom roles.
+     */
+    protected function roleBoundaryError(array $roleNames, ?int $tenantId): ?string
+    {
+        $boundary = app(TenantRoleBoundary::class);
+
+        if ($tenantId !== null) {
+            return $boundary->areRolesAllowed($roleNames, $tenantId)
+                ? null
+                : 'نقش‌های انتخاب‌ شده از مرز دسترسی این سازمان فراتر هستند.';
+        }
+
+        $hasTenantRole = Role::whereIn('name', $roleNames)
+            ->whereNotNull('tenant_id')
+            ->exists();
+
+        return $hasTenantRole
+            ? 'نقش‌های اختصاصی سازمان را نمی‌توان به حساب‌های سطح پلتفرم تخصیص داد.'
+            : null;
+    }
 
     protected function fieldsForRoles(array $roleNames): Collection
     {

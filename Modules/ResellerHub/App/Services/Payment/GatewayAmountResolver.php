@@ -89,7 +89,7 @@ final class GatewayAmountResolver
         }
 
         try {
-            self::$globalSettings = Setting::query()->pluck('value', 'key')->toArray();
+            self::$globalSettings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
         } catch (Throwable) {
             self::$globalSettings = [];
         }

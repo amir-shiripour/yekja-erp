@@ -13,7 +13,8 @@ class TreatmentPlanSnapshot extends Model
     protected $table = 'treatment_plan_snapshots';
 
     protected $fillable = [
-        'treatment_plan_id',
+        
+        'tenant_id','treatment_plan_id',
         'status_from',
         'status_to',
         'data',

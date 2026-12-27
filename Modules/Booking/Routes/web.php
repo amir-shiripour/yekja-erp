@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Booking\Http\Controllers\Web\OnlineBookingController;
+use Modules\Booking\Http\Controllers\Web\ProviderSiteController;
 use Modules\Booking\Http\Controllers\User\BookingDashboardController;
 use Modules\Booking\Http\Controllers\User\ServiceController as UserServiceController;
 use Modules\Booking\Http\Controllers\User\AppointmentController as UserAppointmentController;
@@ -25,17 +26,40 @@ use Modules\Booking\App\Http\Controllers\User\TreatmentPlanWorkflowController;
 // Public minimal pages (optional)
 Route::prefix('booking')->name('booking.')->middleware('web')->group(function () {
     Route::get('/', [OnlineBookingController::class, 'index'])->name('public.index');
-    Route::post('/send-otp', [OnlineBookingController::class, 'sendBookingOtp'])->name('public.send_otp');
+    Route::post('/send-otp', [OnlineBookingController::class, 'sendBookingOtp'])
+        ->middleware('throttle:booking-otp-send')
+        ->name('public.send_otp');
+    Route::post('/verify-otp', [OnlineBookingController::class, 'verifyBookingOtp'])
+        ->middleware('throttle:booking-otp-verify')
+        ->name('public.verify_otp');
 
-    // 👈 روت جدید برای صفحه اختصاصی ارائه‌دهنده/پزشک اضافه شد
-    Route::get('/provider/{provider}', [OnlineBookingController::class, 'provider'])->name('public.provider');
+    // لیست ارائه‌دهندگان (وقتی بیش از یک ارائه‌دهنده فعال وجود دارد)
+    Route::get('/providers', [OnlineBookingController::class, 'providers'])->name('public.providers');
 
-    Route::get('/service/{service}', [OnlineBookingController::class, 'service'])->name('public.service');
-    Route::get('/service/{service}/calendar', [OnlineBookingController::class, 'calendar'])->name('public.calendar');
-    Route::get('/service/{service}/slots', [OnlineBookingController::class, 'slots'])->name('public.slots');
-    Route::post('/service/{service}/book', [OnlineBookingController::class, 'book'])->name('public.book');
+    // صفحه اختصاصی ارائه‌دهنده/پزشک (صفحه عمومی مجموعه)
+    Route::get('/provider/{provider}', [ProviderSiteController::class, 'show'])
+        ->whereNumber('provider')
+        ->name('public.provider');
 
-    Route::get('/result/{appointment}', [OnlineBookingController::class, 'result'])->name('public.result');
+    Route::get('/service/{service}', [OnlineBookingController::class, 'service'])
+        ->whereNumber('service')
+        ->name('public.service');
+    Route::get('/service/{service}/calendar', [OnlineBookingController::class, 'calendar'])
+        ->whereNumber('service')
+        ->name('public.calendar');
+    Route::get('/service/{service}/slots', [OnlineBookingController::class, 'slots'])
+        ->whereNumber('service')
+        ->name('public.slots');
+    Route::get('/service/{service}/earliest', [OnlineBookingController::class, 'earliest'])
+        ->whereNumber('service')
+        ->name('public.earliest');
+    Route::post('/service/{service}/book', [OnlineBookingController::class, 'book'])
+        ->whereNumber('service')
+        ->name('public.book');
+
+    Route::get('/result/{appointment}', [OnlineBookingController::class, 'result'])
+        ->whereNumber('appointment')
+        ->name('public.result');
 
     // Payment callback for booking
     Route::match(['get', 'post'], '/payment/verify/{gateway}/{payment}', [OnlineBookingController::class, 'verifyPayment'])->name('payment.verify');

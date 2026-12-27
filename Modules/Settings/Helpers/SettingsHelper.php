@@ -9,24 +9,8 @@ if (!function_exists('get_setting')) {
             if (!Schema::hasTable('settings')) {
                 return $default;
             }
-            // Settings are stored globally (tenant_id = null). Inside a tenant
-            // request TenantScope hides those rows, so bypass it and prefer a
-            // tenant-specific value when one exists, then fall back to global.
-            $query = \Modules\Settings\Entities\Setting::withoutGlobalScope(\App\Tenancy\Scopes\TenantScope::class)
-                ->where('key', $key);
-
-            $tenantId = app(\App\Tenancy\TenantManager::class)->getTenantId();
-            $setting = null;
-
-            if ($tenantId !== null) {
-                $setting = (clone $query)->where('tenant_id', $tenantId)->first();
-            }
-
-            if (!$setting) {
-                $setting = $query->whereNull('tenant_id')->first();
-            }
-
-            return $setting ? $setting->value : $default;
+            // Single source of truth: tenant override first, then global fallback.
+            return app(\Modules\Settings\Services\TenantSettingsService::class)->get($key, $default);
         } catch (\Throwable $e) {
             return $default;
         }

@@ -6,7 +6,9 @@ use App\Auth\TenantLoginHandoff;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Payment\GatewayCallback;
 use App\Tenancy\TenantManager;
+use App\Tenancy\TenantRoleBoundary;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -16,6 +18,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Modules\ResellerHub\App\Enums\InvoiceStatus;
+use Modules\ResellerHub\App\Events\InvoicePaid;
+use Modules\ResellerHub\App\Events\PaymentRecorded;
 use Modules\ResellerHub\App\Helpers\ResellerHelper;
 use Modules\ResellerHub\App\Jobs\ProvisionTenantJob;
 use Modules\ResellerHub\App\Models\ResellerInvoice;
@@ -109,6 +113,27 @@ class PortalCheckoutController extends Controller
             return $this->paymentFailed($invoice, __('resellerhub::messages.invoices.cannot_pay_cancelled'));
         }
 
+        // Same rules as the booking gateway: the callback must belong to the
+        // authority issued for this invoice, and an explicit bank cancellation
+        // is rejected before calling the gateway again.
+        $callback = GatewayCallback::parse($gateway, $request->all());
+        $storedAuthority = trim((string) ($meta['gateway_authority'] ?? ''));
+        if ($storedAuthority !== '' && !GatewayCallback::authorityMatches($storedAuthority, $gateway, $request->all())) {
+            Log::warning("[PortalCheckoutController] Rejected verification for invoice #{$invoiceId}: callback authority does not match the issued authority.", [
+                'gateway' => $gateway,
+            ]);
+
+            return $this->paymentFailed($invoice, __('resellerhub::messages.portal.payment_verify_error'));
+        }
+
+        if ($callback['failed']) {
+            Log::info("[PortalCheckoutController] Payment cancelled by customer for invoice #{$invoiceId}.", [
+                'gateway' => $gateway,
+            ]);
+
+            return $this->paymentFailed($invoice, __('resellerhub::messages.portal.payment_failed'));
+        }
+
         $dataToVerify = array_merge($request->all(), [
             'Amount' => (float)$this->amounts->forInvoice($invoice)['amount'],
             'invoice_id' => $invoice->id,
@@ -159,7 +184,8 @@ class PortalCheckoutController extends Controller
                 }
 
                 $gatewayLabel = ResellerHelper::getGatewayName($gateway);
-                $settled = DB::transaction(static function () use ($invoice, $refId, $gateway, $gatewayLabel, $customerUser) {
+                $settledPayment = null;
+                $settled = DB::transaction(static function () use ($invoice, $refId, $gateway, $gatewayLabel, $customerUser, &$settledPayment) {
                     /** @var ResellerInvoice|null $locked */
                     $locked = ResellerInvoice::query()->whereKey($invoice->getKey())->lockForUpdate()->first();
 
@@ -177,8 +203,9 @@ class PortalCheckoutController extends Controller
                     ]);
 
                     // 2. Record payment in invoice payments history
-                    if (!ResellerInvoicePayment::forInvoiceAndTransaction($locked->id, $refId)->exists()) {
-                        ResellerInvoicePayment::create([
+                    $settledPayment = ResellerInvoicePayment::forInvoiceAndTransaction($locked->id, $refId)->first();
+                    if (!$settledPayment) {
+                        $settledPayment = ResellerInvoicePayment::create([
                             'invoice_id' => $locked->id,
                             'user_id' => $customerUser?->id,
                             'amount' => $locked->total,
@@ -206,6 +233,7 @@ class PortalCheckoutController extends Controller
 
                 if ($settled) {
                     $invoice->refresh();
+                    $this->dispatchSettlementEvents($invoice, $settledPayment);
                 }
 
                 // 4. Establish the buyer's session (bank callbacks may arrive
@@ -370,6 +398,22 @@ class PortalCheckoutController extends Controller
             return redirect()->route('login');
         }
 
+        $boundary = app(TenantRoleBoundary::class);
+
+        // Platform staff and any account carrying a platform-only role are
+        // permanently outside workspaces: they can never be attached as a
+        // tenant admin through the payment return bridge.
+        if ($boundary->isPlatformStaff($user) || $boundary->hasPlatformOnlyRole($user)) {
+            Log::warning('[security] Blocked platform staff from entering a tenant workspace.', [
+                'user_id' => $user->id,
+                'tenant_id' => $user->tenant_id,
+                'roles' => $boundary->platformRolesOn($user),
+            ]);
+
+            return redirect()->route('login')
+                ->with('error', __('resellerhub::messages.portal.payment_verify_error'));
+        }
+
         $invoice = null;
         $tenant = null;
 
@@ -394,7 +438,9 @@ class PortalCheckoutController extends Controller
         } elseif ($request->filled('tenant')) {
             $tenant = Tenant::with('subAccount')->find($request->query('tenant'));
 
-            if (!$tenant || (int)$user->tenant_id !== (int)$tenant->id) {
+            if (!$tenant
+                || (int)$user->tenant_id !== (int)$tenant->id
+                || !$boundary->hasValidTenantIdentity($user)) {
                 Log::warning('[PortalCheckoutController] Blocked workspace entry for non-member user.', [
                     'user_id' => $user->id,
                     'tenant_id' => $request->query('tenant'),
@@ -420,7 +466,23 @@ class PortalCheckoutController extends Controller
                     ->with('error', __('resellerhub::messages.portal.payment_verify_error'));
             }
 
+            if (!$boundary->canBindToTenant($user, (int)$tenant->id)) {
+                Log::warning('[security] Blocked invalid tenant binding during handoff.', [
+                    'user_id' => $user->id,
+                    'tenant_id' => $tenant->id,
+                    'current_tenant_id' => $user->tenant_id,
+                    'roles' => $boundary->platformRolesOn($user),
+                ]);
+
+                return redirect()->route('login')
+                    ->with('error', __('resellerhub::messages.portal.payment_verify_error'));
+            }
+
             $user->forceFill(['tenant_id' => $tenant->id])->save();
+
+            // Defensive cleanup: a workspace member must never keep a
+            // platform-only role inherited from a previous assignment.
+            $boundary->stripPlatformOnlyRoles($user);
 
             try {
                 $role = Role::firstOrCreate(
@@ -467,6 +529,47 @@ class PortalCheckoutController extends Controller
                 'period' => $meta['billing_period'] ?? null,
             ])),
         ]);
+    }
+
+    /**
+     * Domain events for a settled package purchase (workflows, audit trail,
+     * accounting listeners). Mirrors the panel invoice payment path; failures
+     * are isolated so a listener problem never undoes a paid invoice.
+     */
+    protected function dispatchSettlementEvents(ResellerInvoice $invoice, ?ResellerInvoicePayment $payment): void
+    {
+        if (!$payment) {
+            return;
+        }
+
+        try {
+            event(new PaymentRecorded($payment));
+            if ($invoice->isPaid()) {
+                event(new InvoicePaid($invoice, $payment));
+            }
+        } catch (Throwable $e) {
+            Log::warning('[PortalCheckoutController] Payment event dispatch failed: ' . $e->getMessage(), [
+                'invoice_id' => $invoice->id,
+                'payment_id' => $payment->id,
+            ]);
+        }
+    }
+
+    /**
+     * Persist the gateway initiation data (authority + gateway order id) on the
+     * invoice so the callback can be matched to the exact payment attempt.
+     */
+    protected function rememberGatewayInitiation(ResellerInvoice $invoice, string $gateway, array $result): void
+    {
+        $meta = is_array($invoice->meta) ? $invoice->meta : [];
+        $meta['gateway'] = $gateway;
+        $meta['gateway_authority'] = (string) ($result['authority'] ?? '');
+        if (!empty($result['order_id'])) {
+            $meta['gateway_order_id'] = (string) $result['order_id'];
+        }
+
+        $invoice->meta = $meta;
+        $invoice->save();
     }
 
     /**
@@ -586,6 +689,8 @@ class PortalCheckoutController extends Controller
             );
 
             if (!empty($result['success']) && !empty($result['payment_url'])) {
+                $this->rememberGatewayInitiation($invoice, $gateway, $result);
+
                 return redirect()->away($result['payment_url']);
             }
 

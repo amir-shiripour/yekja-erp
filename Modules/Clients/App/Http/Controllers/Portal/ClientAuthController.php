@@ -3,6 +3,7 @@
 namespace Modules\Clients\App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
+use App\Support\MobileNumber;
 use App\Tenancy\TenantManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -29,6 +30,11 @@ class ClientAuthController extends Controller
 
         $converted = str_replace($persian, $english, $string);
         return str_replace($arabic, $english, $converted);
+    }
+
+    public static function isPhoneLikeInput(?string $value): bool
+    {
+        return MobileNumber::looksLikePhone($value);
     }
 
     public static function normalizePhoneNumber(?string $phone): string
@@ -114,6 +120,12 @@ class ClientAuthController extends Controller
             'password.required' => 'رمز عبور الزامی است.',
         ]);
 
+        if ($strategy === 'mobile' && !MobileNumber::isMobile($credentials['username'])) {
+            return back()
+                ->withErrors(['username' => 'فرمت شماره موبایل صحیح نیست. شماره باید ۱۱ رقمی و با ۰۹ شروع شود (مثلاً 09123456789).'])
+                ->onlyInput('username');
+        }
+
         $remember = $request->boolean('remember');
         $cleanUsername = $credentials['username'];
         $normalizedPhone = self::normalizePhoneNumber($cleanUsername);
@@ -197,6 +209,15 @@ class ClientAuthController extends Controller
 
         $cleanUsername = $data['username'];
         $normalizedPhone = self::normalizePhoneNumber($cleanUsername);
+
+        // اعتبارسنجی regex فرمت موبایل برای ورودی‌های شماره‌ای (از منبع واحد MobileNumber)
+        if (self::isPhoneLikeInput($cleanUsername)
+            && !MobileNumber::isMobile($cleanUsername)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'فرمت شماره موبایل صحیح نیست. شماره باید ۱۱ رقمی و با ۰۹ شروع شود (مثلاً 09123456789).',
+            ], 422);
+        }
 
         // بررسی اینکه آیا کاربر وجود دارد (با یوزرنیم، ایمیل، موبایل یا کدملی)
         $clientQuery = Client::query()
@@ -675,6 +696,15 @@ class ClientAuthController extends Controller
 
         $username = $data['username'];
         $normalizedPhone = self::normalizePhoneNumber($username);
+
+        $strategy = ClientSetting::getValue('username_strategy', 'email_local');
+        if (($strategy === 'mobile' || self::isPhoneLikeInput($username))
+            && !MobileNumber::isMobile($username)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'فرمت شماره موبایل صحیح نیست. شماره باید ۱۱ رقمی و با ۰۹ شروع شود (مثلاً 09123456789).',
+            ], 422);
+        }
 
         $clientQuery = Client::query()->where(function ($q) use ($username, $normalizedPhone) {
             $q->where('username', $username)

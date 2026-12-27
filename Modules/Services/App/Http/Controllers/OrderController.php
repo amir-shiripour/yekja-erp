@@ -169,7 +169,7 @@ class OrderController extends Controller
         $statuses = Status::where('type', 'order')->orderBy('sort_order')->get();
         $services = Service::orderBy('name')->get();
         $customers = Client::orderBy('full_name')->get();
-        $currency = Setting::where('key', 'currency')->value('value') ?? 'toman';
+        $currency = get_setting('currency') ?? 'toman';
 
         return view('services::orders.index', compact('orders', 'statuses', 'services', 'customers', 'currency', 'isDaActive', 'isDmActive'));
     }
@@ -181,7 +181,7 @@ class OrderController extends Controller
         $order->load(['customer', 'status', 'service', 'invoice.payments']);
 
         $statuses = Status::where('type', 'order')->orderBy('sort_order')->get();
-        $currency = Setting::where('key', 'currency')->value('value') ?? 'toman';
+        $currency = get_setting('currency') ?? 'toman';
 
         return view('services::orders.show', compact('order', 'statuses', 'currency'));
     }
@@ -249,7 +249,7 @@ class OrderController extends Controller
                 }
             }
         } else {
-            $settings = Setting::pluck('value', 'key')->toArray();
+            $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
             $taxMode = $settings['services_tax_mode'] ?? 'invoice';
             if ($taxMode !== 'none') {
                 $taxPercent = (float)($settings['services_default_tax_rate'] ?? 0);
@@ -270,7 +270,7 @@ class OrderController extends Controller
             ?? Status::where('type', 'payment')->first()
             ?? $order->status_id;
 
-        $settings = Setting::pluck('value', 'key')->toArray();
+        $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all();
         $currency = $settings['currency'] ?? $settings['payment_currency'] ?? $order->invoice?->currency ?? 'toman';
 
         $billingCycleLabels = [
