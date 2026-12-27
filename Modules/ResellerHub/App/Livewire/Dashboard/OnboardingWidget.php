@@ -749,6 +749,10 @@ class OnboardingWidget extends Component
             return;
         }
 
+        if ($this->refuseLockedStep($tenant, $this->activeCustomStepSlug)) {
+            return;
+        }
+
         $rules = [];
         $attributes = [];
 
@@ -870,7 +874,30 @@ class OnboardingWidget extends Component
         $this->dispatch('notify', ['type' => 'success', 'text' => $this->successMessage]);
     }
 
-    public function completeStep(string $stepSlug): void
+    /**
+     * A step that still waits for another one can't be completed (same rule as the lock on its card).
+     * Tells the user which step comes first.
+     */
+    protected function refuseLockedStep(Tenant $tenant, string $stepSlug): bool
+    {
+        $steps = collect(app(OnboardingStateService::class)->getTenantProgress($tenant)['journeys'] ?? [])->pluck('steps')->flatten(1);
+        $item = $steps->first(fn ($i) => $i['step']->slug === $stepSlug);
+
+        if (!$item || $item['is_accessible'] || $item['status'] === 'completed') {
+            return false;
+        }
+
+        $first = $steps->first(fn ($i) => $i['step']->slug === $item['step']->dependsOn);
+        $this->dispatch('notify', [
+            'type' => 'warning',
+            'text' => __('resellerhub::messages.onboarding.step_locked', ['step' => $first['step']->title ?? $item['step']->dependsOn]),
+        ]);
+
+        return true;
+    }
+
+    // not public: the browser may only complete a step through the checks of the actions above and below
+    protected function completeStep(string $stepSlug): void
     {
         $tenant = $this->getTenant();
         if ($tenant) {
@@ -977,6 +1004,10 @@ class OnboardingWidget extends Component
     {
         $tenant = $this->getTenant();
         if (!$tenant) {
+            return;
+        }
+
+        if ($this->refuseLockedStep($tenant, $stepSlug)) {
             return;
         }
 
