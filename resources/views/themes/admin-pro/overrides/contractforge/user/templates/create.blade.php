@@ -146,6 +146,9 @@
                         </div>
                     </x-ui.accordion-card>
 
+
+                    @include('contractforge::user.templates.partials.signing-config', ['templateSigningConfig' => $templateSigningConfig ?? null, 'signingDefaults' => $signingDefaults ?? []])
+
                     <x-ui.accordion-card title="ساختار و بلوک‌های قرارداد">
                         <div class="space-y-5">
                             <div

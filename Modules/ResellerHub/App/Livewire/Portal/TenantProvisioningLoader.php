@@ -36,20 +36,25 @@ class TenantProvisioningLoader extends Component
         }
 
         $cached = Cache::get("tenant_provisioning_progress_{$this->tenantId}");
+        if (!$cached) {
+            // Dispatch provisioning job if not already initiated; with the
+            // sync queue driver it can finish inline, so re-read afterwards.
+            ProvisionTenantJob::dispatch($this->tenantId);
+            $cached = Cache::get("tenant_provisioning_progress_{$this->tenantId}");
+        }
         if ($cached) {
             $this->progress = (int)($cached['progress'] ?? 15);
             $this->step = (string)($cached['step'] ?? 'init');
             $this->message = (string)($cached['message'] ?? 'در حال آماده‌سازی سامانه...');
             $this->redirectUrl = $cached['redirect_url'] ?? null;
             $this->completed = !empty($cached['completed']);
-        } else {
-            // Dispatch provisioning job if not already initiated
-            ProvisionTenantJob::dispatch($this->tenantId);
         }
 
-        // If already completed in DB
+        // Skip the animation only when provisioning truly completed; order
+        // settlement activates the tenant earlier, so isActive() alone
+        // would hide the loader on every fresh purchase.
         $tenantModel = Tenant::find($this->tenantId);
-        if ($tenantModel && $tenantModel->isActive()) {
+        if ($tenantModel && $tenantModel->isActive() && $tenantModel->hasCompletedProvisioning()) {
             $this->progress = 100;
             $this->completed = true;
             $this->message = 'سامانه شما با موفقیت آماده شد!';
@@ -106,7 +111,9 @@ class TenantProvisioningLoader extends Component
         }
 
         $tenantModel = Tenant::find($this->tenantId);
-        if (($tenantModel && $tenantModel->isActive()) || $this->progress >= 100 || $this->completed) {
+        if (($tenantModel && $tenantModel->isActive() && $tenantModel->hasCompletedProvisioning())
+            || $this->progress >= 100
+            || $this->completed) {
             $this->progress = 100;
             $this->completed = true;
             $this->message = 'سامانه شما با موفقیت آماده شد!';

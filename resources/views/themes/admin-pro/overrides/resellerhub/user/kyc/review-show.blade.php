@@ -56,10 +56,13 @@
     // changes against the earlier request; a first request has none (everything would count as «added»)
     $previous = $comparison['previous'];
     $changedFields = collect($previous ? $comparison['fields'] : [])->where('type', '!=', 'same');
-    $changedDocuments = collect($previous ? $comparison['documents'] : [])->where('type', '!=', 'same');
-    // only replaced data has a former version; newly added data has nothing to show
+    $comparisonDocuments = collect($previous ? $comparison['documents'] : []);
+    $changedDocuments = $comparisonDocuments->where('type', '!=', 'same');
+    // only replaced/unchanged data has a former version; newly added data has nothing to show
     $oldFields = $changedFields->where('type', 'changed')->keyBy('key');
-    $oldDocuments = $changedDocuments->where('type', 'changed')->keyBy(fn ($doc) => $doc['new']['url'])->map(fn ($doc) => $doc['old']);
+    $oldDocuments = $comparisonDocuments->whereIn('type', ['changed', 'same'])
+        ->keyBy(fn ($doc) => $doc['new']['url'])
+        ->map(fn ($doc) => $doc['old']);
     // the diff service falls back to English headlines («National Card») for fields without a saved label
     $labelFa = collect($kycLabelFallback)->mapWithKeys(fn ($fa, $key) => [\Illuminate\Support\Str::headline($key) => $fa]);
     // links, emails, Latin names: shown left-aligned
@@ -203,7 +206,7 @@
 
             <x-ui.accordion-card title="مدارک و ویدیوهای بارگذاری‌شده" variant="sky" wrap-title :open="!$previous || $changedDocuments->isNotEmpty()" class="[&>.grid]:grid-cols-1 max-sm:[&_button.w-8]:size-7!" header-class="max-sm:px-5! py-3!">
                 <x-slot:icon><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg></x-slot:icon>
-                @if($changedDocuments->isNotEmpty())
+                @if($comparisonDocuments->isNotEmpty())
                     <x-slot:actions>
                         <x-ui.link-button :arrow="false" :class="$lbIcon . ' max-sm:p-1.5!'" title="مقایسه درخواست‌ها" aria-haspopup="dialog" x-on:click="compareDocumentsOpen = true">
                             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['table'] }}"/></svg><span class="max-sm:sr-only">مقایسه درخواست‌ها</span>

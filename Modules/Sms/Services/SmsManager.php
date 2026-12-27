@@ -40,19 +40,55 @@ class SmsManager implements SmsSender
     }
 
     /**
-     * تشخیص اسم درایور فعال
-     * فقط تنظیمات سراسری (user_id = null) بررسی می‌شود.
+     * Resolve the effective gateway settings: a tenant-specific row wins over
+     * the global (tenant_id = null) row. TenantScope is bypassed on purpose:
+     * the global row is the system default and must stay visible inside a
+     * tenant context, otherwise a configured gateway silently falls back to
+     * config('sms.default_driver').
+     *
+     * @return array{0: ?SmsGatewaySetting, 1: ?SmsGatewaySetting}
+     */
+    protected function gatewaySettingsFor(?string $driver = null): array
+    {
+        $tenantId = null;
+        if (app()->bound(\App\Tenancy\TenantManager::class)) {
+            $tenantId = app(\App\Tenancy\TenantManager::class)->getTenantId();
+        }
+
+        $tenantSetting = null;
+        if ($tenantId) {
+            $query = SmsGatewaySetting::query()
+                ->withoutGlobalScopes()
+                ->whereNull('user_id')
+                ->where('tenant_id', $tenantId);
+            if ($driver !== null) {
+                $query->where('driver', $driver);
+            }
+            $tenantSetting = $query->orderByDesc('id')->first();
+        }
+
+        $globalQuery = SmsGatewaySetting::query()
+            ->withoutGlobalScopes()
+            ->whereNull('user_id')
+            ->whereNull('tenant_id');
+        if ($driver !== null) {
+            $globalQuery->where('driver', $driver);
+        }
+        $globalSetting = $globalQuery->orderByDesc('id')->first();
+
+        return [$tenantSetting, $globalSetting];
+    }
+
+    /**
+     * تشخیص اسم درایور فعال (تنظیمات مستأجر مقدم بر تنظیمات سراسری است).
      */
     protected function getActiveDriverName(): string
     {
-        $globalSetting = SmsGatewaySetting::query()
-            ->whereNull('user_id') // فقط تنظیمات سیستم
-            ->whereNotNull('driver')
-            ->orderByDesc('id')
-            ->first();
+        [$tenantSetting, $globalSetting] = $this->gatewaySettingsFor();
+        $setting = $tenantSetting ?? $globalSetting;
 
-        if ($globalSetting && $globalSetting->driver) {
-            return $globalSetting->driver;
+        if ($setting && $setting->driver) {
+            return $setting->driver;
         }
 
         return $this->getDefaultDriver();
@@ -81,15 +117,15 @@ class SmsManager implements SmsSender
         // ۱) کانفیگ پایه از فایل sms.php
         $config = config("sms.driver_config.$name", []);
 
-        // ۲) دریافت تنظیمات سراسری از دیتابیس
-        $setting = SmsGatewaySetting::query()
-            ->whereNull('user_id') // فقط تنظیمات سیستم
-            ->where('driver', $name)
-            ->orderByDesc('id')
-            ->first();
+        // ۲) دریافت تنظیمات از دیتابیس: سراسری و سپس مستأجر (مستأجر اولویت دارد)
+        [$tenantSetting, $globalSetting] = $this->gatewaySettingsFor($name);
 
-        if ($setting) {
-            $dbConfig = $setting->config ?? [];
+        foreach ([$globalSetting, $tenantSetting] as $setting) {
+            if (! $setting) {
+                continue;
+            }
+
+            $dbConfig = is_array($setting->config) ? $setting->config : [];
 
             if (! isset($dbConfig['sender']) && $setting->sender) {
                 $dbConfig['sender'] = $setting->sender;
@@ -201,14 +237,8 @@ class SmsManager implements SmsSender
 
         $otpPatternId = null;
         if ($context === 'login_client') {
-            // استفاده از تنظیمات سراسری
-            $setting = \Modules\Sms\Entities\SmsGatewaySetting::query()
-                ->whereNull('user_id') // فقط تنظیمات سیستم
-                ->whereNotNull('driver')
-                ->orderByDesc('id')
-                ->first();
-
-            $otpPatternId = data_get($setting, 'config.client_otp_pattern');
+            [$tenantSetting, $globalSetting] = $this->gatewaySettingsFor();
+            $otpPatternId = data_get($tenantSetting ?? $globalSetting, 'config.client_otp_pattern');
         }
 
         $sms = $this->createMessageModel($driverName, $to, $code, $options);

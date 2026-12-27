@@ -205,7 +205,11 @@ class ProvisionTenantJob implements ShouldQueue
             return;
         }
 
-        $tenant->update(['status' => Tenant::STATUS_ACTIVE]);
+        $finalSettings = is_array($tenant->settings) ? $tenant->settings : [];
+        $finalSettings['provisioning_completed_at'] = now()->toIso8601String();
+        $tenant->settings = $finalSettings;
+        $tenant->status = Tenant::STATUS_ACTIVE;
+        $tenant->save();
 
         app(OnboardingStateService::class)->markCompleted(
             $tenant->id,

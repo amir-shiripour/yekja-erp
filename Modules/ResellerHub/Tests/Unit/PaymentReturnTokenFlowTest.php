@@ -102,6 +102,7 @@ class PaymentReturnTokenFlowTest extends TestCase
             'name' => 'Buyer Workspace',
             'subdomain' => 'buyer-flow',
             'status' => Tenant::STATUS_ACTIVE,
+            'settings' => ['provisioning_completed_at' => now()->toIso8601String()],
         ]);
 
         $subAccount = ResellerSubAccount::create([

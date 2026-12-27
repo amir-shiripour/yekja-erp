@@ -7,6 +7,7 @@ namespace Modules\ResellerHub\App\Services;
 use App\Models\Tenant;
 use App\Models\TenantModule;
 use App\Models\User;
+use App\Tenancy\TenantStorage;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -86,6 +87,13 @@ class TenantDeletionService
 
             Log::info("TenantDeletionService: Successfully hard-deleted Tenant #{$tenantId}");
         });
+
+        // Remove tenant-scoped private files (including KYC documents) after the DB commit.
+        try {
+            TenantStorage::deleteTenantDirectory((int)$tenant->id, 'local');
+        } catch (Throwable $e) {
+            Log::warning("TenantDeletionService: Failed to remove private files for Tenant #{$tenant->id}: {$e->getMessage()}");
+        }
     }
 
     /**

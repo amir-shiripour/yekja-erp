@@ -220,18 +220,7 @@ class ContractController extends Controller
 
         try {
             $browsershot = Browsershot::html($html);
-
-            // Match exact core statement PDF settings
-            if (PHP_OS_FAMILY === 'Windows') {
-                $browsershot->setNodeBinary('C:\\Program Files\\nodejs\\node.exe')
-                    ->setNpmBinary('C:\\Program Files\\nodejs\\npm.cmd')
-                    ->setChromePath('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe');
-            } else {
-                $browsershot->noSandbox()
-                    ->setOption('args', ['--disable-web-security'])
-                    ->setNodeModulePath(base_path('node_modules'))
-                    ->setChromePath('/usr/bin/google-chrome');
-            }
+            $this->configureBrowsershot($browsershot);
 
             $pdf = $browsershot
                 ->format('A4')
@@ -244,29 +233,82 @@ class ContractController extends Controller
                 'Content-Type' => 'application/pdf',
                 'Content-Disposition' => 'inline; filename="contract_' . $contract->contract_number . '.pdf"',
             ]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return back()->with('error', 'خطا در تولید PDF: ' . $e->getMessage());
         }
     }
 
-    public function sign(Contract $contract)
+    /**
+     * Resolve node/npm/chrome binaries portably (env override first, then the
+     * common per-OS install locations) instead of hard-coding Windows paths.
+     */
+    protected function configureBrowsershot(Browsershot $browsershot): void
     {
-        $this->authorizeContractRead($contract);
-        if (! in_array($contract->status, self::SIGNABLE_STATUSES, true)) {
-            return back()->with('error', 'این قرارداد در وضعیت فعلی قابل امضا نیست.');
+        $firstExisting = static function (array $candidates): ?string {
+            foreach ($candidates as $candidate) {
+                if (is_string($candidate) && $candidate !== '' && is_file($candidate)) {
+                    return $candidate;
+                }
+            }
+
+            return null;
+        };
+
+        $node = $firstExisting(array_filter([
+            env('BROWSERSHOT_NODE_BINARY'),
+            'C:\\Program Files\\nodejs\\node.exe',
+            '/usr/bin/node',
+            '/usr/local/bin/node',
+        ]));
+
+        $npm = $firstExisting(array_filter([
+            env('BROWSERSHOT_NPM_BINARY'),
+            'C:\\Program Files\\nodejs\\npm.cmd',
+            '/usr/bin/npm',
+            '/usr/local/bin/npm',
+        ]));
+
+        $chromeCandidates = PHP_OS_FAMILY === 'Windows'
+            ? [
+                'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+                'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+                'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+                'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+            ]
+            : (PHP_OS_FAMILY === 'Darwin'
+                ? [
+                    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+                    '/Applications/Chromium.app/Contents/MacOS/Chromium',
+                ]
+                : [
+                    '/usr/bin/google-chrome',
+                    '/usr/bin/chromium',
+                    '/usr/bin/chromium-browser',
+                ]);
+
+        $chrome = $firstExisting(array_filter(array_merge(
+            [env('BROWSERSHOT_CHROME_PATH')],
+            $chromeCandidates
+        )));
+
+        if ($node !== null) {
+            $browsershot->setNodeBinary($node);
+        }
+        if ($npm !== null) {
+            $browsershot->setNpmBinary($npm);
+        }
+        if ($chrome !== null) {
+            $browsershot->setChromePath($chrome);
         }
 
-        $contract->update([
-            'status' => 'signed',
-            'signed_at' => now(),
-        ]);
+        if (PHP_OS_FAMILY !== 'Windows') {
+            $browsershot->noSandbox()->setOption('args', ['--disable-web-security']);
+        }
 
-        // Same flat token payload as every other contract event (never pass the
-        // model itself: it would end up serialized inside the workflow context).
-        app(\Modules\ContractForge\Services\ContractWorkflowService::class)
-            ->fireForContract(\Modules\ContractForge\Services\ContractWorkflowService::EVENT_CONTRACT_SIGNED, $contract);
-
-        return back()->with('success', 'قرارداد با موفقیت به عنوان امضا شده ثبت شد.');
+        $nodeModules = base_path('node_modules');
+        if (is_dir($nodeModules)) {
+            $browsershot->setNodeModulePath($nodeModules);
+        }
     }
 
     public function sendToSign(Contract $contract)
@@ -392,7 +434,7 @@ class ContractController extends Controller
                 $renderedBody = "<style>{$template->css_style}</style>\n" . $renderedBody;
             }
 
-            $title = $template->name . ' - ' . (method_exists($entity, 'getContractTitle') ? $entity->getContractTitle() : '');
+            $title = ContractEngine::buildContractTitle($template, $entity);
 
             $contract->update([
                 'blocks_data' => $blocks,

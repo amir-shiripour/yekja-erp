@@ -51,9 +51,11 @@ class KycStageModalViewTest extends TestCase
             $this->assertStringContainsString('ساخت قرارداد', $blade, "[{$label}] A direct create-contract action must be visible when no KYC template exists.");
             $this->assertStringContainsString('user.contracts.templates.create', $blade, "[{$label}] The create-contract action must open the contract template builder.");
             $this->assertStringContainsString('isFieldLocked', $blade, "[{$label}] Fields already assigned to another stage must be locked.");
-            $this->assertStringContainsString('isContractLocked', $blade, "[{$label}] Contracts already assigned to another stage must be locked.");
+            $this->assertStringContainsString('isCapabilityLocked', $blade, "[{$label}] Capabilities already assigned to another stage must be locked.");
+            $this->assertStringContainsString('capabilityTiersByKey', $blade, "[{$label}] The capability-to-stage map is required for lock badges.");
             $this->assertStringContainsString('fieldTierById', $blade, "[{$label}] The field-to-stage map is required for lock badges.");
-            $this->assertStringContainsString('contractTierByTemplateId', $blade, "[{$label}] The contract-to-stage map is required for lock badges.");
+            $this->assertStringContainsString('contractTierByTemplateId', $blade, "[{$label}] The contract-to-stage map is required for contract stage info.");
+            $this->assertStringNotContainsString('isContractLocked', $blade, "[{$label}] KYC contracts must stay selectable in every stage.");
             $this->assertStringNotContainsString('<th class="px-4 py-3 text-center">مرحله</th>', $blade, "[{$label}] The extra «مرحله» column must be removed from the fields table.");
         }
     }

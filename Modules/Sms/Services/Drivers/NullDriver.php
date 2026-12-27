@@ -14,11 +14,20 @@ class NullDriver implements DriverInterface
         $this->config = $config;
     }
 
+    /**
+     * OTP codes and message bodies may contain secrets; never write them in
+     * clear text to the application log, even in the null/debug driver.
+     */
+    protected function maskSecrets(string $value): string
+    {
+        return preg_replace('/\d{4,8}/', '*****', $value) ?? '*****';
+    }
+
     public function sendText(SmsMessage $message): void
     {
         Log::info('[SMS-NULL] sendText', [
             'to'      => $message->to,
-            'message' => $message->message,
+            'message' => $this->maskSecrets((string) $message->message),
             'id'      => $message->id,
         ]);
 
@@ -30,7 +39,7 @@ class NullDriver implements DriverInterface
         Log::info('[SMS-NULL] sendPattern', [
             'to'      => $message->to,
             'pattern' => $message->template_key,
-            'params'  => $params,
+            'params'  => array_map(fn ($p) => is_string($p) ? $this->maskSecrets($p) : $p, $params),
             'id'      => $message->id,
         ]);
 
@@ -41,7 +50,7 @@ class NullDriver implements DriverInterface
     {
         Log::info('[SMS-NULL] sendOtp', [
             'to'   => $message->to,
-            'code' => $message->message,
+            'code' => '*****',
             'id'   => $message->id,
         ]);
 

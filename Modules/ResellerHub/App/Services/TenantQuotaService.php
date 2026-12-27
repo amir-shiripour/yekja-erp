@@ -7,6 +7,7 @@ namespace Modules\ResellerHub\App\Services;
 use App\Models\Module;
 use App\Models\Tenant;
 use App\Services\Modules\ModuleMenuService;
+use App\Tenancy\PlatformModuleRegistry;
 use App\Tenancy\TenantManager;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -457,22 +458,40 @@ class TenantQuotaService
             return true;
         }
 
-        // Reseller tenants without an active paid plan or package have no active modules
+        $slug = strtolower(trim($moduleSlug));
+        if ($slug === '') {
+            return false;
+        }
+
+        // Keep platform modules consistent with Tenant::hasModule().
+        if (PlatformModuleRegistry::isPlatform($slug)) {
+            return true;
+        }
+
+        // Payment / access state is checked before any package fallback.
+        if ($tenant->isSuspended() || $tenant->isExpired() || $tenant->isPendingPayment()) {
+            return false;
+        }
+
+        // Reseller tenants also need a live paid plan or order.
         if ($tenant->reseller_id && !$tenant->hasActivePaidPlan()) {
             return false;
         }
 
-        $slug = strtolower(trim($moduleSlug));
-
-        // Invoices quota can be powered by either 'services' or 'accounting'
-        if ($slug === 'services') {
-            return $tenant->hasModule('services')
-                || $tenant->hasModule('accounting')
-                || $tenant->isModulePurchased('services')
-                || $tenant->isModulePurchased('accounting');
+        if (!$tenant->hasActiveOrder()) {
+            return false;
         }
 
-        return $tenant->hasModule($slug) || $tenant->isModulePurchased($slug);
+        // Invoices quota can be powered by either 'services' or 'accounting'
+        $candidates = $slug === 'services' ? ['services', 'accounting'] : [$slug];
+
+        foreach ($candidates as $candidate) {
+            if ($tenant->hasModule($candidate) || $tenant->isModulePurchased($candidate)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

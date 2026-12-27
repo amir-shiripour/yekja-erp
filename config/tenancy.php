@@ -77,6 +77,8 @@ return [
         'Modules\\ContractForge\\App\\Models\\Contract',
         'Modules\\ContractForge\\App\\Models\\ContractRule',
         'Modules\\ContractForge\\App\\Models\\ContractSetting',
+        'Modules\\ContractForge\\App\\Models\\ContractSignatureLog',
+        'Modules\\ContractForge\\App\\Models\\ContractSignatureOtp',
         'Modules\\ContractForge\\App\\Models\\ContractTemplate',
         'Modules\\DirectAdmin\\Entities\\DaAccount',
         'Modules\\DirectAdmin\\Entities\\DaServer',

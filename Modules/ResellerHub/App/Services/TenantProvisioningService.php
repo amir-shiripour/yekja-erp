@@ -68,10 +68,18 @@ class TenantProvisioningService
                 /** @var TenantManager $tenantManager */
                 $tenantManager = app(TenantManager::class);
 
-                $months = array_key_exists('expires_in_months', $data)
-                    ? ($data['expires_in_months'] !== null ? (int)$data['expires_in_months'] : null)
-                    : 12;
-                $expiresAt = ($months && $months > 0 && $months < 1200) ? Carbon::now()->addMonths($months) : null;
+                $packageId = !empty($data['package_id']) ? (int)$data['package_id'] : null;
+                $provisionPackage = $packageId
+                    ? ResellerPackage::where('reseller_id', $reseller->id)->where('is_active', true)->find($packageId)
+                    : null;
+                $isPerpetualPlan = $provisionPackage && !$provisionPackage->getPriceTypeEnum()->hasRenewal();
+
+                $months = $isPerpetualPlan
+                    ? null
+                    : (array_key_exists('expires_in_months', $data)
+                        ? ($data['expires_in_months'] !== null ? (int)$data['expires_in_months'] : null)
+                        : 12);
+                $expiresAt = (!$isPerpetualPlan && $months && $months > 0 && $months < 1200) ? Carbon::now()->addMonths($months) : null;
 
                 $isCustomBranding = !empty($data['white_label_type']) && $data['white_label_type'] === 'custom';
                 $customBrandingData = $data['branding'] ?? [];
@@ -104,7 +112,6 @@ class TenantProvisioningService
                 ];
 
                 $settings = $data['settings'] ?? [];
-                $packageId = !empty($data['package_id']) ? (int)$data['package_id'] : null;
                 $flattenFeatures = function ($raw): array {
                     if (empty($raw)) return [];
                     $list = [];
@@ -406,11 +413,16 @@ class TenantProvisioningService
                 $isExistingTenant = ($tenantData['tenant_mode'] ?? '') === 'existing';
 
                 $shouldIssueInvoice = !empty($financialData['should_issue_invoice']);
+                $tenantPackageId = !empty($tenantData['package_id']) ? (int)$tenantData['package_id'] : null;
+                $tenantProvisionPackage = $tenantPackageId
+                    ? ResellerPackage::where('reseller_id', $reseller->id)->find($tenantPackageId)
+                    : null;
+                $isPerpetualTenantPackage = $tenantProvisionPackage && !$tenantProvisionPackage->getPriceTypeEnum()->hasRenewal();
 
                 if ($isExistingTenant) {
                     $tenant = Tenant::where('reseller_id', $reseller->id)->findOrFail($tenantData['existing_tenant_id']);
                     if (!empty($tenantData['modules']) && is_array($tenantData['modules'])) {
-                        $expiresInMonths = (int)($tenantData['expires_in_months'] ?? 12);
+                        $expiresInMonths = $isPerpetualTenantPackage ? null : (int)($tenantData['expires_in_months'] ?? 12);
                         foreach ($tenantData['modules'] as $slug) {
                             $normalized = strtolower(trim((string) $slug));
                             if (PlatformModuleRegistry::isPlatform($normalized)) {
@@ -421,7 +433,7 @@ class TenantProvisioningService
                                 'module_slug' => $normalized,
                             ], [
                                 'is_active' => !$shouldIssueInvoice,
-                                'expires_at' => now()->addMonths($expiresInMonths),
+                                'expires_at' => $isPerpetualTenantPackage ? null : now()->addMonths((int)$expiresInMonths),
                             ]);
                         }
                     }
@@ -449,7 +461,8 @@ class TenantProvisioningService
                         if (!$pkg) {
                             throw new ResellerHubException(__('resellerhub::messages.errors.package_invalid'));
                         }
-                        $months = (int)($tenantData['expires_in_months'] ?? 12);
+                        $isPerpetualPkg = !$pkg->getPriceTypeEnum()->hasRenewal();
+                        $months = $isPerpetualPkg ? 0 : max(1, (int)($tenantData['expires_in_months'] ?? 12));
                         $packageUnitPrice = $pkg->getPriceForMonths($months);
                         $durationLabel = reseller_duration_label($months);
 
@@ -604,9 +617,12 @@ class TenantProvisioningService
                     }
                 } else {
                     // Provision an active order directly without an invoice
-                    $maxDuration = (int)($tenantData['expires_in_months'] ?? 12);
+                    $packageId = $tenant->package_id;
+                    $pkg = $packageId ? ResellerPackage::find($packageId) : null;
+                    $isPerpetualPkg = $pkg && !$pkg->getPriceTypeEnum()->hasRenewal();
+                    $maxDuration = $isPerpetualPkg ? 0 : (int)($tenantData['expires_in_months'] ?? 12);
                     $billingCycle = match (true) {
-                        $maxDuration <= 0 => 'lifetime',
+                        $isPerpetualPkg, $maxDuration <= 0 => 'lifetime',
                         $maxDuration <= 1 => 'monthly',
                         $maxDuration <= 3 => 'quarterly',
                         $maxDuration <= 6 => 'semi_annual',
@@ -614,8 +630,6 @@ class TenantProvisioningService
                     };
 
                     $modulesSnapshot = [];
-                    $packageId = $tenant->package_id;
-                    $pkg = $packageId ? ResellerPackage::find($packageId) : null;
                     $contractValue = 0;
                     if ($pkg) {
                         $contractValue = (int)$pkg->getPriceForMonths($maxDuration);
@@ -644,8 +658,8 @@ class TenantProvisioningService
                         'status' => ResellerOrder::STATUS_ACTIVE,
                         'billing_cycle' => $billingCycle,
                         'start_date' => now(),
-                        'end_date' => $tenant->plan_expires_at,
-                        'renewal_date' => $tenant->plan_expires_at,
+                        'end_date' => $isPerpetualPkg ? null : $tenant->plan_expires_at,
+                        'renewal_date' => $isPerpetualPkg ? null : $tenant->plan_expires_at,
                         'total_amount' => 0,
                         'contract_value' => $contractValue,
                         'renewal_price' => $contractValue,

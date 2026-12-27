@@ -1,7 +1,7 @@
 import { test } from '@playwright/test';
 import path from 'path';
 
-const outDir = 'C:/Users/ASUS/.gemini/antigravity/brain/4ccea370-7888-428b-bdb6-d90783290f92/screenshots';
+const outDir = path.resolve(process.cwd(), 'storage/app/screenshots/subaccount-create-mobile');
 
 test.describe('Subaccount Create Mobile View', () => {
     test.use({ viewport: { width: 375, height: 812 } });

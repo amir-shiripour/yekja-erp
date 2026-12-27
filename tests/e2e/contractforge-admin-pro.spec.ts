@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 const BASE_URL = process.env.APP_URL || 'http://crm-laravel.test';
-const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || 'admin@admin.com';
+const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || 'admin@yekja.local';
 
 const ROUTES = [
     '/user/contracts',

@@ -53,6 +53,17 @@
     // Legacy keys removed from the product; hide them from old saved tiers.
     $hiddenCapabilities = ['sms.bulk', 'client.wallet'];
 
+    // Capabilities already used by each stage are locked in other stages.
+    $capabilityTiersByKey = [];
+    foreach ($kycTiers as $tier) {
+        foreach (array_diff($tier->unlocked_capabilities ?? [], $hiddenCapabilities) as $capKey) {
+            $capabilityTiersByKey[$capKey][] = (int) $tier->level;
+        }
+    }
+    foreach ($capabilityTiersByKey as $capKey => $levels) {
+        $capabilityTiersByKey[$capKey] = array_values(array_unique($levels));
+    }
+
     $kycPresets = [
         [
             'name' => 'احراز هویت پایه (کدملی)',
@@ -112,25 +123,46 @@
         fieldIdsByTier: {{ \Illuminate\Support\Js::from($fieldIdsByTier) }},
         fieldTierById: {{ \Illuminate\Support\Js::from($fieldTierById) }},
         contractTierByTemplateId: {{ \Illuminate\Support\Js::from($contractTierByTemplateId) }},
+        capabilityTiersByKey: {{ \Illuminate\Support\Js::from($capabilityTiersByKey) }},
+        tierNameByLevel: {{ \Illuminate\Support\Js::from($tierNameMap) }},
+        toFa(value) {
+            if (value === null || value === undefined) return '';
+            return String(value).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+        },
         isFieldLocked(id) {
             const tier = this.fieldTierById[String(id)];
             return tier !== undefined && Number(tier) !== Number(this.form.level);
         },
-        isContractLocked(id) {
+        isCapabilityLockedAtLevel(key, level) {
+            const levels = (this.capabilityTiersByKey[String(key)] || []).map(Number);
+            if (!levels.length) return false;
+            return !levels.includes(Number(level));
+        },
+        isCapabilityLocked(key) {
+            return this.isCapabilityLockedAtLevel(key, this.form.level);
+        },
+        capabilityLockedTier(key) {
+            const levels = (this.capabilityTiersByKey[String(key)] || []).map(Number);
+            const own = levels.includes(Number(this.form.level));
+            return own || !levels.length ? null : levels[0];
+        },
+        contractUsedTier(id) {
             const tier = this.contractTierByTemplateId[String(id)];
-            return tier !== undefined && Number(tier) !== Number(this.form.level);
+            return tier !== undefined && Number(tier) !== Number(this.form.level) ? Number(tier) : null;
         },
         openCreate(preset = null) {
             this.isEdit = false;
             this.formAction = '{{ route('reseller.kyc.tiers.store') }}';
+            const nextLevel = {{ $nextLevel }};
+            const presetCaps = preset ? [...preset.unlocked_capabilities] : [];
             this.form = {
-                level: {{ $nextLevel }},
+                level: nextLevel,
                 name: preset ? preset.name : '',
                 description: preset ? preset.description : '',
                 requires_manual_review: preset ? !!preset.requires_manual_review : true,
                 required_contract_template_id: '',
                 is_active: true,
-                unlocked_capabilities: preset ? [...preset.unlocked_capabilities] : [],
+                unlocked_capabilities: presetCaps.filter(key => !this.isCapabilityLockedAtLevel(key, nextLevel)),
                 custom_cap: '',
                 selected_field_ids: []
             };
@@ -161,13 +193,12 @@
             else this.form.selected_field_ids.push(num);
         },
         toggleContract(id) {
-            if (this.isContractLocked(id)) return;
             const value = String(id);
             this.form.required_contract_template_id = this.form.required_contract_template_id === value ? '' : value;
         },
         addCustomCap() {
             const k = (this.form.custom_cap || '').trim();
-            if (k && !this.form.unlocked_capabilities.includes(k)) {
+            if (k && !this.isCapabilityLocked(k) && !this.form.unlocked_capabilities.includes(k)) {
                 this.form.unlocked_capabilities.push(k);
             }
             this.form.custom_cap = '';
@@ -178,6 +209,7 @@
             this.deleteModalOpen = true;
         },
         toggleCap(key) {
+            if (this.isCapabilityLocked(key)) return;
             const idx = this.form.unlocked_capabilities.indexOf(key);
             if (idx > -1) this.form.unlocked_capabilities.splice(idx, 1);
             else this.form.unlocked_capabilities.push(key);
@@ -597,14 +629,30 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             @foreach($kycCapabilities as $cap)
                                 <button type="button" @click="toggleCap('{{ $cap->value }}')"
-                                        :class="form.unlocked_capabilities.includes('{{ $cap->value }}') ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-400 text-indigo-900 dark:text-indigo-200' : 'bg-gray-50/70 dark:bg-gray-900/40 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300'"
-                                        class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer text-right">
-                                    <span>{{ $cap->label() }}</span>
+                                        :disabled="isCapabilityLocked('{{ $cap->value }}')"
+                                        :class="isCapabilityLocked('{{ $cap->value }}')
+                                            ? 'bg-gray-100/80 dark:bg-gray-900/60 border-gray-200 dark:border-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed'
+                                            : (form.unlocked_capabilities.includes('{{ $cap->value }}')
+                                                ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-400 text-indigo-900 dark:text-indigo-200'
+                                                : 'bg-gray-50/70 dark:bg-gray-900/40 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300')"
+                                        class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer text-right disabled:cursor-not-allowed">
+                                    <span class="flex items-center gap-1.5 min-w-0">
+                                        <span class="truncate">{{ $cap->label() }}</span>
+                                        <span x-show="isCapabilityLocked('{{ $cap->value }}')"
+                                              :title="tierNameByLevel[capabilityLockedTier('{{ $cap->value }}')] || ''"
+                                              class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 text-[10px] font-black shrink-0">
+                                            <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                            مرحله <span x-text="toFa(capabilityLockedTier('{{ $cap->value }}'))"></span>
+                                        </span>
+                                    </span>
                                     <span class="w-5 h-5 rounded-md flex items-center justify-center border shrink-0"
-                                          :class="form.unlocked_capabilities.includes('{{ $cap->value }}') ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600'">
-                                        <svg x-show="form.unlocked_capabilities.includes('{{ $cap->value }}')"
-                                             class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                             stroke-width="3">
+                                          :class="isCapabilityLocked('{{ $cap->value }}') ? 'bg-gray-200 dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-500' : (form.unlocked_capabilities.includes('{{ $cap->value }}') ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600')">
+                                        <svg x-show="isCapabilityLocked('{{ $cap->value }}')"
+                                             class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                                        </svg>
+                                        <svg x-show="!isCapabilityLocked('{{ $cap->value }}') && form.unlocked_capabilities.includes('{{ $cap->value }}')"
+                                             class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
                                         </svg>
                                     </span>
@@ -644,8 +692,8 @@
                         <input type="hidden" name="required_contract_template_id" :value="form.required_contract_template_id">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
-                                <label class="text-xs font-black text-gray-800 dark:text-gray-200">انتخاب فیلدها، مدارک و
-                                    قرارداد این مرحله:</label>
+                                <label class="text-xs font-black text-gray-800 dark:text-gray-200">انتخاب قرارداد احراز هویت، فیلدها و
+                                    مدارک این مرحله:</label>
                                 <span
                                     class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-black"
                                     x-show="form.selected_field_ids.length > 0">
@@ -669,23 +717,20 @@
                             @forelse($kycContractTemplates as $tpl)
                                 @php $contractTier = $contractTierByTemplateId[(int) $tpl->id] ?? null; @endphp
                                 <button type="button" @click="toggleContract({{ (int) $tpl->id }})"
-                                        :disabled="isContractLocked({{ (int) $tpl->id }})"
-                                        :class="isContractLocked({{ (int) $tpl->id }})
-                                            ? 'bg-gray-100/80 dark:bg-gray-900/60 border-gray-200 dark:border-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed'
-                                            : (form.required_contract_template_id === '{{ (int) $tpl->id }}'
-                                                ? 'bg-sky-50 dark:bg-sky-950/50 border-sky-400 text-sky-900 dark:text-sky-200'
-                                                : 'bg-gray-50/70 dark:bg-gray-900/40 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300')"
-                                        class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-xs font-bold transition-all text-right disabled:cursor-not-allowed">
+                                        :class="form.required_contract_template_id === '{{ (int) $tpl->id }}'
+                                            ? 'bg-sky-50 dark:bg-sky-950/50 border-sky-400 text-sky-900 dark:text-sky-200'
+                                            : 'bg-gray-50/70 dark:bg-gray-900/40 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:border-sky-300 dark:hover:border-sky-700'"
+                                        class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-xs font-bold transition-all text-right">
                                     <div class="min-w-0">
                                         <span class="flex items-center gap-1.5 min-w-0">
                                             <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 text-[10px] font-black shrink-0">قرارداد</span>
                                             <span class="block truncate">{{ $tpl->name }}</span>
                                             @if($contractTier !== null)
-                                                <span x-show="isContractLocked({{ (int) $tpl->id }})"
-                                                      title="{{ $tierNameMap[$contractTier] ?? '' }}"
+                                                <span x-show="contractUsedTier({{ (int) $tpl->id }}) !== null"
+                                                      :title="tierNameByLevel[contractUsedTier({{ (int) $tpl->id }})] || ''"
                                                       class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 text-[10px] font-black shrink-0">
-                                                    <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                                                    مرحله {{ reseller_fa_num($contractTier) }}
+                                                    <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                                    مرحله <span x-text="toFa(contractUsedTier({{ (int) $tpl->id }}))"></span>
                                                 </span>
                                             @endif
                                         </span>
@@ -693,14 +738,8 @@
                                     </div>
                                     <span
                                         class="w-5 h-5 rounded-md flex items-center justify-center border shrink-0"
-                                        :class="isContractLocked({{ (int) $tpl->id }}) ? 'bg-gray-200 dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-500' : (form.required_contract_template_id === '{{ (int) $tpl->id }}' ? 'bg-sky-600 border-sky-600 text-white' : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600')">
-                                        <svg x-show="isContractLocked({{ (int) $tpl->id }})"
-                                             class="w-3 h-3" fill="none" viewBox="0 0 24 24"
-                                             stroke="currentColor" stroke-width="2.4">
-                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                  d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-                                        </svg>
-                                        <svg x-show="!isContractLocked({{ (int) $tpl->id }}) && form.required_contract_template_id === '{{ (int) $tpl->id }}'"
+                                        :class="form.required_contract_template_id === '{{ (int) $tpl->id }}' ? 'bg-sky-600 border-sky-600 text-white' : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600'">
+                                        <svg x-show="form.required_contract_template_id === '{{ (int) $tpl->id }}'"
                                              class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24"
                                              stroke="currentColor" stroke-width="3">
                                             <path stroke-linecap="round" stroke-linejoin="round"

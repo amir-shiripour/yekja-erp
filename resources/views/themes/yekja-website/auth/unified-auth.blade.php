@@ -27,9 +27,9 @@
     } catch (\Throwable) {
     }
 @endphp
-@include('partials.mobile-validation')
 
 <div class="auth-wrap">
+    @include('partials.mobile-validation')
     <div class="auth-head">
         <img class="auth-logo" src="{{ $authTenantLogo !== '' ? $authTenantLogo : asset('themes/yekja-website/images/icon-512x512.webp') }}" alt="{{ $authTenantBrand !== '' ? $authTenantBrand : 'لوگوی یکجا' }}" width="64" height="64" />
         <h1 class="section-h2">{{ $signupIntent ? 'ثبت‌نام' : 'ورود یا ثبت‌نام' }} در {{ $authTenantBrand !== '' ? $authTenantBrand : 'یکجا' }}</h1>

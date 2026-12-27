@@ -27,7 +27,7 @@ Route::middleware(['auth', 'verified'])
     Route::prefix('services/categories')
         ->name('services.categories.')
         ->group(function () {
-            Route::resource('/', ServiceCategoryController::class)->parameters(['' => 'category']);
+            Route::resource('/', ServiceCategoryController::class)->parameters(['' => 'category'])->except(['show']);
         });
 
     // Services Catalog

@@ -58,7 +58,12 @@ class Contract extends Model
 
     public function template(): BelongsTo
     {
-        return $this->belongsTo(ContractTemplate::class, 'template_id');
+        // Global (platform) and reseller templates intentionally keep
+        // tenant_id = null, so TenantScope would hide them from a tenant
+        // context even though the contract itself already passed the tenant
+        // boundary and template-access checks at issuance time.
+        return $this->belongsTo(ContractTemplate::class, 'template_id')
+            ->withoutGlobalScope(\App\Tenancy\Scopes\TenantScope::class);
     }
 
     public function rule(): BelongsTo

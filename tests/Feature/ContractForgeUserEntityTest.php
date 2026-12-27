@@ -274,18 +274,15 @@ class ContractForgeUserEntityTest extends TestCase
 
         $this->assertSame('pending_signature', $contract->fresh()->status);
 
-        $this->actingAs($admin)
-            ->post(route('user.contracts.sign', $contract->id))
-            ->assertRedirect();
+        // The legacy direct-sign endpoint was removed: signing must go through
+        // the multi-step ContractSigningService (checkbox / hand / OTP).
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('user.contracts.sign'));
 
-        $this->assertSame('signed', $contract->fresh()->status);
-
-        // A signed contract can no longer be cancelled.
         $this->actingAs($admin)
             ->post(route('user.contracts.cancel', $contract->id))
-            ->assertSessionHas('error');
+            ->assertRedirect();
 
-        $this->assertSame('signed', $contract->fresh()->status);
+        $this->assertSame('cancelled', $contract->fresh()->status);
     }
 
     public function test_workflow_action_issues_contracts_for_eligible_users(): void

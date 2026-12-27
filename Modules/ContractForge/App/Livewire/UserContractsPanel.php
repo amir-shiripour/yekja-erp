@@ -39,9 +39,35 @@ class UserContractsPanel extends Component
         'contract-signed' => '$refresh',
     ];
 
+    /**
+     * Deep-link support: KYC buttons navigate to
+     * /user/profile?active_tab=contracts&sign_contract={id} so the signing
+     * wizard opens directly on the requested contract.
+     */
+    public function mount(): void
+    {
+        $contractId = (int) request()->query('sign_contract', 0);
+
+        if ($contractId > 0) {
+            $this->openContract($contractId);
+        }
+    }
+
     protected function signingService(): ContractSigningService
     {
         return app(ContractSigningService::class);
+    }
+
+    /**
+     * Template-level signing config for the contract currently being signed.
+     */
+    protected function activeStepsFor(?int $contractId): array
+    {
+        $contract = $this->findOwnedContract($contractId);
+
+        return $this->signingService()->getActiveSteps(
+            $this->signingService()->getConfig($contract)
+        );
     }
 
     protected function scopedContractsQuery(): ?Builder
@@ -141,7 +167,7 @@ class UserContractsPanel extends Component
 
     public function goToStep(int $index): void
     {
-        $steps = $this->signingService()->getActiveSteps();
+        $steps = $this->activeStepsFor($this->viewingContractId);
         if ($index >= 0 && $index < count($steps) && $index <= $this->currentStepIndex) {
             $this->errorMessage = null;
             $this->stepInfoMessage = null;
@@ -162,7 +188,7 @@ class UserContractsPanel extends Component
         }
 
         $service = $this->signingService();
-        $cfg = $service->getConfig();
+        $cfg = $service->getConfig($contract);
 
         if ($cfg['require_scroll'] && ! $this->scrolledToBottom) {
             $this->errorMessage = 'لطفاً ابتدا متن قرارداد را تا انتها مطالعه (اسکرول) کنید.';
@@ -271,7 +297,7 @@ class UserContractsPanel extends Component
         $this->errorMessage = null;
         $this->stepInfoMessage = null;
 
-        $steps = $this->signingService()->getActiveSteps();
+        $steps = $this->activeStepsFor($this->viewingContractId);
         $current = $steps[$this->currentStepIndex] ?? null;
 
         if (! $current || $current['required']) {
@@ -284,7 +310,7 @@ class UserContractsPanel extends Component
 
     protected function advanceOrFinalize(): void
     {
-        $steps = $this->signingService()->getActiveSteps();
+        $steps = $this->activeStepsFor($this->viewingContractId);
         if ($this->currentStepIndex + 1 < count($steps)) {
             $this->currentStepIndex++;
             return;
@@ -336,7 +362,7 @@ class UserContractsPanel extends Component
             : null;
 
         $service = $this->signingService();
-        $signingConfig = $service->getConfig();
+        $signingConfig = $service->getConfig($viewingContract);
         $activeSteps = $service->getActiveSteps($signingConfig);
         $currentStep = $activeSteps[$this->currentStepIndex] ?? null;
 
