@@ -1,7 +1,7 @@
 import { test } from '@playwright/test';
 import path from 'path';
 
-const outDir = 'C:/Users/ASUS/.gemini/antigravity/brain/4ccea370-7888-428b-bdb6-d90783290f92/screenshots';
+const outDir = path.resolve(process.cwd(), 'storage/app/screenshots/capture');
 
 test.describe('Visual Screenshot Capture', () => {
 

@@ -53,6 +53,17 @@
     // Legacy keys removed from the product; hide them from old saved tiers.
     $hiddenCapabilities = ['sms.bulk', 'client.wallet'];
 
+    // Capabilities already used by each stage are locked in other stages.
+    $capabilityTiersByKey = [];
+    foreach ($kycTiers as $tier) {
+        foreach (array_diff($tier->unlocked_capabilities ?? [], $hiddenCapabilities) as $capKey) {
+            $capabilityTiersByKey[$capKey][] = (int) $tier->level;
+        }
+    }
+    foreach ($capabilityTiersByKey as $capKey => $levels) {
+        $capabilityTiersByKey[$capKey] = array_values(array_unique($levels));
+    }
+
     $kycPresets = [
         [
             'name' => 'احراز هویت پایه (کدملی)',
@@ -112,25 +123,46 @@
         fieldIdsByTier: {{ \Illuminate\Support\Js::from($fieldIdsByTier) }},
         fieldTierById: {{ \Illuminate\Support\Js::from($fieldTierById) }},
         contractTierByTemplateId: {{ \Illuminate\Support\Js::from($contractTierByTemplateId) }},
+        capabilityTiersByKey: {{ \Illuminate\Support\Js::from($capabilityTiersByKey) }},
+        tierNameByLevel: {{ \Illuminate\Support\Js::from($tierNameMap) }},
+        toFa(value) {
+            if (value === null || value === undefined) return '';
+            return String(value).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+        },
         isFieldLocked(id) {
             const tier = this.fieldTierById[String(id)];
             return tier !== undefined && Number(tier) !== Number(this.form.level);
         },
-        isContractLocked(id) {
+        isCapabilityLockedAtLevel(key, level) {
+            const levels = (this.capabilityTiersByKey[String(key)] || []).map(Number);
+            if (!levels.length) return false;
+            return !levels.includes(Number(level));
+        },
+        isCapabilityLocked(key) {
+            return this.isCapabilityLockedAtLevel(key, this.form.level);
+        },
+        capabilityLockedTier(key) {
+            const levels = (this.capabilityTiersByKey[String(key)] || []).map(Number);
+            const own = levels.includes(Number(this.form.level));
+            return own || !levels.length ? null : levels[0];
+        },
+        contractUsedTier(id) {
             const tier = this.contractTierByTemplateId[String(id)];
-            return tier !== undefined && Number(tier) !== Number(this.form.level);
+            return tier !== undefined && Number(tier) !== Number(this.form.level) ? Number(tier) : null;
         },
         openCreate(preset = null) {
             this.isEdit = false;
             this.formAction = '{{ route('reseller.kyc.tiers.store') }}';
+            const nextLevel = {{ $nextLevel }};
+            const presetCaps = preset ? [...preset.unlocked_capabilities] : [];
             this.form = {
-                level: {{ $nextLevel }},
+                level: nextLevel,
                 name: preset ? preset.name : '',
                 description: preset ? preset.description : '',
                 requires_manual_review: preset ? !!preset.requires_manual_review : true,
                 required_contract_template_id: '',
                 is_active: true,
-                unlocked_capabilities: preset ? [...preset.unlocked_capabilities] : [],
+                unlocked_capabilities: presetCaps.filter(key => !this.isCapabilityLockedAtLevel(key, nextLevel)),
                 custom_cap: '',
                 selected_field_ids: []
             };
@@ -161,13 +193,12 @@
             else this.form.selected_field_ids.push(num);
         },
         toggleContract(id) {
-            if (this.isContractLocked(id)) return;
             const value = String(id);
             this.form.required_contract_template_id = this.form.required_contract_template_id === value ? '' : value;
         },
         addCustomCap() {
             const k = (this.form.custom_cap || '').trim();
-            if (k && !this.form.unlocked_capabilities.includes(k)) {
+            if (k && !this.isCapabilityLocked(k) && !this.form.unlocked_capabilities.includes(k)) {
                 this.form.unlocked_capabilities.push(k);
             }
             this.form.custom_cap = '';
@@ -178,6 +209,7 @@
             this.deleteModalOpen = true;
         },
         toggleCap(key) {
+            if (this.isCapabilityLocked(key)) return;
             const idx = this.form.unlocked_capabilities.indexOf(key);
             if (idx > -1) this.form.unlocked_capabilities.splice(idx, 1);
             else this.form.unlocked_capabilities.push(key);
@@ -575,10 +607,23 @@
                             با این مرحله باز می‌شوند</label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             @foreach($kycCapabilities as $cap)
-                                <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30">
-                                    <label for="kyc_cap_{{ $loop->index }}" class="text-xs font-bold text-gray-700 dark:text-gray-300 cursor-pointer">{{ $cap->label() }}</label>
+                                <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30 transition-all"
+                                     :class="isCapabilityLocked('{{ $cap->value }}') ? 'opacity-75 bg-gray-100/70 dark:bg-gray-900/40 border-gray-200 dark:border-gray-700' : ''">
+                                    <div class="flex items-center gap-1.5 min-w-0">
+                                        <label for="kyc_cap_{{ $loop->index }}" class="text-xs font-bold truncate"
+                                               :class="isCapabilityLocked('{{ $cap->value }}') ? 'cursor-not-allowed text-gray-400 dark:text-gray-500' : 'cursor-pointer text-gray-700 dark:text-gray-300'">{{ $cap->label() }}</label>
+                                        <span x-show="isCapabilityLocked('{{ $cap->value }}')"
+                                              :title="tierNameByLevel[capabilityLockedTier('{{ $cap->value }}')] || ''"
+                                              class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 text-[10px] font-black shrink-0">
+                                            <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                            مرحله <span x-text="toFa(capabilityLockedTier('{{ $cap->value }}'))"></span>
+                                        </span>
+                                        <x-ui.info-tip :title="$cap->label()"
+                                                       text="هر مجوز فقط در یک مرحله قابل انتخاب است؛ اگر در مرحله دیگری انتخاب شده باشد، اینجا قفل می‌شود."/>
+                                    </div>
                                     <x-ui.toggle id="kyc_cap_{{ $loop->index }}"
                                                  x-bind:checked="form.unlocked_capabilities.includes('{{ $cap->value }}')"
+                                                 x-bind:disabled="isCapabilityLocked('{{ $cap->value }}')"
                                                  @change="toggleCap('{{ $cap->value }}')" />
                                 </div>
                             @endforeach
@@ -616,8 +661,8 @@
                         <input type="hidden" name="required_contract_template_id" :value="form.required_contract_template_id">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
-                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">انتخاب فیلدها، مدارک و
-                                    قرارداد این مرحله</label>
+                                <label class="block text-xs font-bold text-gray-700 dark:text-gray-300">انتخاب قرارداد احراز هویت، فیلدها و
+                                    مدارک این مرحله</label>
                                 <x-ui.badge variant="emerald" x-show="form.selected_field_ids.length > 0">
                                     <span x-text="form.selected_field_ids.length"></span> انتخاب شده
                                 </x-ui.badge>
@@ -638,26 +683,30 @@
                             {{-- Contract is a selectable requirement alongside fields/docs, so it can be the only item of a stage --}}
                             @forelse($kycContractTemplates as $tpl)
                                 @php $contractTier = $contractTierByTemplateId[(int) $tpl->id] ?? null; @endphp
-                                <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30 transition-all"
-                                     :class="isContractLocked({{ (int) $tpl->id }}) ? 'opacity-70 bg-gray-100/70 dark:bg-gray-900/40 border-gray-200 dark:border-gray-700' : ''">
-                                    <div class="flex items-center gap-1.5 min-w-0">
-                                        <label for="kyc_contract_{{ (int) $tpl->id }}"
-                                               class="text-xs font-bold truncate"
-                                               :class="isContractLocked({{ (int) $tpl->id }}) ? 'cursor-not-allowed text-gray-400 dark:text-gray-500' : 'cursor-pointer text-gray-700 dark:text-gray-300'">قرارداد: {{ $tpl->name }}</label>
-                                        @if($contractTier !== null)
-                                            <span x-show="isContractLocked({{ (int) $tpl->id }})"
-                                                  title="{{ $tierNameMap[$contractTier] ?? '' }}"
-                                                  class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 text-[10px] font-black shrink-0">
-                                                <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                                                مرحله {{ reseller_fa_num($contractTier) }}
-                                            </span>
-                                        @endif
-                                        <x-ui.info-tip title="قرارداد الزامی این مرحله"
-                                                       text="با انتخاب قرارداد، کاربر باید پیش از تایید این مرحله آن را امضا کند و تایید خودکار غیرفعال می‌شود."/>
+                                <div class="flex items-center justify-between gap-3 p-3 rounded-xl border bg-gray-50/50 dark:bg-gray-800/30 transition-all"
+                                     :class="form.required_contract_template_id === '{{ (int) $tpl->id }}' ? 'border-sky-400 bg-sky-50/70 dark:border-sky-700 dark:bg-sky-950/30' : 'border-gray-200 dark:border-gray-700 hover:border-sky-300 dark:hover:border-sky-700'">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 text-[10px] font-black shrink-0">قرارداد</span>
+                                        <div class="min-w-0">
+                                            <div class="flex items-center gap-1.5 min-w-0">
+                                                <label for="kyc_contract_{{ (int) $tpl->id }}"
+                                                       class="text-xs font-bold truncate cursor-pointer text-gray-700 dark:text-gray-300">قرارداد: {{ $tpl->name }}</label>
+                                                @if($contractTier !== null)
+                                                    <span x-show="contractUsedTier({{ (int) $tpl->id }}) !== null"
+                                                          :title="tierNameByLevel[contractUsedTier({{ (int) $tpl->id }})] || ''"
+                                                          class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 text-[10px] font-black shrink-0">
+                                                        <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                                        مرحله <span x-text="toFa(contractUsedTier({{ (int) $tpl->id }}))"></span>
+                                                    </span>
+                                                @endif
+                                                <x-ui.info-tip title="قرارداد الزامی این مرحله"
+                                                               text="با انتخاب قرارداد، کاربر باید پیش از تایید این مرحله آن را امضا کند و تایید خودکار غیرفعال می‌شود."/>
+                                            </div>
+                                            <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1">امضای قرارداد پیش از تایید این مرحله · غیرفعال شدن تایید خودکار</p>
+                                        </div>
                                     </div>
                                     <x-ui.toggle id="kyc_contract_{{ (int) $tpl->id }}"
-                                                 x-bind:checked="!isContractLocked({{ (int) $tpl->id }}) && form.required_contract_template_id === '{{ (int) $tpl->id }}'"
-                                                 x-bind:disabled="isContractLocked({{ (int) $tpl->id }})"
+                                                 x-bind:checked="form.required_contract_template_id === '{{ (int) $tpl->id }}'"
                                                  @change="toggleContract({{ (int) $tpl->id }})" />
                                 </div>
                             @empty

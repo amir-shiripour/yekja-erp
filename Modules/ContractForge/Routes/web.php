@@ -16,7 +16,6 @@ Route::prefix('user')->name('user.')->middleware(['web', 'auth'])->group(functio
         Route::get('/{contract}/print', [ContractController::class, 'print'])->name('print');
         Route::get('/{contract}/pdf', [ContractController::class, 'pdf'])->name('pdf');
         Route::get('/{contract}/signature-image', [ContractController::class, 'signatureImage'])->name('signature_image');
-        Route::post('/{contract}/sign', [ContractController::class, 'sign'])->name('sign')->middleware('can:contractforge.manage');
         Route::post('/{contract}/send-to-sign', [ContractController::class, 'sendToSign'])->name('send_to_sign')->middleware('can:contractforge.manage');
         Route::post('/{contract}/cancel', [ContractController::class, 'cancel'])->name('cancel')->middleware('can:contractforge.manage');
         Route::post('/{contract}/regenerate', [ContractController::class, 'regenerate'])->name('regenerate')->middleware('can:contractforge.manage');
@@ -27,7 +26,7 @@ Route::prefix('user')->name('user.')->middleware(['web', 'auth'])->group(functio
             ->middleware('can:contractforge.manage');
 
         // Template Management Routes
-        Route::resource('templates', ContractTemplateController::class)->names('templates')->middleware('can:contractforge.manage');
+        Route::resource('templates', ContractTemplateController::class)->except(['show'])->names('templates')->middleware('can:contractforge.manage');
 
         // Attachment Management Routes (Stamp, Logo, Text, File Exhibits)
         Route::get('/attachments/{attachment}/download', [ContractAttachmentController::class, 'download'])
@@ -40,7 +39,7 @@ Route::prefix('user')->name('user.')->middleware(['web', 'auth'])->group(functio
 
         // Rule Management Routes
         Route::get('/rules/search-clients', [ContractRuleController::class, 'searchClients'])->name('rules.search_clients')->middleware('can:contractforge.manage');
-        Route::resource('rules', ContractRuleController::class)->names('rules')->middleware('can:contractforge.manage');
+        Route::resource('rules', ContractRuleController::class)->except(['show'])->names('rules')->middleware('can:contractforge.manage');
 
         // Module-owned automation list page (formerly the settings automation tab)
         Route::get('/automation', AutomationController::class)->name('automation.index');

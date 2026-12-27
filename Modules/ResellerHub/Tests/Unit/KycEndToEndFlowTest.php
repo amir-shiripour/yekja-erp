@@ -203,6 +203,38 @@ class KycEndToEndFlowTest extends TestCase
         $this->assertSame(KycSubmissionStatus::Approved->value, $submission->fresh()->status);
     }
 
+    public function test_rejecting_a_contract_stage_cancels_the_issued_contract(): void
+    {
+        $tenant = $this->makeTenant();
+        $user = $this->makeUser($tenant);
+        $reviewer = $this->makeReviewer();
+        $template = $this->makeContractTemplate('قرارداد قابل لغو');
+
+        ResellerKycTier::create([
+            'reseller_id' => 1,
+            'level' => 3,
+            'name' => 'Stage 3 — contract reject',
+            'requires_manual_review' => true,
+            'required_contract_template_id' => $template->id,
+            'unlocked_capabilities' => ['tenant.custom_domain'],
+            'is_active' => true,
+        ]);
+
+        $workflow = app(KycWorkflowService::class);
+        $submission = $workflow->submit($tenant, $user, 3, []);
+        $contract = Contract::withoutGlobalScopes()->findOrFail($submission->contract_id);
+
+        $this->assertSame('active', $contract->status);
+
+        $workflow->reject($submission, $reviewer, 'مدارک ارسالی ناقص است.');
+
+        $this->assertSame(KycSubmissionStatus::Rejected->value, $submission->fresh()->status);
+        $contract->refresh();
+        $this->assertSame('cancelled', $contract->status);
+        $this->assertSame('kyc_rejected', $contract->meta['cancelled_reason'] ?? null);
+        $this->assertSame((int) $submission->id, (int) ($contract->meta['cancelled_by_kyc_submission_id'] ?? 0));
+    }
+
     private function makeTenant(): Tenant
     {
         $id = DB::table('tenants')->insertGetId([

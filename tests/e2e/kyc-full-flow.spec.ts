@@ -145,20 +145,23 @@ test.describe('ResellerHub KYC full flow', () => {
             await expect(dialog.getByText('تصویر کارت ملی', { exact: true })).toBeVisible();
             await expect(dialog.getByText('شماره شبا', { exact: true })).toBeVisible();
 
-            // Items already assigned to previous stages are locked and show their stage badge.
+            // Capabilities used by previous stages are locked; fields used by previous stages are locked.
             const contractToggles = dialog.locator('input[id^="kyc_contract_"]');
             await expect(contractToggles).toHaveCount(2);
-            await expect(contractToggles.nth(0)).toBeDisabled();
-            await expect(contractToggles.nth(1)).toBeDisabled();
+            await expect(contractToggles.nth(0)).toBeEnabled();
+            await expect(contractToggles.nth(1)).toBeEnabled();
+            await expect(dialog.locator('input[id^="kyc_cap_"]:disabled')).toHaveCount(4);
             await expect(dialog.locator('input[id^="kyc_field_"]:disabled')).toHaveCount(6);
             await expect(dialog.getByText('مرحله ۲', { exact: true }).first()).toBeVisible();
             await expect(dialog.getByText('مرحله ۳', { exact: true }).first()).toBeVisible();
 
-            // Clicking a locked contract must not select it.
-            await dialog.locator('label[for^="kyc_contract_"]').first().click({ force: true });
+            // KYC contracts stay selectable even when another stage already uses them.
+            await dialog.locator('label[for^="kyc_contract_"]').first().click();
+            await expect(dialog.locator('input[name="required_contract_template_id"]')).not.toHaveValue('');
+            await expect(dialog.locator('span[x-show="form.required_contract_template_id"]')).toBeVisible();
+            await dialog.locator('label[for^="kyc_contract_"]').first().click();
             await expect(dialog.locator('input[name="required_contract_template_id"]')).toHaveValue('');
             await expect(dialog.locator('span[x-show="form.required_contract_template_id"]')).toBeHidden();
-
             await dialog.getByRole('button', { name: 'انصراف' }).click();
             await expect(dialog).toBeHidden();
 
@@ -169,9 +172,9 @@ test.describe('ResellerHub KYC full flow', () => {
             await expect(editDialog).toBeVisible();
             await expect(editDialog).toContainText(/مرحله\s*3/);
             const enabledContracts = editDialog.locator('input[id^="kyc_contract_"]:not(:disabled)');
-            await expect(enabledContracts).toHaveCount(1);
-            await expect(enabledContracts.first()).toBeChecked();
-            await expect(editDialog.locator('input[id^="kyc_contract_"]:disabled')).toHaveCount(1);
+            await expect(enabledContracts).toHaveCount(2);
+            await expect(editDialog.locator('input[id^="kyc_contract_"]:checked')).toHaveCount(1);
+            await expect(editDialog.locator('input[id^="kyc_contract_"]:checked')).toBeChecked();
             await expect(editDialog.locator('input[id^="kyc_field_"]:disabled')).toHaveCount(6);
             await expect(editDialog.getByText('مرحله ۲', { exact: true }).first()).toBeVisible();
 

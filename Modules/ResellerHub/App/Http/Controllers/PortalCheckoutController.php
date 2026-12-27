@@ -358,17 +358,22 @@ class PortalCheckoutController extends Controller
         if ($isBuyer && $invoice->tenant_id) {
             $tenant = Tenant::find($invoice->tenant_id);
 
-            if ($tenant && $tenant->isActive()) {
+            // Order settlement flips fresh purchases to "active" before the
+            // provisioning job runs, so only the job's completion marker —
+            // not the tenant status — may skip the loader.
+            if ($tenant && $tenant->isActive() && $tenant->hasCompletedProvisioning()) {
                 $enterUrl = route('portal.post-payment.enter', ['invoice' => $invoice->id]);
 
                 return redirect()->route('splash.registered', ['redirect_url' => $enterUrl])
                     ->with('success', $successMessage);
             }
 
-            ProvisionTenantJob::dispatch($invoice->tenant_id)->afterCommit();
+            if ($tenant) {
+                ProvisionTenantJob::dispatch($tenant->id)->afterCommit();
 
-            return redirect()
-                ->route('portal.onboarding.loading', ['tenant' => $invoice->tenant_id]);
+                return redirect()
+                    ->route('portal.onboarding.loading', ['tenant' => $tenant->id]);
+            }
         }
 
         if ($isBuyer) {

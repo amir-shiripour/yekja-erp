@@ -70,6 +70,9 @@
                         </div>
                     </div>
 
+
+                    @include('contractforge::user.templates.partials.signing-config', ['templateSigningConfig' => $templateSigningConfig ?? null, 'signingDefaults' => $signingDefaults ?? []])
+
                     <!-- Block builder -->
                     <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm p-6 space-y-6">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

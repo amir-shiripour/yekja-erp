@@ -240,15 +240,7 @@ class WorkflowController extends Controller
             }
         }
 
-        if ($tenantManager->hasTenant() && class_exists(TenantRoleBoundary::class)) {
-            $roles = app(TenantRoleBoundary::class)->getAllowedRoles($tenantId)->sortBy('name')->values();
-        } else {
-            $rolesQuery = \App\Models\Role::availableForTenant($tenantId)->orderBy('name');
-            if (!auth()->user() || !auth()->user()->hasRole('super-admin')) {
-                $rolesQuery->where('name', '!=', 'super-admin');
-            }
-            $roles = $rolesQuery->get();
-        }
+        $roles = $this->allowedRolesForTenant($tenantManager, $tenantId);
 
         $preselectedModule = (string) $request->get('module', WorkflowModuleRegistry::GENERAL);
         if (! WorkflowModuleRegistry::exists($preselectedModule)) {
@@ -374,6 +366,30 @@ class WorkflowController extends Controller
         return redirect()->route('user.workflows.edit', $workflow)->with('success', 'گردش کار ایجاد شد.');
     }
 
+    /**
+     * نقش‌های مجاز تننت (یا پلتفرم) را به صورت مدل Role برمی‌گرداند.
+     */
+    protected function allowedRolesForTenant(TenantManager $tenantManager, ?int $tenantId)
+    {
+        if ($tenantManager->hasTenant() && class_exists(TenantRoleBoundary::class)) {
+            $allowedNames = array_keys(
+                app(TenantRoleBoundary::class)->getAllowedRoles($tenantId)->all()
+            );
+
+            return \App\Models\Role::query()
+                ->whereIn('name', $allowedNames)
+                ->orderBy('name')
+                ->get();
+        }
+
+        $rolesQuery = \App\Models\Role::availableForTenant($tenantId)->orderBy('name');
+        if (!auth()->user() || !auth()->user()->hasRole('super-admin')) {
+            $rolesQuery->where('name', '!=', 'super-admin');
+        }
+
+        return $rolesQuery->get();
+    }
+
     public function show(Workflow $workflow)
     {
         Gate::authorize('workflows.view');
@@ -458,15 +474,7 @@ class WorkflowController extends Controller
             }
         }
 
-        if ($tenantManager->hasTenant() && class_exists(TenantRoleBoundary::class)) {
-            $roles = app(TenantRoleBoundary::class)->getAllowedRoles($tenantId)->sortBy('name')->values();
-        } else {
-            $rolesQuery = \App\Models\Role::availableForTenant($tenantId)->orderBy('name');
-            if (!auth()->user() || !auth()->user()->hasRole('super-admin')) {
-                $rolesQuery->where('name', '!=', 'super-admin');
-            }
-            $roles = $rolesQuery->get();
-        }
+        $roles = $this->allowedRolesForTenant($tenantManager, $tenantId);
 
         $moduleOptions = WorkflowModuleRegistry::options([$workflow->module]);
 
@@ -708,7 +716,7 @@ class WorkflowController extends Controller
                 if (str_starts_with($assigneeTarget, 'TREATMENT_PLAN_ROLE_')) {
                     $roleId = (int)str_replace('TREATMENT_PLAN_ROLE_', '', $assigneeTarget);
                     $allowedRole = $tenantManager->hasTenant() && class_exists(TenantRoleBoundary::class)
-                        ? app(TenantRoleBoundary::class)->getAllowedRoles($tenantManager->getTenantId())->contains('id', $roleId)
+                        ? in_array($roleId, $this->allowedRolesForTenant($tenantManager, $tenantManager->getTenantId())->pluck('id')->map(fn($v) => (int) $v)->all(), true)
                         : !Role::where('id', $roleId)->where('name', 'super-admin')->exists();
                     if (!$allowedRole) {
                         abort(403, 'شما مجاز به انتخاب این نقش نیستید.');
@@ -815,11 +823,7 @@ class WorkflowController extends Controller
             $cureRolesQuery->where('name', '!=', 'super-admin');
         }
 
-        if ($tenantManager->hasTenant() && class_exists(TenantRoleBoundary::class)) {
-            $roles = app(TenantRoleBoundary::class)->getAllowedRoles($tenantId)->sortBy('name')->values();
-        } else {
-            $roles = $rolesQuery->get();
-        }
+        $roles = $this->allowedRolesForTenant($tenantManager, $tenantId);
         $users = $usersQuery->get();
         $cureRoles = $cureRolesQuery->get();
 
@@ -855,7 +859,7 @@ class WorkflowController extends Controller
             $superAdminRole = Role::where('name', 'super-admin')->first();
             $superAdminRoleId = $superAdminRole?->id;
             $allowedRoleIds = ($tenantManager->hasTenant() && class_exists(TenantRoleBoundary::class))
-                ? app(TenantRoleBoundary::class)->getAllowedRoles($tenantManager->getTenantId())->pluck('id')->map(fn($v) => (int)$v)->all()
+                ? $this->allowedRolesForTenant($tenantManager, $tenantManager->getTenantId())->pluck('id')->map(fn($v) => (int)$v)->all()
                 : null;
 
             $isInvalidUser = function ($userId) {

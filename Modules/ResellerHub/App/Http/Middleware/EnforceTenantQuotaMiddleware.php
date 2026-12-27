@@ -171,11 +171,30 @@ class EnforceTenantQuotaMiddleware
     }
 
     /**
+     * Read-only contract consumption routes are part of the ResellerHub KYC
+     * flow: a tenant that must sign a KYC contract may not have the optional
+     * ContractForge module in its package. Blocking these routes redirects the
+     * user to the dashboard/onboarding tour and makes KYC impossible.
+     */
+    protected function isContractConsumptionRoute(Request $request): bool
+    {
+        $routeName = (string) $request->route()?->getName();
+
+        return in_array($routeName, [
+            'user.contracts.index',
+            'user.contracts.show',
+            'user.contracts.print',
+            'user.contracts.pdf',
+            'user.contracts.signature_image',
+        ], true);
+    }
+
+    /**
      * Resolve the target module slug from the current request if it belongs to a module.
      */
     protected function resolveTargetModule(Request $request): ?string
     {
-        if ($this->isPublicRoute($request)) {
+        if ($this->isPublicRoute($request) || $this->isContractConsumptionRoute($request)) {
             return null;
         }
 

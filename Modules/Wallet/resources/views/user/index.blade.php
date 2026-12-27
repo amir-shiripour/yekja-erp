@@ -299,7 +299,7 @@
                 <form :action="mode === 'deposit' ? '{{ route('user.wallet.deposit') }}' : '{{ route('user.wallet.withdraw') }}'"
                       method="POST"
                       class="space-y-4"
-                      @submit="return validateSubmit($event)">
+                      @submit="validateSubmit($event)">
                     @csrf
 
                     {{-- Section 1: Searchable Holder Selection --}}
@@ -463,13 +463,13 @@
                          :class="isWithdrawExceeded() ? 'bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-950/40 dark:border-rose-900/80 dark:text-rose-200' : 'bg-gray-50 border-gray-200 text-gray-700 dark:bg-gray-900/60 dark:border-gray-700/80 dark:text-gray-300'">
                         <div class="flex items-center justify-between">
                             <span class="font-medium">موجودی فعلی:</span>
-                            <span class="font-bold" x-text="formatNumber(selectedHolder ? selectedHolder.balance : 0) + ' ' + (selectedHolder.currency_label || activeCurrencyLabel)"></span>
+                            <span class="font-bold" x-text="formatNumber(selectedHolder ? selectedHolder.balance : 0) + ' ' + (selectedHolder?.currency_label || activeCurrencyLabel)"></span>
                         </div>
                         <div class="flex items-center justify-between font-bold pt-1 border-t border-gray-200/70 dark:border-gray-700/70">
                             <span x-text="mode === 'deposit' ? 'موجودی پس از شارژ:' : 'موجودی پس از کسر:'"></span>
                             <span class="text-sm"
                                   :class="mode === 'deposit' ? 'text-emerald-600 dark:text-emerald-400' : (isWithdrawExceeded() ? 'text-rose-600 dark:text-rose-400' : 'text-blue-600 dark:text-blue-400')"
-                                  x-text="formatNumber(calculateProjectedBalance()) + ' ' + (selectedHolder.currency_label || activeCurrencyLabel)"></span>
+                                  x-text="formatNumber(calculateProjectedBalance()) + ' ' + (selectedHolder?.currency_label || activeCurrencyLabel)"></span>
                         </div>
                         <template x-if="isWithdrawExceeded()">
                             <p class="text-[11px] font-bold text-rose-600 dark:text-rose-400 pt-1 flex items-center gap-1">

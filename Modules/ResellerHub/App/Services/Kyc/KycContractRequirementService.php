@@ -15,6 +15,7 @@ use Modules\ContractForge\App\Models\ContractTemplate;
 use Modules\ContractForge\Services\ContractEngine;
 use Modules\ContractForge\Services\ContractModuleHelper;
 use Modules\ResellerHub\App\Models\ResellerKycSubmission;
+use Modules\ResellerHub\App\Models\ResellerSubAccount;
 use Modules\ResellerHub\App\Models\ResellerKycTier;
 
 /**
@@ -49,7 +50,7 @@ class KycContractRequirementService
 
         return ContractModuleHelper::templateQueryForUser(auth()->user(), 'kyc')
             ->where('is_active', true)
-            ->where('entity_type', 'user')
+            ->whereIn('entity_type', ['user', 'sub_account'])
             ->orderBy('name')
             ->get(['id', 'name']);
     }
@@ -68,7 +69,7 @@ class KycContractRequirementService
         return ContractModuleHelper::templateQueryForUser(auth()->user(), 'kyc')
             ->whereKey($id)
             ->where('is_active', true)
-            ->where('entity_type', 'user')
+            ->whereIn('entity_type', ['user', 'sub_account'])
             ->value('id');
     }
 
@@ -112,7 +113,7 @@ class KycContractRequirementService
             ->whereKey($templateId)
             ->where('purpose', 'kyc')
             ->where('is_active', true)
-            ->where('entity_type', 'user')
+            ->whereIn('entity_type', ['user', 'sub_account'])
             ->first();
 
         if ($template && !ContractModuleHelper::templateAccessibleToTenant($template, $tenant)) {
@@ -125,7 +126,32 @@ class KycContractRequirementService
             ]);
         }
 
-        $contract = ContractEngine::generate($template, $actor, null, $actor->id, 'active');
+        // KYC templates may target the user account (legacy) or the reseller
+        // sub-account entity itself. The contract owner stays the acting user.
+        $entity = $actor;
+        if ((string) $template->entity_type === 'sub_account') {
+            $subAccount = null;
+            if ($tenant->sub_account_id) {
+                $subAccount = ResellerSubAccount::query()
+                    ->withoutGlobalScopes()
+                    ->whereKey($tenant->sub_account_id)
+                    ->first();
+            }
+            if (! $subAccount) {
+                $subAccount = ResellerSubAccount::query()
+                    ->withoutGlobalScopes()
+                    ->where('tenant_id', $tenant->id)
+                    ->first();
+            }
+            if (! $subAccount) {
+                throw ValidationException::withMessages([
+                    'contract' => 'زیرمجموعه‌ای برای صدور قرارداد احراز هویت این سامانه یافت نشد.',
+                ]);
+            }
+            $entity = $subAccount;
+        }
+
+        $contract = ContractEngine::generate($template, $entity, null, $actor->id, 'active');
 
         // Defense in depth: never let a contract of another tenant gate this KYC.
         if ((int)$contract->tenant_id !== (int)$tenant->id) {

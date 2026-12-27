@@ -94,7 +94,7 @@ class ContractEngine
         }
 
         $clientId = $subject->getContractClientId();
-        $title = $template->name . ' - ' . $subject->getContractTitle();
+        $title = self::buildContractTitle($template, $subject);
 
         // Owner of the contract. `user_id` is NOT NULL, so a system/console run
         // must resolve a real, tenant-scoped user instead of a hard-coded id.
@@ -134,6 +134,12 @@ class ContractEngine
             'blocks_data' => $blocks,
             'rendered_body' => $renderedBody,
             'status' => in_array($initialStatus, ['draft', 'active'], true) ? $initialStatus : 'draft',
+            // Snapshot the template-level signing configuration with the contract
+            // so later template edits never change the requirements of an
+            // already-issued contract.
+            'meta' => is_array($template->signing_config) && $template->signing_config !== []
+                ? ['signing_config' => $template->signing_config]
+                : null,
         ]);
 
         // Notify the Workflows module once the contract is really issued.
@@ -151,6 +157,28 @@ class ContractEngine
         }
 
         return $contract;
+    }
+
+    /**
+     * Build a human readable contract title without repeating the "قرارداد"
+     * prefix when both the template and the subject title start with it.
+     */
+    public static function buildContractTitle(ContractTemplate $template, object $subject): string
+    {
+        $templateName = trim((string) ($template->name ?? ''));
+        $partyTitle = method_exists($subject, 'getContractTitle')
+            ? trim((string) $subject->getContractTitle())
+            : '';
+
+        if ($partyTitle === '') {
+            return $templateName;
+        }
+
+        if (preg_match('/^قرارداد(?:\s+(?:کاربر|زیرمجموعه))?\s*-\s*(.+)$/u', $partyTitle, $m)) {
+            $partyTitle = trim($m[1]);
+        }
+
+        return $templateName !== '' ? $templateName . ' - ' . $partyTitle : $partyTitle;
     }
 
     /**
@@ -288,26 +316,56 @@ HTML;
     }
 
     /**
-     * Generate the next contract number based on settings.
+     * Generate the next contract number based on the current tenant's settings.
      *
-     * The counter row is locked inside a transaction: two concurrent issuances
-     * would otherwise read the same counter and the second insert would fail on
-     * the unique `contract_number` index.
+     * Concurrency contract:
+     *  1. The counter row is created atomically first. Locking a row that does
+     *     not exist acquires no lock in InnoDB, so two concurrent issuances
+     *     would otherwise race into the unique (tenant_id, key) index.
+     *  2. The counter row is then locked with SELECT ... FOR UPDATE and its
+     *     value is read from the locked model itself. Re-reading through
+     *     ContractSetting::get() would run a non-locking consistent read that,
+     *     under REPEATABLE READ, can return the pre-lock snapshot.
+     *  3. Deadlocks are retried by the transaction wrapper.
      */
     public static function generateNextContractNumber(): string
     {
         return \Illuminate\Support\Facades\DB::transaction(function () {
-            // Lock the counter row FIRST, then read it through the normal
-            // accessor so JSON-encoded values keep decoding correctly.
-            $setting = ContractSetting::query()->where('key', 'number_counter')->lockForUpdate()->first();
-
-            $format = (string) ContractSetting::get('number_format', 'CON-{YEAR}{MONTH}{DAY}-{COUNTER}');
-            $length = max(1, (int) ContractSetting::get('number_counter_length', 5));
-            $counter = (int) ContractSetting::get('number_counter', 1);
-
-            if ($counter < 1) {
-                $counter = 1;
+            try {
+                ContractSetting::query()->firstOrCreate(
+                    ['key' => 'number_counter'],
+                    ['value' => '1']
+                );
+            } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+                // Another request created the row for this tenant first; it is
+                // now visible to the locking read below.
             }
+
+            $counterSetting = ContractSetting::query()
+                ->where('key', 'number_counter')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $counterSetting) {
+                // Should be unreachable after firstOrCreate; fail loudly rather
+                // than issuing a number from an unlocked default.
+                throw new \RuntimeException('شمارنده قرارداد برای این سامانه قابل ایجاد نیست.');
+            }
+
+            $options = ContractSetting::query()
+                ->whereIn('key', ['number_format', 'number_counter_length'])
+                ->get()
+                ->keyBy('key');
+
+            $format = (string) self::decodeSettingValue(
+                $options->get('number_format')?->value,
+                'CON-{YEAR}{MONTH}{DAY}-{COUNTER}'
+            );
+            $length = max(1, (int) self::decodeSettingValue(
+                $options->get('number_counter_length')?->value,
+                5
+            ));
+            $counter = max(1, (int) self::decodeSettingValue($counterSetting->value, 1));
 
             $now = Jalalian::now();
             $year = $now->format('Y');
@@ -322,19 +380,28 @@ HTML;
                 $format
             );
 
-            // Update counter (inside the same transaction, so a rollback keeps it consistent).
-            if ($setting) {
-                $setting->value = (string) ($counter + 1);
-                $setting->save();
-            } else {
-                ContractSetting::query()->create([
-                    'key' => 'number_counter',
-                    'value' => (string) ($counter + 1),
-                ]);
-            }
+            // Update the locked row inside the same transaction, so a rollback
+            // keeps the counter consistent with the issued contract.
+            $counterSetting->value = (string) ($counter + 1);
+            $counterSetting->save();
 
             return $number;
-        });
+        }, 3);
+    }
+
+    /**
+     * Decode a contract setting value the same way ContractSetting::get() does
+     * (JSON values keep decoding, plain strings are returned as-is).
+     */
+    private static function decodeSettingValue(?string $raw, mixed $default): mixed
+    {
+        if ($raw === null) {
+            return $default;
+        }
+
+        $decoded = json_decode($raw, true);
+
+        return json_last_error() === JSON_ERROR_NONE ? $decoded : $raw;
     }
 
     /**

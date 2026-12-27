@@ -113,9 +113,6 @@
               @submit.prevent="submitForm"
               class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             @csrf
-            <template x-for="id in selectedChequeIds" :key="id">
-                <input type="hidden" name="cheque_ids[]" :value="id">
-            </template>
 
             {{-- Main Form Column --}}
             <div class="lg:col-span-8 xl:col-span-9 space-y-6">

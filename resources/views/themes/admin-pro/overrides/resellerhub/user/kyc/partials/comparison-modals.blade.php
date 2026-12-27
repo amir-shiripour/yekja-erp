@@ -1,9 +1,10 @@
-{{-- «مقایسه درخواست‌ها» modals: changed data only. Keep them before the preview modal, which opens on top. --}}
+{{-- «مقایسه درخواست‌ها» modals: keep them before the preview modal, which opens on top. --}}
 @php
     $typeMeta = [
         'changed' => ['label' => 'تغییر کرده', 'variant' => 'amber'],
         'added'   => ['label' => 'جدید', 'variant' => 'emerald'],
         'removed' => ['label' => 'حذف شده', 'variant' => 'rose'],
+        'same'    => ['label' => 'بدون تغییر', 'variant' => 'slate'],
     ];
 @endphp
 
@@ -45,7 +46,7 @@
     </x-ui.modal>
 @endif
 
-@if($changedDocuments->isNotEmpty())
+@if($comparisonDocuments->isNotEmpty())
     <x-ui.modal show="compareDocumentsOpen" close="compareDocumentsOpen = false" max-width="max-w-4xl" role="dialog" aria-modal="true" aria-labelledby="kyc-compare-documents-title" x-on:keydown.escape.window="if (!previewOpen) compareDocumentsOpen = false">
         <div class="flex items-start justify-between gap-3 pb-4 border-b border-gray-100 dark:border-gray-700/60">
             <h3 id="kyc-compare-documents-title" class="min-w-0 text-sm sm:text-base font-black text-gray-900 dark:text-white">مقایسه درخواست‌ها</h3>
@@ -61,7 +62,7 @@
                 <span role="columnheader">وضعیت</span>
             </div>
             <div role="rowgroup" class="max-md:space-y-3">
-                @foreach($changedDocuments as $doc)
+                @foreach($comparisonDocuments as $doc)
                     {{-- below md: a gray card with old → new stacked as white boxes --}}
                     <div role="row" class="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,2fr)_7rem] items-center max-md:rounded-xl max-md:bg-gray-50 dark:max-md:bg-gray-900/40 md:not-last:border-b border-gray-100 dark:border-gray-700/50">
                         <span role="cell" class="min-w-0 px-3.5 py-3 font-bold text-gray-900 dark:text-white break-words">{{ $labelFa[$doc['label']] ?? $doc['label'] }}</span>

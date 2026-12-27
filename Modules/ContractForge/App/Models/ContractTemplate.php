@@ -19,12 +19,14 @@ class ContractTemplate extends Model
         'blocks',
         'body',
         'css_style',
+        'signing_config',
         'is_active',
         'created_by',
     ];
 
     protected $casts = [
         'blocks' => 'array',
+        'signing_config' => 'array',
         'is_active' => 'boolean',
     ];
 

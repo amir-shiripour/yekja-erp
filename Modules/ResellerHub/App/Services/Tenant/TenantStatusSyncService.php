@@ -33,7 +33,9 @@ class TenantStatusSyncService
             if ($orderStatus === ResellerOrder::STATUS_ACTIVE || $orderStatus === 'completed') {
                 $tenant->status = Tenant::STATUS_ACTIVE;
 
-                if ($order->end_date) {
+                if ($tenant->hasPerpetualPlan()) {
+                    $tenant->plan_expires_at = null;
+                } elseif ($order->end_date) {
                     $orderEnd = Carbon::parse($order->end_date);
                     if (!$tenant->plan_expires_at || $orderEnd->greaterThan($tenant->plan_expires_at)) {
                         $tenant->plan_expires_at = $orderEnd;

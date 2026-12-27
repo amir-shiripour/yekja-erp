@@ -18,113 +18,58 @@
 @endphp
 
 @if($unpaidPayload && !empty($unpaidPayload['is_order_pending']))
-    <div
-        class="relative overflow-hidden rounded-2xl border border-gray-100 dark:border-gray-700/50 bg-amber-50/70 dark:bg-amber-950/20 p-5 sm:p-6 mb-6">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-            {{-- Info Section --}}
-            <div class="flex items-start gap-4">
-                {{-- Clean Status Icon Box --}}
-                <div
-                    class="w-10 h-10 rounded-xl bg-amber-100/80 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                </div>
-
-                <div class="space-y-2">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span
-                            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-white/70 dark:bg-gray-800/60 text-amber-800 dark:text-amber-300">
-                            <span class="relative flex h-2 w-2">
-                                <span
-                                    class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-                                <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
-                            </span>
-                            در انتظار پرداخت و فعال‌سازی
-                        </span>
-
-                        @if(!empty($unpaidPayload['invoice_number']))
-                            <span class="text-xs font-medium text-gray-400 dark:text-gray-500 dir-ltr">
-                                فاکتور #{{ ResellerHelper::toPersianDigits($unpaidPayload['invoice_number']) }}
-                            </span>
-                        @endif
-                    </div>
-
-                    <h3 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">
-                        اشتراک شما برای پکیج «{{ $unpaidPayload['package_name'] ?? 'سازمانی' }}» ثبت شده است
-                    </h3>
-
-                    <p class="text-xs sm:text-sm text-gray-600 dark:text-gray-300 leading-relaxed max-w-2xl">
-                        جهت فعال‌سازی آنی ماژول‌ها و استفاده کامل از امکانات سامانه، فاکتور مربوطه را تسویه نمایید. تا
-                        زمان پرداخت، دسترسی به ماژول‌های این پکیج در حالت قفل موقت قرار دارد.
-                    </p>
-
-                    @if(!empty($unpaidPayload['invoice_due_formatted']))
-                        <div class="pt-1">
-                            <div
-                                class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/70 dark:bg-gray-800/60 text-xs text-gray-600 dark:text-gray-400 font-medium">
-                                <span>مبلغ قابل پرداخت:</span>
-                                <span class="font-black text-rose-600 dark:text-rose-400 text-sm">
-                                    {{ $unpaidPayload['invoice_due_formatted'] }}
-                                </span>
-                            </div>
-                        </div>
-                    @endif
-
-                    @if(session('error'))
-                        <div
-                            class="p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/20 text-xs font-bold text-rose-800 dark:text-rose-300 flex items-center gap-2 mt-2">
-                            <svg class="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" fill="none"
-                                 viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                            </svg>
-                            <span>{{ session('error') }}</span>
-                        </div>
-                    @endif
-                </div>
+    @php
+        $bannerJs = \Illuminate\Support\Js::from($unpaidPayload);
+        $payUrlJs = \Illuminate\Support\Js::from($unpaidPayload['payment_url'] ?? '#');
+        $payClick = "if (window.openInvoicePaymentModal) { window.openInvoicePaymentModal({$bannerJs}); } else { window.location.href = {$payUrlJs}; }";
+        $detailsClick = "if (window.showQuotaModal) { window.showQuotaModal({$bannerJs}); }";
+        $cancelClick = "if (window.openCancelInvoiceModal) { window.openCancelInvoiceModal({$bannerJs}); }";
+    @endphp
+    <section aria-labelledby="unpaid-order-title"
+             class="rounded-2xl border border-amber-200 dark:border-amber-800/50 bg-white dark:bg-gray-800 p-4 sm:p-6 mb-6 shadow-xs space-y-4">
+        {{-- phones: title, facts, buttons; wide screens: the buttons move beside the title --}}
+        <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+            <div class="flex items-center gap-2 min-w-0">
+                <svg class="w-5 h-5 shrink-0 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <h2 id="unpaid-order-title" class="text-base font-black text-gray-900 dark:text-white min-w-0">در انتظار پرداخت و فعال‌سازی</h2>
+                <x-ui.info-tip title="اشتراک شما ثبت شده است"
+                               text="جهت فعال‌سازی آنی ماژول‌ها و استفاده کامل از امکانات سامانه، فاکتور مربوطه را تسویه نمایید. تا زمان پرداخت، دسترسی به ماژول‌های این پکیج در حالت قفل موقت قرار دارد."/>
             </div>
 
-            {{-- Actions Section --}}
-            <div
-                class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0 self-stretch sm:self-auto pt-3 lg:pt-0 border-t lg:border-t-0 border-amber-100 dark:border-gray-700/60">
-                @if(!empty($unpaidPayload['invoice_id']) || !empty($unpaidPayload['payment_url']))
-                    <button type="button"
-                            onclick="if (window.openInvoicePaymentModal) { window.openInvoicePaymentModal(@js($unpaidPayload)); } else { window.location.href = '{{ $unpaidPayload['payment_url'] ?? '#' }}'; }"
-                            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 h-11 px-6 rounded-xl font-bold text-xs sm:text-sm text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs transition-colors cursor-pointer">
-                        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                             stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                  d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
-                        </svg>
-                        <span>پرداخت آنلاین فاکتور</span>
-                    </button>
-                @endif
-
-                <button type="button"
-                        onclick="if (window.showQuotaModal) { window.showQuotaModal(@js($unpaidPayload)); }"
-                        class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 h-11 px-5 rounded-xl font-bold text-xs sm:text-sm text-gray-700 dark:text-gray-200 bg-white/70 dark:bg-gray-800/60 hover:bg-white dark:hover:bg-gray-700 transition-colors cursor-pointer">
-                    <svg class="w-4 h-4 text-gray-400 dark:text-gray-400" fill="none" viewBox="0 0 24 24"
-                         stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                    <span>مشاهده جزئیات سفارش</span>
-                </button>
-
+            <dl class="lg:col-span-2 grid sm:grid-flow-col sm:auto-cols-fr sm:gap-3 text-xs max-sm:rounded-xl max-sm:bg-gray-50 dark:max-sm:bg-gray-900/40 max-sm:border border-gray-100 dark:border-gray-700/50 max-sm:divide-y divide-gray-100 dark:divide-gray-700/50 [&>div]:flex [&>div]:items-center [&>div]:justify-between [&>div]:gap-x-4 [&>div]:gap-y-1.5 [&>div]:px-4 [&>div]:py-3 sm:[&>div]:flex-col sm:[&>div]:items-start sm:[&>div]:rounded-xl sm:[&>div]:bg-gray-100/80 dark:sm:[&>div]:bg-gray-900/40 [&_dt]:shrink-0 [&_dt]:text-gray-500 dark:[&_dt]:text-gray-400 [&_dd]:min-w-0">
+                <div>
+                    <dt>پکیج</dt>
+                    <dd class="sm:text-sm font-bold text-gray-900 dark:text-white wrap-anywhere">{{ $unpaidPayload['package_name'] ?? 'سازمانی' }}</dd>
+                </div>
                 @if(!empty($unpaidPayload['invoice_id']))
-                    <button type="button"
-                            onclick="if (window.openCancelInvoiceModal) { window.openCancelInvoiceModal(@js($unpaidPayload)); }"
-                            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 h-11 px-5 rounded-xl font-bold text-xs sm:text-sm text-rose-600 dark:text-rose-400 bg-rose-50/70 hover:bg-rose-100 dark:bg-rose-950/20 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                            title="لغو این فاکتور و انصراف از سفارش">
-                        <svg class="w-4 h-4 shrink-0 text-rose-500 dark:text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                        </svg>
-                        <span>لغو فاکتور</span>
-                    </button>
+                    @if(!empty($unpaidPayload['invoice_number']))
+                        <div>
+                            <dt>شماره فاکتور</dt>
+                            <dd class="sm:text-sm font-bold text-gray-900 dark:text-white wrap-anywhere" dir="ltr">#{{ ResellerHelper::toPersianDigits($unpaidPayload['invoice_number']) }}</dd>
+                        </div>
+                    @endif
+                    <div>
+                        <dt>مبلغ قابل پرداخت</dt>
+                        <dd class="text-sm sm:text-base font-black text-rose-600 dark:text-rose-400"><x-ui.money :amount="$unpaidPayload['invoice_due']" :currency="$unpaidPayload['currency_label']"/></dd>
+                    </div>
+                @endif
+            </dl>
+
+            <div class="lg:row-start-1 lg:col-start-2 flex flex-wrap items-center gap-2">
+                @if(!empty($unpaidPayload['invoice_id']) || !empty($unpaidPayload['payment_url']))
+                    <x-ui.link-button variant="solid" :arrow="false" :onclick="$payClick" class="min-h-10 px-5! justify-center max-sm:w-full">پرداخت آنلاین فاکتور</x-ui.link-button>
+                @endif
+                <x-ui.link-button tone="gray" :arrow="false" :onclick="$detailsClick" class="min-h-10 justify-center max-sm:flex-1">مشاهده جزئیات سفارش</x-ui.link-button>
+                @if(!empty($unpaidPayload['invoice_id']))
+                    <x-ui.link-button tone="rose" :arrow="false" :onclick="$cancelClick" title="لغو این فاکتور و انصراف از سفارش" class="min-h-10 justify-center max-sm:flex-1">لغو فاکتور</x-ui.link-button>
                 @endif
             </div>
         </div>
-    </div>
+
+        @if(session('error'))
+            <x-ui.alert variant="error">{{ session('error') }}</x-ui.alert>
+        @endif
+    </section>
 @endif

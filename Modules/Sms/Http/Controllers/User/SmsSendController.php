@@ -26,9 +26,7 @@ class SmsSendController extends Controller
 
         $tenantManager = app(\App\Tenancy\TenantManager::class);
         if ($tenantManager->hasTenant() && class_exists(\App\Tenancy\TenantRoleBoundary::class)) {
-            $roles = \App\Tenancy\TenantRoleBoundary::getAllowedRoles($tenantManager->getTenantId())
-                ->sortBy('name')
-                ->values();
+            $roles = $this->allowedRolesForTenant($tenantManager->getTenantId());
         } else {
             $roles = Role::query()
                 ->orderBy('name')
@@ -178,6 +176,21 @@ class SmsSendController extends Controller
     }
 
     /**
+     * نقش‌های مجاز تننت را به صورت مدل Role برمی‌گرداند.
+     */
+    protected function allowedRolesForTenant(?int $tenantId): Collection
+    {
+        $allowedNames = array_keys(
+            app(\App\Tenancy\TenantRoleBoundary::class)->getAllowedRoles($tenantId)->all()
+        );
+
+        return Role::query()
+            ->whereIn('name', $allowedNames)
+            ->orderBy('name')
+            ->get();
+    }
+
+    /**
      * محاسبه گیرندگان کاربران بر اساس scope:
      * - filters  → فقط بر اساس نقش‌ها
      * - selected → فقط بر اساس user_ids
@@ -196,7 +209,7 @@ class SmsSendController extends Controller
         $tenantManager = app(\App\Tenancy\TenantManager::class);
         $allowedRoleIds = null;
         if ($tenantManager->hasTenant() && class_exists(\App\Tenancy\TenantRoleBoundary::class)) {
-            $allowedRoleIds = \App\Tenancy\TenantRoleBoundary::getAllowedRoles($tenantManager->getTenantId())
+            $allowedRoleIds = $this->allowedRolesForTenant($tenantManager->getTenantId())
                 ->pluck('id')
                 ->map(fn ($v) => (int) $v)
                 ->all();

@@ -409,6 +409,13 @@ class Checkout extends Component
 
     protected function resolveMonths(): int
     {
+        $package = $this->selectedPackageId ? ResellerPackage::find($this->selectedPackageId) : null;
+
+        // One-time and free packages have no billing period: lifetime licence.
+        if ($package && !$package->getPriceTypeEnum()->hasRenewal()) {
+            return 0;
+        }
+
         return ResellerPackage::resolveMonthFromPeriodKey($this->billingPeriod);
     }
 
@@ -463,11 +470,13 @@ class Checkout extends Component
         $discountAmount = $hasDiscount ? max(0, $rawPrice - $finalPrice) : 0;
         $itemUnitPrice = $hasDiscount ? $rawPrice : ResellerHelper::roundPrice($unitPrice, $resellerId);
 
+        $durationLabel = $months > 0 ? "{$months} ماهه" : 'مادام‌العمر';
+
         $items = [
             [
                 'item_type' => 'package',
                 'item_id' => 'package_' . $package->id,
-                'title' => "خرید پکیج {$package->name} - {$months} ماهه" . ($hasDiscount ? ' (با تخفیف ویژه)' : ''),
+                'title' => "خرید پکیج {$package->name} - {$durationLabel}" . ($hasDiscount ? ' (با تخفیف ویژه)' : ''),
                 'description' => "راه‌اندازی و تخصیص سامانه مدیریت مشتریان",
                 'duration_months' => $months,
                 'quantity' => 1,

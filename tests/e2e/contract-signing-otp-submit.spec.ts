@@ -1,19 +1,33 @@
 import { test, expect, Page } from '@playwright/test';
 import { execSync } from 'child_process';
+import fs from 'fs';
 import path from 'path';
 
 const BASE_URL = process.env.APP_URL || 'http://crm-laravel.test';
-const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || 'admin@admin.com';
-const OUT_DIR = 'C:/Users/ASUS/.gemini/antigravity/brain/cd7ef149-3f71-4065-852a-ca51e79a15bc';
+const SLUG = 'kyc-sign-e2e';
+const EMAIL = '09125550199@sub.crm';
+const OUT_DIR = path.resolve(process.cwd(), 'storage/app/screenshots/contract-signing-wizard');
 
-function readLatestOtpCode(): string {
-    const out = execSync(
-        'php "C:/Users/ASUS/.gemini/antigravity/brain/cd7ef149-3f71-4065-852a-ca51e79a15bc/scratch/read_latest_otp.php"',
-        { cwd: 'c:/laragon/www/crm-laravel', encoding: 'utf8' }
-    );
-    const match = out.match(/(\d{4,8})\s*$/);
-    if (!match) throw new Error('Could not extract OTP code from latest SmsMessage: ' + out);
-    return match[1];
+function runPhp(script: string): string {
+    return execSync(`php ${script}`, { cwd: process.cwd(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+}
+
+function setupFixture(): { tenant_id: number; user_id: number } {
+    const out = runPhp('tests/e2e/support/setup-subaccount-kyc-contract.php');
+    const lines = out.split(/\r?\n/).filter((l) => l.trim() !== '');
+    return JSON.parse(lines[lines.length - 1]);
+}
+
+function latestContractId(tenantId: number): number {
+    const state = JSON.parse(runPhp(`tests/e2e/support/contract-state.php ${tenantId}`));
+    if (!state.contract?.id) throw new Error('No contract issued for tenant ' + tenantId);
+    return state.contract.id;
+}
+
+function readLatestOtpCode(contractId: number): string {
+    const code = runPhp(`tests/e2e/support/read-contract-otp.php ${contractId}`);
+    if (!/^\d{4,8}$/.test(code)) throw new Error('Could not read OTP code: ' + code);
+    return code;
 }
 
 async function drawSignatureOnCanvas(page: Page) {
@@ -35,77 +49,78 @@ async function drawSignatureOnCanvas(page: Page) {
     await page.waitForTimeout(250);
 }
 
-test.describe('Contract Signing Full E2E OTP Send + Finalize Simulation', () => {
-    test('simulates OTP send, OTP entry, final submit, and captures desktop + mobile + certificate screenshots', async ({ page }) => {
+test.describe('Contract Signing Full E2E OTP Send + Finalize', () => {
+    test('sends OTP, verifies it, finalizes the signing and captures desktop + mobile + certificate screenshots', async ({ page }) => {
         test.setTimeout(180000);
+        fs.mkdirSync(OUT_DIR, { recursive: true });
 
-        // Reset CNT-SIGN-WIZARD-01 to active & clear cooldown so test is deterministic
-        execSync('php "C:/Users/ASUS/.gemini/antigravity/brain/cd7ef149-3f71-4065-852a-ca51e79a15bc/scratch/seed_wizard_contract.php"', {
-            cwd: 'c:/laragon/www/crm-laravel',
-        });
+        const fixture = setupFixture();
 
         await page.goto(
-            `${BASE_URL}/_e2e/login?email=${encodeURIComponent(ADMIN_EMAIL)}&redirect=${encodeURIComponent('/user/profile?active_tab=contracts')}`,
+            `${BASE_URL}/${SLUG}/_e2e/login?email=${encodeURIComponent(EMAIL)}&redirect=${encodeURIComponent('/user/profile?active_tab=kyc')}`,
             { waitUntil: 'networkidle' }
         );
-        await expect(page).not.toHaveURL(/\/login/);
+        await expect(page).not.toHaveURL(/\/login/i);
 
-        // Open contract #6 on Desktop
+        // Submit the contract-only KYC stage to issue the contract.
+        await page.getByRole('button', { name: 'درخواست ارتقا' }).click();
+        const tierModal = page.getByRole('dialog').filter({ hasText: 'سطح ۳ — امضای قرارداد تکمیلی' });
+        await expect(tierModal).toBeVisible();
+        await tierModal.getByRole('button', { name: 'ارسال جهت بررسی' }).click();
+        await expect(page.getByText(/مدارک شما با موفقیت ثبت شد/).first()).toBeVisible({ timeout: 20000 });
+
+        // Open the signing wizard directly from the KYC CTA.
+        await page.locator('a[data-kyc-sign-contract]').click();
+        await page.waitForLoadState('networkidle');
+        await expect(page.locator('label:has(input.ui-cb-input)')).toBeVisible({ timeout: 15000 });
+
+        // Step 1: checkbox
         await page.setViewportSize({ width: 1280, height: 860 });
-        await page.goto(`${BASE_URL}/user/profile?active_tab=contracts`, { waitUntil: 'load' });
-        await page.getByRole('button', { name: 'مطالعه و امضا' }).first().click();
-
-        // Step 1: Checkbox
-        await expect(page.getByText('مرحله اجباری')).toBeVisible({ timeout: 15000 });
         await page.locator('label:has(input.ui-cb-input)').first().click();
-        await page.getByRole('button', { name: /تأیید و مرحله بعد/ }).click();
+        await page.locator('button[wire\\:click="completeCheckboxStep"]').click();
 
-        // Step 2: Hand Signature
+        // Step 2: hand signature
+        await expect(page.locator('canvas').first()).toBeVisible({ timeout: 15000 });
         await drawSignatureOnCanvas(page);
-        await page.getByRole('button', { name: /ثبت امضای دستی و مرحله بعد/ }).click();
+        await page.locator('button').filter({ hasText: /ثبت امضا.*مرحله بعد/ }).first().click();
 
-        // Step 3: Click "ارسال کد پیامکی" and wait for <x-ui.otp-input> boxes to appear
-        const sendBtn = page.getByRole('button', { name: /ارسال کد پیامکی/ });
+        // Step 3: OTP send + fill
+        const sendBtn = page.locator('button[wire\\:click="sendOtpStep"]');
         await expect(sendBtn).toBeVisible({ timeout: 15000 });
         await sendBtn.click();
 
         const otpInputs = page.locator('input[inputmode="numeric"]');
-        await expect(otpInputs.first()).toBeVisible({ timeout: 25000 });
-
-        // Read actual OTP code from sms_messages and type into the 5-box <x-ui.otp-input>
-        const code = readLatestOtpCode();
+        await expect(otpInputs).toHaveCount(5, { timeout: 20000 });
+        const code = readLatestOtpCode(latestContractId(fixture.tenant_id));
         for (let i = 0; i < code.length; i++) {
             await otpInputs.nth(i).fill(code[i]);
         }
         await page.waitForTimeout(300);
 
-        // Screenshot Desktop: OTP sent + code filled + countdown timer + final submit button
         await page.screenshot({ path: path.join(OUT_DIR, 'wizard_step3_otp_sent_desktop.png') });
 
-        // Screenshot Mobile (390x844) of the exact same live OTP-entered state!
         await page.setViewportSize({ width: 390, height: 844 });
         await page.waitForTimeout(300);
         await page.screenshot({ path: path.join(OUT_DIR, 'wizard_step3_otp_sent_mobile.png') });
 
-        // Switch back to Desktop and SUBMIT the final signature!
+        // Finalize
         await page.setViewportSize({ width: 1280, height: 860 });
-        await page.getByRole('button', { name: /تأیید کد و امضای نهایی/ }).click();
-
-        // Wait for modal to close & success banner to appear
+        await page.locator('button[wire\\:click="verifyOtpStep"]').click();
         await expect(page.getByText(/با موفقیت تأیید و امضا شد/)).toBeVisible({ timeout: 20000 });
         await page.waitForTimeout(300);
         await page.screenshot({ path: path.join(OUT_DIR, 'wizard_signed_profile_desktop.png') });
 
-        // Mobile screenshot of signed state in profile
         await page.setViewportSize({ width: 390, height: 844 });
         await page.waitForTimeout(300);
         await page.screenshot({ path: path.join(OUT_DIR, 'wizard_signed_profile_mobile.png') });
 
-        // Navigate to /user/contracts/6/show to capture the Electronic Signature Certificate & Audit Log timeline!
+        // Signed contract certificate & audit log
+        const contractId = latestContractId(fixture.tenant_id);
         await page.setViewportSize({ width: 1360, height: 900 });
-        await page.goto(`${BASE_URL}/user/contracts/6/show`, { waitUntil: 'load' });
-        await expect(page.getByText('گواهی و لاگ امضای الکترونیکی')).toBeVisible({ timeout: 15000 });
+        await page.goto(`${BASE_URL}/${SLUG}/user/contracts/${contractId}/show`, { waitUntil: 'networkidle' });
+        await page.getByText('گواهی و لاگ امضای الکترونیکی').first().click();
+        await expect(page.getByText('خط زمانی لاگ').first()).toBeVisible({ timeout: 10000 });
         await page.waitForTimeout(400);
-        await page.screenshot({ path: path.join(OUT_DIR, 'contract_signed_certificate_show.png') });
+        await page.screenshot({ path: path.join(OUT_DIR, 'contract_signed_certificate_show.png'), fullPage: true });
     });
 });

@@ -175,6 +175,26 @@ class Tenant extends Model
         return $this->status === self::STATUS_SUSPENDED;
     }
 
+    /**
+     * True only after ProvisionTenantJob completed its full run (user
+     * binding, platform bootstrap, module activation). Order settlement can
+     * flip a fresh purchase to "active" earlier, so status alone cannot
+     * tell whether the provisioning UX already ran.
+     */
+    public function hasCompletedProvisioning(): bool
+    {
+        return !empty(($this->settings ?? [])['provisioning_completed_at']);
+    }
+
+    /**
+     * One-time and free packages are perpetual licences, not subscriptions.
+     */
+    public function hasPerpetualPlan(): bool
+    {
+        return $this->package !== null
+            && !$this->package->getPriceTypeEnum()->hasRenewal();
+    }
+
     public function isExpired(): bool
     {
         // Null expiration date means permanent / unlimited access
@@ -183,7 +203,7 @@ class Tenant extends Model
         }
 
         // One-time and Free packages never expire
-        if ($this->package && !$this->package->getPriceTypeEnum()->hasRenewal()) {
+        if ($this->hasPerpetualPlan()) {
             return false;
         }
 
@@ -232,28 +252,42 @@ class Tenant extends Model
             return true;
         }
 
-        return $this->orders()
-            ->whereIn('status', [ResellerOrder::STATUS_ACTIVE, 'completed'])
-            ->where(function ($q) {
+        $query = $this->orders()
+            ->whereIn('status', [ResellerOrder::STATUS_ACTIVE, ResellerOrder::STATUS_COMPLETED]);
+
+        // A perpetual package (one-time/free) stays valid whatever end_date its order has.
+        if (!$this->hasPerpetualPlan()) {
+            $query->where(function ($q) {
                 $q->whereNull('end_date')
                     ->orWhere('end_date', '>=', Carbon::today());
-            })
-            ->exists();
+            });
+        }
+
+        return $query->exists();
     }
 
     public function hasActivePaidPlan(): bool
     {
+        if ($this->isSuspended() || $this->isPendingPayment() || $this->isExpired()) {
+            return false;
+        }
+
         if ($this->package && $this->package->isFree()) {
             return true;
         }
 
-        return $this->orders()
-            ->whereIn('status', [ResellerOrder::STATUS_ACTIVE, 'completed'])
-            ->where(function ($q) {
+        $query = $this->orders()
+            ->whereIn('status', [ResellerOrder::STATUS_ACTIVE, ResellerOrder::STATUS_COMPLETED]);
+
+        // One-time orders are paid once and never expire because of end_date.
+        if (!$this->hasPerpetualPlan()) {
+            $query->where(function ($q) {
                 $q->whereNull('end_date')
                     ->orWhere('end_date', '>=', Carbon::today());
-            })
-            ->exists();
+            });
+        }
+
+        return $query->exists();
     }
 
     public function isModulePurchased(string $moduleSlug): bool

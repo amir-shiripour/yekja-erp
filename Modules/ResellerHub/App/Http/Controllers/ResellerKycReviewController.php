@@ -33,6 +33,7 @@ use Modules\ResellerHub\App\Services\Kyc\KycSubmissionDiffService;
 use Modules\ResellerHub\App\Services\Kyc\KycWorkflowService;
 use Modules\ResellerHub\App\Traits\HasReseller;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ResellerKycReviewController extends Controller
@@ -188,32 +189,57 @@ class ResellerKycReviewController extends Controller
         abort_unless(isset($docs[$index]['path']), 404, 'مدرک یافت نشد.');
 
         $doc = $docs[$index];
+        $path = (string)($doc['path'] ?? '');
+        $tenantPrefix = 'tenants/' . (int)$submission->tenant_id . '/';
+        abort_unless(
+            $path !== '' && str_starts_with($path, $tenantPrefix) && !str_contains($path, '..'),
+            404,
+            'مسیر مدرک نامعتبر است.'
+        );
+
         $disk = TenantStorage::disk('local');
-        abort_unless($disk->exists($doc['path']), 404, 'فایل مدرک در حافظه یافت نشد.');
+        abort_unless($disk->exists($path), 404, 'فایل مدرک در حافظه یافت نشد.');
+
+        $headers = [
+            'Content-Type' => (string)($doc['mime'] ?? 'application/octet-stream'),
+            'Content-Disposition' => $this->inlineDisposition((string)($doc['original_name'] ?? 'document')),
+            'X-Content-Type-Options' => 'nosniff',
+        ];
 
         // SEC-05: Stream directly from disk (O(1) RAM + native HTTP Range support for 25MB selfie videos)
-        $fullPath = $disk->path($doc['path']);
+        $fullPath = $disk->path($path);
         if (is_file($fullPath)) {
-            return response()->file($fullPath, [
-                'Content-Type' => $doc['mime'] ?? 'application/octet-stream',
-                'Content-Disposition' => 'inline; filename="' . basename((string) ($doc['original_name'] ?? 'document')) . '"',
-                'X-Content-Type-Options' => 'nosniff',
-                'Cache-Control' => 'private, no-store, max-age=0',
-            ]);
+            $response = response()->file($fullPath, $headers);
+        } else {
+            $response = response()->stream(function () use ($disk, $path) {
+                $stream = $disk->readStream($path);
+                if ($stream) {
+                    fpassthru($stream);
+                    fclose($stream);
+                }
+            }, 200, $headers);
         }
 
-        return response()->stream(function () use ($disk, $doc) {
-            $stream = $disk->readStream($doc['path']);
-            if ($stream) {
-                fpassthru($stream);
-                fclose($stream);
-            }
-        }, 200, [
-            'Content-Type' => $doc['mime'] ?? 'application/octet-stream',
-            'Content-Disposition' => 'inline; filename="' . basename((string) ($doc['original_name'] ?? 'document')) . '"',
-            'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'private, no-store, max-age=0',
-        ]);
+        // BinaryFileResponse defaults to "public"; force private/no-store for sensitive KYC files.
+        $response->setPrivate();
+        $response->setMaxAge(0);
+        $response->headers->addCacheControlDirective('no-store');
+        $response->headers->addCacheControlDirective('no-cache');
+
+        return $response;
+    }
+
+    protected function inlineDisposition(string $name): string
+    {
+        $name = basename(str_replace('\\', '/', $name));
+        $name = preg_replace('/[\x00-\x1F\x7F\/\\\\%"]+/', '_', $name) ?? '';
+        $name = trim($name) !== '' ? $name : 'document';
+
+        $fallback = preg_replace('/[^\x20-\x7E]/', '_', $name) ?? 'document';
+        $fallback = str_replace('%', '_', $fallback);
+        $fallback = trim($fallback) !== '' ? $fallback : 'document';
+
+        return HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_INLINE, $name, $fallback);
     }
 
     public function updatePolicy(UpdateKycPolicyRequest $request): RedirectResponse
@@ -267,6 +293,46 @@ class ResellerKycReviewController extends Controller
         return $id;
     }
 
+    /**
+     * A capability can unlock only one stage; reject it when another stage already uses it.
+     * When editing, capabilities the stage already owns remain valid.
+     *
+     * @param array<int, string> $caps
+     * @param array<int, string> $ownedCaps
+     */
+    protected function assertCapabilitiesAvailable(int $resellerId, array $caps, ?int $currentLevel = null, array $ownedCaps = []): void
+    {
+        if ($caps === []) {
+            return;
+        }
+
+        $query = ResellerKycTier::query()->forReseller($resellerId);
+        if ($currentLevel !== null) {
+            $query->where('level', '!=', $currentLevel);
+        }
+
+        $conflicts = [];
+        foreach ($query->get(['level', 'unlocked_capabilities']) as $tier) {
+            foreach ((array) ($tier->unlocked_capabilities ?? []) as $cap) {
+                if (in_array($cap, $caps, true) && !in_array($cap, $ownedCaps, true)) {
+                    $conflicts[$cap] = (int) $tier->level;
+                }
+            }
+        }
+
+        if ($conflicts !== []) {
+            $messages = [];
+            foreach ($conflicts as $cap => $level) {
+                $label = KycCapability::tryFrom((string) $cap)?->label() ?? (string) $cap;
+                $messages[] = "«{$label}» قبلاً در مرحله " . reseller_fa_num($level) . ' انتخاب شده است.';
+            }
+
+            throw ValidationException::withMessages([
+                'unlocked_capabilities' => implode(' ', $messages),
+            ]);
+        }
+    }
+
     public function storeTier(StoreKycTierRequest $request): RedirectResponse
     {
         $reseller = $this->getReseller();
@@ -274,6 +340,7 @@ class ResellerKycReviewController extends Controller
         $contractTemplateId = $this->resolveContractTemplateId($validated);
 
         $caps = array_values(array_unique(array_filter(array_map('trim', $validated['unlocked_capabilities'] ?? []))));
+        $this->assertCapabilitiesAvailable((int) $reseller->id, $caps);
         $selectedFieldIds = $request->has('sync_stage_fields')
             ? ($validated['selected_field_ids'] ?? [])
             : null;
@@ -353,6 +420,7 @@ class ResellerKycReviewController extends Controller
         $validated = $request->validated();
         $contractTemplateId = $this->resolveContractTemplateId($validated);
         $caps = array_values(array_unique(array_filter(array_map('trim', $validated['unlocked_capabilities'] ?? []))));
+        $this->assertCapabilitiesAvailable((int) $reseller->id, $caps, (int) $tier->level, (array) ($tier->unlocked_capabilities ?? []));
         $isBaseStage = (int) $tier->level === 1;
 
         DB::transaction(function () use ($tier, $validated, $contractTemplateId, $caps, $isBaseStage, $request): void {

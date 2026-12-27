@@ -56,10 +56,13 @@
     // changes against the earlier request; a first request has none (everything would count as «added»)
     $previous = $comparison['previous'];
     $changedFields = collect($previous ? $comparison['fields'] : [])->where('type', '!=', 'same');
-    $changedDocuments = collect($previous ? $comparison['documents'] : [])->where('type', '!=', 'same');
-    // only replaced data has a former version; newly added data has nothing to show
+    $comparisonDocuments = collect($previous ? $comparison['documents'] : []);
+    $changedDocuments = $comparisonDocuments->where('type', '!=', 'same');
+    // only replaced/unchanged data has a former version; newly added data has nothing to show
     $oldFields = $changedFields->where('type', 'changed')->keyBy('key');
-    $oldDocuments = $changedDocuments->where('type', 'changed')->keyBy(fn ($doc) => $doc['new']['url'])->map(fn ($doc) => $doc['old']);
+    $oldDocuments = $comparisonDocuments->whereIn('type', ['changed', 'same'])
+        ->keyBy(fn ($doc) => $doc['new']['url'])
+        ->map(fn ($doc) => $doc['old']);
     // the diff service falls back to English headlines («National Card») for fields without a saved label
     $labelFa = collect($kycLabelFallback)->mapWithKeys(fn ($fa, $key) => [\Illuminate\Support\Str::headline($key) => $fa]);
     // links, emails, Latin names: shown left-aligned
@@ -203,7 +206,7 @@
 
             <x-ui.accordion-card title="مدارک و ویدیوهای بارگذاری‌شده" variant="sky" wrap-title :open="!$previous || $changedDocuments->isNotEmpty()" class="[&>.grid]:grid-cols-1 max-sm:[&_button.w-8]:size-7!" header-class="max-sm:px-5! py-3!">
                 <x-slot:icon><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg></x-slot:icon>
-                @if($changedDocuments->isNotEmpty())
+                @if($comparisonDocuments->isNotEmpty())
                     <x-slot:actions>
                         <x-ui.link-button :arrow="false" :class="$lbIcon . ' max-sm:p-1.5!'" title="مقایسه درخواست‌ها" aria-haspopup="dialog" x-on:click="compareDocumentsOpen = true">
                             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['table'] }}"/></svg><span class="max-sm:sr-only">مقایسه درخواست‌ها</span>
@@ -364,13 +367,17 @@
             </button>
         </div>
         <p class="text-xs text-gray-500 dark:text-gray-400 break-words">سامانه: <strong class="text-gray-900 dark:text-white">{{ $submission->tenant?->name ?? 'سامانه' }} — {{ $tierName }}</strong></p>
-        <form method="POST" :action="reasonAction" data-form-errors class="m-0 space-y-4">
+        <form method="POST" :action="reasonAction" x-data="{ reasonError: '' }" @reset="reasonError = ''" class="m-0 space-y-4">
             @csrf
             <div>
                 <x-ui.field-label for="kyc-rejection-reason" :required="true" tip-title="دلیل" tip="این متن برای مستاجر نمایش داده می‌شود.">دلیل</x-ui.field-label>
                 <textarea id="kyc-rejection-reason" name="rejection_reason" rows="3" required minlength="5" maxlength="1000"
+                          @input="reasonError = ''"
+                          @invalid.prevent="reasonError = $el.value.trim() ? 'دلیل باید حداقل ۵ حرف باشد.' : 'لطفاً دلیل را بنویسید.'; window.toast?.error(reasonError); $el.focus()"
+                          :aria-invalid="!!reasonError" :class="reasonError && 'border-rose-400! dark:border-rose-500!'"
                           placeholder="مثلاً: تصویر کارت ملی ناخوانا است یا ویدیو واضح نیست..."
                           class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3 text-sm text-gray-900 dark:text-white placeholder:text-xs placeholder:text-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 scrollbar-thin transition-colors"></textarea>
+                <p x-show="reasonError" x-cloak x-text="reasonError" class="mt-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400"></p>
             </div>
             <div class="flex items-center gap-2 [&>*]:flex-1 [&>*]:justify-center [&>*]:py-2.5!">
                 <x-ui.link-button tone="gray" :arrow="false" x-on:click="reasonModalOpen = false">انصراف</x-ui.link-button>

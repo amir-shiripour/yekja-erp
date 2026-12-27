@@ -89,15 +89,20 @@ class OrderProvisioningService
                 }
             }
 
+            $perpetualPlan = $tenant->hasPerpetualPlan();
+
             // Extend tenant plan if new end date is greater
-            if ($order->end_date) {
+            if ($perpetualPlan) {
+                $tenant->plan_expires_at = null;
+            } elseif ($order->end_date) {
                 if (!$tenant->plan_expires_at || Carbon::parse($order->end_date)->greaterThan($tenant->plan_expires_at)) {
                     $tenant->plan_expires_at = $order->end_date;
-                    // TEN-08: Do not un-suspend a tenant who was administratively suspended for violations
-                    if ($tenant->status !== Tenant::STATUS_SUSPENDED) {
-                        $tenant->status = Tenant::STATUS_ACTIVE;
-                    }
                 }
+            }
+
+            // TEN-08: Do not un-suspend a tenant who was administratively suspended for violations
+            if ($tenant->status !== Tenant::STATUS_SUSPENDED) {
+                $tenant->status = Tenant::STATUS_ACTIVE;
             }
             $tenant->save();
 
@@ -106,7 +111,7 @@ class OrderProvisioningService
             foreach ($snapshot as $item) {
                 if (($item['type'] ?? '') === 'module' && !empty($item['slug'])) {
                     $slug = strtolower(trim($item['slug']));
-                    $expiresAt = $order->end_date;
+                    $expiresAt = $perpetualPlan ? null : $order->end_date;
 
                     TenantModule::updateOrCreate(
                         [
@@ -370,22 +375,32 @@ class OrderProvisioningService
                     }
                 }
 
-                if ($maxDuration <= 0) {
-                    $maxDuration = (int)($invoice->meta['duration_months'] ?? 0);
-                }
-                if ($maxDuration <= 0) {
-                    $maxDuration = 12;
+                $termPackage = $invoice->package
+                    ?: ($invoice->tenant?->package ?: ($invoice->package_id ? ResellerPackage::find($invoice->package_id) : null));
+                $isPerpetualTerm = $termPackage && !$termPackage->getPriceTypeEnum()->hasRenewal();
+
+                if ($isPerpetualTerm) {
+                    $maxDuration = 0;
+                } else {
+                    if ($maxDuration <= 0) {
+                        $maxDuration = (int)($invoice->meta['duration_months'] ?? 0);
+                    }
+                    if ($maxDuration <= 0) {
+                        $maxDuration = 12;
+                    }
                 }
 
                 $startDate = Carbon::now();
-                $endDate = (clone $startDate)->addMonths($maxDuration);
+                $endDate = $isPerpetualTerm ? null : (clone $startDate)->addMonths($maxDuration);
 
-                $billingCycle = match (true) {
-                    $maxDuration <= 1 => 'monthly',
-                    $maxDuration <= 3 => 'quarterly',
-                    $maxDuration <= 6 => 'semi_annual',
-                    default => 'yearly',
-                };
+                $billingCycle = $isPerpetualTerm
+                    ? 'lifetime'
+                    : match (true) {
+                        $maxDuration <= 1 => 'monthly',
+                        $maxDuration <= 3 => 'quarterly',
+                        $maxDuration <= 6 => 'semi_annual',
+                        default => 'yearly',
+                    };
 
                 $isPaid = $invoice->isPaid();
 
@@ -564,7 +579,7 @@ class OrderProvisioningService
                                 ],
                                 [
                                     'is_active' => true,
-                                    'expires_at' => $order->end_date ?? now()->addMonths($durationMonths),
+                                    'expires_at' => $order->end_date ?? ($durationMonths > 0 ? now()->addMonths($durationMonths) : null),
                                 ]
                             );
                         }

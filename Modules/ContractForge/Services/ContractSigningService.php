@@ -5,6 +5,7 @@ namespace Modules\ContractForge\Services;
 use App\Models\Module;
 use App\Models\User;
 use App\Tenancy\TenantManager;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -33,7 +34,16 @@ class ContractSigningService
     public const MAX_SIGNATURE_BYTES = 524288; // 512 KB
     public const MIN_SIGNATURE_INK_PIXELS = 80;
 
-    public function getConfig(): array
+    /**
+     * Resolve the signing configuration.
+     *
+     * Tenant-level ContractSetting values are the defaults; a contract's
+     * template-level `signing_config` (snapshotted into the contract meta at
+     * issuance) overrides them per contract, so a KYC template can require a
+     * multi-step signature (checkbox + hand signature + OTP) without forcing
+     * the same flow on every other contract of the tenant.
+     */
+    public function getConfig(?Contract $contract = null): array
     {
         $rawOrder = ContractSetting::get('signing_steps_order', self::ALL_STEPS);
         if (! is_array($rawOrder)) {
@@ -46,35 +56,20 @@ class ContractSigningService
             }
         }
 
-        $checkboxEnabled = $this->toBool(ContractSetting::get('signing_checkbox_enabled', true), true);
-        $checkboxRequired = $checkboxEnabled && $this->toBool(ContractSetting::get('signing_checkbox_required', true), true);
-
-        $handEnabled = $this->toBool(ContractSetting::get('signing_hand_enabled', true), true);
-        $handRequired = $handEnabled && $this->toBool(ContractSetting::get('signing_hand_required', false), false);
-
-        $otpEnabled = $this->toBool(ContractSetting::get('signing_otp_enabled', false), false);
-        $otpRequired = $otpEnabled && $this->toBool(ContractSetting::get('signing_otp_required', false), false);
-
-        // Fail-safe fallback: always ensure at least checkbox is enabled & required if misconfigured
-        if (! $checkboxRequired && ! $handRequired && ! $otpRequired) {
-            $checkboxEnabled = true;
-            $checkboxRequired = true;
-        }
-
-        return [
+        $cfg = [
             'steps_order' => $order,
-            'checkbox_enabled' => $checkboxEnabled,
-            'checkbox_required' => $checkboxRequired,
+            'checkbox_enabled' => $this->toBool(ContractSetting::get('signing_checkbox_enabled', true), true),
+            'checkbox_required' => $this->toBool(ContractSetting::get('signing_checkbox_required', true), true),
             'checkbox_text' => (string) ContractSetting::get(
                 'signing_checkbox_text',
                 'کلیه مفاد، شرایط و پیوست‌های این قرارداد را با دقت مطالعه کرده و می‌پذیرم.'
             ),
             'require_scroll' => $this->toBool(ContractSetting::get('signing_require_scroll', false), false),
-            'hand_enabled' => $handEnabled,
-            'hand_required' => $handRequired,
+            'hand_enabled' => $this->toBool(ContractSetting::get('signing_hand_enabled', true), true),
+            'hand_required' => $this->toBool(ContractSetting::get('signing_hand_required', false), false),
             'hand_embed_in_pdf' => $this->toBool(ContractSetting::get('signing_hand_embed_in_pdf', true), true),
-            'otp_enabled' => $otpEnabled,
-            'otp_required' => $otpRequired,
+            'otp_enabled' => $this->toBool(ContractSetting::get('signing_otp_enabled', false), false),
+            'otp_required' => $this->toBool(ContractSetting::get('signing_otp_required', false), false),
             'otp_pattern_id' => trim((string) ContractSetting::get('signing_otp_pattern_id', '')),
             'otp_message_template' => (string) ContractSetting::get(
                 'signing_otp_message_template',
@@ -86,6 +81,97 @@ class ContractSigningService
             'otp_max_resends' => max(1, min(10, (int) ContractSetting::get('signing_otp_max_resends', 5))),
             'otp_max_attempts' => max(3, min(10, (int) ContractSetting::get('signing_otp_max_attempts', 5))),
         ];
+
+        if ($contract) {
+            $overrides = $this->resolveContractSigningOverrides($contract);
+            if ($overrides !== []) {
+                $cfg = $this->applySigningOverrides($cfg, $overrides);
+            }
+        }
+
+        $cfg['checkbox_required'] = $cfg['checkbox_enabled'] && $cfg['checkbox_required'];
+        $cfg['hand_required'] = $cfg['hand_enabled'] && $cfg['hand_required'];
+        $cfg['otp_required'] = $cfg['otp_enabled'] && $cfg['otp_required'];
+
+        // Fail-safe fallback: always ensure at least checkbox is enabled & required if misconfigured
+        if (! $cfg['checkbox_required'] && ! $cfg['hand_required'] && ! $cfg['otp_required']) {
+            $cfg['checkbox_enabled'] = true;
+            $cfg['checkbox_required'] = true;
+        }
+
+        return $cfg;
+    }
+
+    /**
+     * Template-level signing config: prefer the snapshot stored in contract
+     * meta, fall back to the current template config for contracts created
+     * before the snapshot existed.
+     */
+    protected function resolveContractSigningOverrides(Contract $contract): array
+    {
+        $meta = is_array($contract->meta) ? $contract->meta : [];
+        if (isset($meta['signing_config']) && is_array($meta['signing_config'])) {
+            return $meta['signing_config'];
+        }
+
+        try {
+            $template = $contract->template;
+            if ($template && is_array($template->signing_config)) {
+                return $template->signing_config;
+            }
+        } catch (\Throwable) {
+            // Template unavailable: keep tenant defaults.
+        }
+
+        return [];
+    }
+
+    protected function applySigningOverrides(array $cfg, array $overrides): array
+    {
+        if (isset($overrides['steps_order']) && is_array($overrides['steps_order'])) {
+            $order = array_values(array_unique(array_intersect($overrides['steps_order'], self::ALL_STEPS)));
+            foreach (self::ALL_STEPS as $step) {
+                if (! in_array($step, $order, true)) {
+                    $order[] = $step;
+                }
+            }
+            $cfg['steps_order'] = $order;
+        }
+
+        foreach ([
+            'checkbox_enabled', 'checkbox_required', 'require_scroll',
+            'hand_enabled', 'hand_required', 'hand_embed_in_pdf',
+            'otp_enabled', 'otp_required',
+        ] as $key) {
+            if (array_key_exists($key, $overrides)) {
+                $cfg[$key] = $this->toBool($overrides[$key], (bool) $cfg[$key]);
+            }
+        }
+
+        if (isset($overrides['checkbox_text']) && trim((string) $overrides['checkbox_text']) !== '') {
+            $cfg['checkbox_text'] = trim((string) $overrides['checkbox_text']);
+        }
+        if (array_key_exists('otp_pattern_id', $overrides)) {
+            $cfg['otp_pattern_id'] = trim((string) $overrides['otp_pattern_id']);
+        }
+        if (isset($overrides['otp_message_template']) && trim((string) $overrides['otp_message_template']) !== '') {
+            $cfg['otp_message_template'] = trim((string) $overrides['otp_message_template']);
+        }
+
+        $ranges = [
+            'otp_length' => [4, 8],
+            'otp_ttl' => [1, 15],
+            'otp_cooldown' => [15, 300],
+            'otp_max_resends' => [1, 10],
+            'otp_max_attempts' => [3, 10],
+        ];
+        foreach ($ranges as $key => [$min, $max]) {
+            if (array_key_exists($key, $overrides) && is_numeric($overrides[$key])) {
+                $cfg[$key] = max($min, min($max, (int) $overrides[$key]));
+            }
+        }
+
+        return $cfg;
     }
 
     /**
@@ -141,10 +227,27 @@ class ContractSigningService
             return false;
         }
 
-        return Module::where('slug', 'sms')
+        $moduleReady = Module::where('slug', 'sms')
             ->where('installed', true)
             ->where('active', true)
             ->exists();
+
+        if (! $moduleReady) {
+            return false;
+        }
+
+        // Respect the tenant module boundary when a tenant context is active.
+        if (app()->bound(TenantManager::class)) {
+            $tenantManager = app(TenantManager::class);
+            if ($tenantManager->hasTenant()) {
+                $tenant = $tenantManager->getTenant();
+                if ($tenant && method_exists($tenant, 'hasModule') && ! $tenant->hasModule('sms')) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     public function computeDocumentHash(Contract $contract): string
@@ -338,7 +441,7 @@ class ContractSigningService
      */
     public function sendOtp(Contract $contract, User $user, string $documentHash): array
     {
-        $cfg = $this->getConfig();
+        $cfg = $this->getConfig($contract);
         $phone = $this->normalizePhone($user->mobile);
 
         if (strlen($phone) !== 11 || ! str_starts_with($phone, '09')) {
@@ -413,9 +516,26 @@ class ContractSigningService
 
             $patternId = $cfg['otp_pattern_id'];
             if ($patternId === '' && class_exists(SmsGatewaySetting::class)) {
-                $globalSetting = SmsGatewaySetting::query()->whereNull('user_id')->orderByDesc('id')->first()
-                    ?: SmsGatewaySetting::query()->orderByDesc('id')->first();
-                $patternId = trim((string) data_get($globalSetting, 'config.client_otp_pattern', ''));
+                // sms_gateway_settings is tenant-scoped by TenantScope; read the
+                // tenant row first and fall back to the global (tenant_id = null)
+                // row instead of letting the scope hide global configuration.
+                $tenantId = $contract->tenant_id ?? $this->currentTenantId();
+                $gatewaySetting = null;
+                if ($tenantId) {
+                    $gatewaySetting = SmsGatewaySetting::query()
+                        ->withoutGlobalScopes()
+                        ->whereNull('user_id')
+                        ->where('tenant_id', $tenantId)
+                        ->orderByDesc('id')
+                        ->first();
+                }
+                $gatewaySetting = $gatewaySetting ?: SmsGatewaySetting::query()
+                    ->withoutGlobalScopes()
+                    ->whereNull('user_id')
+                    ->whereNull('tenant_id')
+                    ->orderByDesc('id')
+                    ->first();
+                $patternId = trim((string) data_get($gatewaySetting, 'config.client_otp_pattern', ''));
             }
 
             $options = [
@@ -439,6 +559,34 @@ class ContractSigningService
                     $cfg['otp_message_template']
                 );
                 $sms = $smsManager->sendText($phone, $messageText, $options);
+            }
+
+            $sms = $sms->fresh() ?? $sms;
+
+            // SMS drivers mark the message as failed instead of throwing when
+            // the gateway is misconfigured/unreachable. Never report the code as
+            // sent (or persist an OTP record) when the gateway rejected it.
+            if (($sms->status ?? null) === SmsMessage::STATUS_FAILED || ! empty($sms->failed_at)) {
+                Log::error('[ContractSigningService] SMS OTP gateway rejected message', [
+                    'contract_id' => $contract->id,
+                    'user_id' => $user->id,
+                    'sms_message_id' => $sms->id ?? null,
+                    'error' => $sms->error ?? null,
+                ]);
+                $this->logEvent($contract, $user, ContractSignatureLog::EVENT_SIGN_REJECTED, self::STEP_OTP, 'failed', $documentHash, null, null, $sms->id ?? null, ['reason' => 'sms_dispatch_failed']);
+                return [
+                    'ok' => false,
+                    'message' => 'ارسال پیامک تأیید با خطا مواجه شد. لطفاً لحظاتی بعد مجدداً تلاش کنید.',
+                ];
+            }
+
+            // Never keep the plaintext OTP code in the persisted SMS row.
+            $this->redactOtpFromSmsMessage($sms, $code);
+
+            // Local/testing helper for E2E flows: expose the code through the
+            // cache (not the database) only while running in a dev environment.
+            if (app()->environment(['local', 'testing'])) {
+                Cache::put("contract-signing-otp-preview:{$contract->id}", $code, now()->addMinutes(5));
             }
 
             $smsMessageId = $sms->id ?? null;
@@ -598,11 +746,9 @@ class ContractSigningService
      */
     public function finalizeSignature(Contract $contract, User $user, array $state): array
     {
-        $cfg = $this->getConfig();
-        $activeSteps = $this->getActiveSteps($cfg);
         $expectedDocHash = (string) ($state['document_hash'] ?? '');
 
-        return DB::transaction(function () use ($contract, $user, $state, $cfg, $activeSteps, $expectedDocHash) {
+        return DB::transaction(function () use ($contract, $user, $state, $expectedDocHash) {
             /** @var Contract|null $locked */
             $locked = Contract::query()
                 ->whereKey($contract->id)
@@ -612,6 +758,9 @@ class ContractSigningService
             if (! $locked || ! in_array($locked->status, ['active', 'pending_signature'], true)) {
                 return ['ok' => false, 'message' => 'این قرارداد در وضعیت قابل امضا نیست یا قبلاً امضا شده است.'];
             }
+
+            $cfg = $this->getConfig($locked);
+            $activeSteps = $this->getActiveSteps($cfg);
 
             // Anti-tamper check
             $currentDocHash = $this->computeDocumentHash($locked);
@@ -644,12 +793,15 @@ class ContractSigningService
                 }
 
                 if ($key === self::STEP_HAND_SIGNATURE) {
-                    $hasValidSig = $signaturePath && $signatureHash && Storage::disk('local')->exists($signaturePath);
+                    $sigCheck = $this->validateSignatureFile($locked, $user, $signaturePath, $signatureHash);
+                    $hasValidSig = (bool) ($sigCheck['ok'] ?? false);
                     if ($required && ! $hasValidSig) {
-                        $this->logEvent($locked, $user, ContractSignatureLog::EVENT_SIGN_REJECTED, self::STEP_HAND_SIGNATURE, 'failed', $currentDocHash, null, null, null, ['reason' => 'hand_signature_required']);
+                        $this->logEvent($locked, $user, ContractSignatureLog::EVENT_SIGN_REJECTED, self::STEP_HAND_SIGNATURE, 'failed', $currentDocHash, null, null, null, ['reason' => 'hand_signature_required', 'detail' => $sigCheck['reason'] ?? null]);
                         return ['ok' => false, 'message' => 'ثبت امضای دستی داخل کادر الزامی است.'];
                     }
                     if ($hasValidSig) {
+                        // Always trust the server-computed hash of the stored file.
+                        $signatureHash = (string) $sigCheck['hash'];
                         $completedMethods[] = self::STEP_HAND_SIGNATURE;
                     }
                 }
@@ -763,7 +915,7 @@ class ContractSigningService
             return '';
         }
 
-        $cfg = $this->getConfig();
+        $cfg = $this->getConfig($contract);
         if (! $cfg['hand_embed_in_pdf']) {
             return '';
         }
@@ -809,6 +961,85 @@ class ContractSigningService
             . $sigHtml
             . "</div>"
             . "</div>";
+    }
+
+    /**
+     * Validate the hand-signature file server-side: the path must belong to
+     * this tenant/contract/user and the stored file hash must match the hash
+     * supplied by the client (when one is supplied).
+     *
+     * @return array{ok: bool, hash?: string, reason?: string}
+     */
+    protected function validateSignatureFile(Contract $contract, User $user, ?string $path, ?string $hash): array
+    {
+        if (! is_string($path) || trim($path) === '') {
+            return ['ok' => false, 'reason' => 'missing_path'];
+        }
+        if (str_contains($path, '..') || str_starts_with($path, '/') || str_contains($path, "\0") || str_contains($path, '\\')) {
+            return ['ok' => false, 'reason' => 'invalid_path'];
+        }
+
+        $tenantId = $contract->tenant_id ?? $this->currentTenantId();
+        $prefix = $tenantId
+            ? "tenants/{$tenantId}/contractforge/signatures"
+            : 'contractforge/signatures';
+        $expectedPrefix = $prefix . "/contract_{$contract->id}_u{$user->id}_";
+        if (! str_starts_with($path, $expectedPrefix)) {
+            return ['ok' => false, 'reason' => 'path_scope_mismatch'];
+        }
+
+        $expectedNamePattern = '/^contract_' . $contract->id . '_u' . $user->id . '_\d{14}_[a-z0-9]{8}\.png$/';
+        if (! preg_match($expectedNamePattern, basename($path))) {
+            return ['ok' => false, 'reason' => 'invalid_filename'];
+        }
+
+        $disk = Storage::disk('local');
+        if (! $disk->exists($path)) {
+            return ['ok' => false, 'reason' => 'missing_file'];
+        }
+
+        $bytes = $disk->get($path);
+        if (! is_string($bytes) || $bytes === '' || strlen($bytes) > self::MAX_SIGNATURE_BYTES) {
+            return ['ok' => false, 'reason' => 'invalid_size'];
+        }
+
+        $computed = hash('sha256', $bytes);
+        if (is_string($hash) && $hash !== '' && ! hash_equals($computed, $hash)) {
+            return ['ok' => false, 'reason' => 'hash_mismatch'];
+        }
+
+        return ['ok' => true, 'hash' => $computed];
+    }
+
+    /**
+     * Replace the plaintext OTP code in the persisted SMS row with a mask.
+     */
+    protected function redactOtpFromSmsMessage(?SmsMessage $sms, string $code): void
+    {
+        if (! $sms instanceof SmsMessage || $code === '') {
+            return;
+        }
+
+        try {
+            $mask = static fn ($value) => is_string($value) ? str_replace($code, '*****', $value) : $value;
+
+            $sms->message = $mask((string) $sms->message);
+            if (is_array($sms->params)) {
+                $sms->params = array_map(static fn ($p) => is_string($p) ? $mask($p) : $p, $sms->params);
+            }
+            if (is_array($sms->meta)) {
+                $meta = $sms->meta;
+                foreach (['otp', 'code'] as $key) {
+                    if (array_key_exists($key, $meta)) {
+                        $meta[$key] = '*****';
+                    }
+                }
+                $sms->meta = $meta;
+            }
+            $sms->save();
+        } catch (\Throwable) {
+            // Redaction must never break the signing flow.
+        }
     }
 
     protected function toBool($value, bool $default = false): bool

@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\ImageManager;
 use Modules\ResellerHub\App\Enums\KycSubmissionStatus;
 use Modules\ResellerHub\App\Enums\KycTier;
 use Modules\ResellerHub\App\Enums\OnboardingStep;
@@ -42,6 +44,9 @@ class KycWorkflowService
 
     private const MAX_FILE_BYTES = 4 * 1024 * 1024; // 4MB for images/PDFs
     private const MAX_VIDEO_BYTES = 25 * 1024 * 1024; // 25MB for selfie/liveness video
+    private const MAX_IMAGE_DIMENSION = 2000;
+    private const IMAGE_OPTIMIZE_MIN_BYTES = 1024 * 1024; // only optimize large images over 1MB
+    private const IMAGE_QUALITY = 85;
 
     public function __construct(
         protected OnboardingStateService $onboardingStateService,
@@ -129,34 +134,39 @@ class KycWorkflowService
         $payload = [];
         $documents = [];
 
-        foreach ($fields as $field) {
-            $name = $field->field_name;
-            $type = strtolower((string)($field->field_type ?? 'text'));
+        try {
+            foreach ($fields as $field) {
+                $name = $field->field_name;
+                $type = strtolower((string)($field->field_type ?? 'text'));
 
-            if (in_array($type, ['file', 'image', 'video'], true)) {
-                $file = $uploadedFiles[$name] ?? null;
-                if ($field->is_required && !$file instanceof UploadedFile) {
+                if (in_array($type, ['file', 'image', 'video'], true)) {
+                    $file = $uploadedFiles[$name] ?? null;
+                    if ($field->is_required && !$file instanceof UploadedFile) {
+                        throw ValidationException::withMessages([
+                            "kycFiles.{$name}" => "بارگذاری «{$field->label}» الزامی است.",
+                        ]);
+                    }
+
+                    if ($file instanceof UploadedFile) {
+                        $documents[] = $this->storePrivateDocument($tenant, $tierLevel, $name, $file, $type === 'video');
+                    }
+                    continue;
+                }
+
+                $value = $input[$name] ?? null;
+                if ($field->is_required && ($value === null || $value === '' || $value === [])) {
                     throw ValidationException::withMessages([
-                        "kycFiles.{$name}" => "بارگذاری «{$field->label}» الزامی است.",
+                        "kycForm.{$name}" => "تکمیل فیلد «{$field->label}» الزامی است.",
                     ]);
                 }
 
-                if ($file instanceof UploadedFile) {
-                    $documents[] = $this->storePrivateDocument($tenant, $tierLevel, $name, $file, $type === 'video');
+                if ($value !== null && $value !== '') {
+                    $payload[$name] = is_array($value) ? array_values($value) : trim((string)$value);
                 }
-                continue;
             }
-
-            $value = $input[$name] ?? null;
-            if ($field->is_required && ($value === null || $value === '' || $value === [])) {
-                throw ValidationException::withMessages([
-                    "kycForm.{$name}" => "تکمیل فیلد «{$field->label}» الزامی است.",
-                ]);
-            }
-
-            if ($value !== null && $value !== '') {
-                $payload[$name] = is_array($value) ? array_values($value) : trim((string)$value);
-            }
+        } catch (Throwable $e) {
+            $this->deleteStoredDocuments($documents);
+            throw $e;
         }
 
         // A stage with a mandatory contract is never auto-approved: a human must
@@ -165,7 +175,8 @@ class KycWorkflowService
             && ! $tierModel->requires_manual_review
             && empty($tierModel->required_contract_template_id);
 
-        return DB::transaction(function () use ($tenant, $actor, $tierLevel, $tierLabel, $payload, $documents, $autoApprove, $tierModel) {
+        try {
+            return DB::transaction(function () use ($tenant, $actor, $tierLevel, $tierLabel, $payload, $documents, $autoApprove, $tierModel) {
             $submission = ResellerKycSubmission::create([
                 'tenant_id' => $tenant->id,
                 'reseller_id' => $tenant->reseller_id,
@@ -218,9 +229,14 @@ class KycWorkflowService
                 $this->safeAudit('kyc_submitted', "ارسال مدارک «{$tierLabel}» توسط مستاجر #{$tenant->id}", $submission);
             }
 
-            return $submission;
-        });
+                        return $submission;
+            });
+        } catch (Throwable $e) {
+            $this->deleteStoredDocuments($documents);
+            throw $e;
+        }
     }
+
 
     public function approve(ResellerKycSubmission $submission, User $reviewer): ResellerKycSubmission
     {
@@ -287,6 +303,8 @@ class KycWorkflowService
                 'rejection_reason' => $cleanReason,
             ]);
 
+            $this->cancelLinkedContract($locked, 'kyc_rejected');
+
             $this->safeAudit('kyc_rejected', "رد سطح {$locked->tier} برای مستاجر #{$locked->tenant_id}: {$cleanReason}", $locked);
 
             return $locked->fresh();
@@ -317,6 +335,8 @@ class KycWorkflowService
                 'reviewed_at' => now(),
                 'rejection_reason' => $cleanReason,
             ]);
+
+            $this->cancelLinkedContract($locked, 'kyc_revoked');
 
             $approvedTiers = ResellerKycSubmission::query()
                 ->where('tenant_id', $tenant->id)
@@ -351,6 +371,44 @@ class KycWorkflowService
 
             return $locked->fresh();
         });
+    }
+
+    /**
+     * Cancel the contract issued for a rejected/revoked KYC submission so it
+     * cannot stay active/signable (or remain signed) after the stage is void.
+     */
+    protected function cancelLinkedContract(ResellerKycSubmission $submission, string $reason): void
+    {
+        if ($submission->contract_id === null || ! class_exists(\Modules\ContractForge\App\Models\Contract::class)) {
+            return;
+        }
+
+        $contract = \Modules\ContractForge\App\Models\Contract::withoutGlobalScopes()
+            ->whereKey($submission->contract_id)
+            ->first();
+
+        if (! $contract || $contract->status === 'cancelled') {
+            return;
+        }
+
+        $meta = is_array($contract->meta) ? $contract->meta : [];
+        $meta['cancelled_reason'] = $reason;
+        $meta['cancelled_by_kyc_submission_id'] = (int) $submission->id;
+        $meta['cancelled_at'] = now()->toIso8601String();
+
+        $contract->forceFill([
+            'status' => 'cancelled',
+            'meta' => $meta,
+        ])->save();
+
+        try {
+            if (class_exists(\Modules\ContractForge\Services\ContractWorkflowService::class)) {
+                app(\Modules\ContractForge\Services\ContractWorkflowService::class)
+                    ->fireForContract(\Modules\ContractForge\Services\ContractWorkflowService::EVENT_CONTRACT_CANCELLED, $contract);
+            }
+        } catch (Throwable $e) {
+            Log::warning('[KYC] Failed to dispatch contract cancellation workflow: ' . $e->getMessage());
+        }
     }
 
     /**
@@ -392,21 +450,114 @@ class KycWorkflowService
         };
 
         $relativePath = "kyc/tier-{$tierLevel}/" . Str::uuid()->toString() . ".{$ext}";
-        $contents = file_get_contents($file->getRealPath());
-        if ($contents === false) {
-            throw new DomainException('خواندن فایل بارگذاری‌شده با خطا مواجه شد.');
+
+        $optimized = str_starts_with($mime, 'image/')
+            ? $this->optimizeImageContent($file, $mime)
+            : null;
+
+        if ($optimized !== null) {
+            $storedSize = strlen($optimized);
+            $sha256 = hash('sha256', $optimized);
+            $stored = TenantStorage::put($relativePath, $optimized, 'local', $tenant->id);
+        } else {
+            $sourcePath = $file->getRealPath();
+            if ($sourcePath === false || !is_file($sourcePath)) {
+                throw new DomainException('خواندن فایل بارگذاری‌شده با خطا مواجه شد.');
+            }
+
+            $sha256 = (string)hash_file('sha256', $sourcePath);
+            $storedSize = (int)$file->getSize();
+            $stream = fopen($sourcePath, 'rb');
+            if ($stream === false) {
+                throw new DomainException('خواندن فایل بارگذاری‌شده با خطا مواجه شد.');
+            }
+
+            try {
+                $stored = TenantStorage::put($relativePath, $stream, 'local', $tenant->id);
+            } finally {
+                if (is_resource($stream)) {
+                    fclose($stream);
+                }
+            }
         }
 
-        TenantStorage::put($relativePath, $contents, 'local', $tenant->id);
+        if ($stored !== true) {
+            throw new DomainException('ذخیره فایل مدرک با خطا مواجه شد.');
+        }
 
         return [
             'field' => $fieldName,
             'path' => TenantStorage::path($relativePath, $tenant->id),
             'original_name' => basename($file->getClientOriginalName()),
             'mime' => $mime,
-            'size' => $size,
-            'sha256' => hash('sha256', $contents),
+            'size' => $storedSize,
+            'sha256' => $sha256,
         ];
+    }
+
+    /**
+     * Optimize only large or heavy images; small images are stored byte-for-byte unchanged.
+     * Returns null when optimization is skipped, unavailable, or fails, so the original file is stored instead.
+     */
+    protected function optimizeImageContent(UploadedFile $file, string $mime): ?string
+    {
+        if (!class_exists(ImageManager::class) || !extension_loaded('gd')) {
+            return null;
+        }
+
+        try {
+            $sourcePath = $file->getRealPath();
+            if ($sourcePath === false || !is_file($sourcePath)) {
+                return null;
+            }
+
+            $size = (int)$file->getSize();
+            $dimensions = @getimagesize($sourcePath);
+            $width = (int)($dimensions[0] ?? 0);
+            $height = (int)($dimensions[1] ?? 0);
+
+            if ($size <= self::IMAGE_OPTIMIZE_MIN_BYTES
+                && $width <= self::MAX_IMAGE_DIMENSION
+                && $height <= self::MAX_IMAGE_DIMENSION) {
+                return null;
+            }
+
+            $manager = new ImageManager(new Driver());
+            $image = $manager->read($sourcePath);
+
+            if ($image->width() > self::MAX_IMAGE_DIMENSION || $image->height() > self::MAX_IMAGE_DIMENSION) {
+                $image->scaleDown(width: self::MAX_IMAGE_DIMENSION, height: self::MAX_IMAGE_DIMENSION);
+            }
+
+            $encoded = match ($mime) {
+                'image/jpeg' => $image->toJpeg(self::IMAGE_QUALITY),
+                'image/png' => $image->toPng(),
+                'image/webp' => $image->toWebp(self::IMAGE_QUALITY),
+                default => null,
+            };
+
+            return $encoded?->toString();
+        } catch (Throwable $e) {
+            Log::warning("[KycWorkflowService] Image optimization failed: {$e->getMessage()}");
+            return null;
+        }
+    }
+
+    /** @param array<int, array<string, mixed>> $documents */
+    protected function deleteStoredDocuments(array $documents): void
+    {
+        foreach ($documents as $document) {
+            $path = (string)($document['path'] ?? '');
+            if ($path === '') {
+                continue;
+            }
+
+            try {
+                TenantStorage::disk('local')->delete($path);
+            } catch (Throwable $e) {
+                Log::warning("[KycWorkflowService] Failed to clean up document {$path}: {$e->getMessage()}");
+            }
+        }
     }
 
     protected function safeAudit(string $type, string $description, ResellerKycSubmission $submission): void

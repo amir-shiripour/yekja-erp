@@ -1,9 +1,21 @@
 import { test, expect, Page } from '@playwright/test';
+import { execSync } from 'child_process';
+import fs from 'fs';
 import path from 'path';
 
 const BASE_URL = process.env.APP_URL || 'http://crm-laravel.test';
-const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || 'admin@admin.com';
-const OUT_DIR = 'C:/Users/ASUS/.gemini/antigravity/brain/cd7ef149-3f71-4065-852a-ca51e79a15bc';
+const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || 'admin@yekja.local';
+const SLUG = 'kyc-sign-e2e';
+const TENANT_EMAIL = '09125550199@sub.crm';
+const OUT_DIR = path.resolve(process.cwd(), 'storage/app/screenshots/contract-signing-wizard');
+
+function runPhp(script: string): string {
+    return execSync(`php ${script}`, { cwd: process.cwd(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+}
+
+function setupFixture(): void {
+    runPhp('tests/e2e/support/setup-subaccount-kyc-contract.php');
+}
 
 async function drawSignatureOnCanvas(page: Page) {
     const canvas = page.locator('canvas').first();
@@ -24,74 +36,75 @@ async function drawSignatureOnCanvas(page: Page) {
     await page.waitForTimeout(250);
 }
 
-async function captureAllStepsForViewport(
-    page: Page,
-    suffix: 'desktop' | 'mobile',
-    viewport: { width: number; height: number }
-) {
-    await page.setViewportSize(viewport);
-    await page.goto(`${BASE_URL}/user/profile?active_tab=contracts`, { waitUntil: 'load' });
-
-    // Open CNT-SIGN-WIZARD-01 (contract #6)
-    await page.getByRole('button', { name: 'مطالعه و امضا' }).first().click();
-
-    // STEP 1: Checkbox
-    await expect(page.getByText('مرحله اجباری')).toBeVisible({ timeout: 15000 });
-    await page.waitForTimeout(400);
-    await page.screenshot({ path: path.join(OUT_DIR, `wizard_step1_checkbox_${suffix}.png`) });
-
-    // Check the checkbox & advance to Step 2
-    await page.locator('label:has(input.ui-cb-input)').first().click();
-    await page.getByRole('button', { name: /تأیید و مرحله بعد/ }).click();
-
-    // STEP 2: Hand Signature Canvas
-    await expect(page.locator('canvas').first()).toBeVisible({ timeout: 15000 });
-    await page.waitForTimeout(300);
-    await drawSignatureOnCanvas(page);
-    await page.screenshot({ path: path.join(OUT_DIR, `wizard_step2_canvas_${suffix}.png`) });
-
-    // Submit hand signature & advance to Step 3
-    await page.getByRole('button', { name: /ثبت امضای دستی و مرحله بعد/ }).click();
-
-    // STEP 3: SMS OTP
-    await expect(page.getByRole('button', { name: /ارسال کد پیامکی/ })).toBeVisible({ timeout: 15000 });
-    // Trigger OTP send on desktop (on mobile it may hit cooldown if <60s, both states are useful; wait briefly)
-    if (suffix === 'desktop') {
-        await page.getByRole('button', { name: /ارسال کد پیامکی/ }).click();
-        await page.waitForTimeout(1200);
-    } else {
-        await page.waitForTimeout(500);
-    }
-    await page.screenshot({ path: path.join(OUT_DIR, `wizard_step3_otp_${suffix}.png`) });
-
-    // Close modal cleanly
-    await page.locator('button[title="بستن"]').first().click();
-}
-
 test.describe('Contract Signing 3-Step Wizard Visual Capture', () => {
-    test('captures fixed settings + all 3 signing steps on desktop and mobile', async ({ page }) => {
+    test('captures settings + all 3 signing steps on desktop and mobile', async ({ page, browser }) => {
         test.setTimeout(180000);
+        fs.mkdirSync(OUT_DIR, { recursive: true });
+        setupFixture();
 
-        // Login as admin
+        // 1) Admin: tenant-level signing settings page
+        await page.setViewportSize({ width: 1440, height: 960 });
         await page.goto(
             `${BASE_URL}/_e2e/login?email=${encodeURIComponent(ADMIN_EMAIL)}&redirect=${encodeURIComponent('/user/contracts/settings')}`,
             { waitUntil: 'networkidle' }
         );
-        await expect(page).not.toHaveURL(/\/login/);
-
-        // 1. Capture fixed settings page (scroll to signing card)
-        await page.setViewportSize({ width: 1440, height: 960 });
-        await page.goto(`${BASE_URL}/user/contracts/settings`, { waitUntil: 'load' });
+        await expect(page).not.toHaveURL(/\/login/i);
+        await page.goto(`${BASE_URL}/user/contracts/settings`, { waitUntil: 'networkidle' });
+        // The settings page splits numbering and signing into two tabs.
+        await page.getByText('امضا و تأیید', { exact: true }).click();
         const signingSection = page.locator('#signingStepsSortable');
-        await expect(signingSection).toBeVisible();
+        await expect(signingSection).toBeVisible({ timeout: 10000 });
         await signingSection.scrollIntoViewIfNeeded();
         await page.waitForTimeout(350);
         await page.screenshot({ path: path.join(OUT_DIR, 'signing_settings_fixed.png') });
 
-        // 2. Capture all 3 steps on Desktop (1280x860)
-        await captureAllStepsForViewport(page, 'desktop', { width: 1280, height: 860 });
+        // 2) Tenant: issue the KYC contract and walk through the 3-step wizard
+        const tenantContext = await browser.newContext();
+        const tenantPage = await tenantContext.newPage();
+        try {
+            await tenantPage.setViewportSize({ width: 1280, height: 860 });
+            await tenantPage.goto(
+                `${BASE_URL}/${SLUG}/_e2e/login?email=${encodeURIComponent(TENANT_EMAIL)}&redirect=${encodeURIComponent('/user/profile?active_tab=kyc')}`,
+                { waitUntil: 'networkidle' }
+            );
+            await tenantPage.getByRole('button', { name: 'درخواست ارتقا' }).click();
+            const tierModal = tenantPage.getByRole('dialog').filter({ hasText: 'سطح ۳ — امضای قرارداد تکمیلی' });
+            await expect(tierModal).toBeVisible();
+            await tierModal.getByRole('button', { name: 'ارسال جهت بررسی' }).click();
+            await expect(tenantPage.getByText(/مدارک شما با موفقیت ثبت شد/).first()).toBeVisible({ timeout: 20000 });
 
-        // 3. Capture all 3 steps on Mobile (390x844)
-        await captureAllStepsForViewport(page, 'mobile', { width: 390, height: 844 });
+            await tenantPage.locator('a[data-kyc-sign-contract]').click();
+            await tenantPage.waitForLoadState('networkidle');
+            await expect(tenantPage.locator('label:has(input.ui-cb-input)')).toBeVisible({ timeout: 15000 });
+
+            // Step 1
+            await tenantPage.waitForTimeout(400);
+            await tenantPage.screenshot({ path: path.join(OUT_DIR, 'wizard_step1_checkbox_desktop.png') });
+
+            // Step 2
+            await tenantPage.locator('label:has(input.ui-cb-input)').first().click();
+            await tenantPage.locator('button[wire\\:click="completeCheckboxStep"]').click();
+            await expect(tenantPage.locator('canvas').first()).toBeVisible({ timeout: 15000 });
+            await drawSignatureOnCanvas(tenantPage);
+            await tenantPage.waitForTimeout(250);
+            await tenantPage.screenshot({ path: path.join(OUT_DIR, 'wizard_step2_canvas_desktop.png') });
+
+            // Step 3
+            await tenantPage.locator('button').filter({ hasText: /ثبت امضا.*مرحله بعد/ }).first().click();
+            const sendBtn = tenantPage.locator('button[wire\\:click="sendOtpStep"]');
+            await expect(sendBtn).toBeVisible({ timeout: 15000 });
+            await sendBtn.click();
+            await expect(tenantPage.locator('input[inputmode="numeric"]')).toHaveCount(5, { timeout: 20000 });
+            await tenantPage.waitForTimeout(300);
+            await tenantPage.screenshot({ path: path.join(OUT_DIR, 'wizard_step3_otp_desktop.png') });
+
+            await tenantPage.setViewportSize({ width: 390, height: 844 });
+            await tenantPage.waitForTimeout(300);
+            await tenantPage.screenshot({ path: path.join(OUT_DIR, 'wizard_step3_otp_mobile.png') });
+
+            await tenantPage.locator('button[title="بستن"]').first().click();
+        } finally {
+            await tenantContext.close();
+        }
     });
 });
