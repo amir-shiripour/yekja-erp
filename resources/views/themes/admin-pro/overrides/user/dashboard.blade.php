@@ -120,25 +120,22 @@
 @endphp
 
 @section('content')
-    <div x-data="dashboardManager(@js($renderList), @js($hiddenWidgets))" class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 pb-32 md:pb-8">
+    <div x-data="dashboardManager(@js($renderList), @js($hiddenWidgets))" class="max-w-screen-2xl mx-auto space-y-6 sm:space-y-8">
 
         {{-- Header Card --}}
         <header class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 p-4 sm:p-6 shadow-xs transition-all space-y-3 sm:space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-6">
                 @if($isOnboardingActive)
-                    <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                        <span class="flex items-center justify-center w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800/50 shadow-2xs shrink-0">
+                    <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+                        <span class="flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
                             <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
                             </svg>
                         </span>
                         <div class="min-w-0">
-                            <h1 class="text-sm sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight break-words">
+                            <h1 class="text-base sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight break-words">
                                 راه‌اندازی سامانه CRM
                             </h1>
-                            <p class="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 mt-0.5 break-words">
-                                مراحل اولیه راه‌اندازی و فعال‌سازی سامانه اختصاصی خود را تکمیل کنید
-                            </p>
                         </div>
                     </div>
                 @else
@@ -183,6 +180,7 @@
 
         @if($shouldRenderTourWidget)
             @livewire('resellerhub.onboarding-widget')
+            @include('resellerhub::partials.prevent-double-submit')
         @endif
 
         @if(!$isOnboardingActive)

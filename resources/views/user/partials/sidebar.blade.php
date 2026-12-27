@@ -98,8 +98,9 @@
     </button>
 </div>
 
-{{-- Tenant KYC Status Pill --}}
-@if(isset($currentTenant) && $currentTenant && class_exists(KycGateService::class))
+{{-- Tenant KYC Status Pill (admin-pro shows it inside the package box at the bottom instead) --}}
+@if(isset($currentTenant) && $currentTenant && class_exists(KycGateService::class)
+    && !($currentTenant->reseller_id && app(App\Services\ViewOverrideResolver::class)->findOverridePath('resellerhub::partials.sidebar-subscription-widget')))
     @php
         $sidebarKycGate = app(KycGateService::class);
         $sidebarKycLevel = (int) ($currentTenant->kyc_level ?? 0);

@@ -3,7 +3,6 @@
  use Modules\ResellerHub\App\Models\ResellerKycSubmission;
  use Modules\ResellerHub\App\Models\ResellerKycTier;
 @endphp
-@if ($showKycModal)
     @php
         $modalTenant = app(TenantManager::class)->getTenant();
         $tier1Fields = CustomUserField::withoutGlobalScopes()->forKycTier(1)->orderBy('sort_order')->get();
@@ -17,39 +16,32 @@
         $tier1Model = ($modalTenant && class_exists(ResellerKycTier::class))
             ? ResellerKycTier::forResellerOrSeed($modalTenant->reseller_id, true)->firstWhere('level', 1)
             : null;
-        $kycInput = 'w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 text-sm text-gray-900 dark:text-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition';
+        // what was sent last time: the newest request that carries values, else the saved profile values
+        $oldKyc = $tier1Pending || !$modalTenant || !\Illuminate\Support\Facades\Schema::hasTable('reseller_kyc_submissions') ? null
+            : ResellerKycSubmission::query()->forTenant($modalTenant->id)->where('tier', 1)->latest('id')->limit(10)->get()
+                ->first(fn ($s) => !empty($s->payload) || !empty($s->documents));
+        $oldDocs = collect($oldKyc?->documents ?? [])->map(fn ($d) => $d['field_name'] ?? $d['field'] ?? null)->filter()->all();
+        $kycValue = function ($name) use ($oldKyc, $kycForm) {
+            $value = $oldKyc?->payload[$name] ?? $kycForm[$name] ?? '';
+
+            return is_array($value) ? implode('، ', $value) : (string) $value;
+        };
+        $isNationalId = fn ($f) => in_array(strtolower((string) $f->field_name), ['national_id', 'national_code', 'melli_code', 'code_melli', 'kdmly'], true)
+            || in_array(preg_replace('/[\s\x{200c}]+/u', '', strtr((string) $f->label, ['ي' => 'ی', 'ك' => 'ک'])), ['کدملی', 'شمارهملی'], true);
+        $kycInput = 'w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 px-3.5 text-xs text-gray-900 dark:text-white placeholder:text-[11px] placeholder:text-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition py-2.5';
         $kycFile = 'w-full rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 text-xs text-gray-600 dark:text-gray-300 file:me-3 file:h-10 file:px-4 file:border-0 file:bg-indigo-50 dark:file:bg-indigo-950/60 file:text-indigo-600 dark:file:text-indigo-400 file:text-xs file:font-bold cursor-pointer';
     @endphp
-    <x-ui.modal show="true" close="$wire.closeKycModal()" max-width="max-w-xl"
+    <x-ui.modal show="$wire.showKycModal" close="$wire.showKycModal = false" max-width="max-w-xl"
                 role="dialog" aria-modal="true" aria-labelledby="kyc-step-modal-title">
-        <div class="flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-                <span class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
-                    </svg>
-                </span>
-                <div class="min-w-0">
-                    <h3 id="kyc-step-modal-title" class="text-sm sm:text-base font-black text-gray-900 dark:text-white">
-                        {{ $tier1Model?->name ?? 'احراز هویت مرحله ۱' }}
-                    </h3>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                        {{ $tier1Model?->description ?? 'اطلاعات هویتی پایه جهت تایید و فعال‌سازی سامانه' }}
-                    </p>
-                </div>
-            </div>
-            <button type="button" wire:click="closeKycModal" aria-label="بستن"
-                    class="w-8 h-8 rounded-xl flex items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer shrink-0">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M6 18L18 6M6 6l12 12"/>
-                </svg>
-            </button>
-        </div>
+        <x-ui.modal-header id="kyc-step-modal-title" close="$wire.showKycModal = false"
+                           :title="$tier1Model?->name ?? 'احراز هویت مرحله ۱'">
+            <x-slot:icon>
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            </x-slot:icon>
+        </x-ui.modal-header>
 
         @if($tier1Pending)
-            <div class="pt-6 pb-2 text-center space-y-3 border-t border-gray-100 dark:border-gray-700/60">
+            <div class="pt-2 pb-2 text-center space-y-3">
                 <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center">
                     <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round"
@@ -64,48 +56,54 @@
                     <a href="{{ route('profile.show', ['active_tab' => 'kyc']) }}"
                        class="inline-flex items-center justify-center h-11 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition-colors">مشاهده
                         وضعیت در پروفایل</a>
-                    <button type="button" wire:click="closeKycModal"
-                            class="h-11 px-5 rounded-xl bg-gray-100 dark:bg-gray-700/60 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs sm:text-sm font-bold transition-colors cursor-pointer">
-                        بستن
-                    </button>
                 </div>
             </div>
         @else
             <form method="POST" action="{{ route('tenant.kyc.submit', 1) }}" enctype="multipart/form-data"
-                  class="space-y-4 m-0 pt-4 border-t border-gray-100 dark:border-gray-700/60">
+                  class="space-y-4 m-0" data-form-errors>
                 @csrf
                 <div class="space-y-4">
                     @forelse ($tier1Fields as $field)
                         @php $fType = strtolower((string) ($field->field_type ?? 'text')); @endphp
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
-                                {{ $field->label }}
-                                @if ($field->is_required)
-                                    <span class="text-rose-500">*</span>
-                                @endif
-                            </label>
+                            <x-ui.field-label :for="'kyc-field-' . $loop->index" :required="(bool) $field->is_required">{{ $field->label }}</x-ui.field-label>
                             @if ($fType === 'video')
-                                <input type="file" name="kycFiles[{{ $field->field_name }}]"
+                                <input type="file" id="kyc-field-{{ $loop->index }}" name="kycFiles[{{ $field->field_name }}]"
                                        accept="video/mp4,video/webm,video/quicktime" capture="user"
                                        @required($field->is_required)
                                        class="{{ $kycFile }}">
                             @elseif (in_array($fType, ['file', 'image'], true))
-                                <input type="file" name="kycFiles[{{ $field->field_name }}]"
+                                <input type="file" id="kyc-field-{{ $loop->index }}" name="kycFiles[{{ $field->field_name }}]"
                                        accept="{{ $fType === 'image' ? '.jpg,.jpeg,.png,.webp' : '.jpg,.jpeg,.png,.webp,.pdf' }}"
                                        @required($field->is_required)
                                        class="{{ $kycFile }}">
                             @elseif ($fType === 'textarea')
-                                <textarea name="kycForm[{{ $field->field_name }}]" rows="2"
+                                <textarea id="kyc-field-{{ $loop->index }}" name="kycForm[{{ $field->field_name }}]" rows="2"
                                           @required($field->is_required)
-                                          class="{{ $kycInput }} resize-y">{{ $kycForm[$field->field_name] ?? '' }}</textarea>
+                                          class="{{ $kycInput }} resize-y scrollbar-thin">{{ $kycValue($field->field_name) }}</textarea>
+                            @elseif ($isNationalId($field))
+                                {{-- the visible input gets the native checks here: the component keeps the value in a hidden field --}}
+                                <div wire:ignore class="[&_input]:text-xs! [&_input]:placeholder:text-[11px]"
+                                     x-data x-init="$nextTick(() => {
+                                         const input = $el.querySelector('input[inputmode=numeric]'), field = Alpine.$data(input);
+                                         input.id = 'kyc-field-{{ $loop->index }}';
+                                         input.required = {{ $field->is_required ? 'true' : 'false' }};
+                                         Alpine.effect(() => input.setCustomValidity(field.nid && field.status !== 'valid' ? 'کد ملی معتبر نیست' : ''));
+                                     })">
+                                    <x-ui.national-id-input :label="false" name="kycForm[{{ $field->field_name }}]" :value="$kycValue($field->field_name)" :placeholder="'ورود ' . $field->label"/>
+                                </div>
                             @else
                                 <input
+                                    id="kyc-field-{{ $loop->index }}"
                                     type="{{ in_array($fType, ['number', 'date', 'email', 'tel'], true) ? $fType : 'text' }}"
                                     name="kycForm[{{ $field->field_name }}]"
-                                    value="{{ $kycForm[$field->field_name] ?? '' }}"
+                                    value="{{ $kycValue($field->field_name) }}"
                                     @required($field->is_required)
                                     class="{{ $kycInput }} h-11"
                                     placeholder="ورود {{ $field->label }}">
+                            @endif
+                            @if (in_array($field->field_name, $oldDocs, true))
+                                <p class="mt-1.5 text-[11px] text-gray-500 dark:text-gray-400">فایل این بخش قبلاً ارسال شده است.</p>
                             @endif
                         </div>
                     @empty
@@ -118,7 +116,7 @@
                     <a href="{{ route('profile.show', ['active_tab' => 'kyc']) }}"
                        class="text-center text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">مشاهده همه سطوح در پروفایل</a>
                     <div class="flex flex-col-reverse sm:flex-row sm:items-center gap-2.5">
-                        <button type="button" wire:click="closeKycModal"
+                        <button type="button" @click="$wire.showKycModal = false"
                                 class="w-full sm:w-auto h-11 px-5 rounded-xl bg-gray-100 dark:bg-gray-700/60 hover:bg-gray-200 dark:hover:bg-gray-700 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-300 transition-colors cursor-pointer">
                             انصراف
                         </button>
@@ -131,4 +129,3 @@
             </form>
         @endif
     </x-ui.modal>
-@endif

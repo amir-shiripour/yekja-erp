@@ -364,13 +364,17 @@
             </button>
         </div>
         <p class="text-xs text-gray-500 dark:text-gray-400 break-words">سامانه: <strong class="text-gray-900 dark:text-white">{{ $submission->tenant?->name ?? 'سامانه' }} — {{ $tierName }}</strong></p>
-        <form method="POST" :action="reasonAction" data-form-errors class="m-0 space-y-4">
+        <form method="POST" :action="reasonAction" x-data="{ reasonError: '' }" @reset="reasonError = ''" class="m-0 space-y-4">
             @csrf
             <div>
                 <x-ui.field-label for="kyc-rejection-reason" :required="true" tip-title="دلیل" tip="این متن برای مستاجر نمایش داده می‌شود.">دلیل</x-ui.field-label>
                 <textarea id="kyc-rejection-reason" name="rejection_reason" rows="3" required minlength="5" maxlength="1000"
+                          @input="reasonError = ''"
+                          @invalid.prevent="reasonError = $el.value.trim() ? 'دلیل باید حداقل ۵ حرف باشد.' : 'لطفاً دلیل را بنویسید.'; window.toast?.error(reasonError); $el.focus()"
+                          :aria-invalid="!!reasonError" :class="reasonError && 'border-rose-400! dark:border-rose-500!'"
                           placeholder="مثلاً: تصویر کارت ملی ناخوانا است یا ویدیو واضح نیست..."
                           class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3 text-sm text-gray-900 dark:text-white placeholder:text-xs placeholder:text-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 scrollbar-thin transition-colors"></textarea>
+                <p x-show="reasonError" x-cloak x-text="reasonError" class="mt-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400"></p>
             </div>
             <div class="flex items-center gap-2 [&>*]:flex-1 [&>*]:justify-center [&>*]:py-2.5!">
                 <x-ui.link-button tone="gray" :arrow="false" x-on:click="reasonModalOpen = false">انصراف</x-ui.link-button>

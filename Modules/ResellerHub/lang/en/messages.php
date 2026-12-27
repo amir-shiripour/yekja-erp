@@ -649,6 +649,7 @@ return [
         'step_quota_locked_cta' => 'Active Package Required (Select Plan)',
         'step_quota_locked_notice' => 'To complete step ":step" and record data, please first select an active package.',
         'skip_quota_locked_step' => 'Temporarily skip this step',
+        'step_locked' => 'This step is still locked. Please complete ":step" first.',
         'core_step_cannot_be_skipped' => 'Core system steps cannot be skipped.',
         'step_real_data_required' => 'This step requires real data activity and completes automatically upon action.',
         'step_real_data_error' => 'This step requires real data activity in the system and will complete automatically once performed.',

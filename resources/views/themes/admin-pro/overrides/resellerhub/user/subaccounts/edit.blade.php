@@ -107,7 +107,7 @@
                 </x-ui.card>
 
                 {{-- System credentials (read-only) --}}
-                <x-ui.card :title="__('اطلاعات دسترسی سیستمی (مدیریت خودکار)')" body-class="p-4 sm:p-6 flex-1">
+                <x-ui.card :title="__('دسترسی سیستمی (مدیریت خودکار)')" body-class="p-4 sm:p-6 flex-1">
                     <x-slot:icon><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['shield'] }}"/></svg></x-slot:icon>
                     <x-slot:actions><x-ui.badge :variant="$subAccount->isActive() ? 'emerald' : 'rose'" class="ms-auto">{{ $subAccount->status_label }}</x-ui.badge></x-slot:actions>
                     <dl class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs [&>div]:min-w-0 [&>div]:p-3.5 [&>div]:rounded-xl [&>div]:bg-gray-50/70 dark:[&>div]:bg-gray-900/40 [&_dt]:text-gray-500 dark:[&_dt]:text-gray-400 [&_dd]:mt-1.5 [&_dd]:font-bold [&_dd]:text-gray-900 dark:[&_dd]:text-white">
