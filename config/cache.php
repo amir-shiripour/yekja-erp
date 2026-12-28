@@ -49,6 +49,16 @@ return [
             'lock_connection' => null,
         ],
 
+        // Isolated from the default store so `cache:clear` / Cache::flush()
+        // (e.g. during theme activation) never destroys impersonation tickets
+        // or SSO login/return tokens.
+        'auth_state' => [
+            'driver' => 'database',
+            'table' => 'auth_state_cache',
+            'connection' => null,
+            'lock_connection' => null,
+        ],
+
         'file' => [
             'driver' => 'file',
             'path' => storage_path('framework/cache/data'),
