@@ -104,7 +104,7 @@ class TenantImpersonationHandshakeTest extends TestCase
     {
         $token = Str::random(64);
 
-        Cache::put('tenant_sso_' . $token, [
+        Cache::store('auth_state')->put('tenant_sso_' . $token, [
             'tenant_id' => (int) $this->tenant->id,
             'user_id' => (int) $this->target->id,
             'impersonator_id' => (int) $this->impersonator->id,
@@ -128,7 +128,7 @@ class TenantImpersonationHandshakeTest extends TestCase
         $this->assertSame((int) $this->target->id, (int) Auth::id());
         $this->assertTrue(app(ImpersonationSessionService::class)->isImpersonating(), 'The session is a managed impersonation');
         $this->assertNotContains(ImpersonationSessionService::LEGACY_COOKIE, $this->cookieNames($response));
-        $this->assertNull(Cache::get('tenant_sso_' . $token), 'The login token is single use');
+        $this->assertNull(Cache::store('auth_state')->get('tenant_sso_' . $token), 'The login token is single use');
     }
 
     public function test_login_token_from_another_browser_or_replayed_is_rejected(): void

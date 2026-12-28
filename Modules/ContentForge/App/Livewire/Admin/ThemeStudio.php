@@ -14,6 +14,7 @@ use Livewire\Component;
 use Modules\ContentForge\App\Services\ThemeResolver;
 use Modules\ContentForge\Entities\ContentSetting;
 use Modules\Settings\Entities\Setting;
+use Modules\Settings\Services\TenantSettingsService;
 use Throwable;
 
 class ThemeStudio extends Component
@@ -23,6 +24,7 @@ class ThemeStudio extends Component
     public string $activeCrmTheme = 'default';
     public bool $crmOverridesEnabled = true;
     public string $activeWebTheme = 'default';
+    public string $activePortalTheme = 'client-portal';
     public bool $showCreateThemeModal = false;
     public string $newThemeKey = '';
     public string $newThemeName = '';
@@ -123,6 +125,11 @@ class ThemeStudio extends Component
         $this->activeWebTheme = !empty($tenantWebTheme)
             ? strtolower((string)$tenantWebTheme)
             : (string)(Setting::where('key', 'app_theme')->value('value') ?? 'default');
+
+        $tenantPortalTheme = $appearance['portal_theme_key'] ?? null;
+        $this->activePortalTheme = !empty($tenantPortalTheme)
+            ? strtolower((string)$tenantPortalTheme)
+            : (string)(TenantSettingsService::get('client_portal_theme_key') ?: 'client-portal');
     }
 
     public function activateCrmTheme(string $themeKey): void
@@ -223,6 +230,38 @@ class ThemeStudio extends Component
 
         $this->syncActiveStates();
         $msg = "پوسته «{$themes[$themeKey]['name']}» برای وب‌سایت عمومی (صفحه اول) فعال شد و کش ویوها پاکسازی گردید.";
+        if (!empty($result['build_success'])) {
+            $msg .= ' همچنین استایل‌ها بیلد شدند.';
+        }
+        session()->flash('success', $msg);
+    }
+
+    public function activatePortalTheme(string $themeKey): void
+    {
+        $themeKey = strtolower(trim($themeKey));
+        $themes = app(ThemeResolver::class)->getAvailableThemes();
+
+        if (!isset($themes[$themeKey])) {
+            session()->flash('error', 'پوسته انتخاب‌شده یافت نشد.');
+            return;
+        }
+
+        if (($themes[$themeKey]['target'] ?? null) !== 'portal') {
+            session()->flash('error', "پوسته «{$themes[$themeKey]['name']}» مخصوص پورتال مشتریان نیست.");
+            return;
+        }
+
+        $resolver = app(ThemeResolver::class);
+        if ($resolver->currentTenant()) {
+            $resolver->saveTenantAppearance(['portal_theme_key' => $themeKey]);
+        } else {
+            TenantSettingsService::setGlobal('client_portal_theme_key', $themeKey);
+        }
+
+        $result = app(ThemeManager::class)->syncAndBuildAssets(!$resolver->currentTenant());
+
+        $this->syncActiveStates();
+        $msg = "پوسته «{$themes[$themeKey]['name']}» برای پورتال مشتریان فعال شد و کش ویوها پاکسازی گردید.";
         if (!empty($result['build_success'])) {
             $msg .= ' همچنین استایل‌ها بیلد شدند.';
         }

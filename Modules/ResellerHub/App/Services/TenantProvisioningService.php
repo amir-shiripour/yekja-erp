@@ -829,7 +829,7 @@ class TenantProvisioningService
     {
         $token = Str::random(64);
 
-        cache()->put("tenant_sso_{$token}", [
+        cache()->store('auth_state')->put("tenant_sso_{$token}", [
             'tenant_id' => (int)$tenant->id,
             'user_id' => (int)$user->id,
             'impersonator_id' => $impersonator?->id ?? (auth()->check() ? auth()->id() : null),

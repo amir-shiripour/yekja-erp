@@ -219,7 +219,7 @@ class TenantSsoController extends Controller
             return redirect()->route('login')->withErrors(['email' => __('resellerhub::messages.sso.missing_token')]);
         }
 
-        $returnData = Cache::pull('sso_return_' . $token);
+        $returnData = Cache::store('auth_state')->pull('sso_return_' . $token);
         $issuedAt = is_array($returnData) ? (int) ($returnData['created_at'] ?? 0) : 0;
 
         if (!is_array($returnData) || (int) ($returnData['impersonator_id'] ?? 0) <= 0 || $issuedAt <= 0
@@ -298,7 +298,7 @@ class TenantSsoController extends Controller
             ]);
         }
 
-        $ssoData = Cache::pull('tenant_sso_' . $token);
+        $ssoData = Cache::store('auth_state')->pull('tenant_sso_' . $token);
 
         if (!is_array($ssoData) || empty($ssoData['tenant_id']) || empty($ssoData['user_id'])) {
             return $expired();
@@ -341,7 +341,7 @@ class TenantSsoController extends Controller
     {
         $token = Str::random(64);
 
-        Cache::put('sso_return_' . $token, [
+        Cache::store('auth_state')->put('sso_return_' . $token, [
             'impersonator_id' => (int) $summary['impersonator_id'],
             'exited_tenant_id' => (int) $summary['tenant_id'],
             'impersonator_fingerprint' => $summary['impersonator_fingerprint'] ?? null,
