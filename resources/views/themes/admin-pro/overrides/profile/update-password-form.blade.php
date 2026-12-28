@@ -1,7 +1,7 @@
 @php
     $cardClass = "bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm mb-6";
     $headerClass = "px-6 py-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4";
-    $titleClass = "text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2";
+    $titleClass = "text-sm sm:text-base font-black text-gray-900 dark:text-white flex items-center gap-2";
 @endphp
 
 {{-- Save stays disabled until all three fields are filled --}}
@@ -9,10 +9,9 @@
       x-data="{ get ready() { return !!($wire.state.current_password && $wire.state.password && $wire.state.password_confirmation) } }">
     {{-- هدر فرم --}}
     <div class="{{ $headerClass }}">
-        <div class="flex items-center gap-1.5">
+        <div class="min-w-0">
             <h2 class="{{ $titleClass }}">{{ __('تغییر رمز عبور') }}</h2>
-            <x-ui.info-tip :title="__('تغییر رمز عبور')"
-                           :text="__('برای حفظ امنیت حساب کاربری خود، از یک رمز عبور طولانی و تصادفی استفاده کنید.')"/>
+            <p class="mt-1 text-xs leading-6 text-gray-500 dark:text-gray-400">{{ __('برای حفظ امنیت حساب کاربری خود، از یک رمز عبور طولانی و تصادفی استفاده کنید.') }}</p>
         </div>
     </div>
 

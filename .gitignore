@@ -44,3 +44,4 @@ blob-report/
 /resources/views/themes/yekja-website/partials/dev-preview-bar.blade.php
 /CLAUDE.md
 /Modules/ResellerHub/Tests/Unit/OnboardingLockedStepTest.php
+/tests/ui-regression.sh

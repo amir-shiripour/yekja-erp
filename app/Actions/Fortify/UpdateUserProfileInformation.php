@@ -21,9 +21,14 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
      */
     public function update(User $user, array $input): void
     {
+        // the profile page has no e-mail field any more: the stored address is kept, and only a changed one is validated
+        $input['email'] ??= $user->email;
+
         Validator::make($input, [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
+            'email' => $input['email'] === $user->email
+                ? []
+                : ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
             'mobile' => [
                 'nullable',
                 'string',
@@ -87,7 +92,9 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
         }
 
         if (!empty($customRules)) {
-            Validator::make($input, $customRules)->validateWithBag('updateProfileInformation');
+            // the field's own label, otherwise the message shows the raw key (custom.xxx)
+            $labels = $fields->mapWithKeys(fn ($f) => ['custom.' . $f->field_name => $f->label])->all();
+            Validator::make($input, $customRules, [], $labels)->validateWithBag('updateProfileInformation');
         }
 
         if (isset($input['photo'])) {

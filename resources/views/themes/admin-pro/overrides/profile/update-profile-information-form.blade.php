@@ -42,9 +42,9 @@
     }
 
     $inputTypes = ['text','number','email','date','datetime-local','time','month','week','url','tel','password','color','range','hidden'];
-    $cardClass = "bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm mb-6";
+    $cardClass = "bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm";
     $headerClass = "px-6 py-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4";
-    $titleClass = "text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2";
+    $titleClass = "text-sm sm:text-base font-black text-gray-900 dark:text-white flex items-center gap-2";
     $descClass = "text-xs text-gray-500 dark:text-gray-400 mt-1";
     $inputClass = "w-full rounded-xl border-gray-200 bg-gray-50 px-4 py-3 text-xs font-bold text-gray-900 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:bg-gray-800 placeholder-gray-400 dark:placeholder-gray-600";
     $labelClass = "block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2";
@@ -55,9 +55,15 @@
 @endphp
 
 {{-- Save stays disabled until state differs from the last saved snapshot and every field is valid --}}
-<form wire:submit="updateProfileInformation" class="{{ $cardClass }}"
+<form wire:submit="updateProfileInformation" class="space-y-6 mb-6"
       x-data="{ saved: JSON.stringify($wire.state), htmlInvalid: false, phoneInvalid: false,
                 get dirty() { return JSON.stringify($wire.state) !== this.saved },
+                {{-- the photo is saved on its own: reload to show it, unless that would throw away unsaved text --}}
+                photoDone(message, error = null) {
+                    if (!error && !this.dirty) return window.location.reload();
+                    this.$dispatch('profile-photo-idle');
+                    window.showToast(error ? 'error' : 'success', error || message + ' پس از ذخیره اطلاعات و بارگذاری دوباره صفحه نمایش داده می‌شود.');
+                },
                 check() { this.$nextTick(() => {
                     this.htmlInvalid = !this.$el.checkValidity();
                     const d = Alpine.$data(this.$el.querySelector('#mobile'));
@@ -65,12 +71,11 @@
                 }) } }"
       x-init="check(); $wire.on('saved', () => saved = JSON.stringify($wire.state))"
       x-on:input="check()" x-on:change="check()">
+    <div class="{{ $cardClass }}">
     {{-- هدر فرم --}}
-    <div class="{{ $headerClass }}">
+    <div class="{{ $headerClass }} rounded-t-2xl">
         <div class="flex items-center gap-1.5">
             <h2 class="{{ $titleClass }}">{{ __('resellerhub::messages.profile.personal_info_title') }}</h2>
-            <x-ui.info-tip :title="__('resellerhub::messages.profile.personal_info_title')"
-                           :text="__('resellerhub::messages.profile.personal_info_desc')"/>
         </div>
     </div>
 
@@ -82,8 +87,8 @@
             <input type="file" id="photo" class="hidden" accept="image/*" x-data
                    wire:model.live="photo"
                    x-on:profile-photo-pick.window="$el.click()"
-                   x-on:profile-photo-delete.window="$wire.deleteProfilePhoto().then(() => window.location.reload())"
-                   x-on:livewire-upload-finish="$wire.updateProfileInformation()"/>
+                   x-on:profile-photo-delete.window="$wire.deleteProfilePhoto().then(() => photoDone('عکس پروفایل حذف شد.'))"
+                   x-on:livewire-upload-finish="$wire.saveProfilePhoto().then(error => photoDone('عکس پروفایل ذخیره شد.', error))"/>
             @error('photo')
                 <div class="md:col-span-2"><x-input-error for="photo" class="text-xs text-red-500 font-bold"/></div>
             @enderror
@@ -96,40 +101,6 @@
             <input id="name" type="text" class="{{ $inputClass }}" wire:model="state.name" required autocomplete="name"
                    placeholder="{{ __('resellerhub::messages.profile.name_placeholder') }}"/>
             <x-input-error for="name" class="mt-2 text-xs text-red-500 font-bold"/>
-        </div>
-
-        <!-- Email -->
-        <div class="md:col-span-1">
-            <label for="email" class="{{ $labelClass }}">{{ __('resellerhub::messages.profile.email_label') }} <span class="text-red-500">*</span></label>
-            <div class="relative">
-                <input id="email" type="email" class="{{ $inputClass }} dir-ltr text-left !pl-11"
-                       wire:model="state.email" required autocomplete="username" placeholder="example@domain.com"/>
-                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400">
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-                    </svg>
-                </div>
-            </div>
-            <x-input-error for="email" class="mt-2 text-xs text-red-500 font-bold"/>
-
-            @if (Laravel\Fortify\Features::enabled(Laravel\Fortify\Features::emailVerification()) && ! $this->user->hasVerifiedEmail())
-                <x-ui.alert variant="warning" class="mt-3">
-                    <p class="font-medium">
-                        {{ __('resellerhub::messages.profile.email_unverified') }}
-                        <button type="button"
-                                class="underline font-bold hover:text-amber-900 dark:hover:text-amber-100 focus:outline-none"
-                                wire:click.prevent="sendEmailVerification">
-                            {{ __('resellerhub::messages.profile.resend_verification') }}
-                        </button>
-                    </p>
-                    @if ($this->verificationLinkSent)
-                        <p class="mt-2 font-bold text-emerald-600 dark:text-emerald-400">
-                            {{ __('resellerhub::messages.profile.verification_sent') }}
-                        </p>
-                    @endif
-                </x-ui.alert>
-            @endif
         </div>
 
         <!-- Mobile -->
@@ -152,7 +123,8 @@
             <div class="flex items-center gap-1.5">
                 <label class="{{ $labelTipClass }}">{{ __('resellerhub::messages.profile.roles_label') }}</label>
                 <x-ui.info-tip :title="__('resellerhub::messages.profile.roles_label')"
-                               :text="__('resellerhub::messages.profile.role_notice')"/>
+                               :text="__('resellerhub::messages.profile.role_notice')"
+                               class="[&>[role=tooltip]]:start-auto! [&>[role=tooltip]]:-end-2!"/>
             </div>
             <div class="flex flex-wrap gap-2">
                 @forelse($userRolesDisplay as $role)
@@ -163,7 +135,10 @@
             </div>
         </div>
 
-        <!-- Categorized Custom Fields Sections -->
+    </div>
+    </div>
+
+        <!-- Categorized Custom Fields Sections: one card per group -->
         @if($customFields->isNotEmpty())
             @php
                 $groupedFields = $customFields->groupBy(function($item) {
@@ -208,22 +183,20 @@
                 @php
                     $meta = $categoryMeta[$grpKey] ?? $categoryMeta['general'];
                 @endphp
-                <div class="md:col-span-2 pt-6 border-t border-gray-100 dark:border-gray-700 space-y-4">
-                    <div
-                        class="flex items-center justify-between gap-3 pb-2 border-b border-gray-100 dark:border-gray-800">
-                        <div class="flex items-center gap-2.5">
-                            <svg class="w-5 h-5 text-gray-500 dark:text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <div class="{{ $cardClass }}">
+                    <div class="{{ $headerClass }} rounded-t-2xl flex-row! items-center!">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <svg class="w-4 h-4 text-gray-500 dark:text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                                 {!! $meta['icon'] !!}
                             </svg>
-                            <h3 class="{{ $titleClass }}">{{ $meta['title'] }}</h3>
-                            <x-ui.info-tip :title="$meta['title']" :text="$meta['desc']"/>
+                            <h2 class="{{ $titleClass }}">{{ $meta['title'] }}</h2>
                         </div>
                         <x-ui.badge :variant="$meta['badge']">
                             {{ __('resellerhub::messages.profile.fields_count', ['count' => count($fieldsInGroup)]) }}
                         </x-ui.badge>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 p-6">
                         @foreach($fieldsInGroup as $field)
                             @php
                                 $existing = $customValues->get($field->field_name)?->value ?? '';
@@ -302,17 +275,6 @@
                 </div>
             @endforeach
         @endif
-    </div>
 
-    {{-- فوتر و ذخیره --}}
-    <x-ui.submit-bar :sticky="false" :showCancel="false" wireTarget="updateProfileInformation"
-                     submitDisabledExpr="!dirty || htmlInvalid || phoneInvalid"
-                     :submitLabel="__('resellerhub::messages.profile.save_changes')"
-                     :loadingLabel="__('resellerhub::messages.profile.saving')"
-                     class="rounded-none! rounded-b-2xl! border-x-0! border-b-0! shadow-none! [&>div:empty]:hidden
-                            max-sm:[&>div:last-child]:flex-col-reverse max-sm:[&>div:last-child]:items-stretch max-sm:[&>div:last-child>button]:flex-none">
-        <x-action-message class="text-xs font-bold text-emerald-600 dark:text-emerald-400 max-sm:text-center" on="saved">
-            {{ __('resellerhub::messages.profile.saved_success') }}
-        </x-action-message>
-    </x-ui.submit-bar>
+    @include('profile.partials.info-save-bar')
 </form>

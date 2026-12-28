@@ -213,6 +213,8 @@ final class ThemeManager
 
         if ($runBuild && class_exists(Process::class)) {
             $buildAttempted = true;
+            // npm run build can take longer than the default PHP execution limit.
+            @set_time_limit(0);
             $npmBinary = $this->resolveNpmBinary();
             $env = $this->getProcessEnvironment();
 
@@ -265,7 +267,125 @@ final class ThemeManager
         $fallbackDirs = PHP_OS_FAMILY === 'Windows' ? [] : ['/usr/local/bin', '/usr/bin'];
         $binary = $finder->find('npm', null, $fallbackDirs);
 
+        if (!$binary) {
+            $binary = $this->findNpmInKnownLocations();
+        }
+
         return $this->resolvedNpmBinary = $binary ?: (PHP_OS_FAMILY === 'Windows' ? 'npm.cmd' : 'npm');
+    }
+
+    /**
+     * The web server process often runs with a minimal PATH (Apache/Laragon on
+     * Windows), so `ExecutableFinder` alone is not enough to locate Node.
+     */
+    private function findNpmInKnownLocations(): ?string
+    {
+        $candidates = [];
+
+        foreach ((array) config('services.npm.extra_paths', []) as $dir) {
+            if (is_string($dir) && $dir !== '') {
+                $candidates[] = rtrim($dir, '\\/') . DIRECTORY_SEPARATOR . (PHP_OS_FAMILY === 'Windows' ? 'npm.cmd' : 'npm');
+            }
+        }
+
+        if (PHP_OS_FAMILY === 'Windows') {
+            foreach (['ProgramFiles', 'ProgramFiles(x86)', 'ProgramW6432'] as $envKey) {
+                $programFiles = getenv($envKey);
+                if (is_string($programFiles) && $programFiles !== '') {
+                    $candidates[] = rtrim($programFiles, '\\/') . '\\nodejs\\npm.cmd';
+                }
+            }
+
+            $candidates[] = 'C:\\laragon\\bin\\nodejs\\npm.cmd';
+            foreach (glob('C:\\laragon\\bin\\nodejs\\node-*\\npm.cmd') ?: [] as $match) {
+                $candidates[] = $match;
+            }
+        }
+
+        foreach (array_unique($candidates) as $candidate) {
+            if (is_file($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Are the compiled frontend assets older than any Blade/CSS/JS source?
+     *
+     * Rebuilding CSS is a global, expensive operation; theme activation should
+     * only pay for it when sources actually changed (for example after a
+     * deployment that added new utility classes to a theme override).
+     */
+    public function assetsAreStale(): bool
+    {
+        $manifest = public_path('build/manifest.json');
+
+        if (!File::exists($manifest)) {
+            return true;
+        }
+
+        $builtAt = File::lastModified($manifest);
+
+        foreach ($this->assetSourcePaths() as $path) {
+            if (File::isFile($path)) {
+                if (File::lastModified($path) > $builtAt) {
+                    return true;
+                }
+                continue;
+            }
+
+            if (!File::isDirectory($path)) {
+                continue;
+            }
+
+            try {
+                $iterator = new \RecursiveIteratorIterator(
+                    new \RecursiveCallbackFilterIterator(
+                        new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS),
+                        static function (\SplFileInfo $current): bool {
+                            return !in_array($current->getFilename(), ['node_modules', '.git', 'vendor'], true);
+                        }
+                    )
+                );
+
+                /** @var \SplFileInfo $file */
+                foreach ($iterator as $file) {
+                    if ($file->isFile() && $file->getMTime() > $builtAt) {
+                        return true;
+                    }
+                }
+            } catch (Throwable $e) {
+                // If the tree cannot be scanned, fail safe and rebuild.
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Directories whose changes can affect the compiled frontend bundle.
+     *
+     * @return array<int, string>
+     */
+    private function assetSourcePaths(): array
+    {
+        $paths = [
+            resource_path('views'),
+            resource_path('css'),
+            resource_path('js'),
+        ];
+
+        try {
+            foreach (File::directories(base_path('Modules')) as $moduleDir) {
+                $paths[] = $moduleDir . DIRECTORY_SEPARATOR . 'resources';
+            }
+        } catch (Throwable) {
+        }
+
+        return $paths;
     }
 
     /**

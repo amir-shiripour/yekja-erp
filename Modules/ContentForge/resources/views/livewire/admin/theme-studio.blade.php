@@ -1,5 +1,31 @@
-@php use Modules\ContentForge\App\Services\ThemeResolver; @endphp
+@php
+    use Modules\ContentForge\App\Services\ThemeResolver;
+    $operatorContext = app(\App\Tenancy\PlatformOperatorContext::class);
+    $inTenant = (bool) app(ThemeResolver::class)->currentTenant();
+    $tenantName = $inTenant ? ($operatorContext->currentTenant()?->name ?? '') : '';
+    // Inside a tenant only a platform super-admin (login-as) may open the
+    // super-admin Settings route; a reseller-only impersonator may not.
+    $canOpenSuperAdminSettings = !$inTenant || $operatorContext->isImpersonatingSuperAdmin();
+    $settingsUrl = url('/settings#themes');
+@endphp
 <div class="p-6 max-w-7xl mx-auto space-y-8">
+    @if($inTenant)
+        <div class="p-3.5 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/60 text-indigo-800 dark:text-indigo-200 text-xs flex items-start gap-2.5">
+            <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <div>
+                <span class="font-bold">پوستهٔ زیرمجموعهٔ «{{ $tenantName }}»</span> — تمام تغییرات این استودیو فقط برای همین سامانه ذخیره می‌شود و روی سایر مستأجرها تأثیری ندارد.
+                @if($operatorContext->isImpersonatingSuperAdmin())
+                    برای مدیریت کامل تنظیمات همین زیرمجموعه می‌توانید وارد
+                    <a href="{{ $settingsUrl }}" class="font-bold underline decoration-indigo-400 underline-offset-2">تنظیمات سیستم</a>
+                    شوید.
+                @else
+                    برای تغییر تنظیمات سراسری پلتفرم، ابتدا از نمایندگی خارج شوید.
+                @endif
+            </div>
+        </div>
+    @endif
     {{-- Header --}}
     <div
         class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-200 dark:border-gray-700 pb-5">
@@ -32,8 +58,8 @@
                 <span>پاکسازی کش و بیلد استایل‌ها</span>
             </button>
 
-            @if(!app(ThemeResolver::class)->currentTenant())
-                <a href="{{ url('/settings#themes') }}"
+            @if($canOpenSuperAdminSettings)
+                <a href="{{ $settingsUrl }}"
                    class="px-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl text-xs font-bold transition-all">
                     تنظیمات سیستم ←
                 </a>
@@ -62,8 +88,8 @@
         </div>
     @endif
 
-    {{-- Summary Banner: Clear Separation of CRM vs Public Website --}}
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    {{-- Summary Banner: Clear Separation of CRM / Public Website / Client Portal --}}
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         {{-- Active CRM Panel Theme --}}
         <div
             class="p-5 bg-white dark:bg-gray-800 border-2 border-indigo-100 dark:border-indigo-900/50 rounded-2xl shadow-xs flex flex-col justify-between gap-4">
@@ -84,18 +110,19 @@
                         </h3>
                     </div>
                 </div>
-                <span
-                    class="px-2.5 py-1 rounded-lg text-[11px] font-bold {{ $crmOverridesEnabled ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400' }}">
+                <button type="button" wire:click="toggleCrmOverrides" wire:loading.attr="disabled"
+                        title="فعال یا غیرفعال‌سازی موتور بازنویسی ویوها"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors {{ $crmOverridesEnabled ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400' : 'bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-400' }}">
                     {{ $crmOverridesEnabled ? 'بازنویسی فعال' : 'حالت پیش‌فرض هسته' }}
-                </span>
+                </button>
             </div>
             <div
                 class="flex items-center justify-between pt-3 border-t border-gray-100 dark:border-gray-700/80 text-xs">
                 <span class="text-gray-500 dark:text-gray-400">مخصوص مسیرهای داخلی پنل کاربری</span>
-                @if(!app(ThemeResolver::class)->currentTenant())
-                    <a href="{{ url('/settings#themes') }}"
+                @if($canOpenSuperAdminSettings)
+                    <a href="{{ $settingsUrl }}"
                        class="px-3 py-1.5 rounded-lg font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-900/30 dark:text-indigo-300 transition-colors">
-                        تغییر و اعمال در تنظیمات سیستم ←
+                        {{ $inTenant ? 'تنظیمات کامل این زیرمجموعه ←' : 'تغییر و اعمال در تنظیمات سیستم ←' }}
                     </a>
                 @else
                     <span
@@ -136,6 +163,31 @@
                 پیش نیاید.
             </div>
         </div>
+
+        {{-- Active Client Portal Theme --}}
+        <div
+            class="p-5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-xs flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div
+                        class="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="text-[11px] font-bold text-purple-600 dark:text-purple-400 uppercase">پورتال مشتریان (/portal)</span>
+                        <h3 class="text-base font-black text-gray-900 dark:text-white mt-0.5">
+                            پوسته فعال: <span
+                                class="font-mono text-purple-600 dark:text-purple-400">{{ $availableThemes[$activePortalTheme]['name'] ?? $activePortalTheme }}</span>
+                        </h3>
+                    </div>
+                </div>
+            </div>
+            <div class="pt-3 border-t border-gray-100 dark:border-gray-700/80 text-xs text-gray-500 dark:text-gray-400">
+                فقط پوسته‌هایی با هدف «پورتال» (target=portal) قابل انتخاب هستند.
+            </div>
+        </div>
     </div>
 
     {{-- Themes Visual Grid --}}
@@ -148,6 +200,9 @@
                 @php
                     $isCrmActive = ($activeCrmTheme === $tKey);
                     $isWebActive = ($activeWebTheme === $tKey);
+                    $isPortalActive = ($activePortalTheme === $tKey);
+                    $isCrmCapable = !in_array(($theme['target'] ?? null), ['portal', 'web'], true);
+                    $isPortalCapable = ($theme['target'] ?? null) === 'portal';
                 @endphp
                 <div
                     class="bg-white dark:bg-gray-800 rounded-2xl border {{ $isCrmActive ? 'border-indigo-500 ring-2 ring-indigo-500/20' : 'border-gray-200 dark:border-gray-700' }} p-5 shadow-xs flex flex-col justify-between gap-5 transition-all hover:shadow-md">
@@ -216,6 +271,37 @@
                                 فایل‌های اورراید ({{ $theme['total_overrides'] }})
                             </button>
                         </div>
+                        @if($isCrmCapable || !empty($theme['has_web_index']) || $isPortalCapable)
+                            <div class="grid grid-cols-1 gap-2 pt-1 border-t border-gray-100 dark:border-gray-700/60">
+                                @if($isCrmCapable)
+                                    <button type="button"
+                                            wire:click="activateCrmTheme('{{ $tKey }}')"
+                                            wire:loading.attr="disabled"
+                                            @disabled($isCrmActive)
+                                            class="px-3 py-2 rounded-xl text-[11px] font-bold transition-all flex items-center justify-center gap-1.5 {{ $isCrmActive ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 cursor-default' : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:hover:bg-indigo-900/50 dark:text-indigo-300 cursor-pointer' }}">
+                                        {{ $isCrmActive ? '✓ فعال در CRM' : 'فعال‌سازی برای پنل CRM' }}
+                                    </button>
+                                @endif
+                                @if(!empty($theme['has_web_index']))
+                                    <button type="button"
+                                            wire:click="activateWebTheme('{{ $tKey }}')"
+                                            wire:loading.attr="disabled"
+                                            @disabled($isWebActive)
+                                            class="px-3 py-2 rounded-xl text-[11px] font-bold transition-all flex items-center justify-center gap-1.5 {{ $isWebActive ? 'bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-400 cursor-default' : 'bg-white hover:bg-sky-50 border border-sky-200 text-sky-700 dark:bg-gray-800 dark:border-sky-800 dark:hover:bg-sky-950/30 dark:text-sky-300 cursor-pointer' }}">
+                                        {{ $isWebActive ? '✓ فعال در وب‌سایت' : 'فعال‌سازی برای وب‌سایت' }}
+                                    </button>
+                                @endif
+                                @if($isPortalCapable)
+                                    <button type="button"
+                                            wire:click="activatePortalTheme('{{ $tKey }}')"
+                                            wire:loading.attr="disabled"
+                                            @disabled($isPortalActive)
+                                            class="px-3 py-2 rounded-xl text-[11px] font-bold transition-all flex items-center justify-center gap-1.5 {{ $isPortalActive ? 'bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-400 cursor-default' : 'bg-white hover:bg-purple-50 border border-purple-200 text-purple-700 dark:bg-gray-800 dark:border-purple-800 dark:hover:bg-purple-950/30 dark:text-purple-300 cursor-pointer' }}">
+                                        {{ $isPortalActive ? '✓ فعال در پورتال' : 'فعال‌سازی برای پورتال مشتریان' }}
+                                    </button>
+                                @endif
+                            </div>
+                        @endif
                     </div>
                 </div>
             @endforeach

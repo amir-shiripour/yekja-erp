@@ -91,6 +91,7 @@ class Kernel extends HttpKernel
         // میدلورهای چندمستأجری
         'tenant.module' => \App\Http\Middleware\EnsureTenantHasModule::class,
         'platform.module' => \App\Http\Middleware\EnsurePlatformModuleOperator::class,
+        'platform.super-admin' => \App\Http\Middleware\EnsurePlatformSuperAdmin::class,
         'tenant.quota' => \Modules\ResellerHub\App\Http\Middleware\EnforceTenantQuotaMiddleware::class,
 
         // میدل‌ورهای سفارشی نصب‌کننده

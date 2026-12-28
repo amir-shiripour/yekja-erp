@@ -3,10 +3,12 @@
 namespace App\Providers;
 
 use App\Actions\Jetstream\DeleteUser;
+use App\Livewire\Profile\UpdateProfileInformationForm;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Jetstream\Jetstream;
 use App\Actions\Fortify\UpdateUserProfileInformation;
 use Laravel\Fortify\Fortify;
+use Livewire\Livewire;
 
 class JetstreamServiceProvider extends ServiceProvider
 {
@@ -26,6 +28,7 @@ class JetstreamServiceProvider extends ServiceProvider
         $this->configurePermissions();
 
         Jetstream::deleteUsersUsing(DeleteUser::class);
+        Livewire::component('profile.update-profile-information-form', UpdateProfileInformationForm::class);
         Fortify::updateUserProfileInformationUsing(UpdateUserProfileInformation::class);
     }
 

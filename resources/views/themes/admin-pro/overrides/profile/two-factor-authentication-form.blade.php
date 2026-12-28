@@ -1,11 +1,11 @@
 @php
     $cardClass = "bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm mb-6";
-    $headerClass = "px-6 py-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/30 flex flex-wrap items-center justify-between gap-3";
-    $titleClass = "text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2";
-    $labelClass = "block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2";
+    $headerClass = "px-6 py-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/30";
+    $titleClass = "text-sm sm:text-base font-black text-gray-900 dark:text-white flex items-center gap-2";
+    $labelClass = "block leading-6 text-xs font-bold text-gray-700 dark:text-gray-300 mb-2";
     $btnBase = "h-10 inline-flex items-center justify-center gap-2 px-5 rounded-xl text-xs font-black transition-all active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap";
     $btnPrimaryClass = "$btnBase bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-600/20";
-    $btnDangerClass = "$btnBase bg-rose-600 hover:bg-rose-700 text-white shadow-sm shadow-rose-600/20";
+    $btnDangerClass = "$btnBase bg-rose-800 hover:bg-rose-700 text-white shadow-sm shadow-rose-600/20";
     $btnSecondaryClass = "$btnBase bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 hover:text-gray-900 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white";
     $footerClass = "px-6 py-4 border-t border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/30 flex flex-wrap items-center justify-end gap-3 rounded-b-2xl";
     $tfaStatus = ! $this->enabled
@@ -17,12 +17,11 @@
 <div class="{{ $cardClass }}" x-data="{ tfaStep: 1, tfaMethod: 'qr' }">
     {{-- هدر --}}
     <div class="{{ $headerClass }}">
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center justify-between gap-3">
             <h2 class="{{ $titleClass }}">{{ __('احراز هویت دو مرحله‌ای') }}</h2>
-            <x-ui.info-tip :title="__('احراز هویت دو مرحله‌ای')"
-                           :text="__('با استفاده از احراز هویت دو مرحله‌ای، امنیت حساب خود را افزایش دهید.')"/>
+            <x-ui.badge :variant="$tfaStatus['variant']" size="md" dot class="shrink-0 max-sm:px-2! max-sm:py-0.5! max-sm:text-[10px]!">{{ $tfaStatus['label'] }}</x-ui.badge>
         </div>
-        <x-ui.badge :variant="$tfaStatus['variant']" size="md" dot>{{ $tfaStatus['label'] }}</x-ui.badge>
+        <p class="mt-3 text-xs leading-5 text-gray-500 dark:text-gray-400">{{ __('با استفاده از احراز هویت دو مرحله‌ای، امنیت حساب خود را افزایش دهید.') }}</p>
     </div>
 
     {{-- محتوا --}}
@@ -72,7 +71,7 @@
 
                     {{-- 2: connect by QR or setup key --}}
                     <div x-show="tfaStep === 2" x-cloak class="space-y-6 text-center">
-                        <h4 class="text-sm font-bold text-gray-900 dark:text-gray-100">از کدام روش برای اتصال به اپلیکیشن Authenticator استفاده می‌کنید؟</h4>
+                        <h4 class="text-sm leading-6 font-bold text-gray-900 dark:text-gray-100">از کدام روش برای اتصال به اپلیکیشن Authenticator استفاده می‌کنید؟</h4>
                         <x-ui.segmented-button model="tfaMethod" :options="['qr' => 'بارکد', 'key' => 'کلید راه‌اندازی (Setup Key)']" class="mb-"/>
                         <div x-show="tfaMethod === 'qr'" class="space-y-3">
                             <p class="{{ $labelClass }} mb-4">در Authenticator روی دکمه + بزنید و از طریق دوربین گوشی خود، کد زیر را اسکن کنید.</p>
@@ -153,7 +152,7 @@
     <div class="{{ $footerClass }}">
         @if (! $this->enabled)
             {{-- mobile: full-width, like the password card's save button --}}
-            <div class="max-sm:w-full max-sm:[&>span]:block max-sm:[&_button]:w-full">
+            <div class="max-sm:w-full max-sm:[&>span]:block max-sm:[&>span>button]:w-full">
                 <x-confirms-password wire:then="enableTwoFactorAuthentication">
                     <button type="button" wire:loading.attr="disabled" class="{{ $btnPrimaryClass }}">
                         {{ __('فعال‌سازی') }}
@@ -168,21 +167,20 @@
                     </button>
                 </x-confirms-password>
             @elseif ($showingConfirmation)
-                <div class="flex items-center grow gap-2 justify-between">
-                    <button type="button" x-show="tfaStep > 1" x-cloak x-on:click="tfaStep--" class="{{ $btnSecondaryClass }}">
+                {{-- back on the right; the step's own button sits next to cancel on the left --}}
+                    <button type="button" x-show="tfaStep > 1" x-cloak x-on:click="tfaStep--" class="{{ $btnSecondaryClass }} me-auto max-sm:flex-1">
                         <svg class="size-4 rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
                         مرحله قبل
                     </button>
-                    <button type="button" x-show="tfaStep === 1" x-on:click="tfaStep = 2" class="{{ $btnPrimaryClass }}">نصب کردم</button>
-                    <button type="button" x-show="tfaStep === 2" x-cloak x-on:click="tfaStep = 3" class="{{ $btnPrimaryClass }}">انجام دادم</button>
-                    <span x-show="tfaStep === 3" x-cloak>
+                    <button type="button" x-show="tfaStep === 1" x-on:click="tfaStep = 2" class="{{ $btnPrimaryClass }} max-sm:flex-1">نصب کردم</button>
+                    <button type="button" x-show="tfaStep === 2" x-cloak x-on:click="tfaStep = 3" class="{{ $btnPrimaryClass }} max-sm:flex-1">انجام دادم</button>
+                    <span x-show="tfaStep === 3" x-cloak class="max-sm:flex-1 max-sm:[&>span]:block max-sm:[&>span>button]:w-full">
                     <x-confirms-password wire:then="confirmTwoFactorAuthentication">
                         <button type="button" wire:loading.attr="disabled" x-bind:disabled="($wire.code || '').length < 6" class="{{ $btnPrimaryClass }}">
                             {{ __('تأیید و ذخیره') }}
                         </button>
                     </x-confirms-password>
                 </span>
-                </div>
             @else
                 <x-confirms-password wire:then="showRecoveryCodes">
                     <button type="button" class="{{ $btnSecondaryClass }}">
@@ -192,8 +190,8 @@
             @endif
 
             @if ($showingConfirmation)
-                {{-- mobile, steps 2-3: cancel gets its own full-width row under back/next --}}
-                <div x-bind:class="tfaStep > 1 && 'max-sm:w-full'" class="max-sm:[&>span]:block max-sm:[&_button]:w-full">
+                {{-- mobile: beside the button in step 1, its own full-width row under back/next in steps 2-3 --}}
+                <div x-bind:class="tfaStep > 1 ? 'max-sm:w-full' : 'max-sm:flex-1'" class="max-sm:[&>span]:block max-sm:[&>span>button]:w-full">
                     <x-confirms-password wire:then="disableTwoFactorAuthentication">
                         <button type="button" wire:loading.attr="disabled" class="{{ $btnSecondaryClass }}">
                             {{ __('انصراف') }}
