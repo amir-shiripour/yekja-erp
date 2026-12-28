@@ -1,7 +1,12 @@
 @php
     use Modules\ContentForge\App\Services\ThemeResolver;
+    $operatorContext = app(\App\Tenancy\PlatformOperatorContext::class);
     $inTenant = (bool) app(ThemeResolver::class)->currentTenant();
-    $tenantName = $inTenant ? (app(\App\Tenancy\PlatformOperatorContext::class)->currentTenant()?->name ?? '') : '';
+    $tenantName = $inTenant ? ($operatorContext->currentTenant()?->name ?? '') : '';
+    // Inside a tenant only a platform super-admin (login-as) may open the
+    // super-admin Settings route; a reseller-only impersonator may not.
+    $canOpenSuperAdminSettings = !$inTenant || $operatorContext->isImpersonatingSuperAdmin();
+    $settingsUrl = url('/settings#themes');
 @endphp
 <div class="p-6 max-w-7xl mx-auto space-y-8">
     @if($inTenant)
@@ -11,7 +16,13 @@
             </svg>
             <div>
                 <span class="font-bold">پوستهٔ زیرمجموعهٔ «{{ $tenantName }}»</span> — تمام تغییرات این استودیو فقط برای همین سامانه ذخیره می‌شود و روی سایر مستأجرها تأثیری ندارد.
-                برای تغییر پوستهٔ سراسری پلتفرم، ابتدا از نمایندگی خارج شوید.
+                @if($operatorContext->isImpersonatingSuperAdmin())
+                    برای مدیریت کامل تنظیمات همین زیرمجموعه می‌توانید وارد
+                    <a href="{{ $settingsUrl }}" class="font-bold underline decoration-indigo-400 underline-offset-2">تنظیمات سیستم</a>
+                    شوید.
+                @else
+                    برای تغییر تنظیمات سراسری پلتفرم، ابتدا از نمایندگی خارج شوید.
+                @endif
             </div>
         </div>
     @endif
@@ -47,8 +58,8 @@
                 <span>پاکسازی کش و بیلد استایل‌ها</span>
             </button>
 
-            @if(!app(ThemeResolver::class)->currentTenant())
-                <a href="{{ url('/settings#themes') }}"
+            @if($canOpenSuperAdminSettings)
+                <a href="{{ $settingsUrl }}"
                    class="px-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-xl text-xs font-bold transition-all">
                     تنظیمات سیستم ←
                 </a>
@@ -108,10 +119,10 @@
             <div
                 class="flex items-center justify-between pt-3 border-t border-gray-100 dark:border-gray-700/80 text-xs">
                 <span class="text-gray-500 dark:text-gray-400">مخصوص مسیرهای داخلی پنل کاربری</span>
-                @if(!$inTenant)
-                    <a href="{{ url('/settings#themes') }}"
+                @if($canOpenSuperAdminSettings)
+                    <a href="{{ $settingsUrl }}"
                        class="px-3 py-1.5 rounded-lg font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-900/30 dark:text-indigo-300 transition-colors">
-                        تغییر و اعمال در تنظیمات سیستم ←
+                        {{ $inTenant ? 'تنظیمات کامل این زیرمجموعه ←' : 'تغییر و اعمال در تنظیمات سیستم ←' }}
                     </a>
                 @else
                     <span

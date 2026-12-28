@@ -129,7 +129,7 @@ class ThemeStudio extends Component
         $tenantPortalTheme = $appearance['portal_theme_key'] ?? null;
         $this->activePortalTheme = !empty($tenantPortalTheme)
             ? strtolower((string)$tenantPortalTheme)
-            : (string)(TenantSettingsService::get('client_portal_theme_key') ?: 'client-portal');
+            : (string)(app(TenantSettingsService::class)->get('client_portal_theme_key') ?: 'client-portal');
     }
 
     public function activateCrmTheme(string $themeKey): void
@@ -143,6 +143,7 @@ class ThemeStudio extends Component
         }
 
         $resolver = app(ThemeResolver::class);
+        $themeManager = app(ThemeManager::class);
         if ($resolver->currentTenant()) {
             $resolver->saveTenantAppearance(['crm_theme_key' => $themeKey, 'crm_enable_overrides' => 'true']);
         } else {
@@ -150,10 +151,14 @@ class ThemeStudio extends Component
             ContentSetting::setValue('crm.enable_overrides', 'true');
         }
 
-        $result = app(ThemeManager::class)->syncAndBuildAssets(!$resolver->currentTenant());
+        // Rebuild only when sources changed since the last build; an explicit
+        // rebuild button always forces it. This also covers tenant-scoped
+        // activation, which used to skip the build entirely.
+        $result = $themeManager->syncAndBuildAssets($themeManager->assetsAreStale());
 
         $this->syncActiveStates();
-        $msg = "پوسته «{$themes[$themeKey]['name']}» با موفقیت برای کل پنل مدیریت CRM فعال شد و کش ویوها پاک گردید.";
+        $scope = $resolver->currentTenant() ? 'برای پنل مدیریت CRM این زیرمجموعه' : 'برای کل پنل مدیریت CRM';
+        $msg = "پوسته «{$themes[$themeKey]['name']}» با موفقیت {$scope} فعال شد و کش ویوها پاک گردید.";
         if (!empty($result['build_success'])) {
             $msg .= ' همچنین استایل‌ها و کامپوننت‌های جدید با موفقیت بیلد شدند.';
         }
@@ -188,8 +193,8 @@ class ThemeStudio extends Component
         } catch (\Throwable) {
         }
 
-        $inTenant = (bool) app(ThemeResolver::class)->currentTenant();
-        $result = app(ThemeManager::class)->syncAndBuildAssets(!$inTenant);
+        // An explicit rebuild always compiles assets, in tenant context too.
+        $result = app(ThemeManager::class)->syncAndBuildAssets(true);
 
         $this->syncActiveStates();
 
@@ -226,7 +231,8 @@ class ThemeStudio extends Component
             Cache::forget('app_theme');
         }
 
-        $result = app(ThemeManager::class)->syncAndBuildAssets(!$resolver->currentTenant());
+        $themeManager = app(ThemeManager::class);
+        $result = $themeManager->syncAndBuildAssets($themeManager->assetsAreStale());
 
         $this->syncActiveStates();
         $msg = "پوسته «{$themes[$themeKey]['name']}» برای وب‌سایت عمومی (صفحه اول) فعال شد و کش ویوها پاکسازی گردید.";
@@ -255,10 +261,11 @@ class ThemeStudio extends Component
         if ($resolver->currentTenant()) {
             $resolver->saveTenantAppearance(['portal_theme_key' => $themeKey]);
         } else {
-            TenantSettingsService::setGlobal('client_portal_theme_key', $themeKey);
+            app(TenantSettingsService::class)->setGlobal('client_portal_theme_key', $themeKey);
         }
 
-        $result = app(ThemeManager::class)->syncAndBuildAssets(!$resolver->currentTenant());
+        $themeManager = app(ThemeManager::class);
+        $result = $themeManager->syncAndBuildAssets($themeManager->assetsAreStale());
 
         $this->syncActiveStates();
         $msg = "پوسته «{$themes[$themeKey]['name']}» برای پورتال مشتریان فعال شد و کش ویوها پاکسازی گردید.";

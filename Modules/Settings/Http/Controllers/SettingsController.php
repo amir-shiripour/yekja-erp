@@ -35,7 +35,14 @@ class SettingsController extends Controller
 
     public function index()
     {
-        $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->allForTenant(null); // Convert to array
+        $tenantManager = app(TenantManager::class);
+        $isTenantScoped = $tenantManager->hasTenant();
+        $settingsTenant = $isTenantScoped ? $tenantManager->getTenant() : null;
+        $tenantAppearance = $isTenantScoped ? app(ThemeResolver::class)->tenantAppearance() : [];
+
+        // Tenant-aware: central requests read global values only, a request inside
+        // a tenant overlays that tenant's overrides on top of the global defaults.
+        $settings = app(\Modules\Settings\Services\TenantSettingsService::class)->all(); // Convert to array
 
         // JSON keys that need decoding
         $jsonKeys = [
@@ -199,10 +206,31 @@ class SettingsController extends Controller
                 $crmThemeKey = (string) ContentSetting::getValue('crm.theme_key', 'default');
                 $crmEnableOverrides = (string) ContentSetting::getValue('crm.enable_overrides', 'true');
             }
+            if ($isTenantScoped) {
+                if (!empty($tenantAppearance['crm_theme_key'])) {
+                    $crmThemeKey = strtolower((string) $tenantAppearance['crm_theme_key']);
+                }
+                if (array_key_exists('crm_enable_overrides', $tenantAppearance)) {
+                    $crmEnableOverrides = filter_var($tenantAppearance['crm_enable_overrides'], FILTER_VALIDATE_BOOLEAN) ? 'true' : 'false';
+                }
+            }
+        }
+
+        // The theme selects read from the tenant's appearance record first, so the
+        // page shows the same active themes as the tenant-scoped Theme Studio.
+        if ($isTenantScoped) {
+            if (!empty($tenantAppearance['web_theme_key'])) {
+                $settings['app_theme'] = strtolower((string) $tenantAppearance['web_theme_key']);
+            }
+            if (!empty($tenantAppearance['portal_theme_key'])) {
+                $settings['client_portal_theme_key'] = strtolower((string) $tenantAppearance['portal_theme_key']);
+            }
         }
 
         return view('settings::index', compact(
             'settings',
+            'isTenantScoped',
+            'settingsTenant',
             'publicRoles',
             'publicRegistrationRoles',
             'allRoles',
@@ -251,6 +279,8 @@ class SettingsController extends Controller
         }
 
         $activeTab = $request->input('active_tab');
+        $tenantManager = app(TenantManager::class);
+        $isTenantScoped = $tenantManager->hasTenant();
         $data = $request->except(['_token', 'active_tab']);
         $this->handleIdentitySealUpload($request);
         unset($data['identity_seal_signature']);
@@ -355,7 +385,18 @@ class SettingsController extends Controller
 
         $themeSyncNeeded = false;
         if (array_key_exists('crm_theme_key', $data) || array_key_exists('crm_enable_overrides', $data)) {
-            if (class_exists(ContentSetting::class)) {
+            if ($isTenantScoped) {
+                // Inside a tenant the CRM theme is a tenant-scoped appearance value;
+                // never touch the global platform ContentSetting row.
+                $appearance = [];
+                if (array_key_exists('crm_theme_key', $data)) {
+                    $appearance['crm_theme_key'] = strtolower(trim((string) $data['crm_theme_key']));
+                }
+                if (array_key_exists('crm_enable_overrides', $data)) {
+                    $appearance['crm_enable_overrides'] = filter_var($data['crm_enable_overrides'], FILTER_VALIDATE_BOOLEAN) ? 'true' : 'false';
+                }
+                app(ThemeResolver::class)->saveTenantAppearance($appearance);
+            } elseif (class_exists(ContentSetting::class)) {
                 if (isset($data['crm_theme_key'])) {
                     ContentSetting::setValue('crm.theme_key', (string) $data['crm_theme_key']);
                 }
@@ -367,13 +408,29 @@ class SettingsController extends Controller
             unset($data['crm_theme_key'], $data['crm_enable_overrides']);
         }
 
+        if ($isTenantScoped) {
+            // Keep the tenant appearance record in sync with the website/portal
+            // theme selects (the same fields Theme Studio writes).
+            $appearance = [];
+            if (array_key_exists('app_theme', $data)) {
+                $appearance['web_theme_key'] = strtolower(trim((string) $data['app_theme']));
+            }
+            if (array_key_exists('client_portal_theme_key', $data)) {
+                $appearance['portal_theme_key'] = strtolower(trim((string) $data['client_portal_theme_key']));
+            }
+            if ($appearance !== []) {
+                app(ThemeResolver::class)->saveTenantAppearance($appearance);
+            }
+        }
+
         if (array_key_exists('app_theme', $data) || array_key_exists('client_portal_theme_key', $data) || $activeTab === 'themes' || $request->input('action') === 'rebuild_theme') {
             $themeSyncNeeded = true;
         }
 
         $buildInfo = null;
         if ($themeSyncNeeded && app()->bound(ThemeManager::class)) {
-            $shouldRunBuild = $request->input('action') === 'rebuild_theme';
+            $shouldRunBuild = $request->input('action') === 'rebuild_theme'
+                || app(ThemeManager::class)->assetsAreStale();
             $buildInfo = app(ThemeManager::class)->syncAndBuildAssets($shouldRunBuild);
         }
 
@@ -465,7 +522,9 @@ class SettingsController extends Controller
                 $value = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             }
 
-            app(\Modules\Settings\Services\TenantSettingsService::class)->setGlobal($key, $value);
+            // Central writes go to the global row; inside a tenant they create a
+            // tenant-scoped override (TenantSettingsService::set()).
+            app(\Modules\Settings\Services\TenantSettingsService::class)->set($key, $value);
         }
 
         $successMsg = 'تنظیمات با موفقیت ذخیره شد.';
@@ -534,14 +593,14 @@ class SettingsController extends Controller
 
         try {
             // Delete old file
-            $oldPath = app(\Modules\Settings\Services\TenantSettingsService::class)->getForTenant(null, $key);
+            $oldPath = app(\Modules\Settings\Services\TenantSettingsService::class)->get($key);
             $this->deleteOldSettingFile($oldPath);
 
             // Upload and optimize file using FileUploadTrait
             $storedPath = $this->uploadFile($file, 'settings', 'public');
             $newPath = 'storage/' . $storedPath;
 
-            app(\Modules\Settings\Services\TenantSettingsService::class)->setGlobal($key, $newPath);
+            app(\Modules\Settings\Services\TenantSettingsService::class)->set($key, $newPath);
             Log::info("handleSettingFileUpload: File for {$key} uploaded and optimized successfully.", ['path' => $newPath]);
 
         } catch (Exception $e) {
