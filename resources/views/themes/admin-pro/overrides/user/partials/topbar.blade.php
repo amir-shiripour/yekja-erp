@@ -790,13 +790,13 @@
                 <form method="POST" action="{{ route('tenant.exit-impersonation') }}" onsubmit="window.__crmExitingImpersonation = true;" class="inline-flex">
                     @csrf
                     <button type="submit"
-                            class="max-[359px]:h-10 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-100/90 dark:bg-amber-500/20 hover:bg-amber-200 dark:hover:bg-amber-500/30 rounded-xl transition-colors border border-amber-300 dark:border-amber-600/40 shadow-sm cursor-pointer"
+                            class="max-[374px]:h-10 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-100/90 dark:bg-amber-500/20 hover:bg-amber-200 dark:hover:bg-amber-500/30 rounded-xl transition-colors border border-amber-300 dark:border-amber-600/40 shadow-sm cursor-pointer"
                             title="در حال مدیریت این سامانه به عنوان نماینده هستید. برای بازگشت کلیک کنید.">
                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                   d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
                         </svg>
-                        <span class="max-[359px]:sr-only">بازگشت به نمایندگی</span>
+                        <span class="max-[374px]:sr-only">بازگشت به نمایندگی</span>
                     </button>
                 </form>
             @endif
@@ -809,7 +809,7 @@
                         class="hidden md:inline text-sm font-bold text-gray-700 dark:text-gray-200">{{ auth()->user()->name ?? 'مدیر سیستم' }}</span>
                     {{-- admin-pro: the user's profile photo (circular, as on the profile page) --}}
                     @if(auth()->user()?->profile_photo_path)
-                        <img class="size-8 rounded-full object-cover shadow-md" src="{{ auth()->user()->profile_photo_url }}" alt="{{ auth()->user()->name }}"/>
+                        <img class="size-8 shrink-0 rounded-full object-cover shadow-md" src="{{ auth()->user()->profile_photo_url }}" alt="{{ auth()->user()->name }}"/>
                     @else
                         <div
                             class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center text-sm font-bold shadow-md">

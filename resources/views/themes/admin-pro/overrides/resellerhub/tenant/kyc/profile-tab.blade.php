@@ -85,6 +85,11 @@
             'fields' => $flds,
         ]];
     })->all();
+
+    // same look as x-ui.input / textarea; the modal fields keep native inputs because their names are Alpine-bound
+    $kycInput = 'w-full px-4 bg-gray-50/70 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 rounded-xl text-xs font-bold text-gray-900 dark:text-gray-100 placeholder:font-normal placeholder:text-gray-400 focus:bg-white dark:focus:bg-gray-900 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all';
+    $kycFile = 'w-full rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 text-xs text-gray-600 dark:text-gray-300 file:me-3 file:h-10 file:px-4 file:border-0 file:bg-indigo-50 dark:file:bg-indigo-950/60 file:text-indigo-600 dark:file:text-indigo-400 file:text-xs file:font-bold cursor-pointer';
+    $modalTitle = new \Illuminate\Support\HtmlString('<span x-text="activeTierData.name"></span>');
 @endphp
 
 <div x-show="activeTab === 'kyc'" x-cloak
@@ -95,9 +100,17 @@
         openUpgradeModal(level) {
             this.activeTierData = this.tiersMap[level] || null;
             if (this.activeTierData) this.upgradeModalOpen = true;
+        },
+        // the page behind the open window must not scroll; the gutter keeps it from shifting sideways
+        lockScroll(on) {
+            const page = document.documentElement;
+            if (on === (page.style.overflow === 'hidden')) return;
+            page.style.scrollbarGutter = on && window.innerWidth !== page.clientWidth ? 'stable' : '';
+            page.style.overflow = on ? 'hidden' : '';
         }
      }"
-     class="max-w-5xl mx-auto space-y-5">
+     x-effect="lockScroll(upgradeModalOpen)"
+     class="space-y-5">
 
     {{-- Flash Alerts --}}
     {{-- success is shown by the layout's toast --}}
@@ -118,55 +131,51 @@
         </div>
     @endif
 
-    {{-- 1. Minimal Summary Card --}}
-    <div
-        class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200/80 dark:border-gray-700/70 divide-y divide-gray-100 dark:divide-gray-700/60">
-        <div class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="space-y-1 min-w-0">
-                <div class="flex items-center gap-2.5 flex-wrap">
-                    <h2 class="text-sm font-bold text-gray-900 dark:text-white">احراز هویت سامانه</h2>
-                    <span
-                        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $currentLevel > 0 ? 'bg-emerald-50/70 text-emerald-700 border-emerald-200/70 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60' : 'bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-700/60 dark:text-gray-300 dark:border-gray-600' }}">
-                        <span
-                            class="w-1.5 h-1.5 rounded-full {{ $currentLevel > 0 ? 'bg-emerald-500' : 'bg-amber-500' }}"></span>
-                        {{ $currentTierLabel }}
-                    </span>
-                </div>
-                <p class="text-xs text-gray-500 dark:text-gray-400">با تکمیل هر سطح، امکانات مالی و عملیاتی متناظر
-                    به‌صورت خودکار فعال می‌شوند.</p>
-            </div>
+    {{-- 1. Summary --}}
+    <x-ui.card title="احراز هویت سامانه" tip="با تکمیل هر سطح، امکانات مالی و عملیاتی متناظر به‌صورت خودکار فعال می‌شوند."
+               body-class="p-4 sm:p-6 space-y-4">
+        <x-slot:actions>
+            <x-ui.badge :variant="$currentLevel > 0 ? 'success' : 'warning'" :dot="true"
+                        class="ms-auto max-w-full whitespace-normal! leading-5 wrap-anywhere">{{ $currentTierLabel }}</x-ui.badge>
+        </x-slot:actions>
 
-            <div class="w-full sm:w-44 shrink-0 space-y-1.5">
-                <div class="flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400">
-                    <span>پیشرفت کل</span>
-                    <span class="font-bold text-gray-700 dark:text-gray-200">{{ reseller_fa_num($progressPct) }}٪</span>
-                </div>
-                <div class="w-full h-1.5 rounded-full bg-gray-100 dark:bg-gray-700 overflow-hidden">
-                    <div class="h-full rounded-full bg-indigo-600 transition-all duration-300"
-                         style="width: {{ $progressPct }}%"></div>
-                </div>
+        <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+                <span>پیشرفت کل</span>
+                <span class="text-sm font-bold text-gray-900 dark:text-white">{{ reseller_fa_num($progressPct) }}٪</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-gray-100 dark:bg-gray-700 overflow-hidden">
+                <div class="h-full rounded-full bg-indigo-600 transition-all duration-300"
+                     style="width: {{ $progressPct }}%"></div>
             </div>
         </div>
 
-        {{-- Compact Capabilities Strip --}}
-        <div class="px-5 py-3.5 bg-gray-50/50 dark:bg-gray-900/20 flex flex-wrap items-center gap-2">
-            <span class="text-[11px] font-semibold text-gray-400 ml-1">وضعیت امکانات:</span>
-            @foreach($capabilitiesSummary as $cap)
-                <span
-                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-medium {{ $cap['allowed'] ? 'bg-white dark:bg-gray-800 border-gray-200/80 dark:border-gray-700 text-gray-700 dark:text-gray-200' : 'bg-transparent border-dashed border-gray-200 dark:border-gray-700 text-gray-400 dark:text-gray-500' }}">
-                    <span
-                        class="w-1.5 h-1.5 rounded-full {{ $cap['allowed'] ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-gray-600' }}"></span>
-                    <span>{{ $cap['label'] }}</span>
-                </span>
-            @endforeach
+        <div class="space-y-2">
+            <p class="text-xs text-gray-500 dark:text-gray-400">وضعیت امکانات:</p>
+            {{-- phones: equal cells in two columns --}}
+            <div class="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
+                @foreach($capabilitiesSummary as $cap)
+                    <x-ui.badge size="md" :variant="$cap['allowed'] ? 'emerald' : 'gray'" class="min-w-0 max-w-full whitespace-normal! leading-5 max-sm:py-1!">
+                        <span class="flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                @if($cap['allowed'])
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                                @else
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                                @endif
+                            </svg>
+                            <span class="min-w-0 wrap-anywhere max-sm:text-[11px]">{{ $cap['label'] }}</span>
+                        </span>
+                    </x-ui.badge>
+                @endforeach
+            </div>
         </div>
-    </div>
+    </x-ui.card>
 
     {{-- 2. Minimal Stages List --}}
-    <div
-        class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200/80 dark:border-gray-700/70 divide-y divide-gray-100 dark:divide-gray-700/60 overflow-hidden">
+    <div class="space-y-3">
         @php $prevLvl = 0; @endphp
-        @foreach($activeTiers as $tier)
+        @forelse($activeTiers as $tier)
             @php
                 $lvl = (int) $tier->level;
                 $tierSubs = $kycSubmissions->where('tier', $lvl);
@@ -183,238 +192,207 @@
             @endphp
 
             <div
-                class="p-4 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors {{ $isLocked ? 'opacity-60' : 'hover:bg-gray-50/50 dark:hover:bg-gray-900/20' }}">
-                <div class="flex items-start gap-3.5 min-w-0 flex-1">
-                    {{-- Step Indicator Circle --}}
-                    <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 border
-                        {{ $isApproved
-                            ? 'bg-emerald-50 text-emerald-600 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800'
-                            : ($isPending
-                                ? 'bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'
-                                : ($isLocked
-                                    ? 'bg-gray-50 text-gray-400 border-gray-200 dark:bg-gray-800 dark:border-gray-700'
-                                    : 'bg-indigo-50 text-indigo-600 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-400 dark:border-indigo-800')) }}">
-                        @if($isApproved)
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                 stroke-width="2.5">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                            </svg>
-                        @else
-                            {{ reseller_fa_num($lvl) }}
-                        @endif
-                    </div>
+                class="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-3 p-4 sm:p-5 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs {{ $isLocked ? 'bg-gray-50/70 dark:bg-gray-800/50' : 'bg-white dark:bg-gray-800' }}">
+                {{-- Step circle --}}
+                <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 border
+                    {{ $isApproved
+                        ? 'bg-emerald-50 text-emerald-600 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800'
+                        : ($isPending
+                            ? 'bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'
+                            : ($isLocked
+                                ? 'bg-gray-100 text-gray-400 border-gray-200 dark:bg-gray-800 dark:border-gray-700'
+                                : 'bg-indigo-50 text-indigo-600 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-400 dark:border-indigo-800')) }}">
+                    @if($isApproved)
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                             stroke-width="2.5" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                        </svg>
+                        <span class="sr-only">تایید شده</span>
+                    @else
+                        {{ reseller_fa_num($lvl) }}
+                    @endif
+                </div>
 
-                    <div class="min-w-0 flex-1 space-y-1.5">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h3 class="text-sm font-bold text-gray-900 dark:text-white">{{ $tier->name }}</h3>
+                <div class="min-w-0 self-center flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <h3 class="min-w-0 text-sm font-bold leading-6 wrap-anywhere text-gray-900 dark:text-white">{{ $tier->name }}</h3>
 
-                            @if($isApproved)
-                                <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">· تایید شده</span>
-                            @elseif($isPending)
-                                <span
-                                    class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
-                                    · <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> در حال بررسی
-                                </span>
-                            @elseif($isRejected)
-                                <span class="text-[11px] font-semibold text-rose-600 dark:text-rose-400">· رد شده</span>
-                            @elseif($isLocked)
-                                <span class="text-[11px] text-gray-400">· نیازمند تکمیل مرحله قبل</span>
-                            @endif
-                        </div>
+                    {{-- approved: the green check circle says it --}}
+                    @if($isPending)
+                        <x-ui.badge variant="warning">در حال بررسی</x-ui.badge>
+                    @elseif($isRejected)
+                        <x-ui.badge variant="danger">رد شده</x-ui.badge>
+                    @elseif($isLocked)
+                        <x-ui.badge variant="gray" class="max-w-full whitespace-normal! leading-5">نیازمند تکمیل مرحله قبل</x-ui.badge>
+                    @endif
+                </div>
 
-                        @if($tier->description)
-                            <p class="text-xs text-gray-500 dark:text-gray-400">{{ $tier->description }}</p>
-                        @endif
-
+                <div class="col-span-3 sm:col-span-2 sm:col-start-2 min-w-0 space-y-3">
                         @if($isRejected && $latestSub?->rejection_reason)
-                            <p class="text-xs text-rose-600 dark:text-rose-400 bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/60 dark:border-rose-900/50 rounded-lg px-3 py-1.5">
+                            <p class="text-xs leading-relaxed wrap-anywhere text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/30 border border-rose-200/60 dark:border-rose-900/50 rounded-xl px-3 py-2">
                                 دلیل: {{ $latestSub->rejection_reason }}
                             </p>
                         @endif
 
-                        @if($tier->required_contract_template_id)
-                            @php
-                                $tierContract = $latestSub?->contract_id ? $kycContracts->get($latestSub->contract_id) : null;
-                                $contractStatusLabels = [
-                                    'draft' => 'پیش‌نویس',
-                                    'active' => 'در انتظار امضا',
-                                    'pending_signature' => 'در انتظار امضا',
-                                    'signed' => 'امضا شده',
-                                    'cancelled' => 'لغو شده',
-                                ];
-                            @endphp
-                            <div class="flex flex-wrap items-center gap-2 text-[11px] text-gray-500 dark:text-gray-400">
-                                <span class="text-gray-400">قرارداد الزامی:</span>
-                                @if($tierContract)
-                                    <span class="px-2 py-0.5 rounded-md bg-gray-100/80 dark:bg-gray-700/60 text-gray-700 dark:text-gray-200 font-medium">
-                                        {{ $tierContract->contract_number }} — {{ $contractStatusLabels[$tierContract->status] ?? $tierContract->status }}
-                                    </span>
-                                    @if($tierContract->status !== 'signed' && \Illuminate\Support\Facades\Route::has('user.contracts.show'))
-                                        <a href="{{ route('user.contracts.show', $tierContract->id) }}"
-                                           class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold">
-                                            امضای قرارداد
-                                        </a>
-                                    @endif
-                                @else
-                                    <span>پس از ارسال درخواست، قرارداد برای امضا صادر می‌شود.</span>
+                        @php
+                            $tierUnlocks = array_diff($tier->unlocked_capabilities, $hiddenCapabilities);
+                            $tierContract = $latestSub?->contract_id ? $kycContracts->get($latestSub->contract_id) : null;
+                            $contractStatusLabels = [
+                                'draft' => 'پیش‌نویس',
+                                'active' => 'در انتظار امضا',
+                                'pending_signature' => 'در انتظار امضا',
+                                'signed' => 'امضا شده',
+                                'cancelled' => 'لغو شده',
+                            ];
+                        @endphp
+                        {{-- label column + value column, so the facts line up --}}
+                        @if($tierUnlocks || $tierFields->isNotEmpty() || $tier->required_contract_template_id)
+                            <dl class="rounded-xl bg-gray-100/80 dark:bg-gray-900/40 px-4 text-xs divide-y divide-gray-200/70 dark:divide-gray-700/60 [&>div]:grid [&>div]:gap-x-4 [&>div]:gap-y-1.5 [&>div]:py-3 sm:[&>div]:grid-cols-[6rem_minmax(0,1fr)] [&_dt]:leading-6 [&_dt]:text-gray-500 dark:[&_dt]:text-gray-400 [&_dd]:min-w-0">
+                                @if($tierUnlocks)
+                                    <div>
+                                        <dt>باز شدن:</dt>
+                                        <dd class="flex flex-wrap items-center gap-1.5">
+                                            @foreach($tierUnlocks as $ck)
+                                                <x-ui.badge class="max-w-full whitespace-normal! wrap-anywhere">{{ $capLabels[$ck] ?? $ck }}</x-ui.badge>
+                                            @endforeach
+                                        </dd>
+                                    </div>
                                 @endif
-                            </div>
+
+                                @if($tierFields->isNotEmpty())
+                                    <div>
+                                        <dt>مدارک:</dt>
+                                        <dd class="font-bold leading-6 wrap-anywhere text-gray-700 dark:text-gray-200">{{ $tierFields->map(fn($f) => $f->label)->implode('، ') }}</dd>
+                                    </div>
+                                @endif
+
+                                @if($tier->required_contract_template_id)
+                                    <div>
+                                        <dt>قرارداد الزامی:</dt>
+                                        <dd class="flex flex-wrap items-center gap-2 leading-6 text-gray-700 dark:text-gray-200">
+                                            @if($tierContract)
+                                                <span class="min-w-0 wrap-anywhere font-bold">{{ $tierContract->contract_number }} — {{ $contractStatusLabels[$tierContract->status] ?? $tierContract->status }}</span>
+                                                @if($tierContract->status !== 'signed' && \Illuminate\Support\Facades\Route::has('user.contracts.show'))
+                                                    <x-ui.link-button :href="route('user.contracts.show', $tierContract->id)" :arrow="false">امضای قرارداد</x-ui.link-button>
+                                                @endif
+                                            @else
+                                                <span>پس از ارسال درخواست، قرارداد برای امضا صادر می‌شود.</span>
+                                            @endif
+                                        </dd>
+                                    </div>
+                                @endif
+                            </dl>
+                        @endif
+                </div>
+
+                {{-- Action + remaining attempts (pending / locked are already said by the badge) --}}
+                @if(!$isPending && !$isLocked && !($isApproved && $attemptsExhausted))
+                    {{-- top-left corner of the card --}}
+                    <div class="col-start-3 row-start-1 self-start flex flex-col items-end gap-1.5">
+                        @if($attemptsExhausted && !$isApproved)
+                            <x-ui.badge variant="danger" class="max-sm:max-w-28 whitespace-normal! leading-5">سقف ارسال تکمیل شد</x-ui.badge>
+                        @elseif($isApproved)
+                            <x-ui.link-button tone="gray" :arrow="false" class="max-sm:hidden" x-on:click="openUpgradeModal({{ $lvl }})">ویرایش مدارک</x-ui.link-button>
+                            <x-ui.kebab-menu class="sm:hidden" size="sm" label="گزینه‌های {{ $tier->name }}">
+                                <x-portal.dropdown-item icon="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                                                        x-on:click="openUpgradeModal({{ $lvl }})">ویرایش مدارک</x-portal.dropdown-item>
+                            </x-ui.kebab-menu>
+                        @else
+                            <x-ui.link-button variant="solid" :arrow="false" x-on:click="openUpgradeModal({{ $lvl }})">{{ $isRejected ? 'ارسال مجدد' : 'درخواست ارتقا' }}</x-ui.link-button>
                         @endif
 
-                        {{-- Compact Meta Row: Unlocks + Required Fields --}}
-                        <div
-                            class="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
-                            @if(!empty(array_diff($tier->unlocked_capabilities, $hiddenCapabilities)))
-                                <span class="inline-flex items-center gap-1 flex-wrap">
-                                    <span class="text-gray-400">باز شدن:</span>
-                                    @foreach(array_diff($tier->unlocked_capabilities, $hiddenCapabilities) as $ck)
-                                        <span
-                                            class="px-2 py-0.5 rounded-md bg-gray-100/80 dark:bg-gray-700/60 text-gray-700 dark:text-gray-200 font-medium">
-                                            {{ $capLabels[$ck] ?? $ck }}
-                                        </span>
-                                    @endforeach
-                                </span>
-                            @endif
-
-                            @if($tierFields->isNotEmpty())
-                                <span class="inline-flex items-center gap-1 flex-wrap">
-                                    <span class="text-gray-400">مدارک:</span>
-                                    <span>{{ $tierFields->map(fn($f) => $f->label)->implode('، ') }}</span>
-                                </span>
-                            @endif
-                        </div>
+                        @if($remainingAttempts !== null && !$attemptsExhausted && !$isApproved)
+                            <span class="max-sm:max-w-24 text-end text-[11px] leading-5 text-gray-400 font-medium">
+                                {{ reseller_fa_num($remainingAttempts) }} فرصت ارسال باقی‌مانده
+                            </span>
+                        @endif
                     </div>
-                </div>
-
-                {{-- Compact Action Button + Remaining Attempts Counter --}}
-                <div class="shrink-0 flex flex-col sm:items-end justify-center gap-1.5">
-                    @if($isPending)
-                        <span
-                            class="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50 text-amber-700 dark:text-amber-300 text-xs font-semibold">
-                            در انتظار تایید
-                        </span>
-                    @elseif($isLocked)
-                        <span
-                            class="px-3 py-1.5 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200/70 dark:border-gray-700 text-gray-400 text-xs font-medium">
-                            قفل شده
-                        </span>
-                    @elseif($attemptsExhausted && !$isApproved)
-                        <span
-                            class="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-800/50 text-rose-700 dark:text-rose-300 text-xs font-semibold">
-                            سقف ارسال تکمیل شد
-                        </span>
-                    @elseif($isApproved)
-                        @if(!$attemptsExhausted)
-                            <button type="button" @click="openUpgradeModal({{ $lvl }})"
-                                    class="px-3.5 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-semibold transition-colors cursor-pointer">
-                                ویرایش مدارک
-                            </button>
-                        @endif
-                    @else
-                        <button type="button" @click="openUpgradeModal({{ $lvl }})"
-                                class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer">
-                            {{ $isRejected ? 'ارسال مجدد' : 'درخواست ارتقا' }}
-                        </button>
-                    @endif
-
-                    @if($remainingAttempts !== null && !$isLocked && !$isPending && !$attemptsExhausted && !$isApproved)
-                        <span class="text-[11px] text-gray-400 font-medium">
-                            {{ reseller_fa_num($remainingAttempts) }} فرصت ارسال باقی‌مانده
-                        </span>
-                    @endif
-                </div>
+                @endif
             </div>
-        @endforeach
+        @empty
+            <x-ui.empty-state title="سطحی برای احراز هویت تعریف نشده است" description=""/>
+        @endforelse
     </div>
 
-    {{-- Minimal Upgrade / Edit Modal --}}
-    <div x-show="upgradeModalOpen" x-cloak class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
-        <div class="fixed inset-0 bg-gray-900/50 backdrop-blur-xs" @click="upgradeModalOpen = false"></div>
-        <div class="flex min-h-screen items-center justify-center p-4">
-            <template x-if="activeTierData">
-                <div
-                    class="relative w-full max-w-lg rounded-2xl bg-white dark:bg-gray-800 border border-gray-200/80 dark:border-gray-700 shadow-xl overflow-hidden text-right">
-                    <div
-                        class="px-5 py-4 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between gap-3">
-                        <div class="min-w-0">
-                            <h3 class="text-sm font-bold text-gray-900 dark:text-white truncate"
-                                x-text="activeTierData.name"></h3>
-                            <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 truncate"
-                               x-text="activeTierData.description || 'تکمیل اطلاعات و مدارک موردنیاز'"></p>
-                        </div>
-                        <button type="button" @click="upgradeModalOpen = false"
-                                class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer">
-                            ✕
-                        </button>
+    {{-- Upgrade / edit window --}}
+    <x-ui.modal show="upgradeModalOpen" close="upgradeModalOpen = false" max-width="max-w-xl"
+                role="dialog" aria-modal="true" aria-labelledby="kyc-tab-modal-title">
+        <template x-if="activeTierData">
+            <div class="space-y-4">
+                <x-ui.modal-header id="kyc-tab-modal-title" close="upgradeModalOpen = false" :title="$modalTitle">
+                    <x-slot:icon>
+                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                    </x-slot:icon>
+                </x-ui.modal-header>
+
+                <form method="POST" :action="activeTierData.action" enctype="multipart/form-data"
+                      class="space-y-4 m-0" data-form-errors>
+                    @csrf
+                    <div class="space-y-4">
+                        <template x-if="activeTierData.fields.length === 0">
+                            <p class="text-xs leading-relaxed text-gray-500 dark:text-gray-400 text-center py-4">با تایید دکمه زیر، درخواست این مرحله
+                                ثبت می‌شود.</p>
+                        </template>
+
+                        <template x-for="fld in activeTierData.fields" :key="fld.field_name">
+                            <div class="min-w-0">
+                                <label class="block mb-2 text-xs font-bold leading-5 wrap-anywhere text-gray-700 dark:text-gray-300">
+                                    <span x-text="fld.label"></span>
+                                    <span x-show="fld.is_required" class="text-rose-500">*</span>
+                                </label>
+
+                                <template x-if="fld.field_type === 'video'">
+                                    <div>
+                                        <input type="file" :name="`kycFiles[${fld.field_name}]`"
+                                               accept="video/mp4,video/webm,video/quicktime" capture="user"
+                                               :required="fld.is_required" :aria-label="fld.label"
+                                               class="{{ $kycFile }}">
+                                        <p class="text-[11px] leading-5 text-gray-400 mt-1.5">ویدیو MP4 / WEBM / MOV (حداکثر ۲۵
+                                            مگابایت)</p>
+                                    </div>
+                                </template>
+
+                                <template x-if="fld.field_type === 'image' || fld.field_type === 'file'">
+                                    <div>
+                                        <input type="file" :name="`kycFiles[${fld.field_name}]`"
+                                               :accept="fld.field_type === 'image' ? '.jpg,.jpeg,.png,.webp' : '.jpg,.jpeg,.png,.webp,.pdf'"
+                                               :required="fld.is_required" :aria-label="fld.label"
+                                               class="{{ $kycFile }}">
+                                        <p class="text-[11px] leading-5 text-gray-400 mt-1.5"
+                                           x-text="fld.field_type === 'image' ? 'تصویر JPG / PNG / WEBP (حداکثر ۴ مگابایت)' : 'تصویر یا PDF (حداکثر ۴ مگابایت)'"></p>
+                                    </div>
+                                </template>
+
+                                <template x-if="fld.field_type === 'textarea'">
+                                    <textarea :name="`kycForm[${fld.field_name}]`" rows="3"
+                                              :required="fld.is_required" x-text="fld.value" :aria-label="fld.label"
+                                              class="{{ $kycInput }} block py-2.5 leading-6 scrollbar-thin"></textarea>
+                                </template>
+
+                                <template x-if="!['video', 'image', 'file', 'textarea'].includes(fld.field_type)">
+                                    <input
+                                        :type="['number','date','email','tel'].includes(fld.field_type) ? fld.field_type : 'text'"
+                                        :name="`kycForm[${fld.field_name}]`" :value="fld.value"
+                                        :required="fld.is_required" :aria-label="fld.label"
+                                        class="{{ $kycInput }} h-11">
+                                </template>
+                            </div>
+                        </template>
                     </div>
 
-                    <form method="POST" :action="activeTierData.action" enctype="multipart/form-data">
-                        @csrf
-                        <div class="p-5 space-y-4 max-h-[65vh] overflow-y-auto">
-                            <template x-if="activeTierData.fields.length === 0">
-                                <p class="text-xs text-gray-500 text-center py-4">با تایید دکمه زیر، درخواست این مرحله
-                                    ثبت می‌شود.</p>
-                            </template>
+                    <div class="pt-4 flex items-center sm:justify-end gap-2.5 border-t border-gray-100 dark:border-gray-700/60">
+                        <button type="button" @click="upgradeModalOpen = false"
+                                class="flex-1 sm:flex-none h-11 px-5 rounded-xl bg-gray-100 dark:bg-gray-700/60 hover:bg-gray-200 dark:hover:bg-gray-700 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-300 transition-colors cursor-pointer">
+                            انصراف
+                        </button>
+                        <button type="submit"
+                                class="flex-1 sm:flex-none h-11 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
+                                x-text="activeTierData.requires_manual_review ? 'ارسال جهت بررسی' : 'ثبت و تایید'"></button>
+                    </div>
+                </form>
+            </div>
+        </template>
+    </x-ui.modal>
 
-                            <template x-for="fld in activeTierData.fields" :key="fld.field_name">
-                                <div class="space-y-1.5">
-                                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300">
-                                        <span x-text="fld.label"></span>
-                                        <span x-show="fld.is_required" class="text-rose-500">*</span>
-                                    </label>
-
-                                    <template x-if="fld.field_type === 'video'">
-                                        <div>
-                                            <input type="file" :name="`kycFiles[${fld.field_name}]`"
-                                                   accept="video/mp4,video/webm,video/quicktime" capture="user"
-                                                   :required="fld.is_required"
-                                                   class="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900 text-xs">
-                                            <p class="text-[11px] text-gray-400 mt-1">ویدیو MP4 / WEBM / MOV (حداکثر ۲۵
-                                                مگابایت)</p>
-                                        </div>
-                                    </template>
-
-                                    <template x-if="fld.field_type === 'image' || fld.field_type === 'file'">
-                                        <div>
-                                            <input type="file" :name="`kycFiles[${fld.field_name}]`"
-                                                   :accept="fld.field_type === 'image' ? '.jpg,.jpeg,.png,.webp' : '.jpg,.jpeg,.png,.webp,.pdf'"
-                                                   :required="fld.is_required"
-                                                   class="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900 text-xs">
-                                            <p class="text-[11px] text-gray-400 mt-1"
-                                               x-text="fld.field_type === 'image' ? 'تصویر JPG / PNG / WEBP (حداکثر ۴ مگابایت)' : 'تصویر یا PDF (حداکثر ۴ مگابایت)'"></p>
-                                        </div>
-                                    </template>
-
-                                    <template x-if="fld.field_type === 'textarea'">
-                                        <textarea :name="`kycForm[${fld.field_name}]`" rows="2"
-                                                  :required="fld.is_required" x-text="fld.value"
-                                                  class="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900 text-xs focus:bg-white focus:border-indigo-500 outline-none"></textarea>
-                                    </template>
-
-                                    <template x-if="!['video', 'image', 'file', 'textarea'].includes(fld.field_type)">
-                                        <input
-                                            :type="['number','date','email','tel'].includes(fld.field_type) ? fld.field_type : 'text'"
-                                            :name="`kycForm[${fld.field_name}]`" :value="fld.value"
-                                            :required="fld.is_required"
-                                            class="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900 text-xs font-medium focus:bg-white focus:border-indigo-500 outline-none">
-                                    </template>
-                                </div>
-                            </template>
-                        </div>
-
-                        <div
-                            class="px-5 py-3.5 bg-gray-50/70 dark:bg-gray-900/40 border-t border-gray-100 dark:border-gray-700 flex items-center justify-end gap-2">
-                            <button type="button" @click="upgradeModalOpen = false"
-                                    class="px-3.5 py-2 rounded-xl text-gray-600 dark:text-gray-300 hover:bg-gray-200/60 dark:hover:bg-gray-700 text-xs font-semibold cursor-pointer">
-                                انصراف
-                            </button>
-                            <button type="submit"
-                                    class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"
-                                    x-text="activeTierData.requires_manual_review ? 'ارسال جهت بررسی' : 'ثبت و تایید'"></button>
-                        </div>
-                    </form>
-                </div>
-            </template>
-        </div>
-    </div>
+    <x-ui.form-errors />
+    @include('resellerhub::partials.prevent-double-submit')
 </div>

@@ -87,7 +87,9 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
         }
 
         if (!empty($customRules)) {
-            Validator::make($input, $customRules)->validateWithBag('updateProfileInformation');
+            // the field's own label, otherwise the message shows the raw key (custom.xxx)
+            $labels = $fields->mapWithKeys(fn ($f) => ['custom.' . $f->field_name => $f->label])->all();
+            Validator::make($input, $customRules, [], $labels)->validateWithBag('updateProfileInformation');
         }
 
         if (isset($input['photo'])) {

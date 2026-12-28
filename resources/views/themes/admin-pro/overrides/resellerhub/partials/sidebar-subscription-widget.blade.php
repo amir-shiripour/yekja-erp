@@ -30,13 +30,14 @@
             'bg-indigo-50/60 dark:bg-indigo-950/40 border-indigo-100 dark:border-indigo-800/60' => $hasActivePlan,
             'bg-amber-50/60 dark:bg-amber-950/30 border-amber-200/80 dark:border-amber-800/60' => !$hasActivePlan,
         ])>
-            <div class="flex items-center justify-between gap-2">
-                <span class="flex items-center gap-1.5 min-w-0">
+            {{-- a short name sits beside the label, a long one takes its own line and is clamped there --}}
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="flex items-center gap-1.5 whitespace-nowrap">
                     <span @class(['w-2 h-2 rounded-full shrink-0', 'bg-emerald-500' => $hasActivePlan, 'bg-amber-500' => !$hasActivePlan])></span>
-                    <span class="text-[11px] font-bold text-gray-700 dark:text-gray-300 truncate">{{ $hasActivePlan ? 'پکیج فعلی سامانه:' : 'وضعیت پکیج:' }}</span>
+                    <span class="text-[11px] font-bold text-gray-700 dark:text-gray-300">{{ $hasActivePlan ? 'پکیج فعلی سامانه:' : 'وضعیت پکیج:' }}</span>
                 </span>
-                <x-ui.badge :variant="$hasActivePlan ? 'indigo' : 'warning'" class="min-w-0 max-w-[55%]" :title="$pkgName">
-                    <span class="truncate">{{ $hasActivePlan ? $pkgName : 'فاقد پکیج فعال' }}</span>
+                <x-ui.badge :variant="$hasActivePlan ? 'indigo' : 'warning'" class="max-w-full whitespace-normal! [&>span]:min-w-0" :title="$pkgName">
+                    <x-ui.clamp text-class="leading-5" chevron-class="text-current opacity-70">{{ $hasActivePlan ? $pkgName : 'فاقد پکیج فعال' }}</x-ui.clamp>
                 </x-ui.badge>
             </div>
 
