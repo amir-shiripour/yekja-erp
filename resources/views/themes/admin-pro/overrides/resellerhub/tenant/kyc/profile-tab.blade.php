@@ -250,7 +250,12 @@
                                         {{ $tierContract->contract_number }} — {{ $contractStatusLabels[$tierContract->status] ?? $tierContract->status }}
                                     </span>
                                     @if($tierContract->status !== 'signed' && \Illuminate\Support\Facades\Route::has('user.contracts.show'))
-                                        <a href="{{ route('user.contracts.show', $tierContract->id) }}"
+                                        {{-- The signing wizard lives in the profile contracts tab; link straight
+                                             into it and auto-open this contract's modal. Linking to the read-only
+                                             show route also got blocked by the module quota middleware for
+                                             KYC-only tenants (no contractforge package) and bounced to the tour. --}}
+                                        <a href="{{ route('profile.show', ['active_tab' => 'contracts', 'sign_contract' => $tierContract->id]) }}"
+                                           data-kyc-sign-contract="{{ $tierContract->id }}"
                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold">
                                             امضای قرارداد
                                         </a>

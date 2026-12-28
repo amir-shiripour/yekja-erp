@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Auth;
 
+use App\Auth\AuthMethod;
 use App\Auth\OtpService;
 use App\Auth\PostAuthRedirector;
 use App\Auth\RegistrationSettings;
@@ -161,6 +162,21 @@ class UnifiedAuth extends Component
             return;
         }
 
+        // A phone number is an OTP identity, never a password identity. If a
+        // failed Fortify attempt flashed a mobile number, send the visitor back
+        // to the identifier step in OTP mode instead of trapping them on a
+        // password form whose password they were never given.
+        if (AuthMethod::requiresOtp($identifier)) {
+            $this->identifier = MobileNumber::normalize($identifier);
+            $this->mode = 'otp';
+            $this->step = 'identifier';
+            $this->error = $message !== ''
+                ? $message
+                : 'ورود با شماره موبایل با کد پیامکی انجام می‌شود. لطفاً «ادامه» را بزنید تا کد تایید ارسال شود.';
+
+            return;
+        }
+
         $this->identifier = $identifier;
         $this->mode = 'password';
         $this->step = 'password';
@@ -231,14 +247,20 @@ class UnifiedAuth extends Component
         $this->identifier = $mobile;
         $this->isNew = PostAuthRedirector::findUserByMobile($mobile) === null;
 
+        // When SMS login is available a mobile number ALWAYS means OTP sign-in:
+        // never fall back to the password form. Workspace / sub-account admins
+        // are provisioned with a random password they were never shown, so a
+        // password prompt for their phone strands them at the login screen.
         if (!$this->smsAvailable) {
             if ($this->passwordAvailable) {
+                // SMS is switched off platform-wide: password is the only path
+                // left, so keep the legacy fallback for existing accounts.
                 $this->mode = 'password';
                 $this->step = 'password';
                 return;
             }
 
-            $this->error = 'ورود پیامکی در این سامانه فعال نیست.';
+            $this->error = 'ورود پیامکی در این سامانه فعال نیست. لطفاً با پشتیبانی تماس بگیرید.';
             return;
         }
 
@@ -250,6 +272,7 @@ class UnifiedAuth extends Component
             return;
         }
 
+        $this->mode = 'otp';
         $this->devHint = $result['dev_hint'] ?? null;
         $this->resendIn = (int) ($result['retry_after'] ?? 0);
         $this->sentCount++;
@@ -485,6 +508,18 @@ class UnifiedAuth extends Component
         }
 
         $this->resetFeedback();
+
+        // A mobile number is an OTP identity; never switch it to the password
+        // form. Password sign-in is reserved for e-mail identifiers.
+        if (AuthMethod::requiresOtp($this->identifier)) {
+            $this->identifier = '';
+            $this->mode = 'otp';
+            $this->step = 'identifier';
+            $this->notice = 'ورود با شماره موبایل با کد پیامکی است. برای ورود با رمز عبور، ایمیل خود را وارد کنید.';
+
+            return;
+        }
+
         $this->mode = 'password';
         $this->step = 'password';
     }
@@ -613,13 +648,11 @@ class UnifiedAuth extends Component
 
     protected function smsEnabled(): bool
     {
-        return class_exists(\Modules\Sms\Entities\SmsOtp::class)
-            && function_exists('get_setting')
-            && get_setting('auth_sms_enabled', '0') === '1';
+        return AuthMethod::smsEnabled();
     }
 
     protected function passwordEnabled(): bool
     {
-        return !function_exists('get_setting') || get_setting('auth_password_enabled', '1') === '1';
+        return AuthMethod::passwordEnabled();
     }
 }
