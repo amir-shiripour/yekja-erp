@@ -103,40 +103,6 @@
             <x-input-error for="name" class="mt-2 text-xs text-red-500 font-bold"/>
         </div>
 
-        <!-- Email -->
-        <div class="md:col-span-1">
-            <label for="email" class="{{ $labelClass }}">{{ __('resellerhub::messages.profile.email_label') }} <span class="text-red-500">*</span></label>
-            <div class="relative">
-                <input id="email" type="email" class="{{ $inputClass }} dir-ltr text-left !pl-11"
-                       wire:model="state.email" required autocomplete="username" placeholder="example@domain.com"/>
-                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400">
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-                    </svg>
-                </div>
-            </div>
-            <x-input-error for="email" class="mt-2 text-xs text-red-500 font-bold"/>
-
-            @if (Laravel\Fortify\Features::enabled(Laravel\Fortify\Features::emailVerification()) && ! $this->user->hasVerifiedEmail())
-                <x-ui.alert variant="warning" class="mt-3">
-                    <p class="font-medium">
-                        {{ __('resellerhub::messages.profile.email_unverified') }}
-                        <button type="button"
-                                class="underline font-bold hover:text-amber-900 dark:hover:text-amber-100 focus:outline-none"
-                                wire:click.prevent="sendEmailVerification">
-                            {{ __('resellerhub::messages.profile.resend_verification') }}
-                        </button>
-                    </p>
-                    @if ($this->verificationLinkSent)
-                        <p class="mt-2 font-bold text-emerald-600 dark:text-emerald-400">
-                            {{ __('resellerhub::messages.profile.verification_sent') }}
-                        </p>
-                    @endif
-                </x-ui.alert>
-            @endif
-        </div>
-
         <!-- Mobile -->
         {{-- phone-input's operator/hint line is hidden (only its error stays); the format rule is the label's info-tip --}}
         <div class="md:col-span-1">

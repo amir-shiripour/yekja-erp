@@ -267,7 +267,7 @@
                 @endphp
 
                 {{-- اعلانات با به‌روزرسانی آنی و زنده --}}
-                <div class="relative" x-data="{
+                <div class="relative max-sm:static" x-data="{
                     open: false,
                     unreadCount: {{ $unreadNotificationsCount }},
                     notifications: {{ Js::from($initialNotifications) }},
@@ -542,7 +542,7 @@
                          x-transition:leave="transition ease-in duration-100"
                          x-transition:leave-start="opacity-100 translate-y-0 scale-100"
                          x-transition:leave-end="opacity-0 translate-y-2 scale-95"
-                         class="absolute left-0 mt-3 w-80 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-2xl overflow-hidden z-50">
+                         class="absolute left-0 mt-3 w-80 max-sm:inset-x-4 max-sm:top-full max-sm:mt-1 max-sm:w-auto bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-2xl overflow-hidden z-50">
 
                         <div
                             class="px-4 py-3 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-gray-50/50 dark:bg-gray-900/30">
@@ -746,7 +746,7 @@
                 $topbarBrandTitle = $topbarTenant ? ($topbarTenant->getBranding('brand_title') ?: $topbarTenant->name) : null;
             @endphp
             @if(!empty($topbarSupportPhone) || !empty($topbarSupportEmail))
-                <div class="relative" x-data="{ supportOpen: false }">
+                <div class="relative max-sm:static" x-data="{ supportOpen: false }">
                     <button @click="supportOpen = !supportOpen"
                             class="p-2 rounded-xl bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 hover:text-indigo-600 dark:text-gray-400 dark:hover:text-indigo-400 transition-colors border border-transparent dark:border-gray-700"
                             title="پشتیبانی سامانه">
@@ -763,45 +763,38 @@
                          x-transition:leave="transition ease-in duration-100"
                          x-transition:leave-start="opacity-100 translate-y-0 scale-100"
                          x-transition:leave-end="opacity-0 translate-y-2 scale-95"
-                         class="absolute left-0 mt-3 w-64 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-xl p-4 text-xs z-50 space-y-2.5">
+                         class="absolute left-0 mt-3 w-64 max-sm:inset-x-4 max-sm:top-full max-sm:mt-1 max-sm:w-auto bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-xl p-4 text-xs z-50 space-y-2.5">
                         <div
                             class="font-bold text-gray-900 dark:text-white pb-2 border-b border-gray-100 dark:border-gray-700">
                             پشتیبانی {{ $topbarBrandTitle }}
                         </div>
                         @if(!empty($topbarSupportPhone))
-                            <div class="flex items-center justify-between text-gray-600 dark:text-gray-300">
+                            <div class="flex items-center justify-between gap-3 text-gray-600 dark:text-gray-300 [&>span]:shrink-0">
                                 <span>شماره تماس:</span>
                                 <a href="tel:{{ $topbarSupportPhone }}"
                                    class="font-bold text-indigo-600 dark:text-indigo-400 dir-ltr hover:underline">{{ $topbarSupportPhone }}</a>
                             </div>
                         @endif
                         @if(!empty($topbarSupportEmail))
-                            <div class="flex items-center justify-between text-gray-600 dark:text-gray-300">
+                            <div class="flex items-center justify-between gap-3 text-gray-600 dark:text-gray-300 [&>span]:shrink-0">
                                 <span>ایمیل پشتیبانی:</span>
                                 <a href="mailto:{{ $topbarSupportEmail }}"
-                                   class="font-bold text-indigo-600 dark:text-indigo-400 dir-ltr hover:underline truncate max-w-[130px]">{{ $topbarSupportEmail }}</a>
+                                   class="font-bold text-indigo-600 dark:text-indigo-400 dir-ltr hover:underline min-w-0 wrap-anywhere text-end">{{ $topbarSupportEmail }}</a>
                             </div>
                         @endif
                     </div>
                 </div>
             @endif
 
-            @if(($impersonating ?? false) && Route::has('tenant.exit-impersonation'))
-                <form method="POST" action="{{ route('tenant.exit-impersonation') }}" onsubmit="window.__crmExitingImpersonation = true;" class="inline-flex">
-                    @csrf
-                    <button type="submit"
-                            class="max-[374px]:h-10 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-100/90 dark:bg-amber-500/20 hover:bg-amber-200 dark:hover:bg-amber-500/30 rounded-xl transition-colors border border-amber-300 dark:border-amber-600/40 shadow-sm cursor-pointer"
-                            title="در حال مدیریت این سامانه به عنوان نماینده هستید. برای بازگشت کلیک کنید.">
-                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                  d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
-                        </svg>
-                        <span class="max-[374px]:sr-only">بازگشت به نمایندگی</span>
-                    </button>
-                </form>
-            @endif
-
             {{-- منوی کاربر --}}
+            @php
+                // the settings page this user may open; none = no link
+                $settingsUrl = match (true) {
+                    Route::has('settings.index') && auth()->user()->hasRole('super-admin') => route('settings.index'),
+                    Route::has('reseller.settings.index') && auth()->user()->can('resellerhub.view') && auth()->user()->can('resellerhub.settings.manage') => route('reseller.settings.index'),
+                    default => null,
+                };
+            @endphp
             <div class="relative" x-data="{open:false}">
                 <button @click="open=!open"
                         class="flex items-center gap-2 p-1.5 pr-3 rounded-xl bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors border border-transparent dark:border-gray-700">
@@ -834,7 +827,6 @@
 
                     <div class="px-4 py-3 mb-2 bg-gray-50 dark:bg-gray-900/50 rounded-xl">
                         <p class="text-sm font-bold text-gray-900 dark:text-white">{{ auth()->user()->name ?? 'مدیر سیستم' }}</p>
-                        <p class="text-xs text-gray-500 truncate">{{ auth()->user()->email ?? 'admin@example.com' }}</p>
                     </div>
 
                     <a href="{{ route('profile.show') }}"
@@ -846,7 +838,8 @@
                         پروفایل کاربری
                     </a>
 
-                    <a href="#"
+                    @if($settingsUrl)
+                    <a href="{{ $settingsUrl }}"
                        class="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-900/30 dark:hover:text-indigo-400 rounded-lg transition-colors">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -856,15 +849,15 @@
                         </svg>
                         تنظیمات
                     </a>
-
+                    @endif
 
                     @if(($impersonating ?? false) && Route::has('tenant.exit-impersonation'))
                         <div class="h-px bg-gray-100 dark:bg-gray-700 my-1 mx-2"></div>
                         <form method="POST" action="{{ route('tenant.exit-impersonation') }}" onsubmit="window.__crmExitingImpersonation = true;">
                             @csrf
                             <button type="submit"
-                                    class="w-full flex items-center gap-2 px-3 py-2 text-sm font-bold text-amber-600 dark:text-amber-500 bg-amber-50 dark:bg-amber-500/10 hover:bg-amber-100 dark:hover:bg-amber-500/20 rounded-lg transition-colors cursor-pointer">
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    class="w-full flex items-center gap-2 px-3 py-2 text-sm font-medium text-amber-600 dark:text-amber-500 bg-amber-50 dark:bg-amber-500/10 hover:bg-amber-100 dark:hover:bg-amber-500/20 rounded-lg transition-colors cursor-pointer">
+                                <svg class="size-3.5 mx-px shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                           d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
                                 </svg>
@@ -874,20 +867,39 @@
                     @endif
 
                     <div class="h-px bg-gray-100 dark:bg-gray-700 my-1 mx-2"></div>
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button
-                            class="w-full flex items-center gap-2 px-3 py-2 text-sm font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-lg transition-colors">
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <button type="button" @click="open = false; $dispatch('confirm-logout')"
+                            class="w-full flex items-center gap-2 px-3 py-2 text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-lg transition-colors">
+                            <svg class="size-3.5 mx-px shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                       d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
                             </svg>
                             خروج از حساب
                         </button>
-                    </form>
                 </div>
             </div>
 
         </div>
+    </div>
+
+    {{-- logout confirm; opened with $dispatch('confirm-logout') from the user menu and the profile page --}}
+    <div x-data="{ logoutOpen: false, leaving: false }" x-on:confirm-logout.window="logoutOpen = true" x-on:keydown.escape.window="logoutOpen = false">
+        <template x-teleport="body">
+            <x-ui.modal show="logoutOpen" close="logoutOpen = false" panel-class="text-center" role="dialog" aria-modal="true" aria-labelledby="logout-modal-title">
+                <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                </div>
+                <div>
+                    <h3 id="logout-modal-title" class="text-sm font-black text-gray-900 dark:text-white">خروج از حساب</h3>
+                    <p class="text-xs leading-6 text-gray-500 dark:text-gray-400 mt-1">آیا می‌خواهید از حساب کاربری خود خارج شوید؟</p>
+                </div>
+                <form method="POST" action="{{ route('logout') }}" x-on:submit="leaving = true" class="flex items-center justify-center gap-2.5 pt-2">
+                    @csrf
+                    <button type="button" x-on:click="logoutOpen = false"
+                            class="max-sm:flex-1 px-5 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-700/60 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-bold transition-colors cursor-pointer">انصراف</button>
+                    <button type="submit" :disabled="leaving"
+                            class="max-sm:flex-1 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold transition-colors cursor-pointer">بله، خارج شوم</button>
+                </form>
+            </x-ui.modal>
+        </template>
     </div>
 </header>

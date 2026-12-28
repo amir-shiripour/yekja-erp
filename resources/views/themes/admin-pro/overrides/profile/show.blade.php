@@ -46,8 +46,15 @@
 
     <div class="mx-auto max-w-full space-y-6"
          x-data="{
+             mobileHome: window.innerWidth < 768 && !new URLSearchParams(window.location.search).get('active_tab') && !window.location.hash.replace('#', '') && !@js(session()->has('active_tab')),
              openTab(tab) {
                  this.activeTab = tab;
+                 this.mobileHome = false;
+                 window.scrollTo({ top: 0 });
+             },
+             backToList() {
+                 this.mobileHome = true;
+                 history.replaceState(null, '', window.location.pathname);
                  window.scrollTo({ top: 0 });
              },
              activeTab: (function() {
@@ -80,15 +87,19 @@
                  if (target && target !== this.activeTab) {
                      this.activeTab = target;
                  }
-                 syncUrl(this.activeTab);
+                 if (!this.mobileHome) syncUrl(this.activeTab);
 
                  this.$watch('activeTab', (val) => {
                      syncUrl(val);
+                 });
+                 this.$watch('mobileHome', (home) => {
+                     if (!home) syncUrl(this.activeTab);
                  });
                  window.addEventListener('hashchange', () => {
                      const h = window.location.hash.replace('#', '');
                      if (h && validTabs.includes(h)) {
                          this.activeTab = h;
+                         this.mobileHome = false;
                      }
                  });
              }
@@ -97,9 +108,22 @@
             <div class="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4 md:gap-6">
 
                 {{-- Avatar + name --}}
-                <div class="flex items-center gap-4 min-w-0 max-md:w-full">
+                <div class="flex items-center gap-4 min-w-0 max-md:w-full" x-bind:class="!mobileHome && 'max-md:gap-1'">
+                    <button type="button" x-show="!mobileHome" x-cloak x-on:click="backToList()"
+                            class="md:hidden flex size-9 shrink-0 items-center justify-center text-gray-600 dark:text-gray-300 cursor-pointer"
+                            aria-label="بازگشت" title="بازگشت">
+                        <svg class="size-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                        </svg>
+                    </button>
+                    {{-- mobile inner pages: the tab's title replaces the photo + name --}}
+                    <div x-show="!mobileHome" x-cloak class="md:hidden flex flex-wrap items-center gap-x-1.5 gap-y-2 min-w-0">
+                        <h1 class="text-base font-bold text-gray-900 dark:text-white"
+                            x-text="@js(collect($profileTabs)->map(fn ($t) => $t['label']))[activeTab] ?? ''"></h1>
+                    </div>
                     {{-- Photo menu: picking/deleting is done by the info form (Livewire) through window events --}}
-                    <div class="relative shrink-0"
+                    {{-- Photo menu: picking/deleting is done by the info form (Livewire) through window events --}}
+                    <div class="relative shrink-0" x-bind:class="!mobileHome && 'max-md:hidden'"
                          x-data="{ photoDeleteOpen: false, photoBusy: false }"
                          x-on:livewire-upload-start.window="$event.target.id === 'photo' && (photoBusy = true)"
                          x-on:livewire-upload-error.window="$event.target.id === 'photo' && (photoBusy = false)"
@@ -179,7 +203,7 @@
                     @endif
                     </div>
 
-                    <div class="min-w-0">
+                    <div class="min-w-0" x-bind:class="!mobileHome && 'max-md:hidden'">
                         <div class="flex flex-wrap items-center gap-2">
                             <h1 class="text-lg md:text-xl font-bold text-gray-900 dark:text-white wrap-anywhere">{{ $user->name }}</h1>
                         </div>
@@ -209,8 +233,8 @@
                     </div>
                 </div>
 
-                {{-- Tab nav: one row of fixed width; the rest is reached by swiping or with the edge arrows --}}
-                <div class="relative w-full xl:w-auto xl:max-w-[34rem] 2xl:max-w-[45rem] min-w-0 shrink-0"
+                {{-- Tab nav (phones use the list below + the back button): one row of fixed width; the rest is reached by swiping or with the edge arrows --}}
+                <div class="max-md:hidden relative w-full xl:w-auto xl:max-w-[34rem] 2xl:max-w-[45rem] min-w-0 shrink-0"
                      x-data="{
                          before: false, after: false,
                          measure() {
@@ -230,11 +254,11 @@
                     <div x-ref="bar" x-on:scroll.passive="measure()"
                          class="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-xl bg-gray-100/90 dark:bg-gray-800/90 border border-gray-200/60 dark:border-gray-700/60">
                         <x-ui.segmented-button model="activeTab" size="lg" :options="$profileTabOptions"
-                                               class="w-max! min-w-full flex-nowrap! border-0! bg-transparent! [&>button]:shrink-0! [&>button]:whitespace-nowrap max-md:[&>button]:min-h-8! max-md:[&>button]:px-2.5! max-md:[&>button]:py-1! max-md:[&>button]:text-xs!"/>
+                                               class="w-max! min-w-full flex-nowrap! border-0! bg-transparent! [&>button]:shrink-0! [&>button]:whitespace-nowrap"/>
                     </div>
                     @foreach([['before', -1, 'start-0 rounded-s-xl', 'M9 5l7 7-7 7', 'بخش‌های قبلی'], ['after', 1, 'end-0 rounded-e-xl', 'M15 19l-7-7 7-7', 'بخش‌های بعدی']] as [$side, $dir, $pos, $d, $label])
                         <button type="button" x-show="{{ $side }}" x-cloak x-transition.opacity x-on:click="move({{ $dir }})" tabindex="-1" aria-label="{{ $label }}"
-                                class="absolute inset-y-px {{ $pos }} flex w-7 md:w-9 items-center justify-center bg-gray-100/95 dark:bg-gray-800/95 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 cursor-pointer">
+                                class="absolute inset-y-px {{ $pos }} flex w-9 items-center justify-center bg-gray-100/95 dark:bg-gray-800/95 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 cursor-pointer">
                             <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $d }}"/></svg>
                         </button>
                     @endforeach
@@ -242,7 +266,33 @@
             </div>
         </div>
 
-        <div>
+        {{-- mobile: settings-style list of tabs --}}
+        <nav x-show="mobileHome" x-cloak class="md:hidden rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm divide-y divide-gray-100 dark:divide-gray-700/70 overflow-hidden" aria-label="بخش‌های پروفایل">
+            @foreach($profileTabs as $tabKey => $tab)
+                <button type="button" x-on:click="openTab(@js($tabKey))"
+                        class="flex w-full items-center gap-3 px-4 py-3.5 text-start active:bg-gray-50 dark:active:bg-gray-700/50 cursor-pointer">
+                    <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">{!! $tabIcon($tab['d']) !!}</span>
+                    <span class="flex-1 min-w-0 truncate text-sm font-bold text-gray-800 dark:text-gray-100">{{ $tab['label'] }}</span>
+                    @if(!empty($tab['badge']))
+                        <x-ui.badge variant="amber" size="sm">{{ str_replace(range(0, 9), ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'], (string) $tab['badge']) }}</x-ui.badge>
+                    @endif
+                    <svg class="size-4 shrink-0 text-gray-400 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                </button>
+            @endforeach
+        </nav>
+
+        {{-- mobile: logout as its own one-row card --}}
+        <div x-show="mobileHome" x-cloak
+              class="md:hidden rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+            <button type="button" x-on:click="$dispatch('confirm-logout')" class="flex w-full items-center gap-3 px-4 py-3.5 text-start active:bg-rose-50 dark:active:bg-rose-950/30 cursor-pointer">
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400">
+                    <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                </span>
+                <span class="flex-1 text-sm font-bold text-rose-600 dark:text-rose-400">خروج از حساب</span>
+            </button>
+        </div>
+
+        <div x-bind:class="mobileHome && 'max-md:hidden'">
 
             {{-- احراز هویت چندمرحله‌ای مستاجر --}}
             @if(app(TenantManager::class)->hasTenant() && view()->exists('resellerhub::tenant.kyc.profile-tab'))
