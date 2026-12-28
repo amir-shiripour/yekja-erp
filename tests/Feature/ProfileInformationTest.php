@@ -33,4 +33,20 @@ class ProfileInformationTest extends TestCase
         $this->assertEquals('Test Name', $user->fresh()->name);
         $this->assertEquals('test@example.com', $user->fresh()->email);
     }
+
+    public function test_profile_can_be_saved_without_an_email_field(): void
+    {
+        // a stored address that no longer passes validation must not block the save either
+        $this->actingAs($user = User::factory()->create(['email' => 'not-an-address']));
+
+        foreach ([['name' => 'First'], ['name' => 'Second', 'email' => 'not-an-address']] as $state) {
+            Livewire::test(UpdateProfileInformationForm::class)
+                ->set('state', $state)
+                ->call('updateProfileInformation')
+                ->assertHasNoErrors();
+
+            $this->assertEquals($state['name'], $user->fresh()->name);
+            $this->assertEquals('not-an-address', $user->fresh()->email);
+        }
+    }
 }

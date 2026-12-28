@@ -177,7 +177,8 @@ final class ImpersonationSessionService
 
         $request = request();
 
-        if (!hash_equals($expectedUa, md5((string) $request->userAgent()))) {
+        // Local only: the browser's phone view changes the user agent and would end the login-as session.
+        if (!app()->isLocal() && !hash_equals($expectedUa, md5((string) $request->userAgent()))) {
             return false;
         }
 

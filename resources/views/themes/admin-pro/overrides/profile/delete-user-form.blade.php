@@ -1,8 +1,8 @@
 @php
     $cardClass = "bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm mb-6";
     $headerClass = "flex flex-wrap items-center justify-between gap-3 rounded-t-2xl";
-    $titleClass = "text-sm font-bold text-red-700 dark:text-red-400 flex items-center gap-2";
-    $btnDangerClass = "h-10 inline-flex items-center justify-center gap-2 px-5 rounded-xl text-xs font-black transition-all active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap bg-rose-600 hover:bg-rose-700 text-white shadow-sm shadow-rose-600/20";
+    $titleClass = "text-sm sm:text-base font-black text-red-700 dark:text-red-400 flex items-center gap-2";
+    $btnDangerClass = "h-10 inline-flex items-center justify-center gap-2 px-5 rounded-xl text-xs font-black transition-all active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap bg-rose-800 hover:bg-rose-900 text-white shadow-sm";
     $footerClass = "px-6 py-4 border-t border-gray-100 dark:border-gray-700 flex items-center gap-3 rounded-b-2xl max-sm:flex-col max-sm:items-stretch";
 @endphp
 
@@ -59,7 +59,7 @@
                     {{ __('انصراف و بازگشت') }}
                 </button>
                 <button type="button" wire:click="deleteUser" wire:loading.attr="disabled"
-                        class="h-10 px-5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-black cursor-pointer">
+                        class="h-10 px-5 rounded-xl bg-rose-800 hover:bg-rose-900 disabled:opacity-60 text-white text-xs font-black cursor-pointer">
                     {{ __('حذف دائمی حساب') }}
                 </button>
             </div>
