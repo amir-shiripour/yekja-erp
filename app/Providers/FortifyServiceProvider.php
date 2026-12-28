@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
+use App\Auth\AuthMethod;
 use App\Actions\Fortify\UpdateUserProfileInformation;
 use App\Auth\CentralSessionCleaner;
 use App\Auth\PostAuthRedirector;
@@ -48,27 +49,39 @@ class FortifyServiceProvider extends ServiceProvider
 
         // Allow login with email or mobile
         Fortify::authenticateUsing(function (Request $request) {
-            $smsEnabled = function_exists('get_setting') && get_setting('auth_sms_enabled', '0') === '1';
-            $passwordEnabled = function_exists('get_setting') && get_setting('auth_password_enabled', '1') === '1';
-
-            // اگر ورود پیامکی فعال بوده و ورود با رمز عبور توسط مدیریت غیرفعال شده باشد
-            if ($smsEnabled && !$passwordEnabled) {
-                session()->flash('auth.failed_login_email', trim((string) $request->email));
-                session()->flash('auth.failed_login_message', 'ورود با رمز عبور غیرفعال است. لطفاً با کد پیامکی وارد شوید.');
-
-                return null;
-            }
+            $smsEnabled = AuthMethod::smsEnabled();
+            $passwordEnabled = AuthMethod::passwordEnabled();
 
             $input = trim((string) $request->email);
             $email = Str::lower($input);
             $mobile = MobileNumber::normalize($input);
             $isMobile = MobileNumber::isMobile($mobile);
 
+            // A phone number is an OTP identity, never a password identity.
+            // Even if someone POSTs a phone number to the password form, refuse
+            // password authentication and point them back to the OTP flow.
+            if ($smsEnabled && $isMobile) {
+                session()->flash('auth.failed_login_email', $input);
+                session()->flash('auth.failed_login_message', 'ورود با شماره موبایل فقط با کد پیامکی انجام می‌شود. لطفاً شماره موبایل خود را وارد کرده و «ادامه» را بزنید.');
+
+                return null;
+            }
+
+            // اگر ورود پیامکی فعال بوده و ورود با رمز عبور توسط مدیریت غیرفعال شده باشد
+            if ($smsEnabled && !$passwordEnabled) {
+                session()->flash('auth.failed_login_email', $input);
+                session()->flash('auth.failed_login_message', 'ورود با رمز عبور غیرفعال است. لطفاً با کد پیامکی وارد شوید.');
+
+                return null;
+            }
+
             $user = User::withoutGlobalScope(TenantUserScope::class)
                 ->where(function ($query) use ($email, $isMobile, $mobile) {
                     $query->whereRaw('LOWER(email) = ?', [$email]);
 
-                    if ($isMobile) {
+                    if ($isMobile && !$smsEnabled) {
+                        // Only when OTP is disabled may a mobile number fall back
+                        // to password authentication.
                         $query->orWhereIn('mobile', MobileNumber::storageVariants($mobile));
                     }
                 })
