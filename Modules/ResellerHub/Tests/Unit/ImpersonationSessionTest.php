@@ -120,7 +120,7 @@ class ImpersonationSessionTest extends TestCase
     {
         $token = 'ticket_' . Str::random(16);
 
-        Cache::put('sso_return_' . $token, [
+        Cache::store('auth_state')->put('sso_return_' . $token, [
             'impersonator_id' => $impersonatorId ?? (int) $this->impersonator->id,
             'exited_tenant_id' => (int) $this->tenant->id,
             'impersonator_fingerprint' => $fingerprint,
@@ -138,7 +138,7 @@ class ImpersonationSessionTest extends TestCase
 
         $this->assertSame($jti, session(ImpersonationSessionService::JTI));
         $this->assertSame((int) $this->impersonator->id, (int) session(ImpersonationSessionService::BY));
-        $this->assertIsArray(Cache::get('impersonation_jti_' . $jti));
+        $this->assertIsArray(Cache::store('auth_state')->get('impersonation_jti_' . $jti));
         $this->assertTrue($this->service()->isImpersonating());
     }
 
@@ -201,7 +201,7 @@ class ImpersonationSessionTest extends TestCase
     public function test_guard_logs_the_tenant_login_out_when_the_impersonation_record_expired(): void
     {
         $jti = $this->beginImpersonation();
-        Cache::forget('impersonation_jti_' . $jti);
+        Cache::store('auth_state')->forget('impersonation_jti_' . $jti);
 
         $response = $this->runGuard(Request::create('/' . $this->tenant->subdomain . '/user/dashboard', 'GET'));
 
@@ -239,9 +239,9 @@ class ImpersonationSessionTest extends TestCase
         $this->assertSame(302, $response->getStatusCode());
         $this->assertMatchesRegularExpression('#/user/reseller/sso-return\?token=[A-Za-z0-9]{64}$#', $location);
         $this->assertFalse(Auth::guard('web')->check(), 'The tenant login must be destroyed on exit');
-        $this->assertNull(Cache::get('impersonation_jti_' . $jti), 'The record is single use');
+        $this->assertNull(Cache::store('auth_state')->get('impersonation_jti_' . $jti), 'The record is single use');
 
-        $ticket = Cache::get('sso_return_' . Str::after($location, 'token='));
+        $ticket = Cache::store('auth_state')->get('sso_return_' . Str::after($location, 'token='));
         $this->assertIsArray($ticket);
         $this->assertSame((int) $this->impersonator->id, (int) $ticket['impersonator_id']);
         $this->assertSame((int) $this->tenant->id, (int) $ticket['exited_tenant_id']);
@@ -283,7 +283,7 @@ class ImpersonationSessionTest extends TestCase
         $this->assertStringNotContainsString('sso-return', (string) $response->headers->get('Location'));
         $this->assertTrue(Auth::guard('web')->check());
         $this->assertSame((int) $this->impersonator->id, (int) Auth::id());
-        $this->assertNull(Cache::get('sso_return_' . $token), 'The ticket is single use');
+        $this->assertNull(Cache::store('auth_state')->get('sso_return_' . $token), 'The ticket is single use');
     }
 
     public function test_return_never_rewrites_the_central_session_or_its_csrf_token(): void

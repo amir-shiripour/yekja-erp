@@ -454,12 +454,7 @@ class UnifiedAuth extends Component
         }
 
         try {
-            $user = $signup->createAccount([
-                'name' => $name,
-                'mobile' => $mobile,
-                'email' => $email,
-                'password' => $password,
-            ], $role);
+            $user = $signup->createMobileAccount($name, $mobile, $role);
         } catch (Throwable $e) {
             Log::error('[auth] Account creation failed: ' . $e->getMessage(), [
                 'mobile' => MobileNumber::mask($mobile),
@@ -478,7 +473,23 @@ class UnifiedAuth extends Component
             return redirect()->route('portal.checkout.index', array_filter($intent));
         }
 
-        // Direct workspace sign-up: create the tenant now and make this user its admin.
+        // Direct workspace sign-up: the buyer picks a package on the pricing
+        // page first, then the checkout creates the tenant after payment.
+        if ($directWorkspace && Route::has('website.pricing')) {
+            session()->forget(['auth.verified_mobile', 'auth.verified_at']);
+            $this->login($user);
+
+            return redirect()->route('website.pricing');
+        }
+
+        if ($directWorkspace && Route::has('portal.checkout.index')) {
+            session()->forget(['auth.verified_mobile', 'auth.verified_at']);
+            $this->login($user);
+
+            return redirect()->route('portal.checkout.index');
+        }
+
+        // Legacy fallback when the ResellerHub checkout is not routed.
         if ($directWorkspace) {
             $url = $signup->provisionWorkspace($user);
 

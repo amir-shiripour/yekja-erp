@@ -71,37 +71,31 @@ test.describe('مسیر عمومی نوبت‌دهی: خرید تا رزرو', (
   test('۲) خرید پکیج، پرداخت موفق زیبال، ساخت سامانه و ستاپ نوبت‌دهی', async ({ page, browser }, testInfo) => {
     desktopOnly(testInfo.project.name);
     const prep = fixture('prepare');
-    const sub = `e2e-buy-${Date.now().toString().slice(-6)}`;
+    let sub = '';
 
-    // Login as the central buyer (guest checkout redirects to login on pay()).
+    // Login as the central buyer (guest checkout walks through the identity gate).
     await page.goto(
       `${BASE}/_e2e/login?email=${encodeURIComponent(prep.buyer_email)}&redirect=${encodeURIComponent('/pricing')}`,
     );
     await page.waitForURL(/\/pricing/);
 
-    // 1. Checkout: package + subdomain.
+    // 1. Checkout: signed-in buyer goes straight to the invoice; the subdomain
+    // is generated automatically from the reseller pattern.
     await page.goto(`${BASE}/get-started/checkout?package=${prep.package_id}&period=monthly_price`, {
       waitUntil: 'domcontentloaded',
       timeout: 60000,
     });
-    await expect(page.getByText('پکیج نوبت‌دهی E2E').first()).toBeVisible();
-
-    await page.locator('input[placeholder="company"]').first().fill(sub);
-    await expect(page.getByText('زیردامنه آزاد و آماده استفاده است').first()).toBeVisible({
-      timeout: 15000,
-    });
-    await shot(page, '03-checkout-subdomain.png');
-
-    await page.getByRole('button', { name: /مرحله بعد: فاکتور و پرداخت/ }).click();
 
     // 2. Invoice + gateway selection.
     const payButton = page.getByRole('button', { name: /پرداخت امن با/ });
     await expect(payButton).toBeVisible({ timeout: 15000 });
 
-    const billingRadios = page.locator('input[type="radio"][wire\\:model\\.live="billingPeriod"]');
+    await shot(page, '03-checkout-invoice-details.png');
+
+    const billingRadios = page.locator('input[type="radio"][x-model="selPeriod"]');
     if ((await billingRadios.count()) > 0) {
       const anyChecked = await page
-        .locator('input[type="radio"][wire\\:model\\.live="billingPeriod"]:checked')
+        .locator('input[type="radio"][x-model="selPeriod"]:checked')
         .count();
       if (anyChecked === 0) {
         await billingRadios.first().check({ force: true });
@@ -145,6 +139,10 @@ test.describe('مسیر عمومی نوبت‌دهی: خرید تا رزرو', (
     await page.waitForURL(/\/user\/dashboard/, { timeout: 120000 });
     await page.waitForLoadState('networkidle');
     await shot(page, '06-tenant-dashboard-after-payment.png');
+
+    // Tenancy is path-based here: /{subdomain}/user/dashboard.
+    sub = new URL(page.url()).pathname.split('/').filter(Boolean)[0] ?? '';
+    expect(sub).toMatch(/^[a-z0-9-]+$/);
 
     const info = fixture(`inspect ${sub}`);
     expect(info.found).toBe(true);

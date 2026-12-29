@@ -14,6 +14,36 @@
     $rawTotal = $isPackageFree ? 0 : ($packagePrice + $packageSetupFee + $wlFee['total']);
     $totalPrice = $rawTotal > 0 ? ResellerHelper::roundPrice($rawTotal, $resellerId) : 0;
     $pkgPeriods = $packagePeriods ?? ($selectedPackage && method_exists($selectedPackage, 'getPackagePeriods') ? $selectedPackage->getPackagePeriods() : ($availablePeriods ?? []));
+    $buyerName = $name ?: (auth()->user()?->name ?? '');
+    $buyerMobile = $mobile ?: (auth()->user()?->mobile ?? '');
+
+    // Pre-rendered totals for every billing period so the summary card can
+    // swap amounts instantly on period change while Livewire syncs in background.
+    $priceTotals = [];
+    if (!$isPackageFree && !empty($pkgPeriods)) {
+        foreach ($pkgPeriods as $ptKey => $ptData) {
+            $ptMonths = (int)($ptData['months'] ?? ResellerPackage::resolveMonthFromPeriodKey($ptKey));
+            $ptRaw = ResellerHelper::roundPrice($selectedPackage->getPriceForMonths($ptMonths), $resellerId);
+            $ptFinal = ResellerHelper::roundPrice($selectedPackage->getFinalPriceForMonths($ptMonths), $resellerId);
+            $ptHasDiscount = ($selectedPackage->isSubscription() ? $selectedPackage->hasActiveDiscountForMonths($ptMonths) : $selectedPackage->hasActiveDiscount()) && $ptFinal < $ptRaw;
+            $ptWl = $this->getWhiteLabelFee($ptMonths);
+            $ptSetup = $selectedPackage->getFinalSetupFeeAttribute();
+            $ptTotal = ResellerHelper::roundPrice($ptFinal + $ptSetup + ($ptWl['total'] ?? 0), $resellerId);
+            $priceTotals[(string) $ptKey] = [
+                'hasDiscount' => $ptHasDiscount,
+                'setup' => $ptSetup,
+                'showWl' => $whiteLabelType === 'custom' && ($ptWl['total'] ?? 0) > 0,
+                'rawHtml' => (string) $money($ptRaw),
+                'discountHtml' => ResellerHelper::toPersianDigits(number_format($ptRaw - $ptFinal))
+                    . '- <span class="text-[0.75em] font-medium">' . e($currencyLabel) . '</span>',
+                'setupHtml' => (string) $money($ptSetup),
+                'packageHtml' => $isPackageFree ? 'رایگان' : (string) $money($ptFinal),
+                'wlHtml' => (string) $money($ptWl['total'] ?? 0),
+                'totalHtml' => ($isPackageFree && $ptTotal <= 0) ? 'رایگان' : (string) $money($ptTotal),
+            ];
+        }
+    }
+    $firstPeriodKey = $priceTotals === [] ? '' : (string) array_key_first($priceTotals);
 
     $card = 'bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs';
     $cardHead = 'flex items-center gap-2 sm:px-6 sm:py-4 sm:border-b border-gray-100 dark:border-gray-700/50';
@@ -26,25 +56,25 @@
     {{-- Order details & period --}}
     <div class="lg:col-span-7 space-y-4 sm:space-y-6">
         <div class="{{ $card }} p-4 sm:p-0 space-y-3 sm:space-y-0">
-            <div class="{{ $cardHead }}">
-                <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                <h3 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">بررسی نهایی فاکتور و ایجاد سامانه</h3>
+            <div class="{{ $cardHead }} justify-between">
+                <div class="flex items-center gap-2">
+                    <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    <h3 class="text-sm sm:text-base font-black text-gray-900 dark:text-white">بررسی نهایی فاکتور و ایجاد سامانه</h3>
+                </div>
+                <button @click="cur = 1; $wire.set('step', 1)" wire:loading.attr="disabled" type="button"
+                        class="ms-auto h-8 inline-flex items-center gap-1.5 px-3 rounded-lg text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-600 dark:bg-gray-700/60 dark:hover:bg-gray-700 dark:text-gray-300 transition-colors cursor-pointer shrink-0">
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    <span>ویرایش اطلاعات</span>
+                </button>
             </div>
             <div class="sm:px-6 sm:py-2 text-xs sm:text-sm">
                 <div class="{{ $row }}">
-                    <span class="text-gray-500 dark:text-gray-400">{{ __('resellerhub::messages.domain_branding.direct_login_url') }}</span>
-                    <span class="font-black text-indigo-600 dark:text-indigo-400 select-all truncate" dir="ltr">{{ $urlScheme }}{{ $baseDomain }}/{{ $subdomain }}</span>
+                    <span class="text-gray-500 dark:text-gray-400">نام و نام خانوادگی:</span>
+                    <span class="font-black text-gray-900 dark:text-white">{{ $buyerName ?: '—' }}</span>
                 </div>
                 <div class="{{ $row }}">
-                    <span class="text-gray-500 dark:text-gray-400">برندینگ و تم سامانه:</span>
-                    @if($whiteLabelType === 'custom')
-                        <span class="flex items-center gap-2 font-bold text-gray-900 dark:text-white min-w-0 max-w-full">
-                            <span class="w-3.5 h-3.5 rounded-full shrink-0 shadow-2xs" style="background-color: {{ $brandPrimaryColor }}"></span>
-                            <span class="truncate">ظاهر اختصاصی ({{ $brandTitle ?: 'شخصی‌سازی شده' }})</span>
-                        </span>
-                    @else
-                        <span class="font-bold text-gray-700 dark:text-gray-300">ظاهر پیش‌فرض سامانه</span>
-                    @endif
+                    <span class="text-gray-500 dark:text-gray-400">شماره تلفن:</span>
+                    <bdi dir="ltr" class="font-black text-gray-900 dark:text-white">{{ $buyerMobile ?: '—' }}</bdi>
                 </div>
                 <div class="{{ $row }}">
                     <span class="text-gray-500 dark:text-gray-400">پکیج انتخابی:</span>
@@ -72,6 +102,7 @@
                 {{-- first 3 shown; the rest join the same grid (animated height) --}}
                 <div class="sm:p-6 group/periods" wire:ignore.self data-all="{{ $selectedIdx !== false && $selectedIdx >= 3 ? 'true' : 'false' }}" :data-all="allPeriods ? 'true' : 'false'" x-data="{
                         allPeriods: {{ $selectedIdx !== false && $selectedIdx >= 3 ? 'true' : 'false' }},
+                        selPeriod: $wire.entangle('billingPeriod'),
                         togglePeriods() {
                             const el = this.$refs.periodGrid, from = el.offsetHeight;
                             this.allPeriods = !this.allPeriods;
@@ -82,7 +113,7 @@
                             });
                         }
                      }">
-                    <div x-ref="periodGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 select-none">
+                    <div x-ref="periodGrid" wire:ignore class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 select-none">
                         @foreach($pkgPeriods as $pKey => $pData)
                             @php
                                 $periodMonths = (int)($pData['months'] ?? ResellerPackage::resolveMonthFromPeriodKey($pKey));
@@ -94,8 +125,9 @@
                                 $periodCombined = ResellerHelper::roundPrice($finalPkgPriceForPeriod + $periodSetupFee + $wlForPeriod['total'], $resellerId);
                                 $periodDiscountPercent = (int)($pData['discount_percent'] ?? ($rawPkgPriceForPeriod > 0 ? round((($rawPkgPriceForPeriod - $finalPkgPriceForPeriod) / $rawPkgPriceForPeriod) * 100) : 0));
                             @endphp
-                            <label class="{{ $choice }} {{ $loop->index >= 3 ? 'group-data-[all=false]/periods:hidden' : '' }} {{ $billingPeriod === $pKey ? $choiceOn : $choiceOff }}">
-                                <input type="radio" wire:model.live="billingPeriod" value="{{ $pKey }}" class="sr-only">
+                            <label class="{{ $choice }} {{ $loop->index >= 3 ? 'group-data-[all=false]/periods:hidden' : '' }}"
+                                   :class="selPeriod === '{{ $pKey }}' ? @js($choiceOn) : @js($choiceOff)">
+                                <input type="radio" x-model="selPeriod" value="{{ $pKey }}" class="sr-only" @change="$wire.set('billingPeriod', $event.target.value)">
                                 <div class="flex flex-col items-center text-center w-full gap-0.5">
                                     <span class="text-xs font-bold text-gray-900 dark:text-white">{{ $pData['label'] ?? ResellerHelper::durationLabel($periodMonths, true) }}</span>
                                     @if($hasPeriodDiscount)
@@ -160,40 +192,75 @@
             </div>
         @endif
 
-        <div class="{{ $card }} p-4 sm:p-6 space-y-2.5 text-xs">
-            @if($hasPkgDiscount)
-                <div class="flex justify-between items-center text-gray-500 dark:text-gray-400">
+        @if(!empty($priceTotals))
+            <div class="{{ $card }} p-4 sm:p-6 space-y-2.5 text-xs"
+                 x-data="{
+                     sel: $wire.entangle('billingPeriod'),
+                     totals: @js($priceTotals),
+                     fb: @js($firstPeriodKey),
+                     cur() { return this.totals[this.sel] || this.totals[this.fb] || {}; }
+                 }">
+                <div class="flex justify-between items-center text-gray-500 dark:text-gray-400" x-show="cur().hasDiscount" x-cloak>
                     <span>تعرفه مصوب پکیج:</span>
-                    <span class="line-through text-gray-400 tabular-nums">{{ $money($rawPackagePrice) }}</span>
+                    <span class="line-through text-gray-400 tabular-nums" x-html="cur().rawHtml"></span>
                 </div>
-                <div class="flex justify-between items-center text-rose-600 dark:text-rose-400 font-bold">
+                <div class="flex justify-between items-center text-rose-600 dark:text-rose-400 font-bold" x-show="cur().hasDiscount" x-cloak>
                     <span>تخفیف ویژه پکیج:</span>
-                    <span>{{ ResellerHelper::toPersianDigits(number_format($rawPackagePrice - $packagePrice)) }}- <span class="text-[0.75em] font-medium">{{ $currencyLabel }}</span></span>
+                    <span x-html="cur().discountHtml"></span>
                 </div>
-            @endif
-            @if($packageSetupFee > 0)
-                <div class="flex justify-between items-center text-amber-600 dark:text-amber-400">
+                <div class="flex justify-between items-center text-amber-600 dark:text-amber-400" x-show="cur().setup > 0" x-cloak>
                     <span>هزینه راه‌اندازی اولیه پکیج:</span>
-                    <span class="font-bold">{{ $money($packageSetupFee) }}</span>
+                    <span class="font-bold" x-html="cur().setupHtml"></span>
                 </div>
-            @endif
-            @if($whiteLabelType === 'custom' && ($wlFee['total'] ?? 0) > 0)
-                <div class="flex justify-between items-center text-gray-500 dark:text-gray-400">
+                <div class="flex justify-between items-center text-gray-500 dark:text-gray-400" x-show="cur().showWl" x-cloak>
                     <span>هزینه نهایی پکیج نرم‌افزاری:</span>
-                    <span class="font-bold text-gray-800 dark:text-gray-200">{{ $isPackageFree ? 'رایگان' : $money($packagePrice) }}</span>
+                    <span class="font-bold text-gray-800 dark:text-gray-200" x-html="cur().packageHtml"></span>
                 </div>
-                <div class="flex justify-between items-center text-gray-500 dark:text-gray-400">
+                <div class="flex justify-between items-center text-gray-500 dark:text-gray-400" x-show="cur().showWl" x-cloak>
                     <span>هزینه ظاهر اختصاصی:</span>
-                    <span class="font-bold text-gray-800 dark:text-gray-200">{{ $money($wlFee['total']) }}</span>
+                    <span class="font-bold text-gray-800 dark:text-gray-200" x-html="cur().wlHtml"></span>
                 </div>
-            @endif
-            <div @class(['flex justify-between items-center', 'pt-3 border-t border-gray-100 dark:border-gray-700/50' => $hasPkgDiscount || $packageSetupFee > 0 || ($whiteLabelType === 'custom' && ($wlFee['total'] ?? 0) > 0)])>
-                <span class="text-xs sm:text-sm font-bold text-gray-900 dark:text-white">مبلغ کل قابل پرداخت:</span>
-                <span class="text-xl sm:text-2xl font-black text-gray-900 dark:text-white">
-                    {{ $isPackageFree && $totalPrice <= 0 ? 'رایگان' : $money($totalPrice) }}
-                </span>
+                <div class="flex justify-between items-center" :class="(cur().hasDiscount || cur().setup > 0 || cur().showWl) ? 'pt-3 border-t border-gray-100 dark:border-gray-700/50' : ''">
+                    <span class="text-xs sm:text-sm font-bold text-gray-900 dark:text-white">مبلغ کل قابل پرداخت:</span>
+                    <span class="text-xl sm:text-2xl font-black text-gray-900 dark:text-white" x-html="cur().totalHtml">{{ $isPackageFree && $totalPrice <= 0 ? 'رایگان' : $money($totalPrice) }}</span>
+                </div>
             </div>
-        </div>
+        @else
+            <div class="{{ $card }} p-4 sm:p-6 space-y-2.5 text-xs">
+                @if($hasPkgDiscount)
+                    <div class="flex justify-between items-center text-gray-500 dark:text-gray-400">
+                        <span>تعرفه مصوب پکیج:</span>
+                        <span class="line-through text-gray-400 tabular-nums">{{ $money($rawPackagePrice) }}</span>
+                    </div>
+                    <div class="flex justify-between items-center text-rose-600 dark:text-rose-400 font-bold">
+                        <span>تخفیف ویژه پکیج:</span>
+                        <span>{{ ResellerHelper::toPersianDigits(number_format($rawPackagePrice - $packagePrice)) }}- <span class="text-[0.75em] font-medium">{{ $currencyLabel }}</span></span>
+                    </div>
+                @endif
+                @if($packageSetupFee > 0)
+                    <div class="flex justify-between items-center text-amber-600 dark:text-amber-400">
+                        <span>هزینه راه‌اندازی اولیه پکیج:</span>
+                        <span class="font-bold">{{ $money($packageSetupFee) }}</span>
+                    </div>
+                @endif
+                @if($whiteLabelType === 'custom' && ($wlFee['total'] ?? 0) > 0)
+                    <div class="flex justify-between items-center text-gray-500 dark:text-gray-400">
+                        <span>هزینه نهایی پکیج نرم‌افزاری:</span>
+                        <span class="font-bold text-gray-800 dark:text-gray-200">{{ $isPackageFree ? 'رایگان' : $money($packagePrice) }}</span>
+                    </div>
+                    <div class="flex justify-between items-center text-gray-500 dark:text-gray-400">
+                        <span>هزینه ظاهر اختصاصی:</span>
+                        <span class="font-bold text-gray-800 dark:text-gray-200">{{ $money($wlFee['total']) }}</span>
+                    </div>
+                @endif
+                <div @class(['flex justify-between items-center', 'pt-3 border-t border-gray-100 dark:border-gray-700/50' => $hasPkgDiscount || $packageSetupFee > 0 || ($whiteLabelType === 'custom' && ($wlFee['total'] ?? 0) > 0)])>
+                    <span class="text-xs sm:text-sm font-bold text-gray-900 dark:text-white">مبلغ کل قابل پرداخت:</span>
+                    <span class="text-xl sm:text-2xl font-black text-gray-900 dark:text-white">
+                        {{ $isPackageFree && $totalPrice <= 0 ? 'رایگان' : $money($totalPrice) }}
+                    </span>
+                </div>
+            </div>
+        @endif
 
         @error('payment')
             <div class="rounded-xl bg-red-50 dark:bg-red-950/40 p-3 text-xs font-bold text-red-600 dark:text-red-400 border border-red-200/80 dark:border-red-800/60">{{ $message }}</div>
@@ -227,7 +294,7 @@
                 </button>
             @endif
 
-            <button wire:click="$set('step', 1)" wire:loading.attr="disabled" type="button"
+            <button @click="cur = 1; $wire.set('step', 1)" wire:loading.attr="disabled" type="button"
                     class="h-10 w-full inline-flex items-center justify-center gap-1.5 rounded-xl text-xs font-black bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-gray-700/60 dark:hover:bg-gray-700 dark:text-gray-200 transition-colors cursor-pointer">
                 انصراف و بازگشت به مرحله قبل
             </button>

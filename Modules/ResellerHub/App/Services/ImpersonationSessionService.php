@@ -82,7 +82,7 @@ final class ImpersonationSessionService
         $now = now()->timestamp;
         $lifetime = $this->maxLifetimeSeconds();
 
-        Cache::put($this->key($jti), [
+        $this->store()->put($this->key($jti), [
             'impersonator_id' => $impersonatorId,
             'tenant_id' => (int) $tenant->id,
             'target_user_id' => (int) $target->id,
@@ -130,7 +130,7 @@ final class ImpersonationSessionService
             return null;
         }
 
-        $record = Cache::get($this->key($jti));
+        $record = $this->store()->get($this->key($jti));
 
         if (!is_array($record)
             || (int) ($record['impersonator_id'] ?? 0) <= 0
@@ -219,7 +219,7 @@ final class ImpersonationSessionService
     {
         $jti ??= $this->jti();
 
-        $record = $jti !== null ? Cache::pull($this->key($jti)) : null;
+        $record = $jti !== null ? $this->store()->pull($this->key($jti)) : null;
 
         $impersonatorId = (int) ((is_array($record) ? $record['impersonator_id'] : 0) ?: session(self::BY));
         $tenantId = (int) ((is_array($record) ? $record['tenant_id'] : 0) ?: session(self::TENANT));
@@ -244,6 +244,15 @@ final class ImpersonationSessionService
     protected function key(string $jti): string
     {
         return self::CACHE_PREFIX . $jti;
+    }
+
+    /**
+     * Security-sensitive ephemeral state lives in its own cache store so a
+     * general `cache:clear` / Cache::flush() cannot invalidate live logins.
+     */
+    public function store(): \Illuminate\Contracts\Cache\Repository
+    {
+        return Cache::store('auth_state');
     }
 
     protected function auditEnd(int $tenantId, int $impersonatorId, string $reason): void

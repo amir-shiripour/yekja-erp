@@ -131,6 +131,29 @@ class TenantImpersonationHandshakeTest extends TestCase
         $this->assertNull(Cache::store('auth_state')->get('tenant_sso_' . $token), 'The login token is single use');
     }
 
+    /**
+     * Regression: TenantLoginHandoff (used by the post-payment enter bridge and
+     * PostAuthRedirector) must write the ticket to the same auth_state store
+     * the sso-login endpoint consumes. Writing to the default cache store made
+     * every handoff bounce the buyer back to the workspace login page.
+     */
+    public function test_login_handoff_issued_ticket_is_consumable_by_sso_endpoint(): void
+    {
+        $url = app(\App\Auth\TenantLoginHandoff::class)->url($this->target, $this->tenant);
+
+        $this->assertNotNull($url, 'Handoff URL must be issued for a valid tenant member');
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+        $token = (string) ($query['token'] ?? '');
+        $this->assertSame(64, strlen($token));
+
+        $response = $this->get('/user/reseller/sso-login?token=' . $token);
+
+        $this->assertSame(302, $response->getStatusCode());
+        $this->assertTrue(Auth::guard('web')->check(), 'The workspace member must be signed in without a password');
+        $this->assertSame((int) $this->target->id, (int) Auth::id());
+        $this->assertNull(Cache::store('auth_state')->get('tenant_sso_' . $token), 'The login token is single use');
+    }
+
     public function test_login_token_from_another_browser_or_replayed_is_rejected(): void
     {
         $token = $this->issueLoginToken('fp', 'Symfony');

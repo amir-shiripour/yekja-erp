@@ -75,6 +75,15 @@ class UnifiedAuthFlowTest extends TestCase
             $table->json('meta')->nullable();
             $table->timestamps();
         });
+
+        // Dedicated auth_state cache store (SSO/handoff tickets) uses the
+        // default connection, so its table must exist in this isolated DB.
+        Schema::connection(self::CONNECTION)->create('auth_state_cache', function (Blueprint $table) {
+            $table->string('key')->primary();
+            $table->mediumText('value');
+            $table->integer('expiration');
+            $table->index('expiration');
+        });
     }
 
     protected function tearDown(): void

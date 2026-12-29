@@ -407,7 +407,7 @@ return [
         'checkout' => [
             'title' => 'Set up your CRM system',
             'subtitle' => 'Your dedicated business system will be ready to use in under a minute.',
-            'step1_title' => 'Package and domain',
+            'step1_title' => 'Details and package',
             'step2_title' => 'Invoice and payment',
             'step_package' => 'Choose a package and plan',
             'step_package_desc' => 'Pick the plan that fits the way you work.',

@@ -193,7 +193,8 @@ class PaymentService
 
         try {
             // اضافه شدن timeout(30) و connectTimeout(15) برای جلوگیری از ارور تایم‌اوت زودرس
-            $response = Http::timeout(30)
+            $response = Http::retry(2, 1000)
+                ->timeout(30)
                 ->connectTimeout(15)
                 ->withHeaders([
                     'accept' => 'application/json',
@@ -285,7 +286,8 @@ class PaymentService
 
         try {
             // اضافه شدن timeout(30) و connectTimeout(15)
-            $response = Http::timeout(30)
+            $response = Http::retry(2, 1000)
+                ->timeout(30)
                 ->connectTimeout(15)
                 ->withHeaders([
                     'accept' => 'application/json',
@@ -355,7 +357,10 @@ class PaymentService
         Log::info('Zibal Request Data:', $data);
 
         try {
-            $response = Http::timeout(30)
+            // retry covers transient TLS/connection resets (e.g. cURL 35) — the
+            // request only creates a payment session, so repeating it is safe.
+            $response = Http::retry(2, 1000)
+                ->timeout(30)
                 ->connectTimeout(15)
                 ->withHeaders([
                     'accept' => 'application/json',
@@ -437,7 +442,9 @@ class PaymentService
         Log::info('Zibal Verify Data:', $verifyData);
 
         try {
-            $response = Http::timeout(30)
+            // Verify is idempotent; retry rides out transient gateway hiccups.
+            $response = Http::retry(2, 1000)
+                ->timeout(30)
                 ->connectTimeout(15)
                 ->withHeaders([
                     'accept' => 'application/json',
@@ -837,7 +844,8 @@ class PaymentService
             '</soapenv:Body>' .
             '</soapenv:Envelope>';
 
-        $response = Http::timeout(30)
+        $response = Http::retry(2, 1000)
+                ->timeout(30)
             ->connectTimeout(15)
             ->withHeaders([
                 'Content-Type' => 'text/xml; charset=utf-8',
@@ -995,7 +1003,8 @@ class PaymentService
         Log::info('SEP Token Request Data:', $params);
 
         try {
-            $response = Http::timeout(30)
+            $response = Http::retry(2, 1000)
+                ->timeout(30)
                 ->connectTimeout(15)
                 ->withHeaders([
                     'Accept' => 'application/json',
@@ -1101,7 +1110,8 @@ class PaymentService
         try {
             $verifyUrl = 'https://sep.shaparak.ir/verifyTxnRandomSessionkey/ipg/VerifyTransaction';
 
-            $response = Http::timeout(30)
+            $response = Http::retry(2, 1000)
+                ->timeout(30)
                 ->connectTimeout(15)
                 ->withHeaders([
                     'Accept' => 'application/json',
