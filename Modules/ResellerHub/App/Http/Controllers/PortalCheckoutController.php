@@ -443,9 +443,20 @@ class PortalCheckoutController extends Controller
         } elseif ($request->filled('tenant')) {
             $tenant = Tenant::with('subAccount')->find($request->query('tenant'));
 
-            if (!$tenant
-                || (int)$user->tenant_id !== (int)$tenant->id
-                || !$boundary->hasValidTenantIdentity($user)) {
+            $allowed = $tenant
+                && (int)$user->tenant_id === (int)$tenant->id
+                && $boundary->hasValidTenantIdentity($user);
+
+            // A checkout buyer is still a central account until this bridge
+            // links them; the tenant's settled invoice proves the purchase,
+            // so let the linking step below bind them instead of bouncing
+            // straight to the login page.
+            if (!$allowed && $tenant) {
+                $invoice = $tenant->invoices()->latest('id')->first();
+                $allowed = $invoice && $this->isBuyer($user, $invoice);
+            }
+
+            if (!$tenant || !$allowed) {
                 Log::warning('[PortalCheckoutController] Blocked workspace entry for non-member user.', [
                     'user_id' => $user->id,
                     'tenant_id' => $request->query('tenant'),

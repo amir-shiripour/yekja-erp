@@ -94,6 +94,18 @@ return [
     |
     */
 
+    /*
+    |--------------------------------------------------------------------------
+    | Remember-Me Lifetime
+    |--------------------------------------------------------------------------
+    |
+    | Days of inactivity after which a remember-me cookie stops working and
+    | the user must sign in again. Enforced by ExpireRememberedSession.
+    |
+    */
+
+    'remember_ttl_days' => 7,
+
     'passwords' => [
         'users' => [
             'provider' => 'users',

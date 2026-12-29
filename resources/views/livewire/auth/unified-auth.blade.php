@@ -98,7 +98,7 @@
                     @enderror
                 </div>
 
-                <button type="submit"
+                <button type="submit" id="auth-identifier-submit"
                         wire:loading.attr="disabled"
                         class="w-full rounded-xl bg-indigo-600 py-3 px-4 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 hover:bg-indigo-500 transition-all disabled:opacity-50">
                     <span wire:loading.remove>ادامه</span>
@@ -111,6 +111,23 @@
                     </p>
                 @endif
             </form>
+            <script>
+                (function () {
+                    var els = ['identifier', 'auth-identifier-submit'];
+                    var setDisabled = function (v) {
+                        els.forEach(function (id) {
+                            var el = document.getElementById(id);
+                            if (el) el.disabled = v;
+                        });
+                    };
+                    setDisabled(true);
+                    var enable = function () {
+                        setTimeout(function () { setDisabled(false); }, 100);
+                    };
+                    if (window.Livewire) { enable(); return; }
+                    document.addEventListener('livewire:init', enable, { once: true });
+                })();
+            </script>
             </div>
         @endif
 

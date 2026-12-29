@@ -113,11 +113,28 @@
                         @error('identifier') <p class="auth-error">{{ $message }}</p> @enderror
                     </div>
 
-                    <button type="submit" class="btn btn-gold auth-submit" wire:loading.attr="disabled">
+                    <button type="submit" id="auth-identifier-submit" class="btn btn-gold auth-submit" wire:loading.attr="disabled">
                         <span wire:loading.remove>ادامه</span>
                         <span wire:loading>در حال بررسی...</span>
                     </button>
                 </form>
+                <script>
+                    (function () {
+                        var els = ['identifier', 'auth-identifier-submit'];
+                        var setDisabled = function (v) {
+                            els.forEach(function (id) {
+                                var el = document.getElementById(id);
+                                if (el) el.disabled = v;
+                            });
+                        };
+                        setDisabled(true);
+                        var enable = function () {
+                            setTimeout(function () { setDisabled(false); }, 100);
+                        };
+                        if (window.Livewire) { enable(); return; }
+                        document.addEventListener('livewire:init', enable, { once: true });
+                    })();
+                </script>
             </div>
         @endif
 

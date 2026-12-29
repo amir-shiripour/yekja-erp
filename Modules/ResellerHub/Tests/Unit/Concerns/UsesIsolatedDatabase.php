@@ -30,6 +30,17 @@ trait UsesIsolatedDatabase
 
         DB::purge('sqlite');
         DB::setDefaultConnection('sqlite');
+
+        // The dedicated auth_state cache store (impersonation / SSO tickets)
+        // uses the default connection; create its table in the isolated DB.
+        if (!Schema::hasTable('auth_state_cache')) {
+            Schema::create('auth_state_cache', function (Blueprint $table): void {
+                $table->string('key')->primary();
+                $table->mediumText('value');
+                $table->integer('expiration');
+                $table->index('expiration');
+            });
+        }
     }
 
     protected function shutdownIsolatedDatabase(): void
@@ -247,6 +258,7 @@ trait UsesIsolatedDatabase
             $table->string('email')->nullable();
             $table->string('mobile')->nullable();
             $table->string('password')->nullable();
+            $table->timestamp('remember_token_issued_at')->nullable();
             $table->timestamps();
         });
     }

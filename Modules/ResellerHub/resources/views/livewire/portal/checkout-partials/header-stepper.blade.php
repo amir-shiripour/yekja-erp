@@ -56,7 +56,7 @@
 
             {{-- Step 1: پکیج و دامنه --}}
             <div
-                @if($step === 2) wire:click="$set('step', 1)" title="کلیک برای بازگشت و ویرایش پکیج و دامنه" @endif
+                @if($step === 2) @click="cur = 1" wire:click="$set('step', 1)" title="کلیک برای بازگشت و ویرایش پکیج و دامنه" @endif
             class="flex-1 flex flex-col items-center relative z-10 text-center group {{ $step === 2 ? 'cursor-pointer' : '' }}">
 
                 {{-- Step 1 Circle / Badge --}}

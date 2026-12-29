@@ -93,6 +93,23 @@ class SignupService
     }
 
     /**
+     * Create a mobile-only account with a random password and placeholder
+     * e-mail. Shared by OTP sign-up and the checkout identity gate so both
+     * entry points create exactly the same account shape.
+     */
+    public function createMobileAccount(string $name, string $mobile, ?Role $role = null): User
+    {
+        $mobile = MobileNumber::normalize($mobile);
+
+        return $this->createAccount([
+            'name' => trim($name),
+            'mobile' => $mobile,
+            'email' => $this->placeholderEmail($mobile),
+            'password' => Hash::make(Str::random(40)),
+        ], $role);
+    }
+
+    /**
      * Create the tenant/sub-account for a fresh account. Returns the URL to
      * continue the journey, or null when provisioning failed or is unavailable.
      */

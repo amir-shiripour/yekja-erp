@@ -27,11 +27,12 @@ class TenantLoginHandoff
 
     public function url(User $user, Tenant $tenant): ?string
     {
-        // Without a shared cache store the ticket cannot be read on the other
-        // side. Fall back to the plain dashboard link instead of an error page.
-        // The array store is only allowed inside the isolated test process,
-        // where both sides of the handshake share the same in-memory cache.
-        if (config('cache.default') === 'array' && !app()->runningUnitTests()) {
+        // The handoff ticket must live in the same store the tenant side
+        // consumes it from (auth_state), never the default cache: a
+        // file/redis default would make every ticket invisible and bounce
+        // the buyer back to the workspace login page.
+        if ((config('cache.stores.auth_state.driver') ?? 'database') === 'array'
+            && !app()->runningUnitTests()) {
             return null;
         }
 
@@ -50,7 +51,7 @@ class TenantLoginHandoff
 
         $token = Str::random(64);
 
-        Cache::put('tenant_sso_' . $token, [
+        Cache::store('auth_state')->put('tenant_sso_' . $token, [
             'tenant_id' => (int) $tenant->id,
             'user_id' => (int) $user->id,
             'created_at' => now()->timestamp,

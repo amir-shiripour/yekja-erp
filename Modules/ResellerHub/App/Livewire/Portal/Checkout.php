@@ -31,6 +31,13 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Modules\ResellerHub\App\Http\Requests\PortalCheckoutRequest;
 use Modules\ResellerHub\App\Services\Checkout\PendingCheckoutService;
+use App\Auth\OtpService;
+use App\Auth\PostAuthRedirector;
+use App\Auth\RegistrationSettings;
+use App\Auth\SignupService;
+use App\Support\MobileNumber;
+use App\Tenancy\TenantManager;
+use Illuminate\Support\Facades\RateLimiter;
 use Throwable;
 
 #[Layout('layouts.guest')]
@@ -38,7 +45,21 @@ class Checkout extends Component
 {
     use WithFileUploads;
 
+    /** OTP codes are bound to this flow; auth-page codes use their own. */
+    private const OTP_CONTEXT = 'checkout_signup';
+
     public $step = 1;
+
+    // Step 1: Guest identity gate (mobile → OTP code → new-user name).
+    public string $identityStage = 'mobile'; // mobile | code | name
+    public string $mobile = '';
+    public string $name = '';
+    public bool $mobileExists = false;
+    public string $otpCode = '';
+    public ?string $otpDevHint = null;
+    public int $otpResendIn = 0;
+    public int $otpSentCount = 0;
+    public int $otpCodeLength = 6;
 
     // Step 1: Package Selection
     #[Url(as: 'reseller')]
@@ -111,6 +132,10 @@ class Checkout extends Component
             $this->supportEmail = (string) ($draft['supportEmail'] ?? $this->supportEmail);
         }
 
+        // Onboarding always ships with the reseller's default branding; the
+        // custom white-label step is no longer part of this checkout.
+        $this->whiteLabelType = 'default';
+
         $reseller = $this->resolveReseller();
         if ($reseller) {
             $defaultColor = ResellerSetting::get($reseller->id, 'brand_primary_color', '#4f46e5');
@@ -151,6 +176,394 @@ class Checkout extends Component
                 $this->showPackageSelector = true;
             }
         }
+
+        // A signed-in buyer with a chosen package goes straight to the invoice.
+        // Guests start with the shared identity gate (mobile → name).
+        if ($user && !$user->tenant_id) {
+            $this->name = $user->name ?? $this->name;
+            $this->mobile = MobileNumber::normalize($user->mobile) ?: $this->mobile;
+            if ($this->selectedPackageId && !$this->showPackageSelector) {
+                $this->ensureSubdomain();
+                $this->step = 2;
+            }
+        } else {
+            $this->step = 1;
+            $this->identityStage = 'mobile';
+            $this->otpCodeLength = app(OtpService::class)->codeLength();
+        }
+    }
+
+    public function updatedMobile(): void
+    {
+        $this->mobileExists = false;
+        $this->resetErrorBag('mobile');
+    }
+
+    public function editMobile(): void
+    {
+        if (Auth::check()) {
+            return;
+        }
+
+        $this->identityStage = 'mobile';
+        $this->mobileExists = false;
+        $this->name = '';
+        $this->otpCode = '';
+        $this->otpDevHint = null;
+        $this->otpResendIn = 0;
+        $this->resetErrorBag();
+    }
+
+    /**
+     * First half of the shared checkout identity gate: claim a mobile number.
+     * Existing accounts are sent to the login page instead of being duplicated.
+     */
+    public function submitMobile(): void
+    {
+        $this->resetErrorBag(['mobile', 'identity']);
+        $this->mobileExists = false;
+
+        if (Auth::check()) {
+            $this->advanceToPayment();
+            return;
+        }
+
+        if ($this->identityRateLimited('mobile')) {
+            return;
+        }
+
+        $mobile = MobileNumber::normalize(trim($this->mobile));
+
+        if (!MobileNumber::isMobile($mobile)) {
+            $this->addError('mobile', 'شماره موبایل معتبر نیست.');
+            return;
+        }
+
+        $this->mobile = $mobile;
+
+        if (PostAuthRedirector::findUserByMobile($mobile)) {
+            $this->mobileExists = true;
+            $this->addError('mobile', 'با این شماره تلفن قبلا سامانه ساخته شده است. لطفاً وارد حساب کاربری خود شوید.');
+            return;
+        }
+
+        // A number already proven on the shared auth page (same session
+        // marker UnifiedAuth writes) does not need a second code here.
+        if ($this->mobileVerificationValid($mobile)) {
+            $this->identityStage = 'name';
+            $this->resetErrorBag('mobile');
+            return;
+        }
+
+        $result = app(OtpService::class)->send($mobile, self::OTP_CONTEXT);
+
+        if (!$result['ok']) {
+            $this->addError('mobile', $result['message']);
+            $this->otpResendIn = (int) ($result['retry_after'] ?? 0);
+            return;
+        }
+
+        $this->otpDevHint = $result['dev_hint'] ?? null;
+        $this->otpResendIn = (int) ($result['retry_after'] ?? 0);
+        $this->otpSentCount++;
+        $this->identityStage = 'code';
+        $this->resetErrorBag('mobile');
+    }
+
+    /**
+     * Second half of the identity gate: the SMS code proves ownership of the
+     * number before a name is even asked for.
+     */
+    public function submitOtp(): void
+    {
+        $this->resetErrorBag(['otpCode', 'identity']);
+
+        if (Auth::check()) {
+            $this->advanceToPayment();
+            return;
+        }
+
+        $mobile = MobileNumber::normalize(trim($this->mobile));
+        $result = app(OtpService::class)->verify($mobile, $this->otpCode, self::OTP_CONTEXT);
+
+        if (!$result['ok']) {
+            $this->addError('otpCode', $result['message']);
+            $this->otpCode = '';
+            return;
+        }
+
+        // Same session contract UnifiedAuth uses, so a number verified on
+        // either page carries over within the verification window.
+        session([
+            'auth.verified_mobile' => $mobile,
+            'auth.verified_at' => now()->timestamp,
+        ]);
+
+        $this->otpCode = '';
+        $this->identityStage = 'name';
+        $this->resetErrorBag();
+    }
+
+    public function resendOtp(): void
+    {
+        $this->resetErrorBag(['mobile', 'otpCode', 'identity']);
+
+        $result = app(OtpService::class)->send($this->mobile, self::OTP_CONTEXT);
+
+        if (!$result['ok']) {
+            $this->addError('otpCode', $result['message']);
+            $this->otpResendIn = (int) ($result['retry_after'] ?? 0);
+            return;
+        }
+
+        $this->otpDevHint = $result['dev_hint'] ?? null;
+        $this->otpResendIn = (int) ($result['retry_after'] ?? 0);
+        $this->otpSentCount++;
+    }
+
+    /**
+     * Whether the session already holds a live mobile verification for this
+     * exact number — written by OtpService consumers on this or the shared
+     * auth page.
+     */
+    protected function mobileVerificationValid(string $mobile): bool
+    {
+        $verified = (string) session('auth.verified_mobile', '');
+        $verifiedAt = (int) session('auth.verified_at', 0);
+
+        return $verified !== ''
+            && $verified === $mobile
+            && (time() - $verifiedAt) <= app(OtpService::class)->verificationWindowSeconds();
+    }
+
+    protected function forgetMobileVerification(): void
+    {
+        session()->forget(['auth.verified_mobile', 'auth.verified_at']);
+    }
+
+    /**
+     * Second half of the identity gate: create and sign in the central account
+     * with the same SignupService the unified login flow uses.
+     */
+    public function submitProfile(): void
+    {
+        $this->resetErrorBag(['name', 'identity', 'mobile']);
+
+        if (Auth::check()) {
+            $this->advanceToPayment();
+            return;
+        }
+
+        $mobile = MobileNumber::normalize(trim($this->mobile));
+        $name = trim($this->name);
+
+        if (!MobileNumber::isMobile($mobile)) {
+            $this->identityStage = 'mobile';
+            $this->addError('mobile', 'شماره موبایل معتبر نیست.');
+            return;
+        }
+
+        // The account may only be created for a number proven by OTP within
+        // the verification window — never on the strength of typed input.
+        if (!$this->mobileVerificationValid($mobile)) {
+            $this->forgetMobileVerification();
+            $this->identityStage = 'mobile';
+            $this->addError('identity', 'تایید شماره موبایل الزامی است. لطفاً کد تایید را دریافت و وارد کنید.');
+            return;
+        }
+
+        if ($this->identityRateLimited('profile')) {
+            return;
+        }
+
+        $nameValidator = Validator::make(
+            ['name' => $name],
+            ['name' => ['required', 'string', 'min:3', 'max:100']],
+            [
+                'name.required' => 'نام و نام خانوادگی خود را وارد کنید.',
+                'name.min' => 'نام باید حداقل ۳ حرف باشد.',
+            ]
+        );
+
+        if ($nameValidator->fails()) {
+            $this->addError('name', $nameValidator->errors()->first('name'));
+            return;
+        }
+
+        $this->mobile = $mobile;
+
+        if (PostAuthRedirector::findUserByMobile($mobile)) {
+            $this->forgetMobileVerification();
+            $this->identityStage = 'mobile';
+            $this->mobileExists = true;
+            $this->addError('mobile', 'با این شماره تلفن قبلا سامانه ساخته شده است. لطفاً وارد حساب کاربری خود شوید.');
+            return;
+        }
+
+        $settings = app(RegistrationSettings::class);
+        $signup = app(SignupService::class);
+        $directWorkspace = $settings->directWorkspaceEnabled() && $signup->workspaceAvailable();
+        $role = $directWorkspace ? null : $settings->resolvePublicRole('');
+
+        if (!$directWorkspace && !$role) {
+            $this->addError('identity', 'ثبت‌نام در حال حاضر غیرفعال است.');
+            return;
+        }
+
+        try {
+            $user = $signup->createMobileAccount($name, $mobile, $role);
+        } catch (Throwable $e) {
+            Log::error('[Checkout] Account creation failed: ' . $e->getMessage(), [
+                'mobile' => MobileNumber::mask($mobile),
+            ]);
+            $this->addError('identity', 'ساخت حساب ناموفق بود. لطفاً چند لحظه بعد دوباره تلاش کنید.');
+            return;
+        }
+
+        $this->name = $name;
+
+        // Checkout-created accounts hold an unverified mobile: keep the
+        // session short-lived instead of issuing a host-wide remember cookie.
+        Auth::login($user);
+        session()->regenerate();
+        $this->forgetMobileVerification();
+        session([
+            'login_method' => 'mobile',
+            'auth_via_mobile' => true,
+            'auth_login_method' => 'mobile',
+        ]);
+
+        $this->advanceToPayment();
+    }
+
+    protected function identityRateLimited(string $action): bool
+    {
+        $key = 'checkout-identity:' . $action . ':' . (request()?->ip() ?? 'cli');
+
+        if (RateLimiter::tooManyAttempts($key, 30)) {
+            $this->addError($action === 'mobile' ? 'mobile' : 'identity', 'تعداد تلاش بیش از حد مجاز است. لطفاً کمی بعد دوباره تلاش کنید.');
+            return true;
+        }
+
+        RateLimiter::hit($key, 60);
+
+        return false;
+    }
+
+    protected function ensureSubdomain(): void
+    {
+        $current = strtolower(trim($this->subdomain));
+
+        if ($current !== ''
+            && preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/', $current)
+            && !$this->subdomainIsTaken()) {
+            return;
+        }
+
+        $user = Auth::user();
+        $reseller = $this->resolveReseller();
+
+        $this->subdomain = ResellerHelper::generateTenantSubdomain(
+            $reseller?->id,
+            $user?->mobile ?? $this->mobile,
+            $user?->name ?? $this->name
+        );
+        $this->domainError = '';
+        $this->domainSuccess = '';
+    }
+
+    protected function advanceToPayment(): void
+    {
+        $this->step = 1;
+        $this->resetErrorBag(['package']);
+
+        if (!Auth::check()) {
+            return;
+        }
+
+        $user = Auth::user();
+        if (!$this->saveBuyerProfile($user)) {
+            return;
+        }
+
+        if (!$this->selectedPackageId) {
+            $this->showPackageSelector = true;
+            return;
+        }
+
+        $reseller = $this->resolveReseller();
+        $packageValidator = Validator::make(
+            ['selectedPackageId' => $this->selectedPackageId],
+            PortalCheckoutRequest::packageRules($reseller?->id),
+            PortalCheckoutRequest::packageMessages()
+        );
+
+        if ($packageValidator->fails()) {
+            $this->showPackageSelector = true;
+            $this->addError('package', $packageValidator->errors()->first('selectedPackageId'));
+            return;
+        }
+
+        $this->showPackageSelector = false;
+        $this->ensureSubdomain();
+        $this->step = 2;
+    }
+
+    /**
+     * Persist buyer identity edits made on the package step. The mobile
+     * keeps the canonical 09… form and stays unique across central accounts;
+     * a blank mobile keeps the existing one.
+     */
+    protected function saveBuyerProfile(User $user): bool
+    {
+        $name = trim($this->name);
+        $mobile = MobileNumber::normalize(trim($this->mobile));
+
+        $validator = Validator::make(
+            ['name' => $name],
+            ['name' => ['required', 'string', 'min:3', 'max:100']],
+            [
+                'name.required' => 'نام و نام خانوادگی خود را وارد کنید.',
+                'name.min' => 'نام باید حداقل ۳ حرف باشد.',
+                'name.max' => 'نام نمی‌تواند بیشتر از ۱۰۰ حرف باشد.',
+            ]
+        );
+
+        $valid = !$validator->fails();
+        if (!$valid) {
+            foreach ($validator->errors()->messages() as $field => $messages) {
+                $this->addError($field, $messages[0]);
+            }
+        }
+
+        if ($mobile !== '') {
+            $unchanged = $mobile === MobileNumber::normalize($user->mobile);
+            if (!MobileNumber::isMobile($mobile)) {
+                $this->addError('mobile', 'شماره موبایل معتبر نیست.');
+                $valid = false;
+            } elseif (!$unchanged) {
+                $existing = PostAuthRedirector::findUserByMobile($mobile);
+                if ($existing && (int) $existing->id !== (int) $user->id) {
+                    $this->addError('mobile', 'این شماره موبایل متعلق به حساب کاربری دیگری است.');
+                    $valid = false;
+                }
+            }
+        }
+
+        if (!$valid) {
+            return false;
+        }
+
+        $user->name = $name;
+        if ($mobile !== '') {
+            $user->mobile = $mobile;
+        }
+        $user->save();
+
+        $this->name = $name;
+        $this->mobile = $mobile;
+
+        return true;
     }
 
     public function setWhiteLabelType(string $type): void
@@ -202,7 +615,7 @@ class Checkout extends Component
     public function getWhiteLabelFee(int $months): array
     {
         return app(CheckoutPricingService::class)
-            ->getWhiteLabelFee($this->resolveReseller(), $this->whiteLabelType, $months);
+            ->getWhiteLabelFee($this->resolveReseller(), 'default', $months);
     }
 
     public function isRegistrationWithoutPaymentAllowed(): bool
@@ -242,6 +655,8 @@ class Checkout extends Component
             return false;
         }
 
+        $this->ensureSubdomain();
+
         if (!$this->validateSubdomain()) {
             $this->addError('payment', $this->domainError);
             return false;
@@ -251,23 +666,6 @@ class Checkout extends Component
             $this->domainError = __('resellerhub::messages.errors.subdomain_taken', ['subdomain' => $this->subdomain]);
             $this->addError('payment', $this->domainError);
             return false;
-        }
-
-        if ($this->whiteLabelType === 'custom') {
-            $brandingValidator = Validator::make([
-                'brandTitle' => $this->brandTitle,
-                'brandPrimaryColor' => $this->brandPrimaryColor,
-                'brandFooterText' => $this->brandFooterText,
-                'supportPhone' => $this->supportPhone,
-                'supportEmail' => $this->supportEmail,
-                'brandLogo' => $this->brandLogo,
-                'brandFavicon' => $this->brandFavicon,
-            ], PortalCheckoutRequest::brandingRules(), PortalCheckoutRequest::brandingMessages());
-
-            if ($brandingValidator->fails()) {
-                $this->addError('payment', $brandingValidator->errors()->first());
-                return false;
-            }
         }
 
         return true;
@@ -380,31 +778,17 @@ class Checkout extends Component
     {
         $this->resetErrorBag();
 
-        $reseller = $this->resolveReseller();
+        if (!Auth::check()) {
+            match ($this->identityStage) {
+                'name' => $this->submitProfile(),
+                'code' => $this->submitOtp(),
+                default => $this->submitMobile(),
+            };
 
-        $packageValidator = Validator::make(
-            ['selectedPackageId' => $this->selectedPackageId],
-            PortalCheckoutRequest::packageRules($reseller?->id),
-            PortalCheckoutRequest::packageMessages()
-        );
-
-        if ($packageValidator->fails()) {
-            $this->addError('package', $packageValidator->errors()->first('selectedPackageId'));
             return;
         }
 
-        if (!$this->validateSubdomain()) {
-            return;
-        }
-
-        if ($this->whiteLabelType === 'custom') {
-            $this->validate(
-                PortalCheckoutRequest::brandingRules(),
-                PortalCheckoutRequest::brandingMessages()
-            );
-        }
-
-        $this->step = 2;
+        $this->advanceToPayment();
     }
 
     protected function resolveMonths(): int
@@ -419,45 +803,23 @@ class Checkout extends Component
         return ResellerPackage::resolveMonthFromPeriodKey($this->billingPeriod);
     }
 
+    /**
+     * Same default-branding payload as WorkspaceRegistrationService: every
+     * self-service checkout starts with the reseller's default identity.
+     */
     protected function resolveBranding($reseller, $user): array
     {
-        $isCustom = ($this->whiteLabelType === 'custom');
-
-        $uploadedLogo = null;
-        if ($isCustom && $this->brandLogo && method_exists($this->brandLogo, 'store')) {
-            $uploadedLogo = $this->brandLogo->store('branding/tenants/logos', 'public');
-        }
-
-        $uploadedFavicon = null;
-        if ($isCustom && $this->brandFavicon && method_exists($this->brandFavicon, 'store')) {
-            $uploadedFavicon = $this->brandFavicon->store('branding/tenants/favicons', 'public');
-        }
-
         $defaultColor = $reseller ? ResellerSetting::get($reseller->id, 'brand_primary_color', '#4f46e5') : '#4f46e5';
 
         return [
-            'is_custom' => $isCustom,
-            'brand_title' => ($isCustom && !empty($this->brandTitle))
-                ? trim($this->brandTitle)
-                : ($reseller?->brand_title ?: ($user->name ?: $this->subdomain)),
-            'brand_primary_color' => ($isCustom && !empty($this->brandPrimaryColor))
-                ? trim($this->brandPrimaryColor)
-                : $defaultColor,
-            'brand_logo' => ($isCustom && $uploadedLogo)
-                ? $uploadedLogo
-                : ($reseller?->brand_logo),
-            'brand_favicon' => ($isCustom && $uploadedFavicon)
-                ? $uploadedFavicon
-                : ($reseller?->brand_favicon),
-            'brand_footer_text' => ($isCustom && !empty($this->brandFooterText))
-                ? trim($this->brandFooterText)
-                : ($reseller?->brand_footer_text),
-            'support_phone' => ($isCustom && !empty($this->supportPhone))
-                ? trim($this->supportPhone)
-                : ($reseller?->support_phone),
-            'support_email' => ($isCustom && !empty($this->supportEmail))
-                ? trim($this->supportEmail)
-                : ($reseller?->support_email),
+            'is_custom' => false,
+            'brand_title' => $reseller?->brand_title ?: ($user->name ?: $this->subdomain),
+            'brand_primary_color' => $defaultColor ?: '#4f46e5',
+            'brand_logo' => $reseller?->brand_logo,
+            'brand_favicon' => $reseller?->brand_favicon,
+            'brand_footer_text' => $reseller?->brand_footer_text,
+            'support_phone' => $reseller?->support_phone,
+            'support_email' => $reseller?->support_email,
         ];
     }
 
@@ -591,7 +953,9 @@ class Checkout extends Component
         $user = Auth::user();
 
         if (!$user) {
-            return $this->redirectGuestToLogin();
+            $this->step = 1;
+            $this->identityStage = 'mobile';
+            return null;
         }
 
         $eligible = $this->rejectIneligibleBuyer($user);
@@ -823,7 +1187,9 @@ class Checkout extends Component
         $user = Auth::user();
 
         if (!$user) {
-            return $this->redirectGuestToLogin();
+            $this->step = 1;
+            $this->identityStage = 'mobile';
+            return null;
         }
 
         $eligible = $this->rejectIneligibleBuyer($user);
@@ -958,6 +1324,7 @@ class Checkout extends Component
                     'meta' => [
                         'source' => 'portal_free_registration',
                         'source_label' => 'ثبت‌نام مجاز بدون پرداخت',
+                        'buyer_user_id' => $user->id,
                         'package_id' => $package->id,
                         'package_name' => $package->name,
                         'billing_period' => $this->billingPeriod,

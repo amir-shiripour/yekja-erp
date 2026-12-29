@@ -8,7 +8,7 @@
             [
                 'label' => __('resellerhub::messages.portal.checkout.step1_title'),
                 'state' => $step === 1 ? 'current' : 'done',
-                'attributes' => $step === 2 ? ['wire:click' => '$set(\'step\', 1)', 'title' => 'بازگشت و ویرایش پکیج و دامنه'] : [],
+                'attributes' => $step === 2 ? ['wire:click' => '$set(\'step\', 1)', 'title' => 'بازگشت و ویرایش مشخصات و پکیج'] : [],
             ],
             [
                 'label' => __('resellerhub::messages.portal.checkout.step2_title'),
