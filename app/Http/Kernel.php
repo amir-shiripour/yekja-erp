@@ -49,6 +49,8 @@ class Kernel extends HttpKernel
             // Validates the reseller "login-as" (impersonation) state on every
             // web request and publishes `$impersonating` to all views.
             \Modules\ResellerHub\App\Http\Middleware\GuardImpersonationSession::class,
+            // Bounds remember-me cookies to auth.remember_ttl_days of inactivity.
+            \App\Http\Middleware\ExpireRememberedSession::class,
             \Modules\ResellerHub\App\Http\Middleware\EnforceTenantQuotaMiddleware::class,
             // P1-7: wired (was dead code). Self-guarded: acts only on GET
             // requests when a splash session flag is set, so it is a no-op
