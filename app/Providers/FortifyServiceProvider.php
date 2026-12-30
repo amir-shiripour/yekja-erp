@@ -47,9 +47,9 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::redirectUserForTwoFactorAuthenticationUsing(RedirectIfTwoFactorAuthenticatable::class);
 
-        // Allow login with email or mobile
+        // Allow login with email or mobile. Both may use a password when
+        // passwords are enabled; mobile numbers may also use the OTP flow.
         Fortify::authenticateUsing(function (Request $request) {
-            $smsEnabled = AuthMethod::smsEnabled();
             $passwordEnabled = AuthMethod::passwordEnabled();
 
             $input = trim((string) $request->email);
@@ -57,37 +57,44 @@ class FortifyServiceProvider extends ServiceProvider
             $mobile = MobileNumber::normalize($input);
             $isMobile = MobileNumber::isMobile($mobile);
 
-            // A phone number is an OTP identity, never a password identity.
-            // Even if someone POSTs a phone number to the password form, refuse
-            // password authentication and point them back to the OTP flow.
-            if ($smsEnabled && $isMobile) {
-                session()->flash('auth.failed_login_email', $input);
-                session()->flash('auth.failed_login_message', 'ورود با شماره موبایل فقط با کد پیامکی انجام می‌شود. لطفاً شماره موبایل خود را وارد کرده و «ادامه» را بزنید.');
-
-                return null;
-            }
-
-            // اگر ورود پیامکی فعال بوده و ورود با رمز عبور توسط مدیریت غیرفعال شده باشد
-            if ($smsEnabled && !$passwordEnabled) {
+            // Password sign-in switched off platform-wide (OTP-only mode).
+            if (!$passwordEnabled) {
                 session()->flash('auth.failed_login_email', $input);
                 session()->flash('auth.failed_login_message', 'ورود با رمز عبور غیرفعال است. لطفاً با کد پیامکی وارد شوید.');
 
                 return null;
             }
 
-            $user = User::withoutGlobalScope(TenantUserScope::class)
-                ->where(function ($query) use ($email, $isMobile, $mobile) {
-                    $query->whereRaw('LOWER(email) = ?', [$email]);
+            // The first-step channel decides which identifier may sign in.
+            $byEmail = AuthMethod::isEmail($input);
 
-                    if ($isMobile && !$smsEnabled) {
-                        // Only when OTP is disabled may a mobile number fall back
-                        // to password authentication.
-                        $query->orWhereIn('mobile', MobileNumber::storageVariants($mobile));
+            if ($byEmail && !AuthMethod::allowsEmailLogin()) {
+                session()->flash('auth.failed_login_email', $input);
+                session()->flash('auth.failed_login_message', 'ورود با ایمیل در حال حاضر غیرفعال است. لطفاً با شماره موبایل وارد شوید.');
+
+                return null;
+            }
+
+            if (!$byEmail && !AuthMethod::allowsMobileLogin()) {
+                session()->flash('auth.failed_login_email', $input);
+                session()->flash('auth.failed_login_message', 'ورود با شماره موبایل در حال حاضر غیرفعال است. لطفاً با ایمیل وارد شوید.');
+
+                return null;
+            }
+
+            $user = User::withoutGlobalScope(TenantUserScope::class)
+                ->where(function ($query) use ($email, $byEmail, $mobile) {
+                    if ($byEmail) {
+                        $query->whereRaw('LOWER(email) = ?', [$email]);
+                    } else {
+                        $query->whereIn('mobile', MobileNumber::storageVariants($mobile));
                     }
                 })
                 ->first();
 
-            if ($user && Hash::check($request->password, $user->password)) {
+            // Accounts provisioned with a generated password have no password
+            // their owner knows; they must set one in the profile or use OTP.
+            if ($user && !$user->password_generated && Hash::check($request->password, $user->password)) {
                 session()->forget(['auth.failed_login_email', 'auth.failed_login_message']);
 
                 if ($isMobile) {
@@ -110,8 +117,8 @@ class FortifyServiceProvider extends ServiceProvider
             // Fortify redirects back without old input on a failed login.
             // Keep only the identifier and message so the form can return to
             // the password step instead of silently resetting.
-            session()->flash('auth.failed_login_email', $input);
-            session()->flash('auth.failed_login_message', 'ایمیل یا رمز عبور اشتباه است.');
+            session()->flash('auth.failed_login_email', $isMobile ? $mobile : $input);
+            session()->flash('auth.failed_login_message', 'ایمیل/شماره موبایل یا رمز عبور اشتباه است.');
 
             return null;
         });

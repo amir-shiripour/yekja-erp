@@ -1,9 +1,5 @@
 @php
     $isSignupForm = $step === 'profile' || ($step === 'password' && $isNew);
-    // Bottom switch link: offer the other identifier, as sign-up or login.
-    $switchTo = $step === 'password' ? 'mobile' : 'email';
-    $switchAvailable = $switchTo === 'mobile' ? $smsAvailable : $passwordAvailable;
-    $switchLabel = ($isNew ? 'ثبت نام با ' : 'ورود با ') . ($switchTo === 'mobile' ? 'شماره' : 'ایمیل');
     $cardTitle = match (true) {
         $step === 'code' => 'تایید شماره موبایل',
         $isSignupForm => 'ساخت حساب جدید',
@@ -34,7 +30,9 @@
         <img class="auth-logo" src="{{ $authTenantLogo !== '' ? $authTenantLogo : asset('themes/yekja-website/images/icon-512x512.webp') }}" alt="{{ $authTenantBrand !== '' ? $authTenantBrand : 'لوگوی یکجا' }}" width="64" height="64" />
         <h1 class="section-h2">{{ $signupIntent ? 'ثبت‌نام' : 'ورود یا ثبت‌نام' }} در {{ $authTenantBrand !== '' ? $authTenantBrand : 'یکجا' }}</h1>
         @if($signupIntent && $step === 'identifier')
-            <p class="auth-sub">برای ساخت حساب جدید، شماره موبایل یا ایمیل خود را وارد کنید.</p>
+            <p class="auth-sub">
+                {{ ['email' => 'برای ساخت حساب جدید، ایمیل خود را وارد کنید.', 'mobile' => 'برای ساخت حساب جدید، شماره موبایل خود را وارد کنید.'][$method] ?? 'برای ساخت حساب جدید، شماره موبایل یا ایمیل خود را وارد کنید.' }}
+            </p>
         @endif
     </div>
 
@@ -138,6 +136,29 @@
             </div>
         @endif
 
+        {{-- Step 1b: choose password or SMS code for a mobile number --}}
+        @if ($step === 'method')
+            <div class="yk-form-grid">
+                <div class="auth-identity">
+                    <button type="button" class="auth-edit" wire:click="backToIdentifier" aria-label="ویرایش شماره">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    </button>
+                    <span class="en">{{ $identifier }}</span>
+                </div>
+
+                <p class="auth-center auth-hint">نحوه ورود خود را انتخاب کنید.</p>
+
+                <button type="button" id="auth-method-otp" wire:click="chooseMethod('otp')" wire:loading.attr="disabled"
+                        class="{{ $mode === 'otp' ? 'btn btn-gold' : 'btn btn-ghost' }} auth-submit">
+                    دریافت کد پیامکی
+                </button>
+                <button type="button" id="auth-method-password" wire:click="chooseMethod('password')" wire:loading.attr="disabled"
+                        class="{{ $mode === 'password' ? 'btn btn-gold' : 'btn btn-ghost' }} auth-submit">
+                    ورود با رمز عبور
+                </button>
+            </div>
+        @endif
+
         {{-- Step 2: OTP code --}}
         @if ($step === 'code')
             <form wire:submit="verifyCode" class="yk-form-grid">
@@ -183,6 +204,12 @@
                     <span x-show="left > 0">ارسال مجدد کد تا <b class="num" x-text="Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0')"></b> دیگر</span>
                     <button type="button" class="auth-link" x-show="left <= 0" x-cloak wire:click="resend" wire:loading.attr="disabled">ارسال مجدد کد</button>
                 </div>
+
+                @if ($canUsePassword)
+                    <p class="auth-center auth-hint">
+                        <button type="button" id="auth-switch-password" class="auth-link" wire:click="usePassword">ورود با رمز عبور</button>
+                    </p>
+                @endif
             </form>
         @endif
 
@@ -216,7 +243,7 @@
                   onsubmit="this.querySelector('[type=submit]').disabled = true">
                 @csrf
                 <div class="auth-identity">
-                    <button type="button" class="auth-edit" wire:click="backToIdentifier" aria-label="ویرایش ایمیل">
+                    <button type="button" class="auth-edit" wire:click="backToIdentifier" aria-label="{{ ['email' => 'ویرایش ایمیل', 'mobile' => 'ویرایش شماره موبایل'][$method] ?? 'ویرایش شماره موبایل یا ایمیل' }}">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                     </button>
                     <span class="en">{{ $identifier }}</span>
@@ -236,6 +263,12 @@
                 </label>
 
                 <button type="submit" class="btn btn-gold auth-submit">ورود به سیستم</button>
+
+                @if ($smsAvailable && $method !== 'email' && \App\Auth\AuthMethod::isMobile($identifier))
+                    <p class="auth-center auth-hint">
+                        <button type="button" id="auth-switch-otp" class="auth-link" wire:click="useOtp">ورود با کد پیامکی</button>
+                    </p>
+                @endif
             </form>
         @endif
 
@@ -247,7 +280,7 @@
                 <input type="hidden" name="_auth_signup" value="1">
                 <input type="hidden" name="role" value="{{ $signupRole }}">
                 <div class="auth-identity">
-                    <button type="button" class="auth-edit" wire:click="backToIdentifier" aria-label="ویرایش ایمیل">
+                    <button type="button" class="auth-edit" wire:click="backToIdentifier" aria-label="{{ ['email' => 'ویرایش ایمیل', 'mobile' => 'ویرایش شماره موبایل'][$method] ?? 'ویرایش شماره موبایل یا ایمیل' }}">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                     </button>
                     <span class="en">{{ $identifier }}</span>

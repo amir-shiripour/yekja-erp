@@ -297,7 +297,10 @@ class CsvImporter extends Component
                 $this->importErrors[] = ['row' => $rowNumber, 'error' => "کاربر با نام کاربری {$clientData['username']} قبلاً ثبت شده است."];
                 return;
             }
-            $clientData['password'] = isset($clientData['password']) ? Hash::make($clientData['password'], ['rounds' => 4]) : Hash::make(Str::random(12), ['rounds' => 4]);
+            $generatedPassword = empty($clientData['password']);
+            $clientData['password'] = $generatedPassword
+                ? Hash::make(Str::random(12), ['rounds' => 4])
+                : Hash::make($clientData['password'], ['rounds' => 4]);
             $clientData['status_id'] = !empty($clientData['status_id'])
                 ? (ClientStatus::where(function ($q) use ($clientData) {
                     $q->where('label', $clientData['status_id'])->orWhere('key', $clientData['status_id']);
@@ -305,7 +308,10 @@ class CsvImporter extends Component
                 : $defaultStatus?->id;
             $clientData['created_by'] = auth()->id();
             $clientData['meta'] = $metaData;
-            Client::create($clientData);
+            $client = Client::create($clientData);
+            if ($generatedPassword) {
+                $client->forceFill(['password_generated' => true])->save();
+            }
             $this->importCount++;
         }
     }

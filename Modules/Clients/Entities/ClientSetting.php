@@ -18,6 +18,19 @@ class ClientSetting extends Model
         return "clients.settings.{$tenantId}.all";
     }
 
+    /**
+     * Query settings belonging to the current tenant scope only (central rows when no tenant is active).
+     */
+    protected static function forCurrentTenant(): \Illuminate\Database\Eloquent\Builder
+    {
+        $tenantId = app(TenantManager::class)->getTenantId();
+        $query = static::query();
+
+        return $tenantId === null
+            ? $query->whereNull('tenant_id')
+            : $query->where('tenant_id', $tenantId);
+    }
+
     protected static function getCacheKey(string $key): string
     {
         $tenantId = app(TenantManager::class)->getTenantId() ?? 'direct';
@@ -36,13 +49,13 @@ class ClientSetting extends Model
 
         try {
             $cached = cache()->remember($bulkKey, 3600, function (): array {
-                return static::query()->pluck('value', 'key')->all();
+                return static::forCurrentTenant()->pluck('value', 'key')->all();
             });
 
             return is_array($cached) ? $cached : [];
         } catch (\Throwable) {
             try {
-                return static::query()->pluck('value', 'key')->all();
+                return static::forCurrentTenant()->pluck('value', 'key')->all();
             } catch (\Throwable) {
                 return [];
             }
@@ -84,7 +97,10 @@ class ClientSetting extends Model
 
     public static function setValue(string $key, $value): void
     {
-        static::updateOrCreate(['key' => $key], ['value' => $value]);
+        static::updateOrCreate(
+            ['tenant_id' => app(TenantManager::class)->getTenantId(), 'key' => $key],
+            ['value' => $value]
+        );
         static::forgetKeys([$key]);
     }
 
@@ -100,8 +116,13 @@ class ClientSetting extends Model
         }
 
         DB::transaction(function () use ($values): void {
+            $tenantId = app(TenantManager::class)->getTenantId();
+
             foreach ($values as $key => $value) {
-                static::updateOrCreate(['key' => (string) $key], ['value' => $value]);
+                static::updateOrCreate(
+                    ['tenant_id' => $tenantId, 'key' => (string) $key],
+                    ['value' => $value]
+                );
             }
         });
 

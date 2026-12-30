@@ -352,6 +352,10 @@ class ChatWidget extends Component
 
         $client = Client::create($clientData);
 
+        if (empty($password)) {
+            $client->forceFill(['password_generated' => true])->save();
+        }
+
         Auth::guard('client')->login($client);
         $this->afterAuthSuccess();
     }

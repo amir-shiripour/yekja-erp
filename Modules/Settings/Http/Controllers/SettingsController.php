@@ -339,12 +339,20 @@ class SettingsController extends Controller
                 }
             }
 
+            // First-step identifier channel: mobile (default), email or both.
+            $channel = (string) $request->input('auth_channel', 'mobile');
+            $data['auth_channel'] = in_array($channel, ['mobile', 'email', 'both'], true) ? $channel : 'mobile';
+
             if (!$request->has('auth_sms_enabled')) {
                 $data['auth_sms_enabled'] = '0';
             }
             if (!$request->has('auth_password_enabled')) {
                 // اگر ورود پیامکی غیرفعال باشد، ورود با رمز عبور اجباراً فعال باقی می‌ماند
                 $data['auth_password_enabled'] = ($data['auth_sms_enabled'] === '1') ? '0' : '1';
+            }
+            if ($data['auth_channel'] !== 'mobile') {
+                // در حالت‌های ایمیل و هر دو، ورود با ایمیل به رمز عبور نیاز دارد.
+                $data['auth_password_enabled'] = '1';
             }
         }
 
@@ -520,6 +528,14 @@ class SettingsController extends Controller
             // Convert to JSON if array
             if (is_array($value)) {
                 $value = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            }
+
+            // auth_channel is a per-system choice: the central system stores its
+            // own value so it never leaks to tenants (tenants inherit the global
+            // platform default, i.e. mobile, unless they override it themselves).
+            if ($key === 'auth_channel' && !$isTenantScoped) {
+                app(\Modules\Settings\Services\TenantSettingsService::class)->setCentral($key, $value);
+                continue;
             }
 
             // Central writes go to the global row; inside a tenant they create a
