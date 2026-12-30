@@ -4,14 +4,19 @@ namespace Modules\ContractForge\App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
+use Modules\ContractForge\App\Http\Requests\StoreContractTemplateRequest;
+use Modules\ContractForge\App\Http\Requests\UpdateContractTemplateRequest;
 use Modules\ContractForge\App\Models\ContractAttachment;
 use Modules\ContractForge\App\Models\ContractTemplate;
 use Modules\ContractForge\Services\ContractModuleHelper;
 use Modules\ContractForge\Services\ContractSigningService;
+use Modules\ContractForge\Services\TemplateSigningConfigService;
 
 class ContractTemplateController extends Controller
 {
+    public function __construct(protected TemplateSigningConfigService $signingConfigs)
+    {
+    }
     public function index(Request $request)
     {
         $query = ContractModuleHelper::templateQueryForUser(auth()->user());
@@ -37,11 +42,13 @@ class ContractTemplateController extends Controller
             }
         }
 
+        $activeTemplatesCount = (clone $query)->where('is_active', true)->count();
+
         $perPage = min(100, max(5, (int) $request->query('per_page', 15)));
         $templates = $query->orderBy('created_at', 'desc')->paginate($perPage)->withQueryString();
         $entityTypes = ContractModuleHelper::getAvailableEntityTypes();
 
-        return view('contractforge::user.templates.index', compact('templates', 'entityTypes'));
+        return view('contractforge::user.templates.index', compact('templates', 'entityTypes', 'activeTemplatesCount'));
     }
 
     public function create(Request $request)
@@ -100,49 +107,35 @@ class ContractTemplateController extends Controller
         ));
     }
 
-    public function store(Request $request)
+    public function store(StoreContractTemplateRequest $request)
     {
         $owner = auth()->user();
+        $signingConfig = $this->signingConfigs->fromRequest($request);
 
-        // Entity types are a whitelist scoped to the acting user: `sub_account`
-        // is reseller-only, so a plain tenant user can never create such a
-        // template even by forging the request.
-        $allowedEntityTypes = array_keys(ContractModuleHelper::getAvailableEntityTypes($owner));
-
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'entity_type' => 'required|string|in:' . implode(',', $allowedEntityTypes ?: ['none']),
-            'purpose' => 'nullable|in:general,kyc',
-            'blocks' => 'nullable|array',
-            'css_style' => 'nullable|string',
-            'signing_config_enabled' => 'nullable|boolean',
-            'signing_checkbox_enabled' => 'nullable|boolean',
-            'signing_checkbox_required' => 'nullable|boolean',
-            'signing_checkbox_text' => 'nullable|string|max:500',
-            'signing_require_scroll' => 'nullable|boolean',
-            'signing_hand_enabled' => 'nullable|boolean',
-            'signing_hand_required' => 'nullable|boolean',
-            'signing_hand_embed_in_pdf' => 'nullable|boolean',
-            'signing_otp_enabled' => 'nullable|boolean',
-            'signing_otp_required' => 'nullable|boolean',
-            'signing_otp_pattern_id' => 'nullable|string|max:120',
-            'signing_otp_message_template' => 'nullable|string|max:500',
-            'signing_otp_length' => 'nullable|integer|min:4|max:8',
-            'signing_otp_ttl' => 'nullable|integer|min:1|max:15',
-            'signing_otp_cooldown' => 'nullable|integer|min:15|max:300',
-            'signing_otp_max_resends' => 'nullable|integer|min:1|max:10',
-            'signing_otp_max_attempts' => 'nullable|integer|min:3|max:10',
-        ]);
-
-        $signingConfig = $this->resolveSigningConfigFromRequest($request);
-
-        // Default block structure if none provided
-        $blocks = $request->blocks ? array_values($request->blocks) : [
-            ['type' => 'header', 'title' => 'قرارداد درمان'],
-            ['type' => 'text', 'content' => "این قرارداد فی‌مابین طرفین منعقد گردید.\nنام بیمار: {patient_name}\nتاریخ: {today_jalali}"],
-            ['type' => 'table', 'content' => 'plan_items_table'],
-            ['type' => 'footer', 'content' => 'مهر و امضای پزشک / امضای بیمار']
-        ];
+        // Default block structure if none provided. Each entity type gets a
+        // starter body that uses its own tokens instead of treatment-plan text.
+        if ($request->blocks) {
+            $blocks = array_values($request->blocks);
+        } else {
+            $blocks = match ((string) $request->entity_type) {
+                'user' => [
+                    ['type' => 'header', 'title' => 'قرارداد کاربران سامانه', 'align' => 'center'],
+                    ['type' => 'text', 'content' => "این قرارداد فی‌مابین سامانه و کاربر منعقد گردید.\nنام کاربر: {user_name}\nایمیل: {user_email}\nتاریخ: {today_jalali}", 'align' => 'justify'],
+                    ['type' => 'footer', 'content' => 'مهر و امضای سامانه / امضای کاربر'],
+                ],
+                'sub_account' => [
+                    ['type' => 'header', 'title' => 'قرارداد زیرمجموعه نمایندگی', 'align' => 'center'],
+                    ['type' => 'text', 'content' => "این قرارداد فی‌مابین نمایندگی و زیرمجموعه منعقد گردید.\nنام زیرمجموعه: {sub_account_name}\nایمیل: {sub_account_email}\nتاریخ: {today_jalali}", 'align' => 'justify'],
+                    ['type' => 'footer', 'content' => 'مهر و امضای نمایندگی / امضای زیرمجموعه'],
+                ],
+                default => [
+                    ['type' => 'header', 'title' => 'قرارداد درمان'],
+                    ['type' => 'text', 'content' => "این قرارداد فی‌مابین طرفین منعقد گردید.\nنام بیمار: {patient_name}\nتاریخ: {today_jalali}"],
+                    ['type' => 'table', 'content' => 'plan_items_table'],
+                    ['type' => 'footer', 'content' => 'مهر و امضای پزشک / امضای بیمار'],
+                ],
+            };
+        }
 
         ContractTemplate::create([
             'name' => $request->name,
@@ -154,7 +147,7 @@ class ContractTemplateController extends Controller
             'css_style' => $request->css_style,
             'signing_config' => $signingConfig,
             'created_by' => auth()->id() ?: 1,
-            'is_active' => true,
+            'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
         ]);
 
         return redirect()->route('user.contracts.templates.index')
@@ -201,105 +194,44 @@ class ContractTemplateController extends Controller
         ));
     }
 
-    public function update(Request $request, ContractTemplate $template)
+    public function update(UpdateContractTemplateRequest $request, ContractTemplate $template)
     {
         abort_unless(ContractModuleHelper::canUseTemplate($template), 403);
 
-        $allowedEntityTypes = array_keys(ContractModuleHelper::getAvailableEntityTypes(auth()->user()));
+        $isActive = $request->has('is_active')
+            ? $request->boolean('is_active')
+            : $template->is_active;
 
-        // A stored template keeps its own entity type editable even when that
-        // type is no longer offered (e.g. a module was disabled meanwhile).
-        if (is_string($template->entity_type)
-            && $template->entity_type !== ''
-            && ! in_array($template->entity_type, $allowedEntityTypes, true)) {
-            $allowedEntityTypes[] = $template->entity_type;
-        }
-
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'entity_type' => 'required|string|in:' . implode(',', $allowedEntityTypes ?: ['none']),
-            'purpose' => 'nullable|in:general,kyc',
-            'blocks' => 'nullable|array',
-            'css_style' => 'nullable|string',
-            'signing_config_enabled' => 'nullable|boolean',
-            'signing_checkbox_enabled' => 'nullable|boolean',
-            'signing_checkbox_required' => 'nullable|boolean',
-            'signing_checkbox_text' => 'nullable|string|max:500',
-            'signing_require_scroll' => 'nullable|boolean',
-            'signing_hand_enabled' => 'nullable|boolean',
-            'signing_hand_required' => 'nullable|boolean',
-            'signing_hand_embed_in_pdf' => 'nullable|boolean',
-            'signing_otp_enabled' => 'nullable|boolean',
-            'signing_otp_required' => 'nullable|boolean',
-            'signing_otp_pattern_id' => 'nullable|string|max:120',
-            'signing_otp_message_template' => 'nullable|string|max:500',
-            'signing_otp_length' => 'nullable|integer|min:4|max:8',
-            'signing_otp_ttl' => 'nullable|integer|min:1|max:15',
-            'signing_otp_cooldown' => 'nullable|integer|min:15|max:300',
-            'signing_otp_max_resends' => 'nullable|integer|min:1|max:10',
-            'signing_otp_max_attempts' => 'nullable|integer|min:3|max:10',
-        ]);
-
-        $signingConfig = $request->has('signing_config_enabled')
-            ? $this->resolveSigningConfigFromRequest($request)
+        $signingConfig = $request->has('signing_mode') || $request->has('signing_config_enabled')
+            ? $this->signingConfigs->fromRequest($request)
             : $template->signing_config;
 
         $template->update([
             'name' => $request->name,
             'entity_type' => $request->entity_type,
-            'purpose' => $request->input('purpose', $template->purpose ?: 'general'),
-            'blocks' => $request->blocks ? array_values($request->blocks) : [],
-            'css_style' => $request->css_style,
+            'purpose' => $request->filled('purpose') ? (string) $request->input('purpose') : ($template->purpose ?: 'general'),
+            'blocks' => $request->has('blocks') ? array_values((array) $request->input('blocks', [])) : ($template->blocks ?? []),
+            'css_style' => $request->has('css_style') ? $request->input('css_style') : $template->css_style,
             'signing_config' => $signingConfig,
+            'is_active' => $isActive,
         ]);
 
         return redirect()->route('user.contracts.templates.index')
             ->with('success', 'قالب قرارداد با موفقیت ویرایش شد.');
     }
 
-    /**
-     * Build the template-level signing config from the form, or null to inherit
-     * the tenant-level defaults.
-     */
-    protected function resolveSigningConfigFromRequest(Request $request): ?array
+    public function toggleActive(ContractTemplate $template)
     {
-        if (! $request->boolean('signing_config_enabled')) {
-            return null;
-        }
+        abort_unless(ContractModuleHelper::canUseTemplate($template), 403);
 
-        $cfg = [
-            'steps_order' => ContractSigningService::ALL_STEPS,
-            'checkbox_enabled' => $request->boolean('signing_checkbox_enabled'),
-            'checkbox_required' => $request->boolean('signing_checkbox_required'),
-            'checkbox_text' => trim((string) $request->input('signing_checkbox_text', ''))
-                ?: 'کلیه مفاد، شرایط و پیوست‌های این قرارداد را با دقت مطالعه کرده و می‌پذیرم.',
-            'require_scroll' => $request->boolean('signing_require_scroll'),
-            'hand_enabled' => $request->boolean('signing_hand_enabled'),
-            'hand_required' => $request->boolean('signing_hand_required'),
-            'hand_embed_in_pdf' => $request->boolean('signing_hand_embed_in_pdf'),
-            'otp_enabled' => $request->boolean('signing_otp_enabled'),
-            'otp_required' => $request->boolean('signing_otp_required'),
-            'otp_pattern_id' => trim((string) $request->input('signing_otp_pattern_id', '')),
-            'otp_message_template' => trim((string) $request->input('signing_otp_message_template', ''))
-                ?: 'کد تأیید امضای قرارداد {contract_number}: {code}',
-            'otp_length' => max(4, min(8, (int) $request->input('signing_otp_length', 5))),
-            'otp_ttl' => max(1, min(15, (int) $request->input('signing_otp_ttl', 3))),
-            'otp_cooldown' => max(15, min(300, (int) $request->input('signing_otp_cooldown', 60))),
-            'otp_max_resends' => max(1, min(10, (int) $request->input('signing_otp_max_resends', 5))),
-            'otp_max_attempts' => max(3, min(10, (int) $request->input('signing_otp_max_attempts', 5))),
-        ];
+        $template->update(['is_active' => ! $template->is_active]);
 
-        $cfg['checkbox_required'] = $cfg['checkbox_enabled'] && $cfg['checkbox_required'];
-        $cfg['hand_required'] = $cfg['hand_enabled'] && $cfg['hand_required'];
-        $cfg['otp_required'] = $cfg['otp_enabled'] && $cfg['otp_required'];
-
-        if (! $cfg['checkbox_required'] && ! $cfg['hand_required'] && ! $cfg['otp_required']) {
-            throw ValidationException::withMessages([
-                'signing_config_enabled' => 'برای فعال‌سازی تنظیمات اختصاصی امضا، حداقل یک روش تأیید باید فعال و اجباری باشد.',
-            ]);
-        }
-
-        return $cfg;
+        return back()->with(
+            'success',
+            $template->is_active
+                ? 'قالب قرارداد فعال شد.'
+                : 'قالب قرارداد غیرفعال شد.'
+        );
     }
 
     public function destroy(ContractTemplate $template)

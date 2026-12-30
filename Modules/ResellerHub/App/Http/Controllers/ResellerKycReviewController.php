@@ -286,7 +286,7 @@ class ResellerKycReviewController extends Controller
         $id = $this->contractRequirements->resolveTemplateId($raw);
         if ($id === null) {
             throw ValidationException::withMessages([
-                'required_contract_template_id' => 'قالب قرارداد انتخاب‌شده معتبر، فعال یا از نوع «کاربر» نیست.',
+                'required_contract_template_id' => 'قالب قرارداد انتخاب‌شده باید معتبر، فعال و از نوع «کاربر سیستم» یا «زیرمجموعه نمایندگی» باشد.',
             ]);
         }
 

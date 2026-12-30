@@ -23,7 +23,7 @@ use Modules\ResellerHub\App\Models\ResellerKycTier;
  * the stage can be approved.
  *
  * Security rules enforced here:
- *  - only active `user` templates can be attached to a tier;
+ *  - only active `user` or `sub_account` KYC templates can be attached to a tier;
  *  - the contract is issued to the submitting user, never to an arbitrary id;
  *  - the contract must belong to the same tenant as the KYC submission;
  *  - approval fails closed if the contract is missing, foreign or unsigned.
@@ -52,7 +52,7 @@ class KycContractRequirementService
             ->where('is_active', true)
             ->whereIn('entity_type', ['user', 'sub_account'])
             ->orderBy('name')
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'entity_type']);
     }
 
     /**

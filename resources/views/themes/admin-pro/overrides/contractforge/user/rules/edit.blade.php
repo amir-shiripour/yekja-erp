@@ -3,7 +3,7 @@
 @php
     $templateOptions = collect($templates ?? [])->map(fn ($tpl) => [
         'value' => (string) $tpl->id,
-        'label' => $tpl->name . ' (' . $tpl->entity_type . ')',
+        'label' => $tpl->name . ' — ' . \Modules\ContractForge\Services\ContractModuleHelper::getEntityTypeLabel((string) $tpl->entity_type),
         'entity' => (string) $tpl->entity_type,
     ])->values()->all();
 
@@ -71,7 +71,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
                 {{-- Main Column --}}
                 <div class="lg:col-span-2 space-y-6">
-                    <x-ui.accordion-card title="اطلاعات کلی قانون">
+                    <x-ui.accordion-card title="اطلاعات کلی قانون" :open="true">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div>
                                 <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">نام
@@ -126,7 +126,7 @@
                         </div>
                     </x-ui.accordion-card>
 
-                    <x-ui.accordion-card title="شرط‌های ارزیابی">
+                    <x-ui.accordion-card title="شرط‌های ارزیابی" :open="true">
                         <div class="space-y-5">
                             <div class="flex flex-wrap items-center justify-between gap-3">
                                 <div class="flex flex-wrap items-center gap-3">
@@ -160,7 +160,7 @@
 
                 {{-- Sidebar --}}
                 <div class="space-y-6 lg:sticky lg:top-20">
-                    <x-ui.accordion-card title="تنظیمات پیشرفته" subtitle="اولویت اجرا و کنترل وضعیت‌ها">
+                    <x-ui.accordion-card title="تنظیمات پیشرفته" subtitle="اولویت اجرا و کنترل وضعیت‌ها" :open="true">
                         <div class="space-y-5">
                             <div>
                                 <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">اولویت

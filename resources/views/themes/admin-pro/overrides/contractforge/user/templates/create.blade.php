@@ -19,12 +19,6 @@
             ? request('purpose', $defaultPurpose ?? 'general')
             : 'general'));
 
-    $skinOptions = collect($skins ?? [])->map(fn ($s) => [
-        'value' => (string) $s->id,
-        'label' => $s->name . ($s->is_default ? ' (پیش‌فرض)' : '') . ($s->is_active ? '' : ' — غیرفعال'),
-    ])->values()->all();
-
-    $selectedSkinId = (string) old('skin_id', isset($sourceTemplate) ? ($sourceTemplate->skin_id ?? '') : '');
 @endphp
 
 @section('title', 'ایجاد قالب قرارداد جدید')
@@ -85,25 +79,31 @@
 
         <form action="{{ route('user.contracts.templates.store') }}" method="POST" id="templateForm" class="space-y-6">
             @csrf
+            @if($errors->any())
+                <x-ui.alert variant="error" title="خطا در اعتبارسنجی قالب" :dismissible="false">
+                    <ul class="list-disc list-inside space-y-1 text-xs">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </x-ui.alert>
+            @endif
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
                 <div class="lg:col-span-2 space-y-6">
-                    <x-ui.accordion-card title="اطلاعات کلی قالب">
+                    <x-ui.accordion-card title="اطلاعات کلی قالب" :open="true">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div>
-                                <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">نام
-                                    قالب</label>
-                                <input
-                                    type="text"
+                                <x-ui.field-label for="template_name">نام قالب</x-ui.field-label>
+                                <x-ui.input
+                                    id="template_name"
                                     name="name"
                                     required
-                                    value="{{ old('name', isset($sourceTemplate) ? ($sourceTemplate->name . ' (کپی)') : '') }}"
-                                    class="w-full h-11 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 px-3.5 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none placeholder-gray-400 transition-all"
+                                    value="{{ old('name', isset($sourceTemplate) ? ('کپی از ' . $sourceTemplate->name) : '') }}"
                                     placeholder="مثال: قرارداد استاندارد طرح درمان"
-                                >
+                                />
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">موجودیت
-                                    مرتبط</label>
+                                <x-ui.field-label for="template_entity_type">موجودیت مرتبط</x-ui.field-label>
                                 <x-ui.searchable-select
                                     name="entity_type"
                                     :options="$entityOptions"
@@ -115,8 +115,7 @@
                         </div>
 
                         <div class="mt-5">
-                            <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">دسته‌بندی
-                                قالب</label>
+                            <x-ui.field-label for="template_purpose">دسته‌بندی قالب</x-ui.field-label>
                             <x-ui.searchable-select
                                 name="purpose"
                                 :options="[
@@ -129,27 +128,26 @@
                                 size="lg"
                             />
                             <p class="mt-1.5 text-[11px] text-gray-400 dark:text-gray-500">
-                                قالب‌های «احراز هویت» فقط در انتخاب قرارداد مرحله KYC نمایش داده می‌شوند.
+                                «عمومی» برای صدور دستی و قوانین خودکار است. «احراز هویت» فقط در مراحل KYC نمایش داده می‌شود.
                             </p>
                         </div>
 
                         <div class="mt-5">
-                            <label class="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">استایل CSS
-                                سفارشی</label>
-                            <textarea
+                            <x-ui.field-label for="template_css_style">استایل CSS سفارشی</x-ui.field-label>
+                            <x-ui.textarea
+                                id="template_css_style"
                                 name="css_style"
                                 rows="2"
                                 dir="ltr"
-                                class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 p-3 text-sm text-left focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none placeholder-gray-400 transition-all"
+                                class="text-left"
                                 placeholder=".contract-container { font-family: inherit; }"
-                            >{{ old('css_style', isset($sourceTemplate) ? $sourceTemplate->css_style : '') }}</textarea>
+                            >{{ old('css_style', isset($sourceTemplate) ? $sourceTemplate->css_style : '') }}</x-ui.textarea>
                         </div>
                     </x-ui.accordion-card>
 
-
                     @include('contractforge::user.templates.partials.signing-config', ['templateSigningConfig' => $templateSigningConfig ?? null, 'signingDefaults' => $signingDefaults ?? []])
 
-                    <x-ui.accordion-card title="ساختار و بلوک‌های قرارداد">
+                    <x-ui.accordion-card title="ساختار و بلوک‌های قرارداد" :open="true">
                         <div class="space-y-5">
                             <div
                                 class="flex flex-wrap items-center gap-2 p-3.5 rounded-xl bg-gray-50/70 dark:bg-gray-900/40 border border-gray-200/70 dark:border-gray-700/60">
@@ -215,7 +213,7 @@
 
                 {{-- Sticky Tokens Sidebar --}}
                 <div class="lg:sticky lg:top-20" x-data="{ tokenQuery: '' }">
-                    <x-ui.accordion-card title="توکن‌های داینامیک">
+                    <x-ui.accordion-card title="توکن‌های داینامیک" :open="true">
                         <div class="space-y-3">
                             <div class="relative">
                                 <div

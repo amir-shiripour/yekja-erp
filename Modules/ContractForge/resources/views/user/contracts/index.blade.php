@@ -3,25 +3,38 @@
 @section('content')
     <div class="space-y-6"
          x-data="{
-            issueSubOpen: false,
-            issueSubSaving: false,
-            issueSubErrors: {},
-            issueSubForm: { template_id: '', entity_id: '', initial_status: 'active' },
-            openIssueSub() {
-                this.issueSubErrors = {};
-                this.issueSubForm = { template_id: '', entity_id: '', initial_status: 'active' };
-                this.issueSubOpen = true;
+            manualOpen: false,
+            manualSaving: false,
+            manualErrors: {},
+            manualType: 'user',
+            canIssueSub: {{ ($canIssueManualSubAccount ?? false) ? 'true' : 'false' }},
+            manualForm: { template_id: '', entity_ids: [], initial_status: 'active' },
+            openManual(type) {
+                this.manualErrors = {};
+                this.manualType = (type === 'sub_account' && this.canIssueSub) ? 'sub_account' : 'user';
+                this.manualForm = { template_id: '', entity_ids: [], initial_status: 'active' };
+                this.$dispatch('manual-reset');
+                this.manualOpen = true;
             },
-            submitIssueSub(event) {
-                if (! this.issueSubForm.template_id || ! this.issueSubForm.entity_id) {
-                    this.issueSubErrors = {
-                        template_id: this.issueSubForm.template_id ? null : 'انتخاب قالب الزامی است.',
-                        entity_id: this.issueSubForm.entity_id ? null : 'انتخاب زیرمجموعه الزامی است.',
-                    };
-                    return;
+            setManualType(type) {
+                if (type === 'sub_account' && ! this.canIssueSub) return;
+                if (this.manualType === type) return;
+                this.manualType = type;
+                this.manualErrors = {};
+                this.manualForm = { template_id: '', entity_ids: [], initial_status: 'active' };
+                this.$dispatch('manual-reset');
+            },
+            submitManual(event) {
+                const errs = {};
+                if (! this.manualForm.template_id) errs.template_id = 'انتخاب قالب قرارداد الزامی است.';
+                if (! Array.isArray(this.manualForm.entity_ids) || this.manualForm.entity_ids.length === 0) {
+                    errs.entity_ids = this.manualType === 'sub_account'
+                        ? 'حداقل یک زیرمجموعه را انتخاب کنید.'
+                        : 'حداقل یک کاربر را انتخاب کنید.';
                 }
-                this.issueSubErrors = {};
-                this.issueSubSaving = true;
+                this.manualErrors = errs;
+                if (Object.keys(errs).length) return;
+                this.manualSaving = true;
                 event.target.submit();
             }
          }">
@@ -31,10 +44,10 @@
                 <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">مشاهده و مدیریت اسناد تعهدنامه و قراردادهای صادر شده</p>
             </div>
             <div class="flex flex-wrap gap-2 justify-end">
-                @if(($canIssueSubAccountContracts ?? false) && ($subAccountTemplates ?? collect())->isNotEmpty())
-                    <button type="button" @click="openIssueSub()"
+                @if(($canIssueManualUser ?? false) || ($canIssueManualSubAccount ?? false))
+                    <button type="button" @click="openManual('user')"
                             class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 transition-all duration-200">
-                        قرارداد زیرمجموعه
+                        صدور قرارداد دستی
                     </button>
                 @endif
                 <a href="{{ route('user.contracts.templates.index') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gray-100 dark:bg-gray-700 text-gray-750 dark:text-gray-300 text-sm font-medium hover:bg-gray-250 transition-all duration-200">
@@ -147,7 +160,7 @@
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                                             </svg>
                                         </a>
-                                        <a href="{{ route('user.contracts.pdf', $contract->id) }}" class="p-1.5 text-gray-500 hover:text-emerald-600 dark:hover:text-emerald-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors" title="دانلود PDF">
+                                        <a href="{{ route('user.contracts.pdf', $contract->id) }}" target="_blank" rel="noopener" class="p-1.5 text-gray-500 hover:text-emerald-600 dark:hover:text-emerald-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors" title="دانلود PDF">
                                             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                             </svg>
@@ -180,74 +193,9 @@
                 </div>
             @endif
         </div>
-
-        @if(($canIssueSubAccountContracts ?? false) && ($subAccountTemplates ?? collect())->isNotEmpty())
-            <x-ui.modal show="issueSubOpen" close="issueSubOpen = false" max-width="max-w-lg">
-                <h3 class="text-base font-bold text-gray-900 dark:text-gray-100">صدور قرارداد برای زیرمجموعه</h3>
-                <p class="text-xs text-gray-500 dark:text-gray-400">
-                    فقط زیرمجموعه‌های همین نمایندگی قابل انتخاب هستند.
-                </p>
-
-                <form action="{{ route('user.contracts.generate_manual') }}" method="POST" class="space-y-4"
-                      @submit.prevent="submitIssueSub($event)">
-                    @csrf
-                    <input type="hidden" name="entity_type" value="sub_account">
-
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-500 mb-1">قالب قرارداد</label>
-                        <x-ui.searchable-select
-                            name="sub_template"
-                            :options="$subAccountTemplates->map(fn ($t) => ['value' => (string) $t->id, 'label' => (string) $t->name])->values()->all()"
-                            placeholder="انتخاب قالب"
-                            :searchable="false"
-                            x-on:sub_template-changed="issueSubForm.template_id = $event.detail"
-                        />
-                        <input type="hidden" name="template_id" :value="issueSubForm.template_id">
-                        <p class="text-xs text-rose-600 mt-1" x-show="issueSubErrors.template_id"
-                           x-text="issueSubErrors.template_id" x-cloak></p>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-500 mb-1">زیرمجموعه</label>
-                        <x-ui.searchable-select
-                            name="sub_account"
-                            :options="[]"
-                            :search-url="route('user.contracts.sub_accounts.search')"
-                            placeholder="انتخاب زیرمجموعه"
-                            search-placeholder="حداقل ۲ حرف از نام، ایمیل یا موبایل..."
-                            x-on:sub_account-changed="issueSubForm.entity_id = $event.detail"
-                        />
-                        <input type="hidden" name="entity_id" :value="issueSubForm.entity_id">
-                        <p class="text-xs text-rose-600 mt-1" x-show="issueSubErrors.entity_id"
-                           x-text="issueSubErrors.entity_id" x-cloak></p>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-500 mb-1">وضعیت اولیه</label>
-                        <x-ui.searchable-select
-                            name="initial_status"
-                            :options="[
-                                ['value' => 'active', 'label' => 'فعال (قابل امضا)'],
-                                ['value' => 'draft', 'label' => 'پیش‌نویس'],
-                            ]"
-                            :searchable="false"
-                            x-on:initial_status-changed="issueSubForm.initial_status = $event.detail"
-                        />
-                        <input type="hidden" name="initial_status" :value="issueSubForm.initial_status">
-                    </div>
-
-                    <div class="flex items-center gap-2">
-                        <button type="submit" :disabled="issueSubSaving"
-                                class="flex-1 h-10 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 disabled:opacity-60 transition-colors">
-                            <span x-text="issueSubSaving ? 'در حال صدور...' : 'صدور قرارداد'">صدور قرارداد</span>
-                        </button>
-                        <button type="button" @click="issueSubOpen = false"
-                                class="h-10 px-4 rounded-xl bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-sm font-bold">
-                            انصراف
-                        </button>
-                    </div>
-                </form>
-            </x-ui.modal>
+        {{-- Unified manual issuance modal (system users + sub-accounts) --}}
+        @if(($canIssueManualUser ?? false) || ($canIssueManualSubAccount ?? false))
+            @include('contractforge::user.contracts.partials.manual-issue-modal')
         @endif
     </div>
 @endsection

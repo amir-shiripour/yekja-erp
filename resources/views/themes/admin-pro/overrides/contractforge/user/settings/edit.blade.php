@@ -1,6 +1,6 @@
 @extends('layouts.user')
 
-@section('title', 'تنظیمات قراردادساز')
+@section('title', 'تنظیمات قرارداد و امضا')
 
 @php
     $patternTokens = [
@@ -16,36 +16,7 @@
         ['key' => 'signing', 'label' => 'امضا و تأیید', 'short' => 'امضا', 'icon' => '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>'],
     ];
 
-    $quickAccessItems = [
-        [
-            'label' => 'قراردادهای صادر شده',
-            'description' => 'مشاهده، چاپ و پیگیری قراردادها',
-            'href' => route('user.contracts.index'),
-            'variant' => 'indigo',
-            'icon' => '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>',
-        ],
-        [
-            'label' => 'قالب‌های قرارداد',
-            'description' => 'طراحی و ویرایش قالب‌ها',
-            'href' => route('user.contracts.templates.index'),
-            'variant' => 'emerald',
-            'icon' => '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/></svg>',
-        ],
-        [
-            'label' => 'پیوست‌های قرارداد',
-            'description' => 'مهر، لوگو، فایل و متن پیوست',
-            'href' => route('user.contracts.attachments.index'),
-            'variant' => 'purple',
-            'icon' => '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>',
-        ],
-        [
-            'label' => 'قوانین تولید خودکار',
-            'description' => 'شرط‌های صدور اتوماتیک',
-            'href' => route('user.contracts.rules.index'),
-            'variant' => 'sky',
-            'icon' => '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>',
-        ],
-    ];
+    $quickAccessItems = \Modules\ContractForge\Support\ContractAdminNavigation::quickAccessItems('settings');
 @endphp
 
 @section('content')
@@ -62,8 +33,11 @@
                     </span>
                     <div class="min-w-0">
                         <h1 class="text-sm sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight truncate sm:whitespace-normal">
-                            تنظیمات قراردادساز
+                            تنظیمات قرارداد و امضا
                         </h1>
+                        <p class="hidden sm:block text-xs text-gray-500 dark:text-gray-400 mt-1">
+                            شماره‌گذاری قراردادها، امضای پیش‌فرض و روش‌های تأیید الکترونیکی
+                        </p>
                     </div>
                 </div>
 
@@ -232,6 +206,10 @@
             <div x-show="activeTab === 'signing'" x-cloak>
             <x-ui.accordion-card title="تنظیمات امضا و تأیید الکترونیکی قرارداد" :open="true">
                 <div class="space-y-5">
+                    @include('contractforge::user.settings.partials.signing-default-summary', [
+                        'stepsOrder' => $stepsOrder,
+                        'stepCardsMeta' => $stepCardsMeta,
+                    ])
                     @if(!($smsReady ?? false))
                         <x-ui.alert variant="warning" title="وضعیت ماژول پیامک (SMS)" :dismissible="false">
                             ماژول پیامک (`Modules/Sms`) در حال حاضر غیرفعال است. در صورت فعال کردن روش OTP، ابتدا از فعال بودن ماژول پیامک و درگاه آن اطمینان حاصل کنید.

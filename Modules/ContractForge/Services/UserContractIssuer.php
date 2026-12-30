@@ -3,6 +3,7 @@
 namespace Modules\ContractForge\Services;
 
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\ContractForge\App\Models\Contract;
@@ -44,14 +45,14 @@ class UserContractIssuer
 
         $rules = $options['rules'] ?? null;
 
-        if (! $rules instanceof \Illuminate\Support\Collection) {
-            $rules = ContractRule::query()
+        if (! $rules instanceof Collection) {
+            $rules = ContractModuleHelper::autoRuleQueryForCurrentContext()
                 ->where('entity_type', 'user')
                 ->where('trigger_event', $event)
                 ->where('is_active', true)
                 ->where('auto_create', true)
                 ->when($onlyRuleId, fn ($q) => $q->where('id', $onlyRuleId))
-                ->with('template')
+                ->with(['template' => fn ($q) => $q->withoutGlobalScopes()])
                 ->orderByDesc('priority')
                 ->orderBy('id')
                 ->get();
@@ -67,12 +68,25 @@ class UserContractIssuer
                     continue;
                 }
 
+                if (! ContractModuleHelper::templateAllowedForAutoIssuance($template)) {
+                    $result['skipped']++;
+
+                    continue;
+                }
+
                 if ($template->entity_type !== 'user') {
                     Log::warning('[ContractForge] Rule template entity mismatch', [
                         'rule_id' => $rule->id,
                         'template_id' => $template->id,
                         'template_entity' => $template->entity_type,
                     ]);
+                    $result['skipped']++;
+
+                    continue;
+                }
+
+                // KYC templates belong to KYC stages, never to auto rules.
+                if ((string) ($template->purpose ?? 'general') === 'kyc') {
                     $result['skipped']++;
 
                     continue;
@@ -122,8 +136,8 @@ class UserContractIssuer
             // check cannot race (two requests / command + webhook at once).
             // The template is eager-loaded to keep the transaction free of
             // extra queries while the row lock is held.
-            $lockedRule = ContractRule::query()
-                ->with('template')
+            $lockedRule = ContractRule::withoutGlobalScopes()
+                ->with(['template' => fn ($q) => $q->withoutGlobalScopes()])
                 ->whereKey($rule->id)
                 ->lockForUpdate()
                 ->first();
@@ -159,7 +173,9 @@ class UserContractIssuer
 
     public function alreadyIssued(ContractRule $rule, User $user): bool
     {
-        return Contract::query()
+        // Ignore the tenant scope: the same user must never receive the same
+        // rule's contract twice, regardless of the current tenant context.
+        return Contract::withoutGlobalScopes()
             ->where('rule_id', $rule->id)
             ->where('contractable_type', get_class($user))
             ->where('contractable_id', $user->id)

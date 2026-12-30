@@ -32,6 +32,7 @@
                             <th class="p-4">موجودیت مرتبط</th>
                             <th class="p-4">تعداد بلوک‌ها</th>
                             <th class="p-4">وضعیت</th>
+                            <th class="p-4">حالت امضا</th>
                             <th class="p-4">تاریخ ایجاد</th>
                             <th class="p-4 text-center">عملیات</th>
                         </tr>
@@ -54,47 +55,50 @@
                                 </td>
                                 <td class="p-4">
                                     @if($template->is_active)
-                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-lg">
-                                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
-                                            فعال
-                                        </span>
+                                        <x-ui.badge variant="emerald" :dot="true">فعال</x-ui.badge>
                                     @else
-                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium bg-gray-100 dark:bg-gray-900/30 text-gray-600 dark:text-gray-400 rounded-lg">
-                                            <span class="h-1.5 w-1.5 rounded-full bg-gray-500"></span>
-                                            غیرفعال
-                                        </span>
+                                        <x-ui.badge variant="slate" :dot="true">غیرفعال</x-ui.badge>
                                     @endif
+                                </td>
+                                <td class="p-4">
+                                    @php $signingMode = \Modules\ContractForge\Support\SigningMode::fromConfig($template->signing_config); @endphp
+                                    <x-ui.badge :variant="$signingMode->badgeVariant()" size="sm">{{ $signingMode->label() }}</x-ui.badge>
                                 </td>
                                 <td class="p-4 text-gray-500 dark:text-gray-400 text-xs">
                                     {{ \Morilog\Jalali\Jalalian::fromCarbon($template->created_at)->format('Y/m/d H:i') }}
                                 </td>
                                 <td class="p-4">
                                     <div class="flex items-center justify-center gap-1.5">
-                                        <a href="{{ route('user.contracts.templates.create', ['duplicate_id' => $template->id]) }}" class="p-1.5 text-gray-500 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors" title="کپی و ساخت قالب جدید از روی این قالب">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                        <form action="{{ route('user.contracts.templates.toggle_active', $template->id) }}" method="POST" class="inline-flex">
+                                            @csrf
+                                            @method('PATCH')
+                                            <x-ui.action-button type="submit" :variant="$template->is_active ? 'amber' : 'emerald'" size="sm" :title="$template->is_active ? 'غیرفعال کردن قالب' : 'فعال کردن قالب'">
+                                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v9M18.364 6.636a9 9 0 11-12.728 0"/>
+                                                </svg>
+                                            </x-ui.action-button>
+                                        </form>
+                                        <x-ui.action-button :href="route('user.contracts.templates.create', ['duplicate_id' => $template->id])" variant="sky" size="sm" title="کپی و ساخت قالب جدید از روی این قالب">
+                                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"/>
                                             </svg>
-                                        </a>
-                                        <a href="{{ route('user.contracts.templates.edit', $template->id) }}" class="p-1.5 text-gray-500 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors" title="ویرایش">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                        </x-ui.action-button>
+                                        <x-ui.action-button :href="route('user.contracts.templates.edit', $template->id)" variant="indigo" size="sm" title="ویرایش">
+                                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                                             </svg>
-                                        </a>
-                                        <form action="{{ route('user.contracts.templates.destroy', $template->id) }}" method="POST" onsubmit="return confirm('آیا از حذف این قالب اطمینان دارید؟');" class="inline">
+                                        </x-ui.action-button>
+                                        <form action="{{ route('user.contracts.templates.destroy', $template->id) }}" method="POST" class="inline-flex">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="p-1.5 text-gray-500 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors" title="حذف">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                </svg>
-                                            </button>
+                                            <x-ui.delete-button size="sm" />
                                         </form>
                                     </div>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="p-8 text-center text-gray-500 dark:text-gray-400">
+                                <td colspan="7" class="p-8 text-center text-gray-500 dark:text-gray-400">
                                     هیچ قالبی ایجاد نشده است.
                                 </td>
                             </tr>

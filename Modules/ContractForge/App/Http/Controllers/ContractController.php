@@ -40,27 +40,148 @@ class ContractController extends Controller
 
         $contracts = $query->orderBy('created_at', 'desc')->paginate(15);
 
-        // Subaccount contracts are a reseller-only capability: the issuance
-        // panel and its template list are only ever built for a reseller (or a
-        // platform admin). Everyone else gets empty data and no UI.
-        $canIssueSubAccountContracts = ContractModuleHelper::isPlatformAdmin()
-            || ContractModuleHelper::ownResellerId() !== null;
+        // Manual issuance works for both system users and reseller
+        // sub-accounts. One modal handles both; the entity types and their
+        // active templates are scoped to the acting user by ContractModuleHelper.
+        $actor = auth()->user();
+        $availableManualTypes = ContractModuleHelper::getAvailableEntityTypes($actor);
+        $canIssueManualUser = isset($availableManualTypes['user']);
+        $canIssueManualSubAccount = isset($availableManualTypes['sub_account']);
+        $canIssueSubAccountContracts = $canIssueManualSubAccount;
 
-        $subAccountTemplates = collect();
+        $manualTemplatesByType = [];
+        foreach (['user', 'sub_account'] as $type) {
+            if (! isset($availableManualTypes[$type])) {
+                continue;
+            }
 
-        if ($canIssueSubAccountContracts) {
-            $subAccountTemplates = ContractModuleHelper::templateQueryForUser()
-                ->where('entity_type', 'sub_account')
+            $manualTemplatesByType[$type] = ContractModuleHelper::templateQueryForUser($actor)
+                ->where('entity_type', $type)
                 ->where('is_active', true)
+                // KYC templates are issued only by the KYC workflow, not from the
+                // manual issuance modal; keeping them out removes ambiguity.
+                ->where(function ($q): void {
+                    $q->where('purpose', 'general')
+                        ->orWhereNull('purpose');
+                })
                 ->orderBy('name')
-                ->get(['id', 'name']);
+                ->get(['id', 'name', 'purpose'])
+                ->map(static fn ($tpl) => [
+                    'id' => (int) $tpl->id,
+                    'name' => (string) $tpl->name,
+                    'purpose' => (string) ($tpl->purpose ?? 'general'),
+                ])
+                ->values()
+                ->all();
         }
+
+        $subAccountTemplates = collect($manualTemplatesByType['sub_account'] ?? [])
+            ->map(static fn (array $tpl) => (object) $tpl);
 
         return view('contractforge::user.contracts.index', compact(
             'contracts',
             'canIssueSubAccountContracts',
+            'canIssueManualUser',
+            'canIssueManualSubAccount',
+            'manualTemplatesByType',
             'subAccountTemplates'
         ));
+    }
+
+    /**
+     * User search for the manual issuance modal.
+     *
+     * Scope mirrors ContractModuleHelper::resolveEntityForUser(): platform
+     * admins see everyone, resellers see users of their own sub-tenants, and
+     * tenant users see users of their own tenant.
+     */
+    public function searchUsers(Request $request)
+    {
+        $actor = auth()->user();
+
+        if (! $actor) {
+            abort(403);
+        }
+
+        $isPlatformAdmin = ContractModuleHelper::isPlatformAdmin($actor);
+        $tenantId = $actor->tenant_id !== null ? (int) $actor->tenant_id : null;
+        $resellerId = ContractModuleHelper::ownResellerId($actor);
+
+        if (! $isPlatformAdmin && $tenantId === null && $resellerId === null) {
+            abort(403, 'شما مجاز به جستجوی کاربران نیستید.');
+        }
+
+        $term = trim((string) $request->query('q', ''));
+        // Paged like reseller.sub-accounts.search so the modal's remote select
+        // loads the first page on open and appends more rows on scroll (and on
+        // search). Defaults keep older non-paged callers unchanged.
+        $perPage = max(1, min(50, (int) $request->input('per_page', 20)));
+        $page = max(1, (int) $request->input('page', 1));
+
+        $query = \App\Models\User::query()->withoutGlobalScopes();
+
+        if (! $isPlatformAdmin) {
+            if ($resellerId !== null) {
+                $tenantIds = \App\Models\Tenant::query()->withoutGlobalScopes()
+                    ->where('reseller_id', $resellerId)
+                    ->pluck('id')
+                    ->map(static fn ($id) => (int) $id)
+                    ->all();
+
+                if ($tenantId !== null) {
+                    $tenantIds[] = $tenantId;
+                }
+
+                $tenantIds = array_values(array_unique($tenantIds));
+
+                $query->where(function ($q) use ($tenantIds, $actor): void {
+                    $q->where('id', (int) $actor->id);
+
+                    if ($tenantIds !== []) {
+                        $q->orWhereIn('tenant_id', $tenantIds);
+                    }
+                });
+            } else {
+                $query->where('tenant_id', $tenantId);
+            }
+        }
+
+        if ($term !== '') {
+            $like = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $term) . '%';
+            $query->where(function ($inner) use ($like): void {
+                $inner->where('name', 'like', $like)
+                    ->orWhere('email', 'like', $like)
+                    ->orWhere('mobile', 'like', $like);
+            });
+        }
+
+        $rows = $query->orderByDesc('id')
+            ->offset(($page - 1) * $perPage)
+            ->limit($perPage + 1)
+            ->get(['id', 'name', 'email', 'mobile']);
+
+        $hasMore = $rows->count() > $perPage;
+        $rows = $rows->take($perPage);
+
+        $results = $rows->map(static function ($row): array {
+            $name = (string) ($row->name ?? '');
+            $mobile = (string) ($row->mobile ?? '');
+            $email = (string) ($row->email ?? '');
+
+            return [
+                'id' => (int) $row->id,
+                'value' => (int) $row->id,
+                'name' => $name,
+                'email' => $email,
+                'mobile' => $mobile,
+                'label' => $name . ($mobile !== '' ? ' (' . $mobile . ')' : ($email !== '' ? ' (' . $email . ')' : '')),
+            ];
+        })->values();
+
+        return response()->json([
+            'has_more' => $hasMore,
+            'data' => $results,
+        ]);
     }
 
     /**
@@ -85,6 +206,11 @@ class ContractController extends Controller
         }
 
         $term = trim((string) $request->query('q', ''));
+        // Paged like reseller.sub-accounts.search so the modal's remote select
+        // loads the first page on open and appends more rows on scroll (and on
+        // search). Defaults keep older non-paged callers unchanged.
+        $perPage = max(1, min(50, (int) $request->input('per_page', 20)));
+        $page = max(1, (int) $request->input('page', 1));
 
         $query = ResellerSubAccount::query()
             ->withoutGlobalScopes()
@@ -97,22 +223,30 @@ class ContractController extends Controller
                         ->orWhere('mobile', 'like', $like)
                         ->orWhere('company_name', 'like', $like);
                 });
-            })
-            ->orderBy('name')
-            ->limit(20);
+            });
 
-        $results = $query->get(['id', 'name', 'email', 'mobile', 'company_name', 'status'])
-            ->map(static fn ($row) => [
-                'id' => (int) $row->id,
-                'name' => (string) ($row->name ?? ''),
-                'email' => (string) ($row->email ?? ''),
-                'mobile' => (string) ($row->mobile ?? ''),
-                'company_name' => (string) ($row->company_name ?? ''),
-                'status' => (string) ($row->status ?? ''),
-            ])
-            ->values();
+        $rows = $query->orderByDesc('id')
+            ->offset(($page - 1) * $perPage)
+            ->limit($perPage + 1)
+            ->get(['id', 'name', 'email', 'mobile', 'company_name', 'status']);
 
-        return response()->json(['data' => $results]);
+        $hasMore = $rows->count() > $perPage;
+        $rows = $rows->take($perPage);
+
+        $results = $rows->map(static fn ($row) => [
+            'id' => (int) $row->id,
+            'value' => (int) $row->id,
+            'name' => (string) ($row->name ?? ''),
+            'email' => (string) ($row->email ?? ''),
+            'mobile' => (string) ($row->mobile ?? ''),
+            'company_name' => (string) ($row->company_name ?? ''),
+            'status' => (string) ($row->status ?? ''),
+        ])->values();
+
+        return response()->json([
+            'has_more' => $hasMore,
+            'data' => $results,
+        ]);
     }
 
     public function show(Contract $contract, ContractSigningService $signingService)
@@ -226,6 +360,7 @@ class ContractController extends Controller
                 ->format('A4')
                 ->margins(10, 10, 10, 10)
                 ->showBackground()
+                ->timeout(120)
                 ->waitUntilNetworkIdle()
                 ->pdf();
 
@@ -234,7 +369,22 @@ class ContractController extends Controller
                 'Content-Disposition' => 'inline; filename="contract_' . $contract->contract_number . '.pdf"',
             ]);
         } catch (\Throwable $e) {
-            return back()->with('error', 'خطا در تولید PDF: ' . $e->getMessage());
+            // Keep the raw browser error out of the UI; log it for the admin.
+            \Illuminate\Support\Facades\Log::error('[ContractForge] PDF generation failed', [
+                'contract_id' => $contract->id,
+                'message' => $e->getMessage(),
+            ]);
+
+            $lower = strtolower($e->getMessage());
+            $isMissingBrowser = str_contains($lower, 'could not find chrome')
+                || str_contains($lower, 'chromium')
+                || str_contains($lower, 'executable');
+
+            $message = $isMissingBrowser
+                ? 'مرورگر سرور برای تولید PDF پیدا نشد. Chrome یا Chromium را نصب کنید و مسیر آن را در BROWSERSHOT_CHROME_PATH قرار دهید، یا از دکمه «چاپ» استفاده کنید.'
+                : 'تولید PDF در حال حاضر ممکن نیست. لطفاً دوباره تلاش کنید یا از دکمه «چاپ» استفاده کنید.';
+
+            return back()->with('error', $message);
         }
     }
 
@@ -282,12 +432,15 @@ class ContractController extends Controller
                 ]
                 : [
                     '/usr/bin/google-chrome',
+                    '/usr/bin/google-chrome-stable',
                     '/usr/bin/chromium',
                     '/usr/bin/chromium-browser',
+                    '/snap/bin/chromium',
+                    '/opt/google/chrome/chrome',
                 ]);
 
         $chrome = $firstExisting(array_filter(array_merge(
-            [env('BROWSERSHOT_CHROME_PATH')],
+            [env('BROWSERSHOT_CHROME_PATH'), env('PUPPETEER_EXECUTABLE_PATH')],
             $chromeCandidates
         )));
 
@@ -354,57 +507,107 @@ class ContractController extends Controller
     {
         $actor = auth()->user();
         $availableTypes = array_keys(ContractModuleHelper::getAvailableEntityTypes($actor));
+        $entityType = (string) $request->input('entity_type');
 
-        $request->validate([
+        $rules = [
             'template_id'    => 'required|exists:contract_templates,id',
-            'entity_id'      => 'required|integer|min:1',
             'entity_type'    => 'required|string|in:' . implode(',', $availableTypes ?: ['none']),
             'initial_status' => 'nullable|in:draft,active',
-        ]);
+        ];
+
+        // Manual issuance supports selecting several entities at once for
+        // system users and sub-accounts. Single entity_id stays accepted for
+        // backwards compatibility with older forms/bookmarks.
+        $supportsGroupIssuance = in_array($entityType, ['sub_account', 'user'], true);
+
+        if ($supportsGroupIssuance) {
+            $rules['entity_ids'] = 'required_without:entity_id|array|min:1';
+            $rules['entity_ids.*'] = 'integer|min:1';
+            $rules['entity_id'] = 'nullable|integer|min:1';
+        } else {
+            $rules['entity_id'] = 'required|integer|min:1';
+        }
+
+        $request->validate($rules);
 
         $template = ContractModuleHelper::templateQueryForUser($actor)
             ->whereKey($request->template_id)
             ->first();
 
-        // Explicit tenant/reseller authorization: a reseller can only issue
-        // contracts for users (or entities) under their own sub-tenants.
-        $entity = ContractModuleHelper::resolveEntityForUser(
-            (string) $request->entity_type,
-            (int) $request->entity_id,
-            $actor,
-        );
-
         if (! $template) {
             return back()->with('error', 'قالب قرارداد انتخاب‌شده برای شما قابل دسترسی نیست.');
         }
 
-        if (! $entity) {
-            return back()->with('error', 'موجودیت نامعتبر است یا ماژول مرتبط غیرفعال می‌باشد.');
+        if (($template->entity_type ?? null) !== $entityType) {
+            return back()->with('error', 'قالب انتخاب‌شده برای این نوع موجودیت طراحی نشده است.');
         }
 
         // Sub-account contracts are a reseller-only capability. Enforced again
         // here (not only in the entity resolver) so a forged request can never
         // reach ContractEngine.
-        if ((string) $request->entity_type === 'sub_account') {
+        if ($entityType === 'sub_account') {
             if (! ContractModuleHelper::isPlatformAdmin($actor)
                 && ContractModuleHelper::ownResellerId($actor) === null) {
                 abort(403, 'شما مجاز به صدور قرارداد برای زیرمجموعه نیستید.');
             }
         }
 
-        if (($template->entity_type ?? null) !== $request->entity_type) {
-            return back()->with('error', 'قالب انتخاب‌شده برای این نوع موجودیت طراحی نشده است.');
+        if ($supportsGroupIssuance) {
+            $entityIds = collect($request->input('entity_ids', []))
+                ->map(static fn ($id) => (int) $id)
+                ->filter(static fn ($id) => $id > 0)
+                ->push((int) $request->input('entity_id', 0))
+                ->filter(static fn ($id) => $id > 0)
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($entityIds === []) {
+                $entityLabel = $entityType === 'sub_account' ? 'زیرمجموعه' : 'کاربر';
+                return back()->withErrors(['entity_ids' => 'حداقل یک ' . $entityLabel . ' را انتخاب کنید.']);
+            }
+        } else {
+            $entityIds = [(int) $request->input('entity_id', 0)];
         }
 
-        $initialStatus = $request->input('initial_status', 'active');
+        // Explicit authorization for every selected entity before anything is
+        // written; a single foreign/invalid id rejects the whole group so no
+        // partial issuance happens.
+        $entities = [];
+        foreach ($entityIds as $entityId) {
+            $resolved = ContractModuleHelper::resolveEntityForUser($entityType, $entityId, $actor);
+            if (! $resolved) {
+                $message = $supportsGroupIssuance
+                    ? 'یکی از موارد انتخاب‌شده نامعتبر است یا به شما تعلق ندارد.'
+                    : 'موجودیت نامعتبر است یا ماژول مرتبط غیرفعال می‌باشد.';
+                return back()->with('error', $message);
+            }
+            $entities[] = $resolved;
+        }
+
+        $initialStatus = (string) $request->input('initial_status', 'active');
 
         try {
-            $contract = ContractEngine::generate($template, $entity, null, null, $initialStatus);
-            return redirect()->route('user.contracts.show', $contract->id)
-                ->with('success', 'قرارداد جدید با موفقیت ایجاد شد.');
+            $contracts = \Illuminate\Support\Facades\DB::transaction(function () use ($template, $entities, $initialStatus) {
+                $created = [];
+                foreach ($entities as $entity) {
+                    $created[] = ContractEngine::generate($template, $entity, null, null, $initialStatus);
+                }
+                return $created;
+            });
         } catch (\Exception $e) {
             return back()->with('error', 'خطا در ایجاد قرارداد: ' . $e->getMessage());
         }
+
+        if (count($contracts) === 1) {
+            return redirect()->route('user.contracts.show', $contracts[0]->id)
+                ->with('success', 'قرارداد جدید با موفقیت ایجاد شد.');
+        }
+
+        $targetLabel = $entityType === 'sub_account' ? 'زیرمجموعه‌های انتخاب‌شده' : 'کاربران انتخاب‌شده';
+
+        return redirect()->route('user.contracts.index')
+            ->with('success', count($contracts) . ' قرارداد با موفقیت برای ' . $targetLabel . ' ایجاد شد.');
     }
 
     public function regenerate(Contract $contract)

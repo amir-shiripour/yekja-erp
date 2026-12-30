@@ -7,7 +7,24 @@
         return str_replace(['0','1','2','3','4','5','6','7','8','9'], ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'], (string) $value);
     };
 
-    $activeCount = $templates->where('is_active', true)->count();
+    $activeCount = $activeTemplatesCount ?? $templates->where('is_active', true)->count();
+
+    $entityLabelFor = static fn ($template): string => match ($template->entity_type) {
+        'treatment_plan' => 'طرح درمان (Booking)',
+        'technician_onboarding', 'field_service_technician' => 'قرارداد تکنسین (FieldService)',
+        'user' => 'کاربر سیستم',
+        'sub_account' => 'زیرمجموعه نمایندگی',
+        default => \Modules\ContractForge\Services\ContractModuleHelper::getEntityTypeLabel((string) $template->entity_type),
+    };
+    $purposeLabelFor = static fn ($template): string => ($template->purpose ?? 'general') === 'kyc'
+        ? 'ویژه احراز هویت (KYC)'
+        : 'عمومی';
+    $createdAtFaFor = static fn ($template): string => $template->created_at
+        ? $toFa(\Morilog\Jalali\Jalalian::fromDateTime($template->created_at)->format('Y/m/d'))
+        : '—';
+    $signingModes = $templates->getCollection()->mapWithKeys(
+        fn ($template) => [$template->id => \Modules\ContractForge\Support\SigningMode::fromConfig($template->signing_config)]
+    );
 
     $entityFilterOptions = collect([['value' => '', 'label' => 'همه موجودیت‌ها']])
         ->merge(collect($entityTypes ?? [])->map(fn ($label, $value) => ['value' => (string) $value, 'label' => (string) $label])->values())
@@ -21,44 +38,7 @@
 
     $activeFiltersCount = count(array_filter(request()->only(['search', 'entity_type', 'status']), fn ($v) => $v !== null && $v !== ''));
 
-    $quickAccessItems = [
-        [
-            'label' => 'قراردادهای صادر شده',
-            'description' => 'مشاهده، چاپ و پیگیری قراردادها',
-            'href' => route('user.contracts.index'),
-            'variant' => 'indigo',
-            'icon' => '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>',
-        ],
-        [
-            'label' => 'قالب‌های قرارداد',
-            'description' => 'طراحی و ویرایش قالب‌ها',
-            'href' => route('user.contracts.templates.index'),
-            'variant' => 'emerald',
-            'active' => true,
-            'icon' => '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/></svg>',
-        ],
-        [
-            'label' => 'پیوست‌های قرارداد',
-            'description' => 'مهر، لوگو، فایل و متن پیوست',
-            'href' => route('user.contracts.attachments.index'),
-            'variant' => 'purple',
-            'icon' => '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>',
-        ],
-        [
-            'label' => 'قوانین تولید خودکار',
-            'description' => 'شرط‌های صدور اتوماتیک',
-            'href' => route('user.contracts.rules.index'),
-            'variant' => 'sky',
-            'icon' => '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>',
-        ],
-        [
-            'label' => 'تنظیمات شماره‌گذاری',
-            'description' => 'الگو و شمارشگر قراردادها',
-            'href' => route('user.contracts.settings.edit'),
-            'variant' => 'amber',
-            'icon' => '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>',
-        ],
-    ];
+    $quickAccessItems = \Modules\ContractForge\Support\ContractAdminNavigation::quickAccessItems('templates');
 @endphp
 
 @section('content')
@@ -200,6 +180,7 @@
                                 <th class="px-5 py-3.5">موجودیت مرتبط</th>
                                 <th class="px-5 py-3.5">نسخه</th>
                                 <th class="px-5 py-3.5">وضعیت</th>
+                                <th class="px-5 py-3.5">حالت امضا</th>
                                 <th class="px-5 py-3.5">تاریخ ایجاد</th>
                                 <th class="px-5 py-3.5 text-center">عملیات</th>
                             </tr>
@@ -207,16 +188,19 @@
                         <tbody class="divide-y divide-gray-100 dark:divide-gray-700/60 text-sm">
                             @foreach($templates as $template)
                                 @php
-                                    $entityLabel = match($template->entity_type) {
-                                        'treatment_plan' => 'طرح درمان (Booking)',
-                                        'technician_onboarding' => 'قرارداد تکنسین (FieldService)',
-                                        default => $template->entity_type,
-                                    };
-                                    $createdAtFa = $template->created_at ? $toFa(\Morilog\Jalali\Jalalian::fromDateTime($template->created_at)->format('Y/m/d')) : '—';
+                                    $entityLabel = $entityLabelFor($template);
+                                    $purposeLabel = $purposeLabelFor($template);
+                                    $createdAtFa = $createdAtFaFor($template);
+                                    $signingMode = $signingModes[$template->id];
                                 @endphp
                                 <tr class="hover:bg-gray-50/70 dark:hover:bg-gray-900/30 transition-colors">
                                     <td class="px-5 py-4 font-bold text-gray-900 dark:text-gray-100">
-                                        {{ $template->name }}
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <span>{{ $template->name }}</span>
+                                            <x-ui.badge :variant="($template->purpose ?? 'general') === 'kyc' ? 'amber' : 'slate'" size="sm">
+                                                {{ $purposeLabel }}
+                                            </x-ui.badge>
+                                        </div>
                                     </td>
                                     <td class="px-5 py-4 text-xs text-gray-600 dark:text-gray-300">
                                         {{ $entityLabel }}
@@ -231,12 +215,24 @@
                                             <x-ui.badge variant="slate" :dot="true">غیرفعال</x-ui.badge>
                                         @endif
                                     </td>
+                                    <td class="px-5 py-4">
+                                        <x-ui.badge :variant="$signingMode->badgeVariant()" size="sm">{{ $signingMode->label() }}</x-ui.badge>
+                                    </td>
                                     <td class="px-5 py-4 text-xs text-gray-500 dark:text-gray-400 tabular-nums">
                                         {{ $createdAtFa }}
                                     </td>
                                     <td class="px-5 py-4">
                                         <div class="flex items-center justify-center gap-1.5">
-                                            <x-ui.action-button :href="route('user.contracts.templates.create', ['duplicate' => $template->id])" variant="sky" size="sm" title="کپی گرفتن (ساخت نسخه جدید)">
+                                            <form action="{{ route('user.contracts.templates.toggle_active', $template->id) }}" method="POST" class="inline-flex">
+                                                @csrf
+                                                @method('PATCH')
+                                                <x-ui.action-button type="submit" :variant="$template->is_active ? 'amber' : 'emerald'" size="sm" :title="$template->is_active ? 'غیرفعال کردن قالب' : 'فعال کردن قالب'">
+                                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v9M18.364 6.636a9 9 0 11-12.728 0"/>
+                                                    </svg>
+                                                </x-ui.action-button>
+                                            </form>
+                                            <x-ui.action-button :href="route('user.contracts.templates.create', ['duplicate_id' => $template->id])" variant="sky" size="sm" title="کپی گرفتن (ساخت نسخه جدید)">
                                                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"/>
                                                 </svg>
@@ -265,18 +261,16 @@
                 <div class="md:hidden divide-y divide-gray-100 dark:divide-gray-700/60">
                     @foreach($templates as $template)
                         @php
-                            $entityLabel = match($template->entity_type) {
-                                'treatment_plan' => 'طرح درمان (Booking)',
-                                'technician_onboarding' => 'قرارداد تکنسین (FieldService)',
-                                default => $template->entity_type,
-                            };
-                            $createdAtFa = $template->created_at ? $toFa(\Morilog\Jalali\Jalalian::fromDateTime($template->created_at)->format('Y/m/d')) : '—';
+                            $entityLabel = $entityLabelFor($template);
+                            $purposeLabel = $purposeLabelFor($template);
+                            $createdAtFa = $createdAtFaFor($template);
+                            $signingMode = $signingModes[$template->id];
                         @endphp
                         <div class="p-4 space-y-3">
                             <div class="flex items-start justify-between gap-2">
                                 <div class="min-w-0">
                                     <h3 class="text-sm font-black text-gray-900 dark:text-white truncate">{{ $template->name }}</h3>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ $entityLabel }}</p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ $entityLabel }} · {{ $purposeLabel }}</p>
                                 </div>
                                 @if($template->is_active)
                                     <x-ui.badge variant="emerald" :dot="true">فعال</x-ui.badge>
@@ -286,12 +280,22 @@
                             </div>
 
                             <div class="flex items-center justify-between gap-2 pt-2 border-t border-gray-100 dark:border-gray-700/50">
-                                <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                                <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 flex-wrap">
                                     <x-ui.badge variant="indigo" size="sm">نسخه {{ $toFa($template->version ?? 1) }}</x-ui.badge>
+                                    <x-ui.badge :variant="$signingMode->badgeVariant()" size="sm">{{ $signingMode->label() }}</x-ui.badge>
                                     <span class="tabular-nums">{{ $createdAtFa }}</span>
                                 </div>
                                 <div class="flex items-center gap-1.5">
-                                    <x-ui.action-button :href="route('user.contracts.templates.create', ['duplicate' => $template->id])" variant="sky" size="sm" title="کپی گرفتن">
+                                    <form action="{{ route('user.contracts.templates.toggle_active', $template->id) }}" method="POST" class="inline-flex">
+                                        @csrf
+                                        @method('PATCH')
+                                        <x-ui.action-button type="submit" :variant="$template->is_active ? 'amber' : 'emerald'" size="sm" :title="$template->is_active ? 'غیرفعال کردن قالب' : 'فعال کردن قالب'">
+                                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v9M18.364 6.636a9 9 0 11-12.728 0"/>
+                                            </svg>
+                                        </x-ui.action-button>
+                                    </form>
+                                    <x-ui.action-button :href="route('user.contracts.templates.create', ['duplicate_id' => $template->id])" variant="sky" size="sm" title="کپی گرفتن">
                                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"/>
                                         </svg>

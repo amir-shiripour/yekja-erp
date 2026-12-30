@@ -24,8 +24,14 @@ Route::prefix('user')->name('user.')->middleware(['web', 'auth'])->group(functio
         Route::get('/sub-accounts/search', [ContractController::class, 'searchSubAccounts'])
             ->name('sub_accounts.search')
             ->middleware('can:contractforge.manage');
+        Route::get('/users/search', [ContractController::class, 'searchUsers'])
+            ->name('users.search')
+            ->middleware('can:contractforge.manage');
 
         // Template Management Routes
+        Route::patch('/templates/{template}/toggle-active', [ContractTemplateController::class, 'toggleActive'])
+            ->name('templates.toggle_active')
+            ->middleware('can:contractforge.manage');
         Route::resource('templates', ContractTemplateController::class)->except(['show'])->names('templates')->middleware('can:contractforge.manage');
 
         // Attachment Management Routes (Stamp, Logo, Text, File Exhibits)
