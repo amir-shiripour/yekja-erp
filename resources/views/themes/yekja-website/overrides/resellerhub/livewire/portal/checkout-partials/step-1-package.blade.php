@@ -46,7 +46,7 @@
                     </div>
                     <div class="flex items-center gap-2.5 text-xs text-gray-500 dark:text-gray-400 flex-wrap">
                         @if(!$isFree)
-                            <span>{{ __('resellerhub::messages.portal.checkout.billing_cycle') }} <strong class="text-gray-800 dark:text-gray-200">{{ $availablePeriods[$billingPeriod]['label'] ?? 'ماهانه' }}</strong></span>
+                            <span>{{ __('resellerhub::messages.portal.checkout.billing_cycle') }} <strong class="text-gray-800 dark:text-gray-200">{{ $selectedPackage->isOneTime() ? \Modules\ResellerHub\App\Enums\BillingCycle::LIFETIME->label() : ($availablePeriods[$billingPeriod]['label'] ?? 'ماهانه') }}</strong></span>
                             <span class="basis-full h-0 sm:hidden"></span>
                             <span class="size-1 rounded-full bg-gray-300 dark:bg-gray-600"></span>
                         @endif
@@ -99,17 +99,31 @@
         $inlineCount = count($periodOptions) - 6 >= 2 ? 6 : count($periodOptions);
         $inlinePeriods = array_slice($periodOptions, 0, $inlineCount);
         $morePeriods = array_slice($periodOptions, $inlineCount);
+        // packages paid once are sold under their own «مادام‌العمر» choice, always in sight at the end
+        $lifetime = \Modules\ResellerHub\App\Enums\BillingCycle::LIFETIME;
+        $lifetimeKey = $lifetime->periodKey();
+        if ($hasLifetime = $paidPackages->contains(fn ($p) => $p->isOneTime())) {
+            $periodOptions[] = ['value' => $lifetimeKey, 'label' => $lifetime->label()];
+        }
+        $startPeriod = $selectedPackage?->isOneTime() && !$selectedPackage->isFree() ? $lifetimeKey : $billingPeriod;
         // client-side cap (first 3 matching cards): the list is small and already rendered, so paging it via Livewire would cost more than it saves
         // selected package always leads, so it is never hidden behind "show more"
         $gridPackages = collect($packages)->sortBy(fn ($p) => $p->id === $selectedPackageId ? 0 : 1)->values();
-        $pkgPeriodList = $gridPackages->map(fn ($p) => [$p->id, $p->isFree() ? null : collect(array_keys($availablePeriods ?? []))->filter(fn ($k) => $p->isPeriodActive($k))->values()->all()])->values()->all();
+        $pkgPeriodList = $gridPackages->map(fn ($p) => [$p->id, $p->isFree() ? null : ($p->isOneTime() ? [$lifetimeKey] : collect(array_keys($availablePeriods ?? []))->filter(fn ($k) => $p->isPeriodActive($k))->values()->all())])->values()->all();
         $segBtn = 'relative px-3 py-1.5 text-xs min-h-[34px] rounded-lg transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer leading-none whitespace-nowrap';
         $segOn = 'bg-white dark:bg-gray-700 text-indigo-600 dark:text-indigo-400 shadow-xs font-black';
         $segOff = 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-200/50 dark:hover:bg-gray-700/40 font-bold';
     @endphp
     <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs p-4 sm:p-0 space-y-5 sm:space-y-0"
          x-data="{
-            currentPeriod: $wire.entangle('billingPeriod'),
+            currentPeriod: @js($startPeriod),
+            init() {
+                const keys = @js(array_column($periodOptions, 'value'));
+                {{-- the server knows monthly periods only; a package paid once doesn't need one --}}
+                this.$watch('currentPeriod', key => { if (key !== @js($lifetimeKey)) this.$wire.billingPeriod = key; });
+                this.$watch('$wire.billingPeriod', key => { if (this.currentPeriod !== @js($lifetimeKey)) this.currentPeriod = key; });
+                if (keys.length && !keys.includes(this.currentPeriod)) this.currentPeriod = keys[0];
+            },
             allPkgs: false,
             pkgPeriods: @js($pkgPeriodList),
             {{-- ids (in display order) of the cards that offer the chosen period; free packages always match --}}
@@ -172,10 +186,14 @@
                                 </div>
                             </div>
                         @endif
+                        @if($hasLifetime)
+                            <button type="button" role="radio" @click="currentPeriod = @js($lifetimeKey)" :aria-checked="currentPeriod === @js($lifetimeKey)"
+                                    :class="currentPeriod === @js($lifetimeKey) ? @js($segOn) : @js($segOff)" class="{{ $segBtn }}">{{ $lifetime->label() }}</button>
+                        @endif
                     </div>
                 </div>
                 <div class="sm:hidden" wire:ignore>
-                    <x-ui.select x-model="currentPeriod" :options="$periodOptions" :value="$billingPeriod" :searchable="false" :clearable="false"/>
+                    <x-ui.select x-model="currentPeriod" :options="$periodOptions" :value="$startPeriod" :searchable="false" :clearable="false"/>
                 </div>
             @endif
 
@@ -305,14 +323,14 @@
                                         {{ $isSelected ? 'انتخاب شده' : 'انتخاب پکیج' }}
                                     </div>
                                 @else
-                                    @foreach($availablePeriods as $pKey => $pData)
+                                    @foreach($pkg->isOneTime() ? [$lifetimeKey => ['months' => 0, 'label' => $lifetime->label()]] : $availablePeriods as $pKey => $pData)
                                         <div x-show="currentPeriod === '{{ $pKey }}'" x-cloak style="display: none;" class="flex flex-col gap-3">
-                                            @if($pkg->isPeriodActive($pKey))
+                                            @if($pkg->isOneTime() || $pkg->isPeriodActive($pKey))
                                                 @php
                                                     $pkgResellerId = $reseller?->id ?? $pkg->reseller_id;
                                                     $rawPriceForPeriod = ResellerHelper::roundPrice($pkg->getPriceForMonths($pData['months']), $pkgResellerId);
                                                     $finalPriceForPeriod = ResellerHelper::roundPrice($pkg->getFinalPriceForMonths($pData['months']), $pkgResellerId);
-                                                    $hasPkgDiscount = $pkg->hasActiveDiscountForMonths($pData['months']) && $finalPriceForPeriod < $rawPriceForPeriod;
+                                                    $hasPkgDiscount = ($pkg->isOneTime() ? $pkg->hasActiveDiscount() : $pkg->hasActiveDiscountForMonths($pData['months'])) && $finalPriceForPeriod < $rawPriceForPeriod;
                                                 @endphp
                                                 <div class="px-3 py-2 rounded-xl bg-gray-50 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-700/60 flex items-center justify-between">
                                                     <span class="text-xs text-gray-400 font-bold">پرداخت {{ $pData['label'] }}:</span>

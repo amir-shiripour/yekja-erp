@@ -69,12 +69,12 @@
         <div class="pt-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 border-t border-gray-100 dark:border-gray-700/60">
             @if(Route::has('tenant.subscription'))
                 <a href="{{ route('tenant.subscription') }}"
-                   class="inline-flex items-center justify-center w-full sm:w-auto h-11 px-5 rounded-xl bg-gray-100 dark:bg-gray-700/60 hover:bg-gray-200 dark:hover:bg-gray-700 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-300 transition-colors cursor-pointer">
+                   class="inline-flex items-center justify-center w-full sm:w-auto h-9 px-4 rounded-xl bg-gray-100 dark:bg-gray-700/60 hover:bg-gray-200 dark:hover:bg-gray-700 text-xs font-bold text-gray-700 dark:text-gray-300 transition-colors cursor-pointer">
                     مشاهده جزئیات اشتراک
                 </a>
             @elseif(Route::has('profile.show'))
                 <a href="{{ route('profile.show', ['active_tab' => 'subscription']) }}"
-                   class="inline-flex items-center justify-center w-full sm:w-auto h-11 px-5 rounded-xl bg-gray-100 dark:bg-gray-700/60 hover:bg-gray-200 dark:hover:bg-gray-700 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-300 transition-colors cursor-pointer">
+                   class="inline-flex items-center justify-center w-full sm:w-auto h-9 px-4 rounded-xl bg-gray-100 dark:bg-gray-700/60 hover:bg-gray-200 dark:hover:bg-gray-700 text-xs font-bold text-gray-700 dark:text-gray-300 transition-colors cursor-pointer">
                     مشاهده جزئیات اشتراک
                 </a>
             @else
@@ -83,7 +83,7 @@
 
             <button type="button"
                     @click="closeModal()"
-                    class="w-full sm:w-auto h-11 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer">
+                    class="w-full sm:w-auto h-9 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer">
                 متوجه شدم
             </button>
         </div>

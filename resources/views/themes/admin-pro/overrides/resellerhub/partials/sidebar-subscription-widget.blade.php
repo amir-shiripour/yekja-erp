@@ -2,7 +2,8 @@
     @php
         try {
             $currentPkg = $currentTenant->package;
-            $hasActivePlan = $currentPkg && (method_exists($currentTenant, 'hasActivePaidPlan') ? $currentTenant->hasActivePaidPlan() : true);
+            // the customer's own package and its plan date decide, not the dates of old orders
+            $hasActivePlan = $currentPkg && !$currentTenant->isExpired() && !$currentTenant->isPendingPayment() && !$currentTenant->isSuspended();
             $pkgName = $hasActivePlan ? $currentPkg->name : ($currentPkg?->name ?? 'بدون پکیج');
             $upgradeUrl = route('profile.show', ['active_tab' => 'package_upgrade']);
             $buttonLabel = $hasActivePlan ? 'ارتقای پکیج' : 'انتخاب و فعال‌سازی پکیج';
@@ -30,15 +31,15 @@
             'bg-indigo-50/60 dark:bg-indigo-950/40 border-indigo-100 dark:border-indigo-800/60' => $hasActivePlan,
             'bg-amber-50/60 dark:bg-amber-950/30 border-amber-200/80 dark:border-amber-800/60' => !$hasActivePlan,
         ])>
-            {{-- a short name sits beside the label, a long one takes its own line and is clamped there --}}
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="flex items-center gap-1.5 whitespace-nowrap">
-                    <span @class(['w-2 h-2 rounded-full shrink-0', 'bg-emerald-500' => $hasActivePlan, 'bg-amber-500' => !$hasActivePlan])></span>
-                    <span class="text-[11px] font-bold text-gray-700 dark:text-gray-300">{{ $hasActivePlan ? 'پکیج فعلی سامانه:' : 'وضعیت پکیج:' }}</span>
-                </span>
-                <x-ui.badge :variant="$hasActivePlan ? 'indigo' : 'warning'" class="max-w-full whitespace-normal! [&>span]:min-w-0" :title="$pkgName">
-                    <x-ui.clamp text-class="leading-5" chevron-class="text-current opacity-70">{{ $hasActivePlan ? $pkgName : 'فاقد پکیج فعال' }}</x-ui.clamp>
-                </x-ui.badge>
+            <div class="flex items-start gap-1.5 text-[11px] font-bold text-gray-700 dark:text-gray-300">
+                @if($hasActivePlan)
+                    <svg class="w-3.5 h-3.5 mt-0.5 shrink-0 text-indigo-600 dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                    <span class="shrink-0 leading-[18px]">پکیج:</span>
+                    <x-ui.clamp class="flex-1" text-class="leading-[18px]" :title="$pkgName">{{ $pkgName }}</x-ui.clamp>
+                @else
+                    <svg class="w-3.5 h-3.5 mt-0.5 shrink-0 text-rose-600 dark:text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span class="leading-[18px]">فاقد پکیج فعال</span>
+                @endif
             </div>
 
             <div class="flex items-start justify-between gap-2 pt-3 border-t border-gray-200/70 dark:border-gray-700/60 text-[11px] font-bold">
@@ -48,10 +49,10 @@
                     </svg>
                     <span class="min-w-0 leading-[18px] line-clamp-2 wrap-anywhere text-gray-700 dark:text-gray-300" title="{{ $kycLabel }}">{{ $kycLabel }}</span>
                 </span>
-                <a href="{{ $kycUrl }}" class="shrink-0 leading-[18px] text-indigo-600 dark:text-indigo-400 hover:underline">{{ $kycLevel > 0 ? 'مدیریت' : 'احراز هویت' }}</a>
+                <x-ui.link-button :href="$kycUrl" tone="gray" :arrow="false" class="px-2! py-0.5! rounded-lg! text-[10px]! font-medium! text-gray-500! dark:text-gray-400! bg-gray-500/10! hover:bg-gray-500/20!">{{ $kycLevel > 0 ? 'مدیریت' : 'احراز هویت' }}</x-ui.link-button>
             </div>
 
-            <x-ui.link-button :href="$upgradeUrl" variant="solid" :tone="$hasActivePlan ? 'indigo' : 'emerald'" :arrow="false" class="w-full h-9 justify-center">
+            <x-ui.link-button :href="$upgradeUrl" variant="solid" :arrow="false" class="w-full h-9 justify-center">
                 <span class="inline-flex items-center gap-2">
                     <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
                     {{ $buttonLabel }}
@@ -64,7 +65,7 @@
     <div x-show="sidebarCollapsed"
          class="p-2.5 shrink-0 border-t border-gray-100 dark:border-gray-800/80 flex items-center justify-center">
         <a href="{{ $upgradeUrl }}"
-           class="w-10 h-10 rounded-xl @if($hasActivePlan) bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/20 hover:shadow-indigo-600/35 @else bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20 hover:shadow-emerald-600/35 @endif active:scale-95 text-white flex items-center justify-center shadow-md hover:scale-105 transition-all duration-300"
+           class="w-10 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/20 hover:shadow-indigo-600/35 active:scale-95 text-white flex items-center justify-center shadow-md hover:scale-105 transition-all duration-300"
            title="{{ $buttonLabel }} ({{ $hasActivePlan ? $pkgName : 'فاقد پکیج' }})">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3"

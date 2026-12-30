@@ -554,10 +554,13 @@ class OnboardingStateService
             }
         }
 
-        // Auto-verify 'configure_domain' if custom domain is set or user explicitly configured their domain
+        // Auto-verify 'configure_domain' once a person chose the address: the tenant in the tour, the reseller or the
+        // buyer at checkout. Only a direct sign-up gets a generated address, which still has to be chosen.
         if (in_array(OnboardingStep::CONFIGURE_DOMAIN->value, $activeStepSlugs, true)) {
             if (!isset($states[OnboardingStep::CONFIGURE_DOMAIN->value]) || $states[OnboardingStep::CONFIGURE_DOMAIN->value]['status'] !== TenantOnboardingState::STATUS_COMPLETED) {
-                if (!empty($tenantModel->custom_domain) || !empty($tenantModel->settings['domain_configured'])) {
+                $hasChosenAddress = !empty($tenantModel->subdomain)
+                    && ($tenantModel->settings['source'] ?? null) !== 'online_direct_registration';
+                if ($hasChosenAddress || !empty($tenantModel->custom_domain) || !empty($tenantModel->settings['domain_configured'])) {
                     $applyStepCompletion(OnboardingStep::CONFIGURE_DOMAIN->value, [
                         'source' => 'auto_verified',
                         'domain' => $tenantModel->custom_domain ?: $tenantModel->subdomain,
@@ -577,10 +580,10 @@ class OnboardingStateService
             }
         }
 
-        // Auto-verify 'select_package' if tenant has an active paid plan or active completed order
+        // A package picked while the tenant was created (or bought since) settles 'select_package', whatever its orders' dates are
         if (in_array(OnboardingStep::SELECT_PACKAGE->value, $activeStepSlugs, true)) {
             if (!isset($states[OnboardingStep::SELECT_PACKAGE->value]) || $states[OnboardingStep::SELECT_PACKAGE->value]['status'] !== TenantOnboardingState::STATUS_COMPLETED) {
-                if ($tenantModel->hasActivePaidPlan()) {
+                if ($tenantModel->package_id !== null || $tenantModel->hasActivePaidPlan()) {
                     $applyStepCompletion(OnboardingStep::SELECT_PACKAGE->value, [
                         'source' => 'auto_verified',
                         'package_id' => $tenantModel->package_id,
@@ -630,6 +633,7 @@ class OnboardingStateService
             $journeyTotal = 0;
             $journeyCompleted = 0;
             $stepsWithStatus = [];
+            $openRequiredStep = null; // a required step locks everything after it until it is done
 
             foreach ($journey->steps as $step) {
                 $journeyTotal++;
@@ -645,10 +649,17 @@ class OnboardingStateService
                     $skippedSteps++;
                 }
 
-                $isAccessible = !$step->dependsOn || (isset($states[$step->dependsOn]) && in_array($states[$step->dependsOn]['status'], [
-                    TenantOnboardingState::STATUS_COMPLETED,
-                    TenantOnboardingState::STATUS_SKIPPED,
-                ], true));
+                $doneStatuses = [TenantOnboardingState::STATUS_COMPLETED, TenantOnboardingState::STATUS_SKIPPED];
+                // a prerequisite that isn't part of this tenant's tour can never be done, so it doesn't lock
+                $prerequisite = $step->dependsOn && in_array($step->dependsOn, $activeStepSlugs, true)
+                    && !in_array($states[$step->dependsOn]['status'] ?? null, $doneStatuses, true)
+                    ? $step->dependsOn
+                    : null;
+                $waitsFor = $openRequiredStep ?? $prerequisite;
+                $isAccessible = $waitsFor === null;
+                if ($step->isRequired && !in_array($status, $doneStatuses, true)) {
+                    $openRequiredStep ??= $step->slug;
+                }
 
                 $isQuotaLocked = false;
                 $quotaKeyStr = $step->requiredQuota;
@@ -672,6 +683,7 @@ class OnboardingStateService
                     'step' => $step,
                     'status' => $status,
                     'is_accessible' => $isAccessible,
+                    'waits_for' => $waitsFor,
                     'is_quota_locked' => $isQuotaLocked,
                     'required_quota' => $quotaKeyStr,
                     'completed_at' => $stateInfo['completed_at'] ?? null,

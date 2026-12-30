@@ -3,14 +3,17 @@
     'name' => null,
     'value' => '',
     'placeholder' => 'کد ملی ۱۰ رقمی',
+    'rejected' => null, // a code that was turned down before: entering it again is an error
 ])
 
 {{-- VibeFarsi National ID Input with Persian Digits Normalization and Luhn Validation --}}
 <div
     x-data="{
         nid: @js((string) $value),
-        status: 'idle', // idle | valid | invalid
+        rejected: @js((string) $rejected),
+        status: 'idle', // idle | valid | invalid | rejected
         init() {
+            this.rejected = this.toEnDigits(this.rejected).replace(/\D/g, '');
             this.nid = this.toEnDigits(String(this.nid || '')).replace(/\D/g, '').slice(0, 10);
             this.validate();
             this.$watch('nid', () => this.validate());
@@ -33,6 +36,10 @@
                 this.status = 'idle';
                 return;
             }
+            if (this.nid === this.rejected) {
+                this.status = 'rejected';
+                return;
+            }
             if (/^(\d)\1{9}$/.test(this.nid)) {
                 this.status = 'invalid';
                 return;
@@ -48,7 +55,7 @@
         }
     }"
     x-modelable="nid"
-    {{ $attributes->whereDoesntStartWith('class')->except(['label', 'name', 'value', 'placeholder']) }}
+    {{ $attributes->whereDoesntStartWith('class')->except(['label', 'name', 'value', 'placeholder', 'rejected']) }}
     class="space-y-1.5 {{ $attributes->get('class') }}"
 >
     @if($label)
@@ -70,7 +77,7 @@
             placeholder="{{ $placeholder }}"
             :class="{
                 'border-emerald-500 focus:border-emerald-500 focus:ring-emerald-500/20': status === 'valid',
-                'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20': status === 'invalid',
+                'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20': ['invalid', 'rejected'].includes(status),
                 'border-gray-200 dark:border-gray-700 focus:border-indigo-500 focus:ring-indigo-500/20': status === 'idle'
             }"
             class="w-full h-11 px-4 pl-11 bg-gray-50/70 dark:bg-gray-900/60 border rounded-xl text-xs sm:text-sm font-bold text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:bg-white dark:focus:bg-gray-800 focus:outline-none focus:ring-2 transition-all text-left shadow-2xs"
@@ -91,14 +98,17 @@
             </svg>
 
             {{-- Invalid Cross --}}
-            <svg x-cloak x-show="status === 'invalid'" class="size-4 text-rose-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <svg x-cloak x-show="['invalid', 'rejected'].includes(status)" class="size-4 text-rose-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="18" x2="18" y2="6" />
+                <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
         </span>
     </div>
 
     <p x-cloak x-show="status === 'invalid'" class="text-[11px] font-bold text-rose-600 dark:text-rose-400">
-        کد ملی وارد شده از نظر الگوریتم ده رقمی معتبر نیست.
+        کد ملی وارد شده معتبر نیست.
     </p>
+    @if($rejected)
+        <p x-cloak x-show="status === 'rejected'" class="text-[11px] font-bold text-rose-600 dark:text-rose-400">این کد رد شده است.</p>
+    @endif
 </div>
