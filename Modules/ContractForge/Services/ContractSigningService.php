@@ -749,14 +749,21 @@ class ContractSigningService
         $expectedDocHash = (string) ($state['document_hash'] ?? '');
 
         return DB::transaction(function () use ($contract, $user, $state, $expectedDocHash) {
+            // Bypass TenantScope so a sub-account contract issued before the
+            // tenant link (tenant_id = null) can still be finalized. Ownership
+            // is verified explicitly against the signing user below.
             /** @var Contract|null $locked */
-            $locked = Contract::query()
+            $locked = Contract::withoutGlobalScopes()
                 ->whereKey($contract->id)
                 ->lockForUpdate()
                 ->first();
 
             if (! $locked || ! in_array($locked->status, ['active', 'pending_signature'], true)) {
                 return ['ok' => false, 'message' => 'این قرارداد در وضعیت قابل امضا نیست یا قبلاً امضا شده است.'];
+            }
+
+            if (! ContractModuleHelper::contractQueryForUser($user)->whereKey($locked->id)->exists()) {
+                return ['ok' => false, 'message' => 'شما دسترسی امضای این قرارداد را ندارید.'];
             }
 
             $cfg = $this->getConfig($locked);

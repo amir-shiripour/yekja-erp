@@ -182,6 +182,19 @@ class SaveContractRuleRequest extends FormRequest
                 'template_id',
                 'قالب انتخاب‌شده با نوع موجودیت انتخاب‌شده هم‌خوانی ندارد.'
             );
+
+            return;
+        }
+
+        $currentRule = $this->route('rule');
+        $keepsExistingTemplate = $currentRule instanceof ContractRule
+            && (int) $currentRule->template_id === (int) $template->id;
+
+        if ((string) ($template->purpose ?? 'general') === 'kyc' && ! $keepsExistingTemplate) {
+            $validator->errors()->add(
+                'template_id',
+                'قالب‌های ویژه احراز هویت (KYC) در قوانین تولید خودکار قابل استفاده نیستند. یک قالب عمومی انتخاب کنید.'
+            );
         }
     }
 

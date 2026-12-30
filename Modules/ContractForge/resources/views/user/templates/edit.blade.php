@@ -33,6 +33,15 @@
         <form action="{{ route('user.contracts.templates.update', $template->id) }}" method="POST" id="templateForm">
             @csrf
             @method('PUT')
+            @if($errors->any())
+                <x-ui.alert variant="error" title="خطا در اعتبارسنجی قالب" :dismissible="false">
+                    <ul class="list-disc list-inside space-y-1 text-xs">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </x-ui.alert>
+            @endif
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <!-- Left Panel: Template Info & Block Builder -->
                 <div class="lg:col-span-2 space-y-6">
@@ -43,14 +52,14 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">نام قالب</label>
-                                <input type="text" name="name" value="{{ $template->name }}" required class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-4 py-2.5 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                <input type="text" name="name" value="{{ old('name', $template->name) }}" required class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-4 py-2.5 text-sm focus:border-indigo-500 focus:ring-indigo-500">
                             </div>
 
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">موجودیت مرتبط</label>
                                 <select name="entity_type" class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-4 py-2.5 text-sm focus:border-indigo-500 focus:ring-indigo-500">
                                     @foreach($entityTypes as $val => $lbl)
-                                        <option value="{{ $val }}" {{ $template->entity_type === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                                        <option value="{{ $val }}" {{ old('entity_type', $template->entity_type) === $val ? 'selected' : '' }}>{{ $lbl }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -67,7 +76,7 @@
 
                         <div>
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">استایل CSS سفارشی (اختیاری)</label>
-                            <textarea name="css_style" rows="2" class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 p-3 text-sm focus:border-indigo-500 focus:ring-indigo-500" placeholder=".contract-container { font-family: inherit; }">{{ $template->css_style }}</textarea>
+                            <textarea name="css_style" rows="2" class="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 p-3 text-sm focus:border-indigo-500 focus:ring-indigo-500" placeholder=".contract-container { font-family: inherit; }">{{ old('css_style', $template->css_style) }}</textarea>
                         </div>
                     </div>
 

@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Modules\ContractForge\App\Models\ContractRule;
 use Modules\ContractForge\App\Models\ContractTemplate;
 use Nwidart\Modules\Facades\Module;
 
@@ -159,8 +160,12 @@ class ContractModuleHelper
         foreach (array_keys(self::getRuleEntityTypes($user)) as $entityType) {
             $events[$entityType] = match ($entityType) {
                 'user' => [
-                    'created'   => 'هنگام ایجاد کاربر',
+                    'created'   => 'هنگام ایجاد کاربر جدید',
                     'scheduled' => 'ارزیابی زمان‌بندی‌شده (توسط گردش کار)',
+                ],
+                'sub_account' => [
+                    'created'        => 'هنگام ایجاد زیرمجموعه',
+                    'status_changed' => 'هنگام تغییر وضعیت زیرمجموعه',
                 ],
                 default => [
                     'created'        => 'هنگام ایجاد موجودیت',
@@ -237,9 +242,18 @@ class ContractModuleHelper
     {
         $user ??= auth()->user();
 
-        return $user !== null
-            && method_exists($user, 'hasRole')
-            && ($user->hasRole('super-admin') || $user->hasRole('admin'));
+        if ($user === null || ! method_exists($user, 'hasRole')) {
+            return false;
+        }
+
+        if ($user->hasRole('super-admin')) {
+            return true;
+        }
+
+        // The `admin` role also exists inside each tenant. Only an admin without
+        // a tenant is a platform admin; a tenant admin must never see other
+        // tenants' contracts, templates, users or sub-accounts.
+        return $user->hasRole('admin') && $user->tenant_id === null;
     }
 
     /**
@@ -286,6 +300,52 @@ class ContractModuleHelper
                 $q->orWhere('tenant_id', $tenantId);
             }
         });
+    }
+
+    /**
+     * Auto rules that apply in the current tenant context.
+     *
+     * ContractRule is registered in TenancyModelRegistry, so its default
+     * TenantScope hides global platform rules (tenant_id = null) as soon as a
+     * tenant context is active. Auto issuance must use global rules plus the
+     * current tenant's own rules; without a tenant context only global rules
+     * apply.
+     */
+    public static function autoRuleQueryForCurrentContext(): Builder
+    {
+        $query = ContractRule::withoutGlobalScopes();
+        $tenantId = app(\App\Tenancy\TenantManager::class)->getTenantId();
+
+        if ($tenantId) {
+            return $query->where(function (Builder $q) use ($tenantId): void {
+                $q->whereNull('tenant_id')->orWhere('tenant_id', (int) $tenantId);
+            });
+        }
+
+        return $query->whereNull('tenant_id');
+    }
+
+    /**
+     * Whether a template may be used by an automatic rule in the current
+     * context (global, tenant's reseller, or the current tenant).
+     */
+    public static function templateAllowedForAutoIssuance(ContractTemplate $template): bool
+    {
+        $tenantId = app(\App\Tenancy\TenantManager::class)->getTenantId();
+
+        if (! $tenantId) {
+            // Central/reseller context: platform and reseller templates keep
+            // tenant_id = null; another tenant's template must stay hidden.
+            return $template->tenant_id === null;
+        }
+
+        $tenant = Tenant::query()->withoutGlobalScopes()->find($tenantId);
+
+        if (! $tenant) {
+            return $template->tenant_id === null || (int) $template->tenant_id === (int) $tenantId;
+        }
+
+        return self::templateAccessibleToTenant($template, $tenant);
     }
 
     public static function canUseTemplate(ContractTemplate $template, ?User $user = null): bool
@@ -351,9 +411,20 @@ class ContractModuleHelper
         $tenantId = $user->tenant_id !== null ? (int) $user->tenant_id : null;
         $resellerId = self::currentResellerId($user);
         $ownResellerId = self::ownResellerId($user);
+        $linkedSubAccountIds = self::subAccountIdsForUser((int) $user->id);
 
-        return $query->where(function (Builder $q) use ($user, $tenantId, $resellerId, $ownResellerId): void {
+        return $query->where(function (Builder $q) use ($user, $tenantId, $resellerId, $ownResellerId, $linkedSubAccountIds): void {
             $q->where('user_id', (int) $user->id);
+
+            // Contracts issued for a sub-account must be visible inside that
+            // sub-account's own workspace user, even when the contract was
+            // issued before the tenant/user link existed (tenant_id = null).
+            if ($linkedSubAccountIds !== []) {
+                $q->orWhere(function (Builder $sub) use ($linkedSubAccountIds): void {
+                    $sub->where('contractable_type', \Modules\ResellerHub\App\Models\ResellerSubAccount::class)
+                        ->whereIn('contractable_id', $linkedSubAccountIds);
+                });
+            }
 
             if ($tenantId !== null) {
                 $q->orWhere('tenant_id', $tenantId);
@@ -386,6 +457,30 @@ class ContractModuleHelper
                 }
             }
         });
+    }
+
+    /**
+     * Ids of the sub-accounts linked to a workspace user (sub-account owner).
+     *
+     * @return array<int, int>
+     */
+    public static function subAccountIdsForUser(int $userId): array
+    {
+        if ($userId <= 0
+            || ! class_exists(\Modules\ResellerHub\App\Models\ResellerSubAccount::class)) {
+            return [];
+        }
+
+        try {
+            return \Modules\ResellerHub\App\Models\ResellerSubAccount::query()
+                ->withoutGlobalScopes()
+                ->where('user_id', $userId)
+                ->pluck('id')
+                ->map(static fn ($id) => (int) $id)
+                ->all();
+        } catch (\Throwable $e) {
+            return [];
+        }
     }
 
     /**

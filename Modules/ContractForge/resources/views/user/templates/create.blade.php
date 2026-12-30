@@ -32,6 +32,15 @@
 
         <form action="{{ route('user.contracts.templates.store') }}" method="POST" id="templateForm">
             @csrf
+            @if($errors->any())
+                <x-ui.alert variant="error" title="خطا در اعتبارسنجی قالب" :dismissible="false">
+                    <ul class="list-disc list-inside space-y-1 text-xs">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </x-ui.alert>
+            @endif
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <!-- Left Panel: Template Info & Block Builder -->
                 <div class="lg:col-span-2 space-y-6">

@@ -21,15 +21,32 @@ class ContractEngine
      */
     public static function autoTrigger(string $entityType, object $entity, string $event, ?string $previousStatus = null, ?int $ownerUserId = null): int
     {
-        $rules = ContractRule::where('entity_type', $entityType)
+        // Rules are tenant-aware in the registry: include global platform rules
+        // (tenant_id = null) alongside the current tenant's rules.
+        $rules = ContractModuleHelper::autoRuleQueryForCurrentContext()
+            ->where('entity_type', $entityType)
             ->where('trigger_event', $event)
             ->where('is_active', true)
+            ->where('auto_create', true)
+            ->with(['template' => fn ($q) => $q->withoutGlobalScopes()])
             ->orderBy('priority', 'desc')
             ->get();
 
         $generatedCount = 0;
 
         foreach ($rules as $rule) {
+            $template = $rule->template;
+
+            // A rule may only issue with an active template of its own entity
+            // type. KYC templates belong to KYC stages, never to auto rules.
+            if (! $template
+                || ! $template->is_active
+                || ! ContractModuleHelper::templateAllowedForAutoIssuance($template)
+                || (string) $template->entity_type !== $entityType
+                || (string) ($template->purpose ?? 'general') === 'kyc') {
+                continue;
+            }
+
             // Check status if filter is defined
             if (!empty($rule->trigger_statuses)) {
                 $rawStatus = $entity->status ?? null;
@@ -44,9 +61,12 @@ class ContractEngine
                 continue;
             }
 
-            // Prevent duplicate contracts from the same rule
+            // Prevent duplicate contracts from the same rule. The check must
+            // bypass the tenant scope: a reseller has no tenant context, while
+            // the contract itself carries the sub-account's tenant_id.
             if ($rule->prevent_duplicate) {
-                $exists = Contract::where('rule_id', $rule->id)
+                $exists = Contract::withoutGlobalScopes()
+                    ->where('rule_id', $rule->id)
                     ->where('contractable_type', get_class($entity))
                     ->where('contractable_id', $entity->id)
                     ->exists();
@@ -58,7 +78,7 @@ class ContractEngine
             // Contracts are issued as 'active' so the party can sign them from
             // their profile (the admin UI no longer has send/sign buttons).
             $initialStatus = 'active';
-            self::generate($rule->template, $entity, $rule->id, $ownerUserId, $initialStatus);
+            self::generate($template, $entity, $rule->id, $ownerUserId, $initialStatus);
             $generatedCount++;
         }
 

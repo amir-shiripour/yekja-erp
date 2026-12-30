@@ -5,6 +5,7 @@ namespace Modules\ContractForge\App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Tenancy\TenantManager;
 use Illuminate\Http\Request;
+use Modules\Clients\Entities\Client;
 use Modules\ContractForge\App\Http\Requests\SaveContractRuleRequest;
 use Modules\ContractForge\App\Models\ContractRule;
 use Modules\ContractForge\App\Models\ContractTemplate;
@@ -80,13 +81,13 @@ class ContractRuleController extends Controller
         $q = $request->q;
         if (empty($q)) {
             $clients = class_exists('\Modules\Clients\Entities\Client')
-                ? \Modules\Clients\Entities\Client::limit(10)->get(['full_name', 'username', 'phone', 'case_number', 'national_code'])
+                ? Client::limit(10)->get(['full_name', 'username', 'phone', 'case_number', 'national_code'])
                 : collect();
             return response()->json($clients);
         }
 
         $clients = class_exists('\Modules\Clients\Entities\Client')
-            ? \Modules\Clients\Entities\Client::where('full_name', 'like', "%{$q}%")
+            ? Client::where('full_name', 'like', "%{$q}%")
                 ->orWhere('username', 'like', "%{$q}%")
                 ->orWhere('phone', 'like', "%{$q}%")
                 ->orWhere('case_number', 'like', "%{$q}%")
@@ -109,11 +110,28 @@ class ContractRuleController extends Controller
         $user = auth()->user();
         $entityTypes = ContractModuleHelper::getRuleEntityTypes($user);
         $eventsByEntityType = ContractModuleHelper::eventsByEntityType($user);
-        $defaultEntityType = array_key_first($entityTypes) ?: 'treatment_plan';
+        // Users are the most common target, so prefer them as the default.
+        $defaultEntityType = array_key_exists('user', $entityTypes)
+            ? 'user'
+            : (array_key_first($entityTypes) ?: 'treatment_plan');
         $events = $eventsByEntityType[$defaultEntityType] ?? [];
 
-        $templates = \Modules\ContractForge\Services\ContractModuleHelper::templateQueryForUser(auth()->user())
+        // Auto rules only use general templates. KYC templates are tied to KYC
+        // stages and would only confuse the rule builder.
+        $currentRule = request()->route('rule');
+        $currentTemplateId = $currentRule instanceof ContractRule ? (int) $currentRule->template_id : 0;
+
+        $templates = ContractModuleHelper::templateQueryForUser(auth()->user())
             ->where('is_active', true)
+            ->where(function ($q) use ($currentTemplateId): void {
+                $q->where('purpose', 'general')
+                    ->orWhereNull('purpose');
+
+                if ($currentTemplateId > 0) {
+                    $q->orWhere('id', $currentTemplateId);
+                }
+            })
+            ->orderBy('name')
             ->get();
 
         $statuses = [];
@@ -141,11 +159,18 @@ class ContractRuleController extends Controller
             ];
         }
 
+        if (array_key_exists('sub_account', $entityTypes)) {
+            $statuses = array_merge($statuses, [
+                'active' => 'زیرمجموعه: فعال',
+                'suspended' => 'زیرمجموعه: معلق',
+            ]);
+        }
+
         $bookingActive = ContractModuleHelper::isModuleActive('Booking');
         $fieldServiceActive = ContractModuleHelper::isModuleActive('FieldService');
 
         $clients = ($bookingActive && class_exists('\Modules\Clients\Entities\Client'))
-            ? \Modules\Clients\Entities\Client::orderBy('full_name')->pluck('full_name')->unique()->toArray()
+            ? Client::orderBy('full_name')->pluck('full_name')->unique()->toArray()
             : [];
 
         $paymentOptions = [];
@@ -204,6 +229,7 @@ class ContractRuleController extends Controller
         return [
             'templates' => $templates,
             'entityTypes' => $entityTypes,
+            'defaultEntityType' => $defaultEntityType,
             'events' => $events,
             'eventsByEntityType' => $eventsByEntityType,
             'statuses' => $statuses,

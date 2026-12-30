@@ -9,8 +9,9 @@
 
     $eventFilterOptions = [
         ['value' => '', 'label' => 'همه رویدادها'],
-        ['value' => 'created', 'label' => 'ایجاد موجودیت'],
-        ['value' => 'status_changed', 'label' => 'تغییر وضعیت'],
+        ['value' => 'created', 'label' => 'هنگام ایجاد'],
+        ['value' => 'status_changed', 'label' => 'هنگام تغییر وضعیت'],
+        ['value' => 'scheduled', 'label' => 'ارزیابی زمان‌بندی‌شده'],
     ];
 
     $duplicateFilterOptions = [
@@ -21,44 +22,7 @@
 
     $activeFiltersCount = count(array_filter(request()->only(['search', 'trigger_event', 'prevent_duplicate']), fn ($v) => $v !== null && $v !== ''));
 
-    $quickAccessItems = [
-        [
-            'label' => 'قراردادهای صادر شده',
-            'description' => 'مشاهده، چاپ و پیگیری قراردادها',
-            'href' => route('user.contracts.index'),
-            'variant' => 'indigo',
-            'icon' => '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>',
-        ],
-        [
-            'label' => 'قالب‌های قرارداد',
-            'description' => 'طراحی و ویرایش قالب‌ها',
-            'href' => route('user.contracts.templates.index'),
-            'variant' => 'emerald',
-            'icon' => '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/></svg>',
-        ],
-        [
-            'label' => 'پیوست‌های قرارداد',
-            'description' => 'مهر، لوگو، فایل و متن پیوست',
-            'href' => route('user.contracts.attachments.index'),
-            'variant' => 'purple',
-            'icon' => '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>',
-        ],
-        [
-            'label' => 'قوانین تولید خودکار',
-            'description' => 'شرط‌های صدور اتوماتیک',
-            'href' => route('user.contracts.rules.index'),
-            'variant' => 'sky',
-            'active' => true,
-            'icon' => '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>',
-        ],
-        [
-            'label' => 'تنظیمات شماره‌گذاری',
-            'description' => 'الگو و شمارشگر قراردادها',
-            'href' => route('user.contracts.settings.edit'),
-            'variant' => 'amber',
-            'icon' => '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>',
-        ],
-    ];
+    $quickAccessItems = \Modules\ContractForge\Support\ContractAdminNavigation::quickAccessItems('rules');
 @endphp
 
 @section('content')
@@ -178,6 +142,7 @@
                         <thead>
                             <tr class="bg-gray-50/80 dark:bg-gray-900/40 border-b border-gray-100 dark:border-gray-700/60 text-gray-500 dark:text-gray-400 text-xs font-bold">
                                 <th class="px-5 py-3.5">نام قانون</th>
+                                <th class="px-5 py-3.5">طرف قرارداد</th>
                                 <th class="px-5 py-3.5">قالب متصل</th>
                                 <th class="px-5 py-3.5">رویداد تحریک</th>
                                 <th class="px-5 py-3.5">وضعیت‌های مجاز</th>
@@ -190,14 +155,21 @@
                             @foreach($rules as $rule)
                                 @php
                                     $eventLabel = match($rule->trigger_event) {
-                                        'created' => 'ایجاد موجودیت',
-                                        'status_changed' => 'تغییر وضعیت',
+                                        'created' => 'هنگام ایجاد',
+                                        'status_changed' => 'هنگام تغییر وضعیت',
+                                        'scheduled' => 'ارزیابی زمان‌بندی‌شده',
                                         default => $rule->trigger_event,
                                     };
+                                    $ruleEntityLabel = \Modules\ContractForge\Services\ContractModuleHelper::getEntityTypeLabel((string) $rule->entity_type);
                                 @endphp
                                 <tr class="hover:bg-gray-50/70 dark:hover:bg-gray-900/30 transition-colors">
                                     <td class="px-5 py-4 font-bold text-gray-900 dark:text-gray-100">
                                         {{ $rule->name }}
+                                    </td>
+                                    <td class="px-5 py-4">
+                                        <x-ui.badge :variant="$rule->entity_type === 'sub_account' ? 'emerald' : 'indigo'" size="sm">
+                                            {{ $ruleEntityLabel }}
+                                        </x-ui.badge>
                                     </td>
                                     <td class="px-5 py-4 text-gray-700 dark:text-gray-300">
                                         {{ $rule->template->name ?? '—' }}
@@ -282,17 +254,19 @@
                     @foreach($rules as $rule)
                         @php
                             $eventLabel = match($rule->trigger_event) {
-                                'created' => 'ایجاد موجودیت',
-                                'status_changed' => 'تغییر وضعیت',
+                                'created' => 'هنگام ایجاد',
+                                'status_changed' => 'هنگام تغییر وضعیت',
+                                'scheduled' => 'ارزیابی زمان‌بندی‌شده',
                                 default => $rule->trigger_event,
                             };
+                            $ruleEntityLabel = \Modules\ContractForge\Services\ContractModuleHelper::getEntityTypeLabel((string) $rule->entity_type);
                         @endphp
                         <div class="p-4 space-y-3">
                             <div class="flex items-start justify-between gap-2">
                                 <div class="min-w-0">
                                     <h3 class="text-sm font-black text-gray-900 dark:text-white truncate">{{ $rule->name }}</h3>
                                     <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">
-                                        قالب: {{ $rule->template->name ?? '—' }} · {{ $eventLabel }}
+                                        {{ $ruleEntityLabel }} · قالب: {{ $rule->template->name ?? '—' }} · {{ $eventLabel }}
                                     </p>
                                 </div>
                                 <x-ui.badge variant="indigo" size="sm">اولویت {{ $toFa($rule->priority) }}</x-ui.badge>

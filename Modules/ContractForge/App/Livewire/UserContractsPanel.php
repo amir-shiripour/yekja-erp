@@ -7,7 +7,9 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Modules\ContractForge\App\Models\Contract;
 use Modules\ContractForge\App\Models\ContractSignatureLog;
+use Modules\ContractForge\Services\ContractModuleHelper;
 use Modules\ContractForge\Services\ContractSigningService;
+use Modules\ResellerHub\App\Models\ResellerSubAccount;
 
 class UserContractsPanel extends Component
 {
@@ -77,14 +79,27 @@ class UserContractsPanel extends Component
             return null;
         }
 
-        return Contract::query()
+        $linkedSubAccountIds = ContractModuleHelper::subAccountIdsForUser((int) $user->id);
+
+        // Explicit ownership checks instead of TenantScope: a sub-account
+        // contract can be issued by the reseller before the workspace user is
+        // linked, so its tenant_id may still be null while it belongs to this
+        // user's sub-account.
+        return Contract::withoutGlobalScopes()
             ->with('template')
-            ->where(function (Builder $q) use ($user) {
+            ->where(function (Builder $q) use ($user, $linkedSubAccountIds) {
                 $q->where('user_id', $user->id)
                     ->orWhere(function (Builder $sub) use ($user) {
                         $sub->where('contractable_type', get_class($user))
                             ->where('contractable_id', $user->id);
                     });
+
+                if ($linkedSubAccountIds !== []) {
+                    $q->orWhere(function (Builder $sub) use ($linkedSubAccountIds) {
+                        $sub->where('contractable_type', ResellerSubAccount::class)
+                            ->whereIn('contractable_id', $linkedSubAccountIds);
+                    });
+                }
             })
             ->whereIn('status', ['active', 'pending_signature', 'signed'])
             ->latest('id');

@@ -8,6 +8,9 @@ use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 use Modules\ContractForge\App\Livewire\UserContractsPanel;
 use Modules\ContractForge\Console\IssueUserContracts;
+use Modules\ContractForge\Services\ContractModuleHelper;
+use Modules\ContractForge\Services\UserContractIssuer;
+use Throwable;
 
 class ContractForgeServiceProvider extends ServiceProvider
 {
@@ -66,7 +69,7 @@ class ContractForgeServiceProvider extends ServiceProvider
             if ($rulesTableReady === null) {
                 try {
                     $rulesTableReady = \Illuminate\Support\Facades\Schema::hasTable('contract_rules');
-                } catch (\Throwable $e) {
+                } catch (Throwable $e) {
                     $rulesTableReady = false;
                 }
             }
@@ -76,7 +79,7 @@ class ContractForgeServiceProvider extends ServiceProvider
             }
 
             try {
-                $hasRule = \Modules\ContractForge\App\Models\ContractRule::query()
+                $hasRule = ContractModuleHelper::autoRuleQueryForCurrentContext()
                     ->where('entity_type', 'user')
                     ->where('trigger_event', 'created')
                     ->where('is_active', true)
@@ -87,8 +90,8 @@ class ContractForgeServiceProvider extends ServiceProvider
                     return;
                 }
 
-                app(\Modules\ContractForge\Services\UserContractIssuer::class)->issueForUser($user, 'created');
-            } catch (\Throwable $e) {
+                app(UserContractIssuer::class)->issueForUser($user, 'created');
+            } catch (Throwable $e) {
                 // Never let contract issuance break user creation.
                 Log::warning('[ContractForge] user created listener failed: ' . $e->getMessage());
             }

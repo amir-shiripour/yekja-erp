@@ -44,8 +44,15 @@ class ContractForgeUserEntityTest extends TestCase
         $admin = $this->makeUser('ادمین تست');
         Permission::firstOrCreate(['name' => 'contractforge.manage', 'guard_name' => 'web']);
         $admin->givePermissionTo('contractforge.manage');
+        // Platform admin checks in ContractModuleHelper::isPlatformAdmin()
+        // require the super-admin role, not only the manage permission.
+        Role::firstOrCreate(
+            ['name' => 'super-admin', 'guard_name' => 'web'],
+            ['display_name' => 'مدیر کل']
+        );
+        $admin->assignRole('super-admin');
 
-        return $admin;
+        return $admin->refresh();
     }
 
     protected function makeTemplate(): ContractTemplate

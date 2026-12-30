@@ -1,5 +1,5 @@
-@php use Spatie\Permission\Models\Role; @endphp
-@extends('layouts.admin')
+@php use App\Tenancy\TenantManager;use Spatie\Permission\Models\Role; @endphp
+@extends(app(TenantManager::class)->hasTenant() ? 'layouts.user' : 'layouts.admin')
 @include('partials.jalali-date-picker')
 
 @section('title', 'تنظیمات سیستم')
@@ -59,7 +59,22 @@
         };
     </script>
 
+    @php
+        $settingsTenantManager = app(TenantManager::class);
+        $settingsTenantContext = $settingsTenantManager->hasTenant() ? $settingsTenantManager->getTenant() : null;
+    @endphp
+
     <div x-data="settingsPage()" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+        @if($settingsTenantContext)
+            <div
+                class="p-4 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/60 text-indigo-800 dark:text-indigo-200 text-xs leading-relaxed">
+                <span class="font-black">تنظیمات زیرمجموعهٔ «{{ $settingsTenantContext->name }}»</span> — شما با نقش
+                سوپرادمین پلتفرم در حالت نمایندگی این زیرمجموعه هستید.
+                تغییرات این صفحه فقط برای همین زیرمجموعه ذخیره می‌شود و روی سایر مستأجرها یا تنظیمات سراسری پلتفرم
+                تأثیری ندارد.
+            </div>
+        @endif
 
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
@@ -73,10 +88,14 @@
                                   d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                         </svg>
                     </span>
-                    تنظیمات کلی سیستم
+                    {{ $settingsTenantContext ? 'تنظیمات زیرمجموعه' : 'تنظیمات کلی سیستم' }}
                 </h1>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mt-2 mr-14 max-w-2xl leading-relaxed">
-                    پیکربندی اطلاعات پایه سایت، لوگو، اطلاعات تماس و سایر تنظیمات عمومی.
+                    @if($settingsTenantContext)
+                        پیکربندی اطلاعات پایه، لوگو، اطلاعات تماس، پوسته و سایر تنظیمات همین زیرمجموعه.
+                    @else
+                        پیکربندی اطلاعات پایه سایت، لوگو، اطلاعات تماس و سایر تنظیمات عمومی.
+                    @endif
                 </p>
             </div>
         </div>
@@ -547,7 +566,8 @@
                                             class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
                                             title="پاکسازی خودکار کش لاراول و اجرای دستور npm run build جهت کامپایل استایل‌های جدید">
                                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                                         </svg>
                                         <span>بازسازی استایل‌ها و پاکسازی کش</span>
                                     </button>
@@ -752,14 +772,18 @@
                                 $selectedPortalTheme = $settings['client_portal_theme_key'] ?? ($portalThemes->has('client-portal') ? 'client-portal' : 'default');
                             @endphp
                             <div class="md:col-span-2">
-                                <label for="client_portal_theme_key" class="{{ $labelClass }}">پوسته پورتال مشتریان (سمت کاربر نهایی)</label>
+                                <label for="client_portal_theme_key" class="{{ $labelClass }}">پوسته پورتال مشتریان (سمت
+                                    کاربر نهایی)</label>
                                 <div class="select-wrapper relative">
-                                    <select class="{{ $selectClass }} !pl-10" id="client_portal_theme_key" name="client_portal_theme_key">
-                                        <option value="default" {{ $selectedPortalTheme === 'default' ? 'selected' : '' }}>
+                                    <select class="{{ $selectClass }} !pl-10" id="client_portal_theme_key"
+                                            name="client_portal_theme_key">
+                                        <option
+                                            value="default" {{ $selectedPortalTheme === 'default' ? 'selected' : '' }}>
                                             پیش‌فرض سیستم (default)
                                         </option>
                                         @foreach($portalThemes as $ptKey => $ptMeta)
-                                            <option value="{{ $ptKey }}" {{ $selectedPortalTheme === $ptKey ? 'selected' : '' }}>
+                                            <option
+                                                value="{{ $ptKey }}" {{ $selectedPortalTheme === $ptKey ? 'selected' : '' }}>
                                                 {{ $ptMeta['name'] }} ({{ $ptKey }})
                                                 @if(!empty($ptMeta['total_overrides']))
                                                     — [{{ $ptMeta['total_overrides'] }} فایل اورراید]
@@ -775,7 +799,8 @@
                                         </svg>
                                     </div>
                                 </div>
-                                <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-1">قالب اختصاصی پنل پورتال مشتریان (/portal) بدون تداخل با پوسته پنل مدیریت CRM.</p>
+                                <p class="text-[11px] text-gray-400 dark:text-gray-500 mt-1">قالب اختصاصی پنل پورتال
+                                    مشتریان (/portal) بدون تداخل با پوسته پنل مدیریت CRM.</p>
                             </div>
 
                             @if($isContentForgeActive && $contentEntities->isNotEmpty())
@@ -1080,8 +1105,8 @@
                                                 </svg>
                                             </div>
                                         </div>
-                                                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5">روش پیشفرض فرم ورود؛
-                                                            هنگام بازگشت به مرحله اول از همین روش استفاده میشود.</p>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5">روش پیشفرض فرم ورود؛
+                                            هنگام بازگشت به مرحله اول از همین روش استفاده میشود.</p>
                                     </div>
 
                                     <div>
@@ -1153,27 +1178,36 @@
 
                                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                                     <div>
-                                        <label for="auth_otp_max_attempts" class="{{ $labelClass }}">حداکثر تلاش غلط برای هر کد</label>
-                                        <input type="number" min="1" max="10" name="auth_otp_max_attempts" id="auth_otp_max_attempts"
+                                        <label for="auth_otp_max_attempts" class="{{ $labelClass }}">حداکثر تلاش غلط
+                                            برای هر کد</label>
+                                        <input type="number" min="1" max="10" name="auth_otp_max_attempts"
+                                               id="auth_otp_max_attempts"
                                                value="{{ $settings['auth_otp_max_attempts'] ?? '5' }}"
                                                class="{{ $inputClass }} dir-ltr text-left">
-                                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5">بعد از این تعداد تلاش غلط، کد باطل می‌شود (پیش‌فرض: ۵).</p>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5">بعد از این تعداد تلاش
+                                            غلط، کد باطل می‌شود (پیش‌فرض: ۵).</p>
                                     </div>
 
                                     <div>
-                                        <label for="auth_otp_max_per_phone_hour" class="{{ $labelClass }}">سقف ارسال کد برای هر شماره در ساعت</label>
-                                        <input type="number" min="1" max="50" name="auth_otp_max_per_phone_hour" id="auth_otp_max_per_phone_hour"
+                                        <label for="auth_otp_max_per_phone_hour" class="{{ $labelClass }}">سقف ارسال کد
+                                            برای هر شماره در ساعت</label>
+                                        <input type="number" min="1" max="50" name="auth_otp_max_per_phone_hour"
+                                               id="auth_otp_max_per_phone_hour"
                                                value="{{ $settings['auth_otp_max_per_phone_hour'] ?? '5' }}"
                                                class="{{ $inputClass }} dir-ltr text-left">
-                                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5">حداکثر تعداد پیامک به یک شماره در هر ساعت (پیش‌فرض: ۵).</p>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5">حداکثر تعداد پیامک به
+                                            یک شماره در هر ساعت (پیش‌فرض: ۵).</p>
                                     </div>
 
                                     <div>
-                                        <label for="auth_otp_max_per_ip_hour" class="{{ $labelClass }}">سقف ارسال کد برای هر IP در ساعت</label>
-                                        <input type="number" min="1" max="500" name="auth_otp_max_per_ip_hour" id="auth_otp_max_per_ip_hour"
+                                        <label for="auth_otp_max_per_ip_hour" class="{{ $labelClass }}">سقف ارسال کد
+                                            برای هر IP در ساعت</label>
+                                        <input type="number" min="1" max="500" name="auth_otp_max_per_ip_hour"
+                                               id="auth_otp_max_per_ip_hour"
                                                value="{{ $settings['auth_otp_max_per_ip_hour'] ?? '30' }}"
                                                class="{{ $inputClass }} dir-ltr text-left">
-                                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5">حداکثر تعداد پیامک از یک IP در هر ساعت (پیش‌فرض: ۳۰).</p>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5">حداکثر تعداد پیامک از
+                                            یک IP در هر ساعت (پیش‌فرض: ۳۰).</p>
                                     </div>
                                 </div>
                             </div>
@@ -1203,22 +1237,28 @@
                                 $directWorkspaceEnabled = ($settings['registration_direct_workspace'] ?? '0') === '1';
                             @endphp
 
-                            <div class="p-4 rounded-xl border border-sky-100 dark:border-sky-900/40 bg-sky-50/50 dark:bg-sky-900/10">
-                                <h3 class="font-bold text-gray-800 dark:text-gray-200 mb-1">ثبت‌نام مستقیم سرویس چندمستاجری (OTP)</h3>
+                            <div
+                                class="p-4 rounded-xl border border-sky-100 dark:border-sky-900/40 bg-sky-50/50 dark:bg-sky-900/10">
+                                <h3 class="font-bold text-gray-800 dark:text-gray-200 mb-1">ثبت‌نام مستقیم سرویس
+                                    چندمستاجری (OTP)</h3>
                                 <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">
-                                    وقتی فعال باشد، کاربر جدید با شماره موبایل و کد تایید ثبت‌نام می‌کند، سامانه اختصاصی او ساخته می‌شود و در همان سامانه نقش «ادمین» می‌گیرد. هیچ نقش دیگری لازم نیست.
+                                    وقتی فعال باشد، کاربر جدید با شماره موبایل و کد تایید ثبت‌نام می‌کند، سامانه اختصاصی
+                                    او ساخته می‌شود و در همان سامانه نقش «ادمین» می‌گیرد. هیچ نقش دیگری لازم نیست.
                                 </p>
                                 <div class="max-w-xs">
                                     <label for="registration_direct_workspace" class="{{ $labelClass }}">وضعیت</label>
                                     <div class="select-wrapper relative">
                                         <select name="registration_direct_workspace" id="registration_direct_workspace"
                                                 class="{{ $selectClass }} !pl-10">
-                                            <option value="0" @if(!$directWorkspaceEnabled) selected @endif>غیرفعال</option>
+                                            <option value="0" @if(!$directWorkspaceEnabled) selected @endif>غیرفعال
+                                            </option>
                                             <option value="1" @if($directWorkspaceEnabled) selected @endif>فعال</option>
                                         </select>
-                                        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center px-3 text-gray-500 dark:text-gray-400">
+                                        <div
+                                            class="pointer-events-none absolute inset-y-0 left-0 flex items-center px-3 text-gray-500 dark:text-gray-400">
                                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4"/>
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                      d="M8 9l4-4 4 4m0 6l-4 4-4-4"/>
                                             </svg>
                                         </div>
                                     </div>
@@ -1227,7 +1267,8 @@
 
                             @if($publicRoles->isEmpty())
                                 <p class="text-sm text-gray-500 dark:text-gray-400">
-                                    هیچ نقش قابل ثبت‌نام عمومی تعریف نشده است. برای ثبت‌نام مستقیم چندمستاجری به نقشی نیاز نیست و فقط کلید بالا کافی است.
+                                    هیچ نقش قابل ثبت‌نام عمومی تعریف نشده است. برای ثبت‌نام مستقیم چندمستاجری به نقشی
+                                    نیاز نیست و فقط کلید بالا کافی است.
                                 </p>
                             @endif
                             @foreach($publicRoles as $role)

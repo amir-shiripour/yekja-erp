@@ -17,6 +17,8 @@
     $nextLevel = ResellerKycTier::nextLevelForReseller($reseller->id ?? null);
     $tierNameMap = $kycTiers->pluck('name', 'level')->all();
     $contractTemplateNames = $kycContractTemplates->pluck('name', 'id')->all();
+    $kycContractCanUseSubAccount = class_exists(\Modules\ContractForge\Services\ContractModuleHelper::class)
+        && array_key_exists('sub_account', \Modules\ContractForge\Services\ContractModuleHelper::getAvailableEntityTypes(auth()->user()));
     $fieldIdsByTier = $subAccountCustomFields
         ->filter(fn($f) => $f->kyc_tier !== null)
         ->groupBy(fn($f) => (int) $f->kyc_tier)
@@ -674,7 +676,14 @@
                                 @if(\Illuminate\Support\Facades\Route::has('user.contracts.templates.create'))
                                     <a href="{{ route('user.contracts.templates.create', ['entity_type' => 'user', 'purpose' => 'kyc']) }}"
                                        target="_blank" rel="noopener"
-                                       class="text-xs font-black text-sky-600 hover:underline">+ تعریف قرارداد جدید</a>
+                                       class="text-xs font-black text-sky-600 hover:underline">+ قرارداد کاربر</a>
+                                    @if($kycContractCanUseSubAccount)
+                                        <a href="{{ route('user.contracts.templates.create', ['entity_type' => 'sub_account', 'purpose' => 'kyc']) }}"
+                                           target="_blank" rel="noopener"
+                                           class="text-xs font-black text-emerald-600 hover:underline">+ قرارداد زیرمجموعه</a>
+                                    @endif
+                                    <button type="button" onclick="window.location.reload()" title="بازخوانی لیست قراردادها"
+                                            class="text-xs font-black text-gray-500 hover:text-indigo-600 dark:text-gray-400 cursor-pointer">↻</button>
                                 @endif
                             </div>
                         </div>
@@ -691,6 +700,9 @@
                                             <div class="flex items-center gap-1.5 min-w-0">
                                                 <label for="kyc_contract_{{ (int) $tpl->id }}"
                                                        class="text-xs font-bold truncate cursor-pointer text-gray-700 dark:text-gray-300">قرارداد: {{ $tpl->name }}</label>
+                                                <span class="inline-flex items-center px-1.5 py-0.5 rounded-md border text-[10px] font-black shrink-0 {{ ($tpl->entity_type ?? 'user') === 'sub_account' ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' : 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800' }}">
+                                                    {{ ($tpl->entity_type ?? 'user') === 'sub_account' ? 'برای زیرمجموعه' : 'برای کاربر' }}
+                                                </span>
                                                 @if($contractTier !== null)
                                                     <span x-show="contractUsedTier({{ (int) $tpl->id }}) !== null"
                                                           :title="tierNameByLevel[contractUsedTier({{ (int) $tpl->id }})] || ''"
