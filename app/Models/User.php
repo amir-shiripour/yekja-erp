@@ -166,6 +166,7 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'remember_token_issued_at' => 'datetime',
         'password' => 'hashed',
+        'password_generated' => 'boolean',
     ];
 
     /**

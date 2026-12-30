@@ -64,7 +64,7 @@
         reasonTenant: '',
         openReasonModal(mode, actionUrl, tenantName) {
             // a reason typed for one tenant must not carry over to another
-            if (this.reasonAction !== actionUrl) this.$refs.reasonForm.reset();
+            if (this.reasonAction !== actionUrl) document.getElementById('kyc-rejection-reason').form.reset();
             this.reasonMode = mode;
             this.reasonAction = actionUrl;
             this.reasonTenant = tenantName;
@@ -342,7 +342,7 @@
             </button>
         </div>
         <p class="text-xs text-gray-500 dark:text-gray-400 break-words">سامانه: <strong class="text-gray-900 dark:text-white" x-text="reasonTenant"></strong></p>
-        <form method="POST" x-ref="reasonForm" :action="reasonAction" x-data="{ reasonError: '' }" @reset="reasonError = ''" class="m-0 space-y-4">
+        <form method="POST" :action="reasonAction" x-data="{ reasonError: '' }" @reset="reasonError = ''" class="m-0 space-y-4">
             @csrf
             <div>
                 <x-ui.field-label for="kyc-rejection-reason" :required="true" tip-title="دلیل" tip="این متن برای مستاجر نمایش داده می‌شود.">دلیل</x-ui.field-label>

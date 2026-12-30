@@ -68,10 +68,12 @@ class ClientAuthSettings extends Component
             $this->smsClientOtpPattern = data_get($setting, 'config.client_otp_pattern');
         }
 
-        // خواندن تنظیمات ذخیره شده
-        $this->mode = ClientSetting::getValue('auth.mode', 'password');
+        // خواندن تنظیمات ذخیره شده (پیش‌فرض: هر دو روش وقتی ماژول پیامک در دسترس است)
+        $this->mode = ClientSetting::getValue('auth.mode', $this->smsModuleAvailable ? 'both' : 'password');
         $this->defaultLogin = ClientSetting::getValue('auth.default', 'password');
-        $this->registerEnabled = (bool) ClientSetting::getValue('auth.register_enabled', false);
+        $this->registerEnabled = ClientSetting::getValue('auth.register_enabled', null) !== null
+            ? (bool) ClientSetting::getValue('auth.register_enabled')
+            : \Modules\Clients\App\Services\PortalAuthMethod::registerEnabled();
 
         $this->otpLength = (int) ClientSetting::getValue('auth.otp_length', config('sms.otp.length', 5));
         $this->otpTtl = (int) ClientSetting::getValue('auth.otp_ttl', config('sms.otp.ttl', 5));

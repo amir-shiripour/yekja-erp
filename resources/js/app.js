@@ -50,6 +50,15 @@ window.Sortable = Sortable;
 window.Chart = Chart;
 window.TomSelect = TomSelect;
 
+// .scrollbar-thin shows its thumb only while the box is scrolling
+const scrollTimers = new WeakMap();
+document.addEventListener('scroll', ({ target }) => {
+    if (!target.classList?.contains('scrollbar-thin')) return;
+    target.dataset.scrolling = '';
+    clearTimeout(scrollTimers.get(target));
+    scrollTimers.set(target, setTimeout(() => delete target.dataset.scrolling, 800));
+}, { capture: true, passive: true });
+
 // import Alpine from 'alpinejs'
 // window.Alpine = Alpine
 // Alpine.start()

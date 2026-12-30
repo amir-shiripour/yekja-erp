@@ -57,6 +57,11 @@ class TenantKycController extends Controller
             ? 'اطلاعات شما با موفقیت ثبت و به‌صورت خودکار تایید شد.'
             : 'مدارک شما با موفقیت ثبت شد و در صف بررسی مدیر قرار گرفت.';
 
+        // sent from the setup tour: go back to it
+        if ($request->boolean('from_tour')) {
+            return redirect()->to($this->tenantManager->getTenantUrl($tenant, 'user/dashboard'))->with('success', $msg);
+        }
+
         return redirect()->route('profile.show', ['active_tab' => 'kyc'])->with('success', $msg);
     }
 }

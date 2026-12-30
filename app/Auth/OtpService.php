@@ -252,9 +252,10 @@ class OtpService
      */
     protected function deliver(string $mobile, string $code): bool
     {
-        // Automated tests never reach a real gateway, and a missing gateway
-        // table must not fail them.
-        if (app()->runningUnitTests()) {
+        // On localhost (and in automated tests) no real SMS gateway is used:
+        // a random code is generated, shown on screen as dev_hint and accepted
+        // by verify(). Skipping the gateway also avoids its network timeout.
+        if (app()->runningUnitTests() || app()->environment('local')) {
             return true;
         }
 

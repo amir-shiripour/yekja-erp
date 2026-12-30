@@ -740,13 +740,18 @@
                                  x-transition:leave-start="opacity-100"
                                  x-transition:leave-end="opacity-0">
                                 <div class="mb-8">
-                                    <h2 class="text-xl font-bold text-gray-900 dark:text-white">تغییر رمز عبور</h2>
+                                    <h2 class="text-xl font-bold text-gray-900 dark:text-white">{{ ($client->password_generated ?? false) ? 'تعیین رمز عبور' : 'تغییر رمز عبور' }}</h2>
                                     <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                                        برای تغییر رمز عبور، رمز فعلی و سپس رمز جدید را وارد کنید. اگر قصد تغییر ندارید، این فیلدها را خالی بگذارید.
+                                        @if($client->password_generated ?? false)
+                                            شما تاکنون رمز عبوری برای این حساب تعیین نکرده‌اید. برای ورود با رمز عبور، یک رمز دلخواه تعیین کنید.
+                                        @else
+                                            برای تغییر رمز عبور، رمز فعلی و سپس رمز جدید را وارد کنید. اگر قصد تغییر ندارید، این فیلدها را خالی بگذارید.
+                                        @endif
                                     </p>
                                 </div>
 
                                 <div class="max-w-xl space-y-6">
+                                    @unless($client->password_generated ?? false)
                                     {{-- رمز عبور فعلی --}}
                                     <div>
                                         <label for="current_password" class="block mb-2 text-sm font-semibold text-gray-800 dark:text-gray-200">رمز عبور فعلی</label>
@@ -761,6 +766,7 @@
                                     </div>
 
                                     <div class="h-px bg-gray-100 dark:bg-gray-700/50 w-full my-6"></div>
+                                    @endunless
 
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                                         {{-- رمز عبور جدید --}}

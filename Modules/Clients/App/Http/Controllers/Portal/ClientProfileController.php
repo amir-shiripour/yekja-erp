@@ -139,7 +139,10 @@ class ClientProfileController extends Controller
                 ? (bool)$field['show_in_profile']
                 : !in_array($field['id'], ['notes', 'booking_waitlist', 'status_id', 'password'], true);
 
-            if (!$showInProfile) {
+            // The password is never a generic profile field: it is handled by
+            // the dedicated security section below, so it must not be stripped
+            // just because it is hidden from the generic field list.
+            if (!$showInProfile && $field['id'] !== 'password') {
                 $hiddenProfileFields[] = $field['id'];
             }
 
@@ -159,12 +162,18 @@ class ClientProfileController extends Controller
 
         $customRules = [
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
-            'current_password' => ['nullable', 'required_with:password', function ($attribute, $value, $fail) use ($client) {
+        ];
+
+        // Accounts created with a generated password (OTP sign-up, admin
+        // provisioning) never knew their password, so they set the first one
+        // without proving the generated value. Everyone else confirms it.
+        if (! $client->password_generated) {
+            $customRules['current_password'] = ['nullable', 'required_with:password', function ($attribute, $value, $fail) use ($client) {
                 if (!Hash::check($value, $client->password)) {
                     $fail('رمز عبور فعلی صحیح نیست.');
                 }
-            }],
-        ];
+            }];
+        }
 
         foreach ($customRules as $field => $fieldRules) {
             if (isset($rules[$field])) {
@@ -188,6 +197,7 @@ class ClientProfileController extends Controller
             unset($validatedData['password_confirmation']);
         } else {
             $validatedData['password'] = Hash::make($validatedData['password']);
+            $client->password_generated = false;
         }
         unset($validatedData['current_password']);
 

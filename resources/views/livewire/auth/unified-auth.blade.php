@@ -11,7 +11,13 @@
         </div>
         <h2 class="mt-4 text-2xl font-bold text-gray-900 dark:text-white">ورود یا ساخت حساب</h2>
         <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            با شماره موبایل یا ایمیل خود وارد شوید. اگر حساب ندارید، همین‌جا ساخته می‌شود.
+            @if ($method === 'email')
+                با ایمیل و رمز عبور خود وارد شوید. اگر حساب ندارید، همین‌جا ساخته می‌شود.
+            @elseif ($method === 'mobile')
+                با شماره موبایل خود وارد شوید. اگر حساب ندارید، همین‌جا ساخته می‌شود.
+            @else
+                با شماره موبایل یا ایمیل خود وارد شوید. اگر حساب ندارید، همین‌جا ساخته می‌شود.
+            @endif
         </p>
     </div>
 
@@ -46,6 +52,8 @@
                     val: @js($identifier),
                     attempted: false,
                     isMobileInput() {
+                        if (@js($method) === 'email') return false;
+                        if (@js($method) === 'mobile') return true;
                         const v = (this.val || '').trim();
                         return v !== '' && !v.includes('@');
                     },
@@ -69,20 +77,20 @@
             <form wire:submit="submitIdentifier" class="space-y-5">
                 <div>
                     <label for="identifier" class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5">
-                        شماره موبایل یا ایمیل
+                        {{ ['email' => 'ایمیل', 'mobile' => 'شماره موبایل'][$method] ?? 'شماره موبایل یا ایمیل' }}
                     </label>
                     <div class="relative">
                         <input id="identifier"
                                x-ref="identifierInput"
-                               type="text"
+                               type="{{ $method === 'email' ? 'email' : 'text' }}"
                                dir="ltr"
-                               inputmode="tel"
+                               inputmode="{{ ['email' => 'email', 'mobile' => 'tel'][$method] ?? 'text' }}"
                                wire:model="identifier"
                                autofocus
                                autocomplete="username"
                                @input="val = $event.target.value"
                                :style="mobileState() === 'invalid' ? 'border-color: #fb7185; box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.12);' : (mobileState() === 'valid' ? 'border-color: #34d399;' : '')"
-                               placeholder="09123456789 یا you@example.com"
+                               placeholder="{{ ['email' => 'you@example.com', 'mobile' => '09123456789'][$method] ?? '09123456789 یا you@example.com' }}"
                                class="block w-full rounded-xl border-gray-200 bg-gray-50 py-3 pr-4 pl-10 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all dark:border-gray-700 dark:bg-gray-800 dark:text-white"/>
                         <div x-show="mobileState() === 'valid'" x-cloak class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-emerald-500">
                             <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -104,12 +112,6 @@
                     <span wire:loading.remove>ادامه</span>
                     <span wire:loading>در حال بررسی...</span>
                 </button>
-
-                @if ($smsAvailable)
-                    <p class="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-                        با شماره موبایل، یک کد تایید پیامکی برای شما ارسال می‌شود.
-                    </p>
-                @endif
             </form>
             <script>
                 (function () {
@@ -128,6 +130,33 @@
                     document.addEventListener('livewire:init', enable, { once: true });
                 })();
             </script>
+            </div>
+        @endif
+
+        {{-- Step 1b: choose password or SMS code for a mobile number --}}
+        @if ($step === 'method')
+            <div class="space-y-4">
+                <div class="rounded-xl bg-gray-50 dark:bg-gray-800/60 p-3 border border-gray-100 dark:border-gray-700/60 flex items-center justify-between">
+                    <div class="text-sm font-bold text-gray-900 dark:text-white dir-ltr font-sans">{{ $identifier }}</div>
+                    <button type="button" wire:click="backToIdentifier"
+                            class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700">
+                        تغییر شماره
+                    </button>
+                </div>
+
+                <p class="text-sm text-gray-600 dark:text-gray-300">
+                    نحوه ورود خود را انتخاب کنید.
+                </p>
+
+                <button type="button" id="auth-method-otp" wire:click="chooseMethod('otp')" wire:loading.attr="disabled"
+                        class="w-full rounded-xl py-3 px-4 text-sm font-semibold transition-all disabled:opacity-50 {{ $mode === 'otp' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30 hover:bg-indigo-500' : 'border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700' }}">
+                    دریافت کد پیامکی
+                </button>
+
+                <button type="button" id="auth-method-password" wire:click="chooseMethod('password')" wire:loading.attr="disabled"
+                        class="w-full rounded-xl py-3 px-4 text-sm font-semibold transition-all disabled:opacity-50 {{ $mode === 'password' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30 hover:bg-indigo-500' : 'border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700' }}">
+                    ورود با رمز عبور
+                </button>
             </div>
         @endif
 
@@ -177,6 +206,15 @@
                         <span class="mr-1">(هر {{ $resendIn }} ثانیه یک بار)</span>
                     @endif
                 </div>
+
+                @if ($canUsePassword)
+                    <div class="border-t border-gray-100 dark:border-gray-800 pt-4 text-center">
+                        <button type="button" id="auth-switch-password" wire:click="usePassword"
+                                class="text-sm font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400">
+                            ورود با رمز عبور
+                        </button>
+                    </div>
+                @endif
             </form>
         @endif
 
@@ -310,8 +348,8 @@
                 </button>
 
                 <div class="pt-4 border-t border-gray-100 dark:border-gray-800 text-center space-y-2">
-                    @if ($smsAvailable)
-                        <button type="button" wire:click="useOtp"
+                    @if ($smsAvailable && $method !== 'email' && \App\Auth\AuthMethod::isMobile($identifier))
+                        <button type="button" id="auth-switch-otp" wire:click="useOtp"
                                 class="text-sm font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400">
                             ورود یا ثبت‌نام با کد پیامکی
                         </button>
@@ -320,7 +358,7 @@
                     @if ($identifier !== '')
                         <button type="button" wire:click="backToIdentifier"
                                 class="block w-full text-xs text-gray-500 hover:text-gray-700 dark:text-gray-400">
-                            تغییر شماره موبایل یا ایمیل
+                            {{ ['email' => 'تغییر ایمیل', 'mobile' => 'تغییر شماره موبایل'][$method] ?? 'تغییر شماره موبایل یا ایمیل' }}
                         </button>
                     @endif
                 </div>

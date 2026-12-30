@@ -122,6 +122,9 @@ Route::prefix('clients')
             Route::post('login/otp/verify', [ClientAuthController::class, 'verifyOtp'])
                 ->name('otp.verify');
 
+            Route::post('login/otp/register', [ClientAuthController::class, 'completeOtpSignup'])
+                ->name('otp.register');
+
             Route::post('register', [ClientAuthController::class, 'register'])
                 ->name('register.submit');
         });

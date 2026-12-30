@@ -368,9 +368,29 @@
                                               class="{{ $kycInput }} block py-2.5 leading-6 scrollbar-thin"></textarea>
                                 </template>
 
-                                <template x-if="!['video', 'image', 'file', 'textarea'].includes(fld.field_type)">
+                                <template x-if="fld.field_type === 'date' && /birth|tavalod|تولد/i.test(fld.field_name + ' ' + fld.label)">
+                                    <div class="relative" x-data="{ picked: fld.value || '' }"
+                                         x-init="$el.querySelector('[inputmode=numeric]').setAttribute('aria-label', fld.label)">
+                                        <x-gazal.birth-date x-model="picked"/>
+                                        {{-- see-through: sends the value under its Alpine-bound name and gets the browser's required check --}}
+                                        <input type="text" :name="`kycForm[${fld.field_name}]`" :value="picked" :required="fld.is_required"
+                                               @beforeinput.prevent tabindex="-1" aria-hidden="true" class="absolute inset-0 size-full opacity-0 pointer-events-none">
+                                    </div>
+                                </template>
+
+                                <template x-if="fld.field_type === 'date' && !/birth|tavalod|تولد/i.test(fld.field_name + ' ' + fld.label)">
+                                    <div class="relative" x-data="{ picked: fld.value || '' }"
+                                         x-init="$el.querySelector('[data-jdp-only-date]').setAttribute('aria-label', fld.label)">
+                                        <x-ui.date-input x-model="picked"/>
+                                        {{-- see-through: sends the value under its Alpine-bound name and gets the browser's required check --}}
+                                        <input type="text" :name="`kycForm[${fld.field_name}]`" :value="picked" :required="fld.is_required"
+                                               @beforeinput.prevent tabindex="-1" aria-hidden="true" class="absolute inset-0 size-full opacity-0 pointer-events-none">
+                                    </div>
+                                </template>
+
+                                <template x-if="!['video', 'image', 'file', 'textarea', 'date'].includes(fld.field_type)">
                                     <input
-                                        :type="['number','date','email','tel'].includes(fld.field_type) ? fld.field_type : 'text'"
+                                        :type="['number','email','tel'].includes(fld.field_type) ? fld.field_type : 'text'"
                                         :name="`kycForm[${fld.field_name}]`" :value="fld.value"
                                         :required="fld.is_required" :aria-label="fld.label"
                                         class="{{ $kycInput }} h-11">

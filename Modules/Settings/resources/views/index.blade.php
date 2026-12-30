@@ -1019,6 +1019,7 @@
                      x-transition:enter-end="opacity-100 translate-y-0" class="space-y-8">
 
                     <div class="{{ $cardClass }}" x-data="{
+                            channel: '{{ in_array(($settings['auth_channel'] ?? 'mobile'), ['mobile', 'email', 'both'], true) ? $settings['auth_channel'] : 'mobile' }}',
                             smsEnabled: {{ ($settings['auth_sms_enabled'] ?? '0') === '1' ? 'true' : 'false' }},
                             passwordEnabled: {{ ($settings['auth_password_enabled'] ?? '1') === '1' ? 'true' : 'false' }},
                             priorityMethod: '{{ $settings['auth_priority_method'] ?? 'password' }}'
@@ -1034,12 +1035,57 @@
                             <div>
                                 <h2 class="text-base font-bold text-gray-900 dark:text-white">تنظیمات ورود و احراز
                                     هویت</h2>
-                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">پیکربندی ورود پیامکی (OTP)،
-                                    ورود با رمز عبور و اولویت روش‌ها</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">روش مرحله اول ورود و ثبت‌نام
+                                    (موبایل یا ایمیل)، ورود پیامکی (OTP)، ورود با رمز عبور و اولویت روش‌ها</p>
                             </div>
                         </div>
                         <div class="p-6 space-y-6">
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div
+                                class="p-4 rounded-xl border border-indigo-100 dark:border-indigo-900/40 bg-indigo-50/40 dark:bg-indigo-900/10">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                                    <div>
+                                        <label for="auth_channel" class="{{ $labelClass }}">روش ورود و ثبت‌نام
+                                            (مرحله اول)</label>
+                                        <div class="select-wrapper relative">
+                                            <select name="auth_channel" id="auth_channel" x-model="channel"
+                                                    @change="if (channel !== 'mobile') { passwordEnabled = true }"
+                                                    class="{{ $selectClass }} !pl-10">
+                                                <option
+                                                    value="mobile" {{ ($settings['auth_channel'] ?? 'mobile') === 'mobile' ? 'selected' : '' }}>
+                                                    شماره موبایل (پیش‌فرض)
+                                                </option>
+                                                <option
+                                                    value="email" {{ ($settings['auth_channel'] ?? 'mobile') === 'email' ? 'selected' : '' }}>
+                                                    ایمیل
+                                                </option>
+                                                <option
+                                                    value="both" {{ ($settings['auth_channel'] ?? 'mobile') === 'both' ? 'selected' : '' }}>
+                                                    هر دو (موبایل و ایمیل)
+                                                </option>
+                                            </select>
+                                            <div
+                                                class="pointer-events-none absolute inset-y-0 left-0 flex items-center px-3 text-gray-500 dark:text-gray-400">
+                                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                                                     stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                          stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4"/>
+                                                </svg>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                                        این تنظیم فقط برای همین سامانه اعمال می‌شود و پیش‌فرض همه سامانه‌ها و
+                                        مستاجرها «شماره موبایل» است (هر مستأجر تنظیم مستقل خودش را دارد). در حالت
+                                        موبایل، مرحله اول فقط شماره موبایل است و ورود با رمز عبور یا کد پیامکی
+                                        (بر اساس تنظیمات زیر) انجام می‌شود. در حالت ایمیل، مرحله اول فقط ایمیل است و
+                                        ورود و ثبت‌نام تنها با ایمیل و رمز عبور انجام می‌شود؛ کد پیامکی و انتخاب
+                                        بین رمز/OTP وجود ندارد. در حالت «هر دو»، هم ایمیل و هم شماره موبایل در
+                                        همان مرحله اول پذیرفته می‌شوند.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6" x-show="channel !== 'email'">
                                 <div
                                     class="p-4 rounded-xl border border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/40">
                                     <div class="flex items-center justify-between">
@@ -1062,14 +1108,13 @@
                                         <div>
                                             <span class="block text-sm font-bold text-gray-800 dark:text-gray-200">فعال بودن ورود با رمز عبور</span>
                                             <span class="block text-xs text-gray-500 dark:text-gray-400 mt-1"
-                                                  x-show="smsEnabled">امکان ورود کاربران با استفاده از رمز عبور ثابت</span>
+                                                  x-show="smsEnabled">امکان ورود با رمز عبور برای ایمیل و شماره موبایل؛ اگر پیامک هم فعال باشد، کاربر هنگام ورود با موبایل بین رمز عبور و کد پیامکی انتخاب می‌کند</span>
                                             <span class="block text-xs text-amber-600 dark:text-amber-400 mt-1"
                                                   x-show="!smsEnabled">به دلیل غیرفعال بودن ورود پیامکی، ورود با رمز عبور الزامی و فعال است</span>
                                         </div>
                                         <label class="relative inline-flex items-center"
-                                               :class="smsEnabled ? 'cursor-pointer' : 'opacity-60 cursor-not-allowed'">
-                                            <input type="checkbox" name="auth_password_enabled" value="1"
-                                                   x-model="passwordEnabled" :disabled="!smsEnabled"
+                                               :class="(smsEnabled && channel === 'mobile') ? 'cursor-pointer' : 'opacity-60 cursor-not-allowed'">                                            <input type="checkbox" name="auth_password_enabled" value="1"
+                                                   x-model="passwordEnabled" :disabled="!smsEnabled || channel !== 'mobile'"
                                                    class="sr-only peer">
                                             <div
                                                 class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-indigo-600"></div>
@@ -1078,7 +1123,20 @@
                                 </div>
                             </div>
 
-                            <div x-show="smsEnabled" x-transition
+                            <p x-show="channel === 'email'" x-cloak
+                               class="text-xs leading-relaxed text-gray-600 dark:text-gray-300">
+                                در حالت «ایمیل»، ورود و ثبت‌نام فقط با ایمیل و رمز عبور انجام می‌شود و رمز عبور
+                                الزاماً فعال است؛ کد پیامکی (OTP) و انتخاب بین رمز و OTP وجود ندارد.
+                            </p>
+
+                            <p x-show="channel === 'both'" x-cloak
+                               class="text-xs leading-relaxed text-gray-600 dark:text-gray-300">
+                                در حالت «هر دو»، هم ایمیل و هم شماره موبایل در مرحله اول پذیرفته می‌شوند؛ ایمیل با
+                                رمز عبور و شماره موبایل با رمز عبور یا کد پیامکی (بر اساس تنظیمات زیر) وارد می‌شود.
+                                ورود با ایمیل به رمز عبور نیاز دارد، بنابراین رمز عبور الزاماً فعال است.
+                            </p>
+
+                            <div x-show="channel !== 'email' && smsEnabled" x-transition
                                  class="space-y-6 pt-4 border-t border-gray-100 dark:border-gray-700">
                                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                                     <div x-show="passwordEnabled">
@@ -1105,8 +1163,7 @@
                                                 </svg>
                                             </div>
                                         </div>
-                                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5">روش پیشفرض فرم ورود؛
-                                            هنگام بازگشت به مرحله اول از همین روش استفاده میشود.</p>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1.5">روش پیشنهادی هنگام ورود با شماره موبایل در حالتی که هر دو روش فعال است؛ دکمه این روش در مرحله انتخاب برجسته می‌شود.</p>
                                     </div>
 
                                     <div>

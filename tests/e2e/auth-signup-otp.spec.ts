@@ -1,11 +1,35 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, Page } from '@playwright/test';
+import { execFileSync } from 'child_process';
+
+/**
+ * With both SMS and passwords enabled, a mobile number first opens the method
+ * choice step; the code is only sent after the visitor picks the SMS option.
+ */
+async function chooseOtpMethod(page: Page) {
+  await expect(page.locator('#auth-method-otp')).toBeVisible({ timeout: 10_000 });
+  await page.locator('#auth-method-otp').click();
+  // Local SMS gateway is unconfigured, so OTP send waits on its fallback timeout.
+  await expect(page.locator('#code')).toBeVisible({ timeout: 25_000 });
+}
 
 /**
  * A new visitor starts from the pricing page, signs up on /login with a mobile
  * code, and goes back to the same checkout. One page does both sign in and
  * sign up.
  */
+const MEMBER_MOBILE = '09120000002';
+
+function clearOtpState(): void {
+  execFileSync('php', ['-r',
+    "require 'vendor/autoload.php'; $a=require 'bootstrap/app.php'; $a->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap(); " +
+    `Illuminate\\Support\\Facades\\DB::table('sms_otps')->where('phone', '${MEMBER_MOBILE}')->delete(); ` +
+    "Illuminate\\Support\\Facades\\RateLimiter::clear('otp-send-ip:127.0.0.1');"
+  ], { cwd: process.cwd(), encoding: 'utf8' });
+}
+
 test.describe('Sign up with mobile code', () => {
+  test.beforeEach(() => clearOtpState());
+
   test('new mobile creates an account and returns to checkout', async ({ page }) => {
     // Sign-up is now governed by /settings#registration. This flow only runs
     // when an anonymous registration role has been enabled there.
@@ -29,6 +53,7 @@ test.describe('Sign up with mobile code', () => {
     await page.locator('#identifier').fill(mobile);
     await page.getByRole('button', { name: 'ادامه' }).click();
 
+    // A number with no account cannot have a password: the code is sent at once.
     await expect(page.locator('#code')).toBeVisible();
 
     // 3. Read the development code that the app prints on screen.
@@ -59,15 +84,14 @@ test.describe('Sign up with mobile code', () => {
     await page.locator('#identifier').fill('09120000002');
     await page.getByRole('button', { name: 'ادامه' }).click();
 
-    await expect(page.locator('#code')).toBeVisible();
+    await chooseOtpMethod(page);
 
     const hint = page.getByText('کد تست').locator('..');
     const code = ((await hint.textContent()) ?? '').match(/\d{6}/)?.[0];
     expect(code, 'development OTP code must be visible').toBeTruthy();
 
     await page.locator('#code').fill(code!);
-    await page.getByRole('button', { name: 'تایید و ادامه' }).click();
-
+    // The code input verifies automatically once all digits are entered.
     await page.waitForURL(/demo\/user\/dashboard/, { timeout: 20_000 });
     await expect(page).not.toHaveURL(/demo\/login/);
   });

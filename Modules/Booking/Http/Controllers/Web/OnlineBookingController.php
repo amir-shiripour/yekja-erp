@@ -1298,6 +1298,7 @@ class OnlineBookingController extends Controller
             $clientData['meta'] = $meta;
 
             $clientRecord = Client::create($clientData);
+            $clientRecord->forceFill(['password_generated' => true])->save();
 
             try {
                 app(ClientFormService::class)->saveNewOptionsFromPayload($meta);

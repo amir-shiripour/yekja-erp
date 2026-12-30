@@ -1,4 +1,21 @@
 import { test, expect } from '@playwright/test';
+import { execFileSync } from 'child_process';
+
+function php(code: string): string {
+  return execFileSync('php', ['-r', code], { cwd: process.cwd(), encoding: 'utf8' }).trim();
+}
+
+function setChannel(value: string): void {
+  php("require 'vendor/autoload.php'; $a=require 'bootstrap/app.php'; $a->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap(); " +
+    (value === ''
+      ? "Illuminate\\Support\\Facades\\DB::table('settings')->whereNull('tenant_id')->where('key', 'auth_channel')->delete();"
+      : `Illuminate\\Support\\Facades\\DB::table('settings')->updateOrInsert(['tenant_id' => null, 'key' => 'auth_channel'], ['value' => '${value}']);`));
+}
+
+function currentChannel(): string {
+  return php("require 'vendor/autoload.php'; $a=require 'bootstrap/app.php'; $a->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap(); " +
+    "echo Illuminate\\Support\\Facades\\DB::table('settings')->whereNull('tenant_id')->where('key', 'auth_channel')->value('value') ?? '';");
+}
 
 /**
  * There is one way in: /login signs in an existing user and creates a new
@@ -6,7 +23,7 @@ import { test, expect } from '@playwright/test';
  */
 test.describe('Unified auth entry', () => {
   test('landing page shows one auth button that points to /login', async ({ page, isMobile }) => {
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded', timeout: 60_000 });
 
     if (isMobile) {
       // The auth button lives in the drawer on a small screen.
@@ -34,18 +51,26 @@ test.describe('Unified auth entry', () => {
   test('login page shows the single identifier step', async ({ page }) => {
     await page.goto('/login');
 
-    await expect(page.getByRole('heading', { name: 'ورود یا ساخت حساب' })).toBeVisible();
+    // Every theme ships its own wording: "ورود یا ساخت حساب" or "ورود یا ثبت‌نام در …".
+    await expect(page.getByRole('heading', { name: /ورود یا (ساخت حساب|ثبت.?نام)/ })).toBeVisible();
     await expect(page.locator('#identifier')).toBeVisible();
     await expect(page.getByRole('button', { name: 'ادامه' })).toBeVisible();
   });
 
   test('email identifier opens the password step, not a second page', async ({ page }) => {
-    await page.goto('/login');
+    // E-mail is the first-step identifier only in the e-mail channel.
+    const original = currentChannel();
+    setChannel('email');
+    try {
+      await page.goto('/login');
 
-    await page.locator('#identifier').fill('tenant-admin@yekja.local');
-    await page.getByRole('button', { name: 'ادامه' }).click();
+      await page.locator('#identifier').fill('tenant-admin@yekja.local');
+      await page.getByRole('button', { name: 'ادامه' }).click();
 
-    await expect(page.locator('#password')).toBeVisible();
-    await expect(page).toHaveURL(/\/login/);
+      await expect(page.locator('#password')).toBeVisible({ timeout: 15_000 });
+      await expect(page).toHaveURL(/\/login/);
+    } finally {
+      setChannel(original);
+    }
   });
 });

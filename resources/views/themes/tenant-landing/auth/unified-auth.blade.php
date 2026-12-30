@@ -37,7 +37,9 @@
             {{ $signupIntent ? 'ثبت‌نام' : 'ورود یا ثبت‌نام' }} در {{ $authBrand }}
         </h1>
         @if($signupIntent && $step === 'identifier')
-            <p class="mt-1.5 text-xs leading-6 text-gray-600 dark:text-gray-400">برای ساخت حساب جدید، شماره موبایل یا ایمیل خود را وارد کنید.</p>
+            <p class="mt-1.5 text-xs leading-6 text-gray-600 dark:text-gray-400">
+                {{ ['email' => 'برای ساخت حساب جدید، ایمیل خود را وارد کنید.', 'mobile' => 'برای ساخت حساب جدید، شماره موبایل خود را وارد کنید.'][$method] ?? 'برای ساخت حساب جدید، شماره موبایل یا ایمیل خود را وارد کنید.' }}
+            </p>
         @endif
     </div>
 
@@ -130,16 +132,6 @@
                     <span wire:loading.remove>ادامه</span>
                     <span wire:loading>در حال بررسی...</span>
                 </button>
-
-                @if ($smsAvailable && $passwordAvailable)
-                    <p class="text-center text-xs leading-5 text-gray-600 dark:text-gray-400">
-                        با شماره موبایل کد تایید پیامکی، با ایمیل رمز عبور دریافت می‌کنید.
-                    </p>
-                @elseif ($smsAvailable)
-                    <p class="text-center text-xs leading-5 text-gray-600 dark:text-gray-400">
-                        با شماره موبایل، یک کد تایید پیامکی برای شما ارسال می‌شود.
-                    </p>
-                @endif
             </form>
             <script>
                 (function () {
@@ -158,6 +150,32 @@
                     document.addEventListener('livewire:init', enable, { once: true });
                 })();
             </script>
+            </div>
+        @endif
+
+        {{-- Step 1b: choose password or SMS code for a mobile number --}}
+        @if ($step === 'method')
+            <div class="space-y-4">
+                <div class="flex items-center gap-2 rounded-xl border border-gray-100 bg-gray-50 px-3 py-2.5 dark:border-gray-700/60 dark:bg-gray-800/60">
+                    <button type="button" wire:click="backToIdentifier" class="{{ $iconBtnClass }} !size-7" aria-label="ویرایش شماره">
+                        <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    </button>
+                    <span class="min-w-0 flex-1 truncate font-sans text-sm font-bold text-gray-900 dir-ltr dark:text-white">{{ $identifier }}</span>
+                </div>
+
+                <p class="text-center text-xs leading-5 text-gray-600 dark:text-gray-400">
+                    نحوه ورود خود را انتخاب کنید.
+                </p>
+
+                <button type="button" id="auth-method-otp" wire:click="chooseMethod('otp')" wire:loading.attr="disabled"
+                        class="{{ $mode === 'otp' ? $btnClass : 'flex w-full items-center justify-center rounded-xl border border-gray-200 bg-white py-3 px-4 text-sm font-semibold text-gray-700 transition-all hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700' }}">
+                    دریافت کد پیامکی
+                </button>
+
+                <button type="button" id="auth-method-password" wire:click="chooseMethod('password')" wire:loading.attr="disabled"
+                        class="{{ $mode === 'password' ? $btnClass : 'flex w-full items-center justify-center rounded-xl border border-gray-200 bg-white py-3 px-4 text-sm font-semibold text-gray-700 transition-all hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700' }}">
+                    ورود با رمز عبور
+                </button>
             </div>
         @endif
 
@@ -211,9 +229,9 @@
                             x-show="left <= 0" x-cloak wire:click="resend" wire:loading.attr="disabled">ارسال مجدد کد</button>
                 </div>
 
-                @if ($passwordAvailable)
+                @if ($canUsePassword)
                     <div class="border-t border-gray-100 pt-3 text-center dark:border-gray-800">
-                        <button type="button" wire:click="usePassword"
+                        <button type="button" id="auth-switch-password" wire:click="usePassword"
                                 class="text-xs font-medium text-gray-600 transition-colors hover:text-gray-800 dark:text-gray-300 dark:hover:text-white dark:hover:text-gray-200">
                             ورود با رمز عبور
                         </button>
@@ -257,7 +275,7 @@
                   onsubmit="this.querySelector('[type=submit]').disabled = true">
                 @csrf
                 <div class="flex items-center gap-2 rounded-xl border border-gray-100 bg-gray-50 px-3 py-2.5 dark:border-gray-700/60 dark:bg-gray-800/60">
-                    <button type="button" wire:click="backToIdentifier" class="{{ $iconBtnClass }} !size-7" aria-label="ویرایش ایمیل">
+                    <button type="button" wire:click="backToIdentifier" class="{{ $iconBtnClass }} !size-7" aria-label="{{ ['email' => 'ویرایش ایمیل', 'mobile' => 'ویرایش شماره موبایل'][$method] ?? 'ویرایش شماره موبایل یا ایمیل' }}">
                         <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                     </button>
                     <span class="min-w-0 flex-1 truncate font-sans text-sm font-bold text-gray-900 dir-ltr dark:text-white">{{ $identifier }}</span>
@@ -289,8 +307,8 @@
                 <button type="submit" class="{{ $btnClass }}">ورود به سیستم</button>
 
                 <div class="space-y-2 border-t border-gray-100 pt-4 text-center dark:border-gray-800">
-                    @if ($smsAvailable && $mode !== 'otp')
-                        <button type="button" wire:click="useOtp"
+                    @if ($smsAvailable && $mode !== 'otp' && $method !== 'email' && \App\Auth\AuthMethod::isMobile($identifier))
+                        <button type="button" id="auth-switch-otp" wire:click="useOtp"
                                 class="block w-full text-sm font-medium text-(--portal-tint-ink) transition-opacity hover:opacity-80">
                             ورود یا ثبت‌نام با کد پیامکی
                         </button>
@@ -303,7 +321,7 @@
                     @endif
                     <button type="button" wire:click="backToIdentifier"
                             class="block w-full text-xs text-gray-600 transition-colors hover:text-gray-800 dark:text-gray-300 dark:hover:text-white dark:hover:text-gray-200">
-                        تغییر شماره موبایل یا ایمیل
+                        {{ ['email' => 'تغییر ایمیل', 'mobile' => 'تغییر شماره موبایل'][$method] ?? 'تغییر شماره موبایل یا ایمیل' }}
                     </button>
                 </div>
             </form>
@@ -317,7 +335,7 @@
                 <input type="hidden" name="_auth_signup" value="1">
                 <input type="hidden" name="role" value="{{ $signupRole }}">
                 <div class="flex items-center gap-2 rounded-xl border border-gray-100 bg-gray-50 px-3 py-2.5 dark:border-gray-700/60 dark:bg-gray-800/60">
-                    <button type="button" wire:click="backToIdentifier" class="{{ $iconBtnClass }} !size-7" aria-label="ویرایش ایمیل">
+                    <button type="button" wire:click="backToIdentifier" class="{{ $iconBtnClass }} !size-7" aria-label="{{ ['email' => 'ویرایش ایمیل', 'mobile' => 'ویرایش شماره موبایل'][$method] ?? 'ویرایش شماره موبایل یا ایمیل' }}">
                         <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                     </button>
                     <span class="min-w-0 flex-1 truncate font-sans text-sm font-bold text-gray-900 dir-ltr dark:text-white">{{ $identifier }}</span>

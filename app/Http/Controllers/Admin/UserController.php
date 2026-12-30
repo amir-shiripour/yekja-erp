@@ -240,7 +240,10 @@ class UserController extends Controller
             ]);
 
             if (!empty($validated['password'])) {
-                $user->update(['password' => Hash::make($validated['password'])]);
+                $user->forceFill([
+                    'password' => Hash::make($validated['password']),
+                    'password_generated' => false,
+                ])->save();
             }
 
             $user->syncRoles($roleNames);

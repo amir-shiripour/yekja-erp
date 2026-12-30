@@ -454,11 +454,18 @@
                             @unless($loginGroup)
                                 <h2 class="mb-4 text-base font-semibold text-gray-900 dark:text-gray-100">امنیت و ورود</h2>
                             @endunless
-                            <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">تغییر رمز عبور</h3>
-                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">برای امنیت بیشتر، از رمزی با حداقل ۸ کاراکتر استفاده کنید.</p>
+                            <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ ($client->password_generated ?? false) ? 'تعیین رمز عبور' : 'تغییر رمز عبور' }}</h3>
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                @if($client->password_generated ?? false)
+                                    شما تاکنون رمز عبوری برای این حساب تعیین نکرده‌اید. برای ورود با رمز عبور، یک رمز دلخواه با حداقل ۸ کاراکتر تعیین کنید.
+                                @else
+                                    برای امنیت بیشتر، از رمزی با حداقل ۸ کاراکتر استفاده کنید.
+                                @endif
+                            </p>
                         </div>
 
                         <div class="grid grid-cols-1 gap-5">
+                            @unless($client->password_generated ?? false)
                             {{-- رمز عبور فعلی --}}
                             <div x-data="{ show: false }">
                                 <label for="current_password" class="mb-2 block text-xs font-medium text-gray-800 dark:text-gray-200">رمز عبور فعلی</label>
@@ -476,6 +483,7 @@
                                     </div>
                                 @enderror
                             </div>
+                            @endunless
 
                             {{-- رمز عبور جدید --}}
                             <div x-data="{ show: false }">

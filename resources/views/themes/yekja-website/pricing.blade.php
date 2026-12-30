@@ -1,4 +1,5 @@
 @php
+  use Modules\ResellerHub\App\Enums\BillingCycle;
   use Modules\ResellerHub\App\Helpers\ResellerHelper;
   use Modules\ResellerHub\App\Models\ResellerSetting;
 
@@ -68,19 +69,26 @@
     }
   }
 
+  // packages paid once are sold under their own «مادام‌العمر» choice and are hidden under the monthly ones
+  $isLifetime = static fn($p) => $p->isOneTime() && !$p->isFree();
+  $lifetimeKey = BillingCycle::LIFETIME->periodKey();
+  $hasLifetime = !empty($availablePeriods) && $packages->contains($isLifetime);
+  $startPeriod = $hasLifetime && $packages->every(fn($p) => $p->isFree() || $p->isOneTime()) ? $lifetimeKey : $defaultPeriod;
+  $firstPackages = $hasLifetime && $startPeriod !== $lifetimeKey ? $packages->reject($isLifetime) : $packages;
+
   $allModulesInPackages = $packages->flatMap(fn($p) => is_array($p->modules) ? $p->modules : [])->unique()->values();
   $showSearch = $enableFilters && $packages->count() > 4;
   $showModuleFilter = $enableFilters && $enableModuleFilter && $allModulesInPackages->count() > 1;
 
   // ---- many packages: show 4 cards (featured always included) until "show all" ----
   $cardCap = 4;
-  $capCards = $packages->count() > $cardCap;
+  $capCards = $firstPackages->count() > $cardCap;
   $capVisible = [];
   if ($capCards) {
-    if ($featuredPackageId && $packages->contains('id', $featuredPackageId)) {
+    if ($featuredPackageId && $firstPackages->contains('id', $featuredPackageId)) {
       $capVisible[] = $featuredPackageId;
     }
-    foreach ($packages as $p) {
+    foreach ($firstPackages as $p) {
       if (count($capVisible) >= $cardCap) break;
       if (!in_array((int)$p->id, $capVisible, true)) $capVisible[] = (int)$p->id;
     }
@@ -258,6 +266,9 @@
                   </ul>
                 </div>
               @endif
+              @if($hasLifetime)
+                <button type="button" class="bill-opt" data-period="{{ $lifetimeKey }}" aria-pressed="false"><span>{{ BillingCycle::LIFETIME->label() }}</span></button>
+              @endif
             </div>
 
             {{-- mobile: all periods in one dropdown --}}
@@ -266,7 +277,7 @@
                 <span class="dd-label" data-placeholder="دوره اشتراک">دوره اشتراک</span>{!! $chevronSvg !!}
               </button>
               <ul class="dd-menu" role="listbox" aria-label="دوره اشتراک" data-title="دوره اشتراک" hidden>
-                @foreach($availablePeriods as $aKey => $aData)
+                @foreach($availablePeriods + ($hasLifetime ? [$lifetimeKey => ['months' => 0, 'label' => BillingCycle::LIFETIME->label(), 'short' => BillingCycle::LIFETIME->label()]] : []) as $aKey => $aData)
                   @php $aBadge = $aData['badge'] ?? ((($aData['months'] ?? null) == 12) ? 'بیشترین صرفه' : ''); @endphp
                   <li role="option" tabindex="-1" data-value="{{ $aKey }}" data-label="{{ $aData['short'] ?? ResellerHelper::durationLabel($aData['months'] ?? null, false) }}" aria-selected="false">
                     <span>{{ $aData['label'] }}</span>
@@ -327,7 +338,7 @@
               $btnClass = $isFeatured ? 'btn btn-gold' : 'btn btn-navy';
             @endphp
 
-            <article class="pkg-card {{ $isFeatured ? 'pro' : '' }} {{ $capCards && !in_array((int)$pkg->id, $capVisible, true) ? 'is-extra' : '' }}" data-name="{{ $pkg->name }}" data-modules="{{ json_encode($pkgModules) }}">
+            <article class="pkg-card {{ $isFeatured ? 'pro' : '' }} {{ $capCards && !in_array((int)$pkg->id, $capVisible, true) ? 'is-extra' : '' }}" data-name="{{ $pkg->name }}" data-modules="{{ json_encode($pkgModules) }}" @if($hasLifetime && !$isFree) data-lifetime="{{ $pkg->isOneTime() ? 1 : 0 }}" @endif>
               @if($isFeatured)<div class="pro-tag">پیشنهاد ما</div>@endif
               @if($pkg->hasActiveDiscount())
                   <div class="pkg-chip off" style="direction: ltr;">
@@ -412,7 +423,7 @@
           @endforeach
         </div>
         @if($capCards)
-          <div class="pr-more"><button type="button" class="btn btn-ghost pr-more-btn">نمایش همه پکیج‌ها ({{ $fa($packages->count()) }})</button></div>
+          <div class="pr-more"><button type="button" class="btn btn-ghost pr-more-btn">نمایش همه پکیج‌ها ({{ $fa($firstPackages->count()) }})</button></div>
         @endif
         <p class="pr-no-match" hidden>پکیجی با این فیلتر پیدا نشد.</p>
 
@@ -644,7 +655,10 @@
       var setPeriodDd = periodRoot ? dropdown(periodRoot, function (v) { setPeriod(v); }) : null;
       var periodMRoot = document.querySelector('[data-dd="period-m"]');
       var setPeriodM = periodMRoot ? dropdown(periodMRoot, function (v) { setPeriod(v); }) : null;
+      var lifetimeKey = @json($lifetimeKey), period = null;
       function setPeriod(key) {
+        period = key;
+        filterCards();
         $('.pkg-period').forEach(function (el) { el.hidden = el.dataset.period !== key; });
         $('.cmp-cta').forEach(function (a) { a.hidden = a.dataset.period !== key; });
         if (setPeriodM) setPeriodM(key);
@@ -657,7 +671,6 @@
         if (setPeriodDd) periodRoot.querySelector('.dd-btn').classList.toggle('active', setPeriodDd(key));
       }
       $('.billing-bar > .bill-opt').forEach(function (b) { b.addEventListener('click', function () { setPeriod(b.dataset.period); }); });
-      setPeriod(@json($defaultPeriod));
 
       // filters: name search + "which do you need" dropdown; non-matching cards are hidden
       var search = document.querySelector('.pr-search');
@@ -674,12 +687,13 @@
       function filterCards() {
         var q = search ? search.value.trim().toLowerCase() : '';
         // while filtering, every match shows (the 4-card limit is lifted)
-        var filtering = !!q || module !== 'all';
+        var filtering = !!q || module !== 'all' || period === lifetimeKey;
         if (grid) grid.classList.toggle('is-filtering', filtering);
         if (more) more.hidden = filtering;
         var shown = 0;
         $('.pkg-card').forEach(function (card) {
-          var ok = (!q || card.dataset.name.toLowerCase().indexOf(q) !== -1)
+          var ok = (!card.dataset.lifetime || (card.dataset.lifetime === '1') === (period === lifetimeKey))
+            && (!q || card.dataset.name.toLowerCase().indexOf(q) !== -1)
             && (module === 'all' || JSON.parse(card.dataset.modules || '[]').indexOf(module) !== -1);
           card.hidden = !ok;
           if (ok) shown++;
@@ -693,6 +707,7 @@
         filterCards();
       }
       if (search) search.addEventListener('input', filterCards);
+      setPeriod(@json($startPeriod)); // after the filters: it also decides which cards show
 
       // comparison sorting: packages reorder their columns, features reorder inside each group
       var sortRoot = document.querySelector('[data-dd="sort"]');

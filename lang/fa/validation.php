@@ -184,6 +184,8 @@ return [
         'mobile' => 'شماره موبایل',
         'phone' => 'شماره تلفن',
         'password' => 'رمز عبور',
+        'subdomainInput' => 'نام سامانه',
+        'customDomainInput' => 'نشانی دامنه',
         'password_confirmation' => 'تکرار رمز عبور',
         'current_password' => 'رمز عبور فعلی',
         'role' => 'نقش کاربری',
