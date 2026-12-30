@@ -26,14 +26,14 @@
         $cancelClick = "if (window.openCancelInvoiceModal) { window.openCancelInvoiceModal({$bannerJs}); }";
     @endphp
     <section aria-labelledby="unpaid-order-title"
-             class="rounded-2xl border border-amber-200 dark:border-amber-800/50 bg-white dark:bg-gray-800 p-4 sm:p-6 mb-6 shadow-xs space-y-4">
+             class="rounded-2xl bg-white dark:bg-gray-800 p-4 sm:p-6 mb-6 shadow-xs space-y-4">
         {{-- phones: title, facts, buttons; wide screens: the buttons move beside the title --}}
         <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
             <div class="flex items-center gap-2 min-w-0">
-                <svg class="w-5 h-5 shrink-0 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <svg class="w-4.5 h-4.5 sm:w-5 sm:h-5 shrink-0 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
-                <h2 id="unpaid-order-title" class="text-base font-black text-gray-900 dark:text-white min-w-0">در انتظار پرداخت و فعال‌سازی</h2>
+                <h2 id="unpaid-order-title" class="text-[15px] sm:text-base font-black text-gray-900 dark:text-white min-w-0">در انتظار پرداخت و فعال‌سازی</h2>
                 <x-ui.info-tip title="اشتراک شما ثبت شده است"
                                text="جهت فعال‌سازی آنی ماژول‌ها و استفاده کامل از امکانات سامانه، فاکتور مربوطه را تسویه نمایید. تا زمان پرداخت، دسترسی به ماژول‌های این پکیج در حالت قفل موقت قرار دارد."/>
             </div>

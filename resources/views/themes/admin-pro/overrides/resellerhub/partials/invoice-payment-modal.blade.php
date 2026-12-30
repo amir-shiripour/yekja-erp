@@ -4,7 +4,7 @@
     $availableGateways = ResellerHelper::getAvailableGateways();
     $defaultGateway = ResellerHelper::getDefaultGateway();
     $currencyLabel = reseller_currency_label();
-    $payUrlTemplate = route('portal.invoices.pay.process', ['invoice' => '__INVOICE_ID__']);
+    $payUrlTemplate = route('portal.invoices.pay', ['invoice' => '__INVOICE_ID__']);
     $amountHtml = new \Illuminate\Support\HtmlString('<span x-text="amountParts[0]"></span> <span class="text-[0.75em]" x-text="amountParts[1]"></span>');
 @endphp
 
@@ -17,7 +17,7 @@
 <x-ui.modal show="isOpen" close="closeModal()" max-width="max-w-lg" z-index="z-[99999]"
             aria-labelledby="payment-modal-title" role="dialog" aria-modal="true">
 
-    <x-ui.modal-header id="payment-modal-title" title="پرداخت آنلاین فاکتور سفارش" icon-tone="emerald" close="closeModal()">
+    <x-ui.modal-header id="payment-modal-title" title="پرداخت آنلاین فاکتور سفارش" icon-tone="indigo" close="closeModal()">
         <x-slot:icon>
             <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
         </x-slot:icon>
@@ -73,7 +73,7 @@
                             <span class="dir-ltr" x-text="originalTotalFormatted"></span>
                         </div>
                     </template>
-                    <div class="flex flex-wrap items-center justify-between gap-1.5 text-emerald-600 dark:text-emerald-400 font-bold">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5 text-indigo-600 dark:text-indigo-400 font-bold">
                         <span>سود شما از تخفیف پکیج:</span>
                         <span class="dir-ltr" x-text="'− ' + discountAmountFormatted"></span>
                     </div>
@@ -86,8 +86,8 @@
         </div>
 
         {{-- Form for Gateway Submission --}}
-        <form :action="getPayUrl()" method="POST" @submit="submitting = true" class="space-y-4">
-            @csrf
+        {{-- GET: the pay page runs on the main CRM's session, so a workspace CSRF token gives 419 there --}}
+        <form :action="getPayUrl()" method="GET" @submit="submitting = true" class="space-y-4">
 
             {{-- Gateways Selection --}}
             <div>
@@ -98,24 +98,20 @@
                 <ul class="space-y-2">
                     @foreach($availableGateways as $gwId => $gw)
                         <li>
-                            <label :class="selectedGateway === '{{ $gwId }}' ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50/60 dark:bg-emerald-950/20' : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900/40'"
-                                   class="flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-colors">
-                                <input type="radio" name="gateway" value="{{ $gwId }}" x-model="selectedGateway" class="w-4 h-4 shrink-0 accent-emerald-600 cursor-pointer">
-                                <span class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border border-gray-200/70 dark:border-gray-700 bg-white dark:bg-gray-800" aria-hidden="true">
-                                    <span @class(['w-2.5 h-2.5 rounded-full', match ($gwId) {
-                                        'zarinpal' => 'bg-amber-500',
-                                        'zibal' => 'bg-emerald-500',
-                                        'behpardakht' => 'bg-rose-600',
-                                        'sep' => 'bg-blue-600',
-                                        default => 'bg-gray-500',
-                                    }])></span>
-                                </span>
+                            {{-- one choice only: ticking another moves the tick, clicking the ticked one keeps it --}}
+                            <div :class="selectedGateway === '{{ $gwId }}' ? 'border-indigo-300 dark:border-indigo-700 bg-indigo-50/60 dark:bg-indigo-950/20' : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900/40'"
+                                   class="rounded-xl border transition-colors [&>label]:flex! [&>label]:gap-3! [&>label]:p-3">
+                                <x-ui.checkbox name="gateway" :value="$gwId" :checked-expr="'selectedGateway === \'' . $gwId . '\''"
+                                               x-on:change="selectedGateway = $el.value; $el.checked = true">
+                                <span class="flex items-center gap-3">
                                 <span class="min-w-0 flex-1">
                                     <span class="block text-xs font-bold text-gray-900 dark:text-white wrap-anywhere">{{ $gw['name'] ?? $gwId }}</span>
                                     <span class="block mt-1 text-[11px] leading-5 text-gray-500 dark:text-gray-400">{{ $gw['description'] ?? 'پرداخت امن با کلیه کارت‌های عضو شتاب' }}</span>
                                 </span>
-                                <span class="shrink-0" x-show="selectedGateway === '{{ $gwId }}'"><x-ui.badge variant="success">انتخاب شده</x-ui.badge></span>
-                            </label>
+                                <span class="shrink-0" x-show="selectedGateway === '{{ $gwId }}'"><x-ui.badge>انتخاب شده</x-ui.badge></span>
+                                </span>
+                                </x-ui.checkbox>
+                            </div>
                         </li>
                     @endforeach
                 </ul>
@@ -127,7 +123,7 @@
             <div class="pt-4 flex items-stretch gap-2.5 border-t border-gray-100 dark:border-gray-700/60">
                 <button type="submit"
                         :disabled="submitting || !!blockedReason" aria-describedby="payment-blocked-reason"
-                        class="flex-1 min-w-0 min-h-11 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-xs">
+                        class="flex-1 min-w-0 min-h-11 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-xs">
                     <template x-if="submitting">
                         <svg class="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
@@ -153,16 +149,6 @@
                 </button>
             </div>
         </form>
-
-    {{-- Trust Note --}}
-    <div class="flex items-start justify-center gap-2 text-xs leading-5 text-gray-400 dark:text-gray-500">
-        <svg class="w-3.5 h-3.5 mt-[3px] text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24"
-             stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round"
-                  d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
-        </svg>
-        <span>اتصال ایمن و مستقیم به سامانه شاپرک بانک مرکزی جمهوری اسلامی ایران</span>
-    </div>
 </x-ui.modal>
 </div>
 

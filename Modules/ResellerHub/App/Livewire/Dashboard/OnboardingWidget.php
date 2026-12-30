@@ -221,61 +221,6 @@ class OnboardingWidget extends Component
         $this->resetErrorBag();
     }
 
-    public function saveKyc(): void
-    {
-        $tenantUser = $this->getTenantUser();
-        if (!$tenantUser) {
-            $this->addError('kyc', __('resellerhub::messages.onboarding.errors.kyc_user_not_found'));
-
-            return;
-        }
-
-        $fields = CustomUserField::forSubAccounts()->get();
-        $rules = [];
-        $attributes = [];
-
-        foreach ($fields as $field) {
-            $key = 'kycForm.' . $field->field_name;
-            $type = strtolower($field->field_type ?? 'text');
-            $base = ($field->is_required ?? false) ? ['required'] : ['nullable'];
-
-            switch ($type) {
-                case 'number':
-                    $base[] = 'numeric';
-                    break;
-                case 'date':
-                    $base[] = 'date';
-                    break;
-                case 'email':
-                    $base[] = 'email';
-                    break;
-                default:
-                    $base[] = 'string';
-            }
-
-            $rules[$key] = $base;
-            $attributes[$key] = $field->label ?? $field->field_name;
-        }
-
-        $this->validate($rules, [], $attributes);
-
-        foreach ($fields as $field) {
-            if (array_key_exists($field->field_name, $this->kycForm)) {
-                $raw = $this->kycForm[$field->field_name];
-                $val = is_array($raw) ? json_encode(array_values($raw), JSON_UNESCAPED_UNICODE) : (string)$raw;
-
-                UserCustomValue::updateOrCreate(
-                    ['user_id' => $tenantUser->id, 'field_name' => $field->field_name],
-                    ['value' => $val]
-                );
-            }
-        }
-
-        $this->completeStep(OnboardingStep::COMPLETE_KYC->value);
-        $this->showKycModal = false;
-        $this->successMessage = __('resellerhub::messages.onboarding.kyc_saved');
-    }
-
     public function openDomainModal(): void
     {
         $this->isCollapsed = false;
@@ -306,7 +251,7 @@ class OnboardingWidget extends Component
     public function saveDomain()
     {
         $tenant = $this->getTenant();
-        if (!$tenant) {
+        if (!$tenant || $this->refuseLockedStep($tenant, OnboardingStep::CONFIGURE_DOMAIN->value)) {
             return null;
         }
 
@@ -426,7 +371,7 @@ class OnboardingWidget extends Component
     public function saveBranding()
     {
         $tenant = $this->getTenant();
-        if (!$tenant) {
+        if (!$tenant || $this->refuseLockedStep($tenant, OnboardingStep::CONFIGURE_BRANDING->value)) {
             return null;
         }
 
@@ -887,10 +832,11 @@ class OnboardingWidget extends Component
             return false;
         }
 
-        $first = $steps->first(fn ($i) => $i['step']->slug === $item['step']->dependsOn);
+        $waitsFor = $item['waits_for'] ?? $item['step']->dependsOn;
+        $first = $steps->first(fn ($i) => $i['step']->slug === $waitsFor);
         $this->dispatch('notify', [
             'type' => 'warning',
-            'text' => __('resellerhub::messages.onboarding.step_locked', ['step' => $first['step']->title ?? $item['step']->dependsOn]),
+            'text' => __('resellerhub::messages.onboarding.step_locked', ['step' => $first['step']->title ?? $waitsFor]),
         ]);
 
         return true;

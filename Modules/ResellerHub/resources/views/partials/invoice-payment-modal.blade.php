@@ -4,7 +4,7 @@
     $availableGateways = ResellerHelper::getAvailableGateways();
     $defaultGateway = ResellerHelper::getDefaultGateway();
     $currencyLabel = reseller_currency_label();
-    $payUrlTemplate = route('portal.invoices.pay.process', ['invoice' => '__INVOICE_ID__']);
+    $payUrlTemplate = route('portal.invoices.pay', ['invoice' => '__INVOICE_ID__']);
 @endphp
 
 <div
@@ -147,8 +147,8 @@
             </div>
 
             {{-- Form for Gateway Submission --}}
-            <form :action="getPayUrl()" method="POST" @submit="submitting = true" class="space-y-4">
-                @csrf
+            {{-- GET: the pay page runs on the main CRM's session, so a workspace CSRF token gives 419 there --}}
+            <form :action="getPayUrl()" method="GET" @submit="submitting = true" class="space-y-4">
 
                 {{-- Gateways Selection --}}
                 <div>

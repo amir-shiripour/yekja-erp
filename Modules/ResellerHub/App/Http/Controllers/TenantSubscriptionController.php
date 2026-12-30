@@ -209,7 +209,7 @@ class TenantSubscriptionController extends Controller
                     }
 
                     $monthlyForYear = $candRawMonthly * 12;
-                    $annualSavingsPercent = ($monthlyForYear > $candFinalYearly && $monthlyForYear > 0)
+                    $annualSavingsPercent = (!$candidate->isOneTime() && $monthlyForYear > $candFinalYearly && $monthlyForYear > 0)
                         ? (int)round((($monthlyForYear - $candFinalYearly) / $monthlyForYear) * 100)
                         : 0;
 

@@ -294,12 +294,17 @@ Quill.js Editor Custom Styles (Professional RTL & Dark Mode)
     @apply bg-indigo-900/50;
 }
 
-/* Thin scrollbar: no track box, slim thumb */
+/* Thin scrollbar: no track box, slim thumb that shows only while scrolling (data-scrolling is set in app.js) */
 @utility scrollbar-thin {
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-gray-300) transparent;
+    --scrollbar-thumb: transparent;
+    &[data-scrolling] { --scrollbar-thumb: var(--color-gray-300); }
+    .dark &[data-scrolling] { --scrollbar-thumb: var(--color-gray-600); }
+    /* the standard properties would switch off the slimmer ::-webkit- styles */
+    @supports not selector(::-webkit-scrollbar) {
+        scrollbar-width: thin;
+        scrollbar-color: var(--scrollbar-thumb) transparent;
+    }
     &::-webkit-scrollbar { width: 4px; height: 4px; }
     &::-webkit-scrollbar-track { background: transparent; }
-    &::-webkit-scrollbar-thumb { background: var(--color-gray-300); border-radius: 9999px; }
+    &::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 9999px; }
 }
-.dark .scrollbar-thin { scrollbar-color: var(--color-gray-600) transparent; }

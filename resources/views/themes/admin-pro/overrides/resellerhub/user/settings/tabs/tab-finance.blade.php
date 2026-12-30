@@ -558,12 +558,9 @@
                     </div>
                 </div>
 
-                <div class="flex items-center justify-between mt-1.5 px-1">
+                <div class="flex items-center justify-between mt-2">
                     <template x-if="sealPreview">
-                        <button type="button" @click="removeFile('seal')"
-                                class="text-[11px] text-rose-500 hover:text-rose-600 font-medium hover:underline cursor-pointer">
-                            حذف تصویر مهر
-                        </button>
+                        <x-ui.link-button tone="rose" :arrow="false" x-on:click="removeFile('seal')" class="max-sm:px-2.5! max-sm:py-1! max-sm:text-[11px]">حذف تصویر مهر</x-ui.link-button>
                     </template>
                 </div>
             </div>

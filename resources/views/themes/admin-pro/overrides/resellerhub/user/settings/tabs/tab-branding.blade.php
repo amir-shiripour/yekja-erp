@@ -163,13 +163,9 @@
                     </div>
                 </div>
 
-                <div class="flex items-center justify-between mt-1.5 px-1">
+                <div class="flex items-center justify-between mt-2">
                     <template x-if="logoPreview">
-                        <button type="button"
-                                @click="removeFile('logo')"
-                                class="text-xs text-rose-500 hover:text-rose-600 font-medium hover:underline cursor-pointer">
-                            حذف لوگو
-                        </button>
+                        <x-ui.link-button tone="rose" :arrow="false" x-on:click="removeFile('logo')" class="max-sm:px-2.5! max-sm:py-1! max-sm:text-[11px]">حذف لوگو</x-ui.link-button>
                     </template>
                 </div>
 
@@ -243,13 +239,9 @@
                     </div>
                 </div>
 
-                <div class="flex items-center justify-between mt-1.5 px-1">
+                <div class="flex items-center justify-between mt-2">
                     <template x-if="faviconPreview">
-                        <button type="button"
-                                @click="removeFile('favicon')"
-                                class="text-xs text-rose-500 hover:text-rose-600 font-medium hover:underline cursor-pointer">
-                            حذف فاوآیکون
-                        </button>
+                        <x-ui.link-button tone="rose" :arrow="false" x-on:click="removeFile('favicon')" class="max-sm:px-2.5! max-sm:py-1! max-sm:text-[11px]">حذف فاوآیکون</x-ui.link-button>
                     </template>
                 </div>
 

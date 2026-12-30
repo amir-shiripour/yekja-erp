@@ -181,6 +181,8 @@
         @if($shouldRenderTourWidget)
             @livewire('resellerhub.onboarding-widget')
             @include('resellerhub::partials.prevent-double-submit')
+        @elseif(!empty($isTourCompleted) && ($tourConfig['enabled'] ?? true))
+            @includeIf('resellerhub::livewire.dashboard.steps.finish', ['tenant' => $tenantForDashboard])
         @endif
 
         @if(!$isOnboardingActive)

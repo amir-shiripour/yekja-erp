@@ -6,6 +6,12 @@
         'removed' => ['label' => 'حذف شده', 'variant' => 'rose'],
         'same'    => ['label' => 'بدون تغییر', 'variant' => 'slate'],
     ];
+    // x-ui.clamp lets text that is a pixel too long go without its chevron, although it already ends in «…»: measured exactly here
+    $exactClamp = 'new ResizeObserver(() => {
+        const range = document.createRange();
+        range.selectNodeContents($refs.text);
+        if (!expanded && range.getBoundingClientRect().width > $refs.text.getBoundingClientRect().width + 0.05) clipped = true;
+    }).observe($el)';
 @endphp
 
 @if($changedFields->isNotEmpty())
@@ -27,7 +33,7 @@
                 @foreach($changedFields as $row)
                     {{-- below md: name + status, then each value in its own gray box, side by side (a long one takes its own line) --}}
                     <div role="row" class="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,2fr)_7rem] max-md:gap-2.5 max-md:py-3.5 border-b border-gray-100 dark:border-gray-700/50">
-                        <span role="cell" class="min-w-0 md:px-3.5 md:py-3 leading-5 font-bold text-gray-900 dark:text-white break-words">{{ $labelFa[$row['label']] ?? $row['label'] }}</span>
+                        <span role="cell" class="min-w-0 md:px-3.5 md:py-3 leading-5 font-bold text-gray-900 dark:text-white"><x-ui.clamp :x-init="$exactClamp">{{ $labelFa[$row['label']] ?? $row['label'] }}</x-ui.clamp></span>
                         <div role="presentation" class="md:contents max-md:order-1 max-md:col-span-2 max-md:flex max-md:flex-wrap max-md:gap-2">
                             <div role="cell" class="md:min-w-0 max-md:grow max-md:min-w-[calc(50%-0.25rem)] max-md:max-w-full max-md:p-3 max-md:rounded-xl max-md:bg-gray-50 dark:max-md:bg-gray-900/40 md:px-3.5 md:py-3 font-medium text-gray-600 dark:text-gray-300">
                                 <span aria-hidden="true" class="md:hidden block mb-1 text-[11px] text-gray-500 dark:text-gray-400">درخواست قبلی</span>
@@ -65,7 +71,7 @@
                 @foreach($comparisonDocuments as $doc)
                     {{-- below md: a gray card with old → new stacked as white boxes --}}
                     <div role="row" class="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,2fr)_7rem] items-center max-md:rounded-xl max-md:bg-gray-50 dark:max-md:bg-gray-900/40 md:not-last:border-b border-gray-100 dark:border-gray-700/50">
-                        <span role="cell" class="min-w-0 px-3.5 py-3 font-bold text-gray-900 dark:text-white break-words">{{ $labelFa[$doc['label']] ?? $doc['label'] }}</span>
+                        <span role="cell" class="min-w-0 px-3.5 py-3 font-bold text-gray-900 dark:text-white"><x-ui.clamp :x-init="$exactClamp">{{ $labelFa[$doc['label']] ?? $doc['label'] }}</x-ui.clamp></span>
                         @foreach(['old' => 'درخواست قبلی', 'new' => 'درخواست فعلی'] as $side => $sideLabel)
                             @php
                                 $file = $doc[$side];
