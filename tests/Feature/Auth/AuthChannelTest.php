@@ -444,4 +444,26 @@ class AuthChannelTest extends TestCase
 
         $this->assertSame('mobile', DB::table('settings')->where('key', 'auth_channel')->where('tenant_id', $centralId)->value('value'));
     }
+
+    public function test_settings_view_renders_channel_safely_when_setting_is_absent(): void
+    {
+        // Regression: a fresh server with no `auth_channel` row used to throw
+        // "Undefined array key auth_channel" in the settings blade (500 on /settings).
+        $view = file_get_contents(base_path('Modules/Settings/resources/views/index.blade.php'));
+        $this->assertIsString($view);
+
+        // The blade must not read $settings['auth_channel'] without a ?? fallback.
+        $this->assertDoesNotMatchRegularExpression('/\$settings\[\'auth_channel\'\](?!\s*\?\?)/', $view);
+        // It defines a normalized $authChannel once, then reuses it.
+        $this->assertStringContainsString('$authChannel = $settings[\'auth_channel\'] ?? \'mobile\';', $view);
+        $this->assertStringContainsString("channel: '{{ \$authChannel }}'", $view);
+
+        // Simulate the compiled @php normalization with auth_channel missing.
+        $settings = ['auth_sms_enabled' => '1'];
+        $authChannel = $settings['auth_channel'] ?? 'mobile';
+        if (!in_array($authChannel, ['mobile', 'email', 'both'], true)) {
+            $authChannel = 'mobile';
+        }
+        $this->assertSame('mobile', $authChannel);
+    }
 }
