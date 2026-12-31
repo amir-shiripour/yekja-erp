@@ -18,22 +18,8 @@
     // fallback for paid_at if it's null but status is PAID
     $paidDate = $payment->paid_at ?? ($payment->status === 'PAID' ? $payment->updated_at : null);
 
-    // Map payment mode to readable gateway name
-    $gatewayName = match(strtolower((string)$payment->mode)) {
-        'zibal' => 'زیبال',
-        'zarinpal' => 'زرین‌پال',
-        'payping' => 'پی‌پینگ',
-        'idpay' => 'آیدی‌پی',
-        'sadad' => 'سداد (بانک ملی)',
-        'mellat', 'behpardakht' => 'به‌پرداخت (بانک ملت)',
-        'saman', 'sep' => 'سامان کیش (سپ)',
-        'parsian' => 'پارسارگاد / پارسیان',
-        'wallet' => 'کیف پول',
-        'cash' => 'پرداخت نقدی / حضوری',
-        'online', 'required' => 'پرداخت آنلاین (زرین‌پال)',
-        '' => null,
-        default => ucfirst($payment->mode)
-    };
+    // Single source of truth for the payment method / gateway label.
+    $gatewayName = $payment->paymentMethodLabel();
 
     $displayAmount = ($bookingCurrencyUnit === 'IRT') ? ($payment->amount / 10) : $payment->amount;
 

@@ -1884,9 +1884,9 @@
     "semantic_hash": ""
   },
   "Modules/Booking/Http/Controllers/Web/OnlineBookingController.php": {
-    "mtime": 1798102924.147038,
-    "seen": 1798282739.7306051,
-    "ast_hash": "d81972d03c64c09b00dde253ff1c1c3d",
+    "mtime": 1798611595.061341,
+    "seen": 1798633528.6040778,
+    "ast_hash": "991f3a5aa0523edd9b9d23a5504999be",
     "semantic_hash": ""
   },
   "Modules/Booking/Installer.php": {
@@ -1999,7 +1999,7 @@
   },
   "Modules/Booking/docs/ddl.sql": {
     "mtime": 1779347077.0,
-    "seen": 1798461057.713579,
+    "seen": 1798697864.4006999,
     "ast_hash": "85435d79af99ec3c68cac40cb5e9e2af",
     "semantic_hash": ""
   },
@@ -2508,9 +2508,9 @@
     "semantic_hash": ""
   },
   "Modules/Clients/App/Http/Controllers/Portal/ClientAuthController.php": {
-    "mtime": 1798095812.2543147,
-    "seen": 1798282739.7309964,
-    "ast_hash": "cddd94bdae2bfc4134a90a277f02ca42",
+    "mtime": 1798628582.7775285,
+    "seen": 1798633528.604696,
+    "ast_hash": "55dfdd3abae20fbdb17841abb309b82f",
     "semantic_hash": ""
   },
   "Modules/Clients/App/Http/Controllers/Portal/ClientDashboardController.php": {
@@ -2538,9 +2538,9 @@
     "semantic_hash": ""
   },
   "Modules/Clients/App/Http/Controllers/Portal/ClientProfileController.php": {
-    "mtime": 1796037818.5471592,
-    "seen": 1796038452.3791447,
-    "ast_hash": "902e63f62beaaaf3775a701f955efd51",
+    "mtime": 1798612618.7514458,
+    "seen": 1798633528.6047277,
+    "ast_hash": "1145fc7112e5c820316ddd726dd88b4e",
     "semantic_hash": ""
   },
   "Modules/Clients/App/Http/Controllers/Portal/ClientTermsController.php": {
@@ -2586,9 +2586,9 @@
     "semantic_hash": ""
   },
   "Modules/Clients/App/Livewire/ClientForm.php": {
-    "mtime": 1796463204.430587,
-    "seen": 1796464510.900629,
-    "ast_hash": "f34db5a0bafa23910df02073e2ed9aaa",
+    "mtime": 1798611607.3271525,
+    "seen": 1798633528.6048,
+    "ast_hash": "ae3fa3c0bab29f1e3f0b5c958c00c612",
     "semantic_hash": ""
   },
   "Modules/Clients/App/Livewire/Portal/ClientAddressManager.php": {
@@ -2598,10 +2598,10 @@
     "semantic_hash": "6390bb41e6df915cc660b300b4d94ef2"
   },
   "Modules/Clients/App/Livewire/Settings/ClientAuthSettings.php": {
-    "mtime": 1786874366.823067,
-    "seen": 1794898849.8305595,
-    "ast_hash": "27e30ad5c22434d867e1ee68846a9a9b",
-    "semantic_hash": "27e30ad5c22434d867e1ee68846a9a9b"
+    "mtime": 1798622744.6414158,
+    "seen": 1798633528.6048124,
+    "ast_hash": "280f15e38d501a4519835cde52184bef",
+    "semantic_hash": ""
   },
   "Modules/Clients/App/Livewire/Settings/ClientDashboardSettings.php": {
     "mtime": 1796545680.6166818,
@@ -2634,9 +2634,9 @@
     "semantic_hash": "69acec7409d0b8182b8a7ad56780238e"
   },
   "Modules/Clients/App/Livewire/Settings/CsvImporter.php": {
-    "mtime": 1796386646.391617,
-    "seen": 1796464510.9006493,
-    "ast_hash": "a13c987f53fdd8d154da574caaf90989",
+    "mtime": 1798611607.7494507,
+    "seen": 1798633528.6048439,
+    "ast_hash": "a0833552b14052b1d500241bf07bbb62",
     "semantic_hash": ""
   },
   "Modules/Clients/App/Observers/ClientObserver.php": {
@@ -2658,9 +2658,9 @@
     "semantic_hash": "f6924e9ca4fd4090e31507c5efc1c723"
   },
   "Modules/Clients/App/Services/ClientFormService.php": {
-    "mtime": 1797930710.1132157,
-    "seen": 1798282739.7310724,
-    "ast_hash": "c54946cbf09326ae1a9f2f3c488b072c",
+    "mtime": 1798628059.7851453,
+    "seen": 1798633528.6048636,
+    "ast_hash": "c666f3944b8d8dfe2450b62d15e682db",
     "semantic_hash": ""
   },
   "Modules/Clients/App/Services/ClientWorkflowService.php": {
@@ -2748,10 +2748,10 @@
     "semantic_hash": "2761fdb4e9b49cba51568292fc473d92"
   },
   "Modules/Clients/Entities/Client.php": {
-    "mtime": 1793108257.3974054,
-    "seen": 1794898849.8305836,
-    "ast_hash": "f1c646c440471f356d26f7eeffcfa366",
-    "semantic_hash": "f1c646c440471f356d26f7eeffcfa366"
+    "mtime": 1798611463.2387338,
+    "seen": 1798633528.604961,
+    "ast_hash": "bb8a4c24e0921811f3cd38ce927f5cfd",
+    "semantic_hash": ""
   },
   "Modules/Clients/Entities/ClientAddress.php": {
     "mtime": 1781692194.0,
@@ -2766,9 +2766,9 @@
     "semantic_hash": "8cc60bb9001f58ce29926918a2c0cb4e"
   },
   "Modules/Clients/Entities/ClientSetting.php": {
-    "mtime": 1796037753.719381,
-    "seen": 1796038452.3853526,
-    "ast_hash": "162dbbdc256064ea471415af9e5836da",
+    "mtime": 1798615477.283882,
+    "seen": 1798633528.6049788,
+    "ast_hash": "f7a7614da91c24408d2b2473f829a417",
     "semantic_hash": ""
   },
   "Modules/Clients/Entities/ClientStatus.php": {
@@ -2814,9 +2814,9 @@
     "semantic_hash": "5ad9a618e7a5f9a836021a07a0de67e1"
   },
   "Modules/Clients/Routes/web.php": {
-    "mtime": 1797335517.0731435,
-    "seen": 1797414429.2710795,
-    "ast_hash": "ff66fb245c9d50ad17d1b7e362f5242d",
+    "mtime": 1798622732.0472224,
+    "seen": 1798633528.6050258,
+    "ast_hash": "745686f8f314671c3659dc1653f8b32d",
     "semantic_hash": ""
   },
   "Modules/Clients/composer.json": {
@@ -2963,12 +2963,6 @@
     "ast_hash": "d268af6f09ae48b0da66ab0e7f189901",
     "semantic_hash": ""
   },
-  "Modules/Clients/resources/views/portal/auth/partials/otp-login.blade.php": {
-    "mtime": 1790685118.4777932,
-    "seen": 1794898849.8306193,
-    "ast_hash": "34f252c8e021c7823803b64c58b20af1",
-    "semantic_hash": "34f252c8e021c7823803b64c58b20af1"
-  },
   "Modules/Clients/resources/views/portal/dashboard.blade.php": {
     "mtime": 1796034344.2564573,
     "seen": 1796034899.1260245,
@@ -3042,9 +3036,9 @@
     "semantic_hash": "774e3593f4f6fa60fabbd82d23fb6e5a"
   },
   "Modules/Clients/resources/views/portal/profile/edit.blade.php": {
-    "mtime": 1796034376.4997945,
-    "seen": 1796034899.1281588,
-    "ast_hash": "c47f4839683c058fbba356cfdb5c7590",
+    "mtime": 1798611821.0610228,
+    "seen": 1798633528.6052365,
+    "ast_hash": "a3d9e5ee6932586306e4810272674016",
     "semantic_hash": ""
   },
   "Modules/Clients/resources/views/user/clients/_dynamic-field.blade.php": {
@@ -8208,9 +8202,9 @@
     "semantic_hash": ""
   },
   "Modules/ResellerHub/App/Http/Controllers/TenantSubscriptionController.php": {
-    "mtime": 1797323493.274105,
-    "seen": 1797323918.9068384,
-    "ast_hash": "de661bf87c1f234dbf8bb6c3550858a6",
+    "mtime": 1798633423.1553638,
+    "seen": 1798633528.6135478,
+    "ast_hash": "5a9c4f404b0d194676a5b9a1019b1597",
     "semantic_hash": ""
   },
   "Modules/ResellerHub/App/Http/Middleware/EnforceOnboardingDependency.php": {
@@ -8394,9 +8388,9 @@
     "semantic_hash": "93c04588bfeabcbcbee3f608e9120a29"
   },
   "Modules/ResellerHub/App/Livewire/Dashboard/OnboardingWidget.php": {
-    "mtime": 1798377381.4245794,
-    "seen": 1798377492.366335,
-    "ast_hash": "0b19c88e946193610049a783b2907194",
+    "mtime": 1798633423.1563632,
+    "seen": 1798633528.6147606,
+    "ast_hash": "23e7be87b41209f170e0beeef2226667",
     "semantic_hash": ""
   },
   "Modules/ResellerHub/App/Livewire/Portal/Checkout.php": {
@@ -8664,9 +8658,9 @@
     "semantic_hash": "3b403c9e3d7d49453a840b7fe6c790ab"
   },
   "Modules/ResellerHub/App/Services/Onboarding/OnboardingStateService.php": {
-    "mtime": 1796635315.3869934,
-    "seen": 1796646496.749641,
-    "ast_hash": "818dd9988f1a11387bb0621d8532b21a",
+    "mtime": 1798633423.1573625,
+    "seen": 1798633528.6151073,
+    "ast_hash": "276d7d0d5801cbd4ef1e28c0eaf8d36d",
     "semantic_hash": ""
   },
   "Modules/ResellerHub/App/Services/Orders/OrderNumberGenerator.php": {
@@ -8772,9 +8766,9 @@
     "semantic_hash": ""
   },
   "Modules/ResellerHub/App/Services/TenantProvisioningService.php": {
-    "mtime": 1798441239.261957,
-    "seen": 1798451812.9751148,
-    "ast_hash": "611c245d4b9234271e0a485b7feb7237",
+    "mtime": 1798611595.8008063,
+    "seen": 1798633528.6152253,
+    "ast_hash": "538f2adb456f9a84c5bdb08cc41b2725",
     "semantic_hash": ""
   },
   "Modules/ResellerHub/App/Services/TenantQuotaService.php": {
@@ -9534,10 +9528,10 @@
     "semantic_hash": "071e69a1f638ebf49de80890b6c80ff9"
   },
   "Modules/ResellerHub/resources/views/partials/invoice-payment-modal.blade.php": {
-    "mtime": 1794213483.755824,
-    "seen": 1794898849.8318038,
-    "ast_hash": "a8805e01bf9198e77f94c1ed32175f22",
-    "semantic_hash": "a8805e01bf9198e77f94c1ed32175f22"
+    "mtime": 1798633423.1583648,
+    "seen": 1798633528.6193898,
+    "ast_hash": "2c1eedbaa8662539d88e4b1001046881",
+    "semantic_hash": ""
   },
   "Modules/ResellerHub/resources/views/partials/notice-modal.blade.php": {
     "mtime": 1793270226.1439426,
@@ -11748,9 +11742,9 @@
     "semantic_hash": "b422f13f31f4430857071743fb82a427"
   },
   "Modules/Settings/Http/Controllers/SettingsController.php": {
-    "mtime": 1798454290.2381768,
-    "seen": 1798459327.0634806,
-    "ast_hash": "b5f6d6d5bc25cfbcdc0e62e85141ee44",
+    "mtime": 1798632924.6992092,
+    "seen": 1798633528.6303515,
+    "ast_hash": "f22902996c1efbcceec410b859445e6f",
     "semantic_hash": ""
   },
   "Modules/Settings/Http/Controllers/UserPaymentSettingsController.php": {
@@ -11838,9 +11832,9 @@
     "semantic_hash": "7f6d797655d5eaa7377a07f2b424938b"
   },
   "Modules/Settings/resources/views/index.blade.php": {
-    "mtime": 1798607005.283911,
-    "seen": 1798607632.7342186,
-    "ast_hash": "461cddf93a23864f2e4773d272adab7e",
+    "mtime": 1798695958.6164892,
+    "seen": 1798697864.5622277,
+    "ast_hash": "4ac259922df5c503a56c718d4f4f5b41",
     "semantic_hash": ""
   },
   "Modules/Settings/resources/views/layouts/master.blade.php": {
@@ -11928,9 +11922,9 @@
     "semantic_hash": "be391f329248ccd5969e589ad8e52d03"
   },
   "Modules/SmartBot/App/Livewire/Widget/ChatWidget.php": {
-    "mtime": 1796644251.1289825,
-    "seen": 1796646496.751157,
-    "ast_hash": "efc903cd72132e04f5646bf648c14783",
+    "mtime": 1798611595.351748,
+    "seen": 1798633528.6313996,
+    "ast_hash": "882426765c2fc2b575eb882e83091aee",
     "semantic_hash": ""
   },
   "Modules/SmartBot/App/Models/BotAnswer.php": {
@@ -13230,16 +13224,16 @@
     "semantic_hash": "c4dcdad78784ae99f69edb7d56be853f"
   },
   "app/Actions/Fortify/ResetUserPassword.php": {
-    "mtime": 1767509576.1828065,
-    "seen": 1794898849.8325503,
-    "ast_hash": "82bdbec4ed14ea7d5b32e14835a7b272",
-    "semantic_hash": "82bdbec4ed14ea7d5b32e14835a7b272"
+    "mtime": 1798611561.6247833,
+    "seen": 1798633528.6414437,
+    "ast_hash": "0a1b1f386a1a37f0fa1a9e2b21d51910",
+    "semantic_hash": ""
   },
   "app/Actions/Fortify/UpdateUserPassword.php": {
-    "mtime": 1767509576.1828065,
-    "seen": 1794898849.8325517,
-    "ast_hash": "4e4bdd1965495c3966e99ba02cf013f5",
-    "semantic_hash": "4e4bdd1965495c3966e99ba02cf013f5"
+    "mtime": 1798611561.2458928,
+    "seen": 1798633528.64145,
+    "ast_hash": "f6e61c5453c71e1139b9f3531db3ed6b",
+    "semantic_hash": ""
   },
   "app/Actions/Fortify/UpdateUserProfileInformation.php": {
     "mtime": 1798459212.2234073,
@@ -13338,9 +13332,9 @@
     "semantic_hash": "bf327c2b2f30e6f5b149334e0700017b"
   },
   "app/Http/Controllers/Admin/RegistrationRequestController.php": {
-    "mtime": 1797849747.4219742,
-    "seen": 1798282739.7379613,
-    "ast_hash": "dd0bc3fa51d4de9638f1d37070367d6e",
+    "mtime": 1798611572.6193304,
+    "seen": 1798633528.641559,
+    "ast_hash": "315912eab464a3b8d49121364d769eb4",
     "semantic_hash": ""
   },
   "app/Http/Controllers/Admin/RoleController.php": {
@@ -13350,9 +13344,9 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/Admin/UserController.php": {
-    "mtime": 1797850807.1877084,
-    "seen": 1798282739.7379663,
-    "ast_hash": "47eee043dcebc78a289ecfa5ad10c0f0",
+    "mtime": 1798611584.59374,
+    "seen": 1798633528.6415682,
+    "ast_hash": "d5b79e83e837cd47e9962d1cff0b302e",
     "semantic_hash": ""
   },
   "app/Http/Controllers/Admin/VersionControlController.php": {
@@ -13362,9 +13356,9 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/Auth/RegisteredUserController.php": {
-    "mtime": 1797660022.3570726,
-    "seen": 1797660526.6359425,
-    "ast_hash": "7fee96fe21972aaf3cf2da18263da115",
+    "mtime": 1798631597.6625552,
+    "seen": 1798633528.641578,
+    "ast_hash": "0e17553b41a34db186babb64b263ad20",
     "semantic_hash": ""
   },
   "app/Http/Controllers/Concerns/HandlesCustomUserFields.php": {
@@ -13614,9 +13608,9 @@
     "semantic_hash": "5446854ae9e9b1087973600c95efb2a2"
   },
   "app/Models/User.php": {
-    "mtime": 1798533410.7355237,
-    "seen": 1798538799.2627769,
-    "ast_hash": "9f7d9c6dfc666fe29de6fd26080165da",
+    "mtime": 1798611462.9601223,
+    "seen": 1798633528.6418083,
+    "ast_hash": "bad616a2e0749a1e59310785171c5fa3",
     "semantic_hash": ""
   },
   "app/Models/UserCustomValue.php": {
@@ -13668,9 +13662,9 @@
     "semantic_hash": ""
   },
   "app/Providers/FortifyServiceProvider.php": {
-    "mtime": 1798383573.3800495,
-    "seen": 1798434926.4781113,
-    "ast_hash": "e15a146ad68b0e1e12a7135cfdfb9b57",
+    "mtime": 1798631597.2896483,
+    "seen": 1798633528.6418483,
+    "ast_hash": "fa18a8028172e0c31b53c65ca8724f82",
     "semantic_hash": ""
   },
   "app/Providers/GapGPTServiceProvider.php": {
@@ -14370,9 +14364,9 @@
     "semantic_hash": "7c220da5571b6f01b64337bd74f2afed"
   },
   "lang/fa/validation.php": {
-    "mtime": 1797140583.5488355,
-    "seen": 1797163277.2293723,
-    "ast_hash": "16c22d8f7b1cb61b86b76bc86f02ffef",
+    "mtime": 1798633423.159365,
+    "seen": 1798633528.6461663,
+    "ast_hash": "39f3ab346a1c63019d49630ed09aad24",
     "semantic_hash": ""
   },
   "package.json": {
@@ -14418,9 +14412,9 @@
     "semantic_hash": "90d21f031f33efdbc2af30851dd7bc7e"
   },
   "resources/js/app.js": {
-    "mtime": 1796384559.9635398,
-    "seen": 1796464510.9140859,
-    "ast_hash": "4b6bc26da033c5d8bc4cc7b448840163",
+    "mtime": 1798633423.1637032,
+    "seen": 1798633528.646222,
+    "ast_hash": "ecb7c5bccaebd19ef40e7081f640fdf8",
     "semantic_hash": ""
   },
   "resources/js/bootstrap.js": {
@@ -14940,10 +14934,10 @@
     "semantic_hash": "22c7bf51e7904a040f9166ccec6fa10d"
   },
   "resources/views/profile/update-password-form.blade.php": {
-    "mtime": 1779346969.2738953,
-    "seen": 1794898849.832836,
-    "ast_hash": "e247f2bcd5d25a901940b82b31dd3c78",
-    "semantic_hash": "e247f2bcd5d25a901940b82b31dd3c78"
+    "mtime": 1798611723.95694,
+    "seen": 1798633528.647395,
+    "ast_hash": "bfe0190de5866327aa7db84438848518",
+    "semantic_hash": ""
   },
   "resources/views/profile/update-profile-information-form.blade.php": {
     "mtime": 1793784592.675221,
@@ -15222,8 +15216,8 @@
     "semantic_hash": "9cc09ff701b8e29ad1af248646bfdae7"
   },
   "test-results/.last-run.json": {
-    "mtime": 1798536510.8854237,
-    "seen": 1798538799.263965,
+    "mtime": 1798633187.9471433,
+    "seen": 1798633528.6690693,
     "ast_hash": "f196824657d8858bc7fa44eecbba38b1",
     "semantic_hash": ""
   },
@@ -15960,9 +15954,9 @@
     "semantic_hash": ""
   },
   "resources/views/components/ui/file-upload.blade.php": {
-    "mtime": 1795683986.2562535,
-    "seen": 1795684065.8484173,
-    "ast_hash": "280922091b901744da6c0679c51b2a2d",
+    "mtime": 1798633423.1668785,
+    "seen": 1798633528.646993,
+    "ast_hash": "508703e8d829a5e8782ec881d787a293",
     "semantic_hash": ""
   },
   "resources/views/components/ui/iban-input.blade.php": {
@@ -15978,9 +15972,9 @@
     "semantic_hash": ""
   },
   "resources/views/components/ui/national-id-input.blade.php": {
-    "mtime": 1795675021.7144897,
-    "seen": 1795675119.2728662,
-    "ast_hash": "a4ab847032bce267fff2b23e0d49e3d6",
+    "mtime": 1798633423.167937,
+    "seen": 1798633528.6470673,
+    "ast_hash": "1b72e0babfeab17cdfb5e079a2ff0bf2",
     "semantic_hash": ""
   },
   "resources/views/components/ui/otp-input.blade.php": {
@@ -16044,9 +16038,9 @@
     "semantic_hash": ""
   },
   "resources/views/components/ui/toast.blade.php": {
-    "mtime": 1797497126.7340848,
-    "seen": 1797499300.94028,
-    "ast_hash": "8fe3d08962e5f4a3b39ebc065f9d0661",
+    "mtime": 1798633423.1684647,
+    "seen": 1798633528.647151,
+    "ast_hash": "1bb12a82d8855967bcdad2c80641ddf8",
     "semantic_hash": ""
   },
   "Modules/ContentForge/Database/Migrations/2026_11_19_000001_add_content_themes_manage_permission.php": {
@@ -16434,9 +16428,9 @@
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/user/dashboard.blade.php": {
-    "mtime": 1798377381.5255804,
-    "seen": 1798377492.3692167,
-    "ast_hash": "431c817ecd77e1835d4c8b7a68692b5c",
+    "mtime": 1798633423.2506828,
+    "seen": 1798633528.668473,
+    "ast_hash": "90fe2a2cb8bc83101926e9bbd5f726d6",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/widgets/calendar/card.blade.php": {
@@ -17328,9 +17322,9 @@
     "semantic_hash": ""
   },
   "resources/views/themes/client-portal/overrides/clients/portal/profile/edit.blade.php": {
-    "mtime": 1796537684.7779524,
-    "seen": 1796550488.068433,
-    "ast_hash": "7bf9fe582fd4b4549e2b625e4d0c5465",
+    "mtime": 1798611821.487857,
+    "seen": 1798633528.6686246,
+    "ast_hash": "69bb676803bd9e7dab43c0759e187fc5",
     "semantic_hash": ""
   },
   "resources/views/themes/client-portal/partials/booking-pay-sheet.blade.php": {
@@ -17568,9 +17562,9 @@
     "semantic_hash": ""
   },
   "Modules/ResellerHub/App/Http/Controllers/TenantKycController.php": {
-    "mtime": 1796639091.9334025,
-    "seen": 1796646496.7493322,
-    "ast_hash": "fb7b57ba819fbdce83bca32fad7f8c9f",
+    "mtime": 1798633423.1543636,
+    "seen": 1798633528.6134796,
+    "ast_hash": "d35a5aa9f48ddfd8c445bb3b8aebfbb7",
     "semantic_hash": ""
   },
   "Modules/ResellerHub/App/Http/Middleware/EnsureTenantKycCapability.php": {
@@ -17892,9 +17886,9 @@
     "semantic_hash": ""
   },
   "resources/views/themes/yekja-website/pricing.blade.php": {
-    "mtime": 1797232402.371838,
-    "seen": 1797233043.780069,
-    "ast_hash": "76b93c7424ca8d62a6dfa077feff8303",
+    "mtime": 1798633423.2565079,
+    "seen": 1798633528.6689854,
+    "ast_hash": "5949dd976d733724b32563672361669d",
     "semantic_hash": ""
   },
   "resources/views/themes/yekja-website/terms.blade.php": {
@@ -18407,40 +18401,16 @@
     "ast_hash": "9cc3b5541749f8a0ad8960a28bba83df",
     "semantic_hash": ""
   },
-  "resources/views/themes/admin-pro/overrides/resellerhub/livewire/dashboard/modals/branding-modal.blade.php": {
-    "mtime": 1798377381.4378068,
-    "seen": 1798377492.3690088,
-    "ast_hash": "99e5cb3d465b2a9976de3e415e853a83",
-    "semantic_hash": ""
-  },
-  "resources/views/themes/admin-pro/overrides/resellerhub/livewire/dashboard/modals/domain-modal.blade.php": {
-    "mtime": 1798377381.4393241,
-    "seen": 1798377492.3690112,
-    "ast_hash": "793f8111e3f9bac9fc050f6e70433437",
-    "semantic_hash": ""
-  },
-  "resources/views/themes/admin-pro/overrides/resellerhub/livewire/dashboard/modals/kyc-modal.blade.php": {
-    "mtime": 1798377381.442336,
-    "seen": 1798377492.3690138,
-    "ast_hash": "2aae3770ffeef96d05910f934a2d8f92",
-    "semantic_hash": ""
-  },
-  "resources/views/themes/admin-pro/overrides/resellerhub/livewire/dashboard/modals/package-modal.blade.php": {
-    "mtime": 1798377381.4443352,
-    "seen": 1798377492.3690152,
-    "ast_hash": "d5a857b4abd50c62b00ddfda1f726553",
-    "semantic_hash": ""
-  },
   "resources/views/themes/admin-pro/overrides/resellerhub/livewire/dashboard/onboarding-widget.blade.php": {
-    "mtime": 1798377381.4483397,
-    "seen": 1798377492.3690171,
-    "ast_hash": "a6bfca31eba43e48c2581738da138b03",
+    "mtime": 1798633423.1695435,
+    "seen": 1798633528.6480997,
+    "ast_hash": "6326f7bdcc78d3dbb38fe4d3d8f53524",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/resellerhub/partials/invoice-payment-modal.blade.php": {
-    "mtime": 1798377381.4493368,
-    "seen": 1798377492.3690212,
-    "ast_hash": "9f7325f9da609a08c090bc17f611c1ce",
+    "mtime": 1798633423.178449,
+    "seen": 1798633528.6481156,
+    "ast_hash": "7572646bf63cf787efeeb3eddb885612",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/resellerhub/partials/quick-provision-modal.blade.php": {
@@ -18456,9 +18426,9 @@
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/resellerhub/partials/renewal-limit-modal.blade.php": {
-    "mtime": 1798377381.4578645,
-    "seen": 1798377492.3690317,
-    "ast_hash": "39129d2090e6b8fe4c672232c7d1a655",
+    "mtime": 1798633423.1794505,
+    "seen": 1798633528.6481392,
+    "ast_hash": "8ad2ba0a3ebb020353d6578b96660cf2",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/resellerhub/partials/toast.blade.php": {
@@ -18468,15 +18438,15 @@
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/resellerhub/partials/unpaid-order-banner.blade.php": {
-    "mtime": 1798377381.464857,
-    "seen": 1798377492.3690407,
-    "ast_hash": "89fa65cfd1ed24999d1be18191e7f52a",
+    "mtime": 1798633423.181072,
+    "seen": 1798633528.648164,
+    "ast_hash": "3329306de6e846a964d5533c810f6a93",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/resellerhub/user/kyc/review-index.blade.php": {
-    "mtime": 1798377381.495114,
-    "seen": 1798377492.3690736,
-    "ast_hash": "d3f4c4d19a5c4d70b745077fba338d2f",
+    "mtime": 1798633423.18639,
+    "seen": 1798633528.64827,
+    "ast_hash": "df1c6bffee8871cd092e8907eb137aa6",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/resellerhub/user/kyc/review-show.blade.php": {
@@ -18618,9 +18588,9 @@
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/resellerhub/user/tenants/partials/create-wizard/step-1-identity.blade.php": {
-    "mtime": 1798307681.3512993,
-    "seen": 1798307793.1004677,
-    "ast_hash": "4dcb1efb90e39011421eb9f03ab121bc",
+    "mtime": 1798633423.1906533,
+    "seen": 1798633528.6682336,
+    "ast_hash": "1d25d9f948694cee5407e1e5aca80b97",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/resellerhub/user/tenants/partials/create-wizard/step-2-packages.blade.php": {
@@ -18726,9 +18696,9 @@
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/resellerhub/user/settings/tabs/tab-branding.blade.php": {
-    "mtime": 1797223864.7081244,
-    "seen": 1797223982.1009018,
-    "ast_hash": "0bcf5ef9ecf61ac6f2ea2e3dc6d51683",
+    "mtime": 1798633423.1879857,
+    "seen": 1798633528.6681435,
+    "ast_hash": "ab1e0c34ee6beafd9fb54ddbaead759f",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/resellerhub/user/settings/tabs/tab-database.blade.php": {
@@ -18738,9 +18708,9 @@
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/resellerhub/user/settings/tabs/tab-finance.blade.php": {
-    "mtime": 1797223864.709192,
-    "seen": 1797223982.101127,
-    "ast_hash": "964524bb0635abcbfa31ee2126f24387",
+    "mtime": 1798633423.1890504,
+    "seen": 1798633528.6681557,
+    "ast_hash": "8d7641c3513e6376e4bb835e6eb60639",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/resellerhub/user/settings/tabs/tab-general.blade.php": {
@@ -18930,9 +18900,9 @@
     "semantic_hash": ""
   },
   "app/Auth/OtpService.php": {
-    "mtime": 1797656616.3548017,
-    "seen": 1797660526.6358001,
-    "ast_hash": "db5edce3da9ea747ca9f72cceab4c951",
+    "mtime": 1798620878.5781324,
+    "seen": 1798633528.6414733,
+    "ast_hash": "8284e6e3c25000ef4417fefd268bb3ba",
     "semantic_hash": ""
   },
   "app/Auth/PostAuthRedirector.php": {
@@ -18954,9 +18924,9 @@
     "semantic_hash": ""
   },
   "app/Livewire/Auth/UnifiedAuth.php": {
-    "mtime": 1798459217.043589,
-    "seen": 1798459327.1819704,
-    "ast_hash": "7715e77abaaa0a9fc063ec943d13f5af",
+    "mtime": 1798631583.0025837,
+    "seen": 1798633528.641734,
+    "ast_hash": "7bf1aa2fb3f316131f1d535012f087ac",
     "semantic_hash": ""
   },
   "app/Support/MobileNumber.php": {
@@ -18972,9 +18942,9 @@
     "semantic_hash": ""
   },
   "resources/views/livewire/auth/unified-auth.blade.php": {
-    "mtime": 1798460289.9544504,
-    "seen": 1798461057.7234619,
-    "ast_hash": "bca1c34e00950c87690b346e8b5bfe9d",
+    "mtime": 1798632404.479297,
+    "seen": 1798633528.6473613,
+    "ast_hash": "5e22597e306d471ae2be99b6758a4400",
     "semantic_hash": ""
   },
   "tests/Feature/Auth/UnifiedAuthFlowTest.php": {
@@ -18984,21 +18954,21 @@
     "semantic_hash": ""
   },
   "tests/e2e/auth-password-login.spec.ts": {
-    "mtime": 1797240530.483601,
-    "seen": 1797251208.2036905,
-    "ast_hash": "4755d48546644355545d65c28e6cf80e",
+    "mtime": 1798630331.7705677,
+    "seen": 1798633528.6695557,
+    "ast_hash": "11765c17a1a3eed17552bdae6c182919",
     "semantic_hash": ""
   },
   "tests/e2e/auth-signup-otp.spec.ts": {
-    "mtime": 1797249897.282946,
-    "seen": 1797251208.203695,
-    "ast_hash": "975cb43cd1ebf9681c90383df882dae5",
+    "mtime": 1798621030.598983,
+    "seen": 1798633528.669564,
+    "ast_hash": "7b12bb656f711f6d85252bd8fdb85d09",
     "semantic_hash": ""
   },
   "tests/e2e/auth-unified-entry.spec.ts": {
-    "mtime": 1797238731.5586455,
-    "seen": 1797251208.2036984,
-    "ast_hash": "230a32af4e8bbc456aa44dc4b8cf1949",
+    "mtime": 1798630332.0576293,
+    "seen": 1798633528.6695685,
+    "ast_hash": "2b9080e7cb5cd58761a163da3a7c0410",
     "semantic_hash": ""
   },
   "tests/e2e/pricing-checkout.spec.ts": {
@@ -19056,9 +19026,9 @@
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/profile/update-password-form.blade.php": {
-    "mtime": 1798459212.2327797,
-    "seen": 1798459327.3202412,
-    "ast_hash": "c25845fc75e45ce9568d902bb75c185e",
+    "mtime": 1798611734.5654252,
+    "seen": 1798633528.6478677,
+    "ast_hash": "bd70ec9ba01bc33564dfd882fdb850c6",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/profile/update-profile-information-form.blade.php": {
@@ -19356,9 +19326,9 @@
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/resellerhub/user/tenants/partials/edit-wizard/step-1-identity.blade.php": {
-    "mtime": 1798307681.356441,
-    "seen": 1798307793.1007273,
-    "ast_hash": "e0dae6aaf5035085548e74d7a13ee9ee",
+    "mtime": 1798633423.1922543,
+    "seen": 1798633528.6682713,
+    "ast_hash": "ce7c828f1b0041675b2b4b910eac796e",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/resellerhub/user/tenants/partials/edit-wizard/step-2-admin.blade.php": {
@@ -19416,9 +19386,9 @@
     "semantic_hash": ""
   },
   "resources/views/themes/yekja-website/auth/unified-auth.blade.php": {
-    "mtime": 1798460290.1152904,
-    "seen": 1798461057.724683,
-    "ast_hash": "0adada83cc8fb124ba6112c5a048c9d4",
+    "mtime": 1798632404.6461558,
+    "seen": 1798633528.6688855,
+    "ast_hash": "be586fad601d47a4e0f8d988b16aa648",
     "semantic_hash": ""
   },
   "resources/views/themes/yekja-website/overrides/resellerhub/livewire/portal/checkout-partials/header-stepper.blade.php": {
@@ -19428,9 +19398,9 @@
     "semantic_hash": ""
   },
   "resources/views/themes/yekja-website/overrides/resellerhub/livewire/portal/checkout-partials/step-1-package.blade.php": {
-    "mtime": 1798535268.0835238,
-    "seen": 1798538799.2639222,
-    "ast_hash": "c6e5c6524a2ad54674bf5fcbd6fd12fa",
+    "mtime": 1798633423.2533827,
+    "seen": 1798633528.6689417,
+    "ast_hash": "10ff7599832a7a9a4d46e2afac8bc746",
     "semantic_hash": ""
   },
   "resources/views/themes/yekja-website/overrides/resellerhub/livewire/portal/checkout-partials/step-2-domain.blade.php": {
@@ -19482,9 +19452,9 @@
     "semantic_hash": ""
   },
   "app/Auth/SignupService.php": {
-    "mtime": 1798459216.9729986,
-    "seen": 1798459327.165616,
-    "ast_hash": "cd8d2b5ba24b1a3d0ae2773bbc584986",
+    "mtime": 1798611572.1655169,
+    "seen": 1798633528.641487,
+    "ast_hash": "9719c90bfd2b739649554c1fa5c2996d",
     "semantic_hash": ""
   },
   "database/migrations/2026_12_17_000100_enable_direct_workspace_registration.php": {
@@ -19878,9 +19848,9 @@
     "semantic_hash": ""
   },
   "Modules/Clients/resources/views/portal/auth/login-body.blade.php": {
-    "mtime": 1798280408.9584298,
-    "seen": 1798282739.7312407,
-    "ast_hash": "fba3d917515aa1182e33f17401dbed8b",
+    "mtime": 1798628595.935257,
+    "seen": 1798633528.6051607,
+    "ast_hash": "b20a97e1a890269815ec83c3583482c2",
     "semantic_hash": ""
   },
   "Modules/ResellerHub/Tests/Unit/PaymentGatewayParityTest.php": {
@@ -19896,9 +19866,9 @@
     "semantic_hash": ""
   },
   "Modules/Settings/Services/TenantSettingsService.php": {
-    "mtime": 1797926807.3290334,
-    "seen": 1798282739.736951,
-    "ast_hash": "dd3bf7b6020d85015b2f2936b8483489",
+    "mtime": 1798632920.8103008,
+    "seen": 1798633528.6306772,
+    "ast_hash": "cf91221e8331d30a3bdb012d314f0567",
     "semantic_hash": ""
   },
   "Modules/Settings/database/migrations/2026_12_21_000001_scope_settings_unique_per_tenant.php": {
@@ -20040,9 +20010,9 @@
     "semantic_hash": ""
   },
   "resources/views/themes/tenant-landing/auth/unified-auth.blade.php": {
-    "mtime": 1798460308.858446,
-    "seen": 1798461057.724628,
-    "ast_hash": "ceb3083b5652dd173652a9b3f4a525c8",
+    "mtime": 1798632404.869851,
+    "seen": 1798633528.6688144,
+    "ast_hash": "2d3dad46d695f44489c91169b1b10ae9",
     "semantic_hash": ""
   },
   "resources/views/themes/tenant-landing/index.blade.php": {
@@ -20232,9 +20202,9 @@
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/resellerhub/user/kyc/partials/comparison-modals.blade.php": {
-    "mtime": 1798363385.6472726,
-    "seen": 1798377492.3690631,
-    "ast_hash": "ac922dd062f5bfd9ddfa594ae33b9738",
+    "mtime": 1798633423.1853244,
+    "seen": 1798633528.648244,
+    "ast_hash": "19e81064dafeb0e586c6153121dcfed1",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/resellerhub/user/kyc/partials/contract-requirement.blade.php": {
@@ -20477,40 +20447,34 @@
     "ast_hash": "ec26c2aac1f6a3fec3fed99fc8c4b846",
     "semantic_hash": ""
   },
-  "resources/views/themes/admin-pro/overrides/resellerhub/livewire/dashboard/modals/skeleton.blade.php": {
-    "mtime": 1798377381.4463367,
-    "seen": 1798377690.5076597,
-    "ast_hash": "94948d0de20f7bb449cdfb1305a54b44",
-    "semantic_hash": ""
-  },
   "resources/views/themes/admin-pro/overrides/resellerhub/partials/sidebar-subscription-widget.blade.php": {
-    "mtime": 1798459212.2363777,
-    "seen": 1798459327.32406,
-    "ast_hash": "974767149b421838a545058739c7c6ea",
+    "mtime": 1798633423.1804497,
+    "seen": 1798633528.6481435,
+    "ast_hash": "6b38b01fd0f095d88e0e541790c51f97",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/resellerhub/tenant/kyc/profile-tab.blade.php": {
-    "mtime": 1798459212.2373757,
-    "seen": 1798459327.325712,
-    "ast_hash": "cef25da12804ca1e55d703a4a11d077a",
+    "mtime": 1798633423.1821332,
+    "seen": 1798633528.6481688,
+    "ast_hash": "5c4c093d7229f0280f3d8bdaf0ce8a69",
     "semantic_hash": ""
   },
   "app/Auth/AuthMethod.php": {
-    "mtime": 1798383493.0840588,
-    "seen": 1798434926.4774148,
-    "ast_hash": "06575340b818a310d17e2a2ab9c07c0b",
+    "mtime": 1798631563.9543378,
+    "seen": 1798633528.6414628,
+    "ast_hash": "8c3392eb13c03a6e0c185e37d0298c09",
     "semantic_hash": ""
   },
   "tests/Feature/Auth/MobileOtpLoginTest.php": {
-    "mtime": 1798383731.2552998,
-    "seen": 1798434926.4992335,
-    "ast_hash": "953e9089058b38890f382887e6e0d571",
+    "mtime": 1798630223.374712,
+    "seen": 1798633528.6691093,
+    "ast_hash": "1b9f4b4eb8e276ee6547840e09e071cb",
     "semantic_hash": ""
   },
   "tests/e2e/subaccount-admin-otp-login.spec.ts": {
-    "mtime": 1798384022.956318,
-    "seen": 1798434926.499487,
-    "ast_hash": "6b8fda7d34d21ad1a2cc6aa1c18baac7",
+    "mtime": 1798614957.2500947,
+    "seen": 1798633528.669677,
+    "ast_hash": "2ea67468249f7b2495e2882d181b3240",
     "semantic_hash": ""
   },
   "Modules/ContractForge/resources/views/user/contracts/partials/manual-issue-modal.blade.php": {
@@ -20592,9 +20556,9 @@
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/resellerhub/tenant/partials/package-upgrade-content.blade.php": {
-    "mtime": 1798459212.2386072,
-    "seen": 1798459327.3257215,
-    "ast_hash": "9fcbfbdfc288fffaeb0fa004c7e061b5",
+    "mtime": 1798633423.1837232,
+    "seen": 1798633528.6481762,
+    "ast_hash": "1c28704acc93883889c81ebcbb6d0892",
     "semantic_hash": ""
   },
   "resources/views/themes/admin-pro/overrides/resellerhub/tenant/partials/subscription/feature-matrix.blade.php": {
@@ -20721,6 +20685,150 @@
     "mtime": 1798545532.49403,
     "seen": 1798607632.7397995,
     "ast_hash": "b69574e28d11c5ceefb8e447406090fc",
+    "semantic_hash": ""
+  },
+  "Modules/Clients/App/Services/PortalAuthMethod.php": {
+    "mtime": 1798622676.592423,
+    "seen": 1798633528.6048841,
+    "ast_hash": "d67be98f8edbb2e395f07322308c3f31",
+    "semantic_hash": ""
+  },
+  "Modules/Clients/resources/views/portal/auth/partials/registration-field.blade.php": {
+    "mtime": 1798628582.9294162,
+    "seen": 1798633528.605171,
+    "ast_hash": "613cfef98111dbf87fb84716240e4913",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_12_30_000100_add_password_generated_to_users_and_clients_table.php": {
+    "mtime": 1798611462.4853284,
+    "seen": 1798633528.6461127,
+    "ast_hash": "369e92831306d4c150bb98b2321d7dc7",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Auth/AuthChannelTest.php": {
+    "mtime": 1798696499.6549761,
+    "seen": 1798697864.5729234,
+    "ast_hash": "8e625664f972c4fe9389769cb13ba6f1",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Auth/SetPasswordTest.php": {
+    "mtime": 1798612469.3253899,
+    "seen": 1798633528.6691136,
+    "ast_hash": "d52cd4652a0958092fffe48dc6d9a87f",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Clients/ClientPortalAuthTest.php": {
+    "mtime": 1798628439.2692688,
+    "seen": 1798633528.669152,
+    "ast_hash": "36116878c870503a0a6ed6103052d390",
+    "semantic_hash": ""
+  },
+  "tests/e2e/auth-channel.spec.ts": {
+    "mtime": 1798633078.304912,
+    "seen": 1798633528.6695385,
+    "ast_hash": "dadaa4ebc65062383c7e5aff0931ee5c",
+    "semantic_hash": ""
+  },
+  "tests/e2e/auth-mobile-method-choice.spec.ts": {
+    "mtime": 1798626678.474062,
+    "seen": 1798633528.6695483,
+    "ast_hash": "e03b9f5343b618b3f9163a26ac56d1fe",
+    "semantic_hash": ""
+  },
+  "tests/e2e/portal-tenant-phone-first.spec.ts": {
+    "mtime": 1798628495.647668,
+    "seen": 1798633528.6696534,
+    "ast_hash": "0165bdef70d174f1c97b68058d11c151",
+    "semantic_hash": ""
+  },
+  "lang/vendor/resellerhub/fa/messages.php": {
+    "mtime": 1798633423.1613631,
+    "seen": 1798633639.9876788,
+    "ast_hash": "f65c20cee6f31a4ee472b8d9da7cdffe",
+    "semantic_hash": ""
+  },
+  "resources/views/components/gazal/birth-date.blade.php": {
+    "mtime": 1798633423.1647546,
+    "seen": 1798633640.0025792,
+    "ast_hash": "77d57351bdef6a8cb0111b7af95878b1",
+    "semantic_hash": ""
+  },
+  "resources/views/components/gazal/landline-input.blade.php": {
+    "mtime": 1798633423.1652803,
+    "seen": 1798633640.0025852,
+    "ast_hash": "97c90e7dc100e6bb79b02e0bdb06160a",
+    "semantic_hash": ""
+  },
+  "resources/views/components/gazal/number-input.blade.php": {
+    "mtime": 1798633423.165812,
+    "seen": 1798633640.0025887,
+    "ast_hash": "dfc93a91ef9d86b0ae2d8b9afad3fb0a",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/livewire/dashboard/steps/action.blade.php": {
+    "mtime": 1798633423.1706002,
+    "seen": 1798633640.0753863,
+    "ast_hash": "ef4c3c9463803239305c93676f693c62",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/livewire/dashboard/steps/address.blade.php": {
+    "mtime": 1798633423.171135,
+    "seen": 1798633640.075392,
+    "ast_hash": "6efffadc8ea0792f7e10b53b0d2a2354",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/livewire/dashboard/steps/brand.blade.php": {
+    "mtime": 1798633423.172196,
+    "seen": 1798633640.0753956,
+    "ast_hash": "f3cc5c3111dfa5593d449f358217df07",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/livewire/dashboard/steps/fields.blade.php": {
+    "mtime": 1798633423.1727273,
+    "seen": 1798633640.0753982,
+    "ast_hash": "5a3cfa48472b92733f44cd04a374d982",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/livewire/dashboard/steps/finish.blade.php": {
+    "mtime": 1798633423.1737814,
+    "seen": 1798633640.0754004,
+    "ast_hash": "7031c6fff97b7a3428343d5d0ad1cd8e",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/livewire/dashboard/steps/header.blade.php": {
+    "mtime": 1798633423.1748428,
+    "seen": 1798633640.075404,
+    "ast_hash": "95e7bc09a03d27b6a67298ec42627634",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/livewire/dashboard/steps/identity.blade.php": {
+    "mtime": 1798633423.1759133,
+    "seen": 1798633640.0754066,
+    "ast_hash": "a96660f680508291c180b23a7385b635",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/livewire/dashboard/steps/package.blade.php": {
+    "mtime": 1798633423.1764414,
+    "seen": 1798633640.0754087,
+    "ast_hash": "69104654f0356150809eda889d2b8df1",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/livewire/dashboard/steps/skeleton.blade.php": {
+    "mtime": 1798633423.1764414,
+    "seen": 1798633640.075412,
+    "ast_hash": "98b1b244d7f24daeb75626ec68593249",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/livewire/dashboard/steps/title.blade.php": {
+    "mtime": 1798633423.1774483,
+    "seen": 1798633640.0754142,
+    "ast_hash": "571a087376f6cae9f7c0d85ffa5acddf",
+    "semantic_hash": ""
+  },
+  "resources/views/themes/admin-pro/overrides/resellerhub/tenant/partials/package-card.blade.php": {
+    "mtime": 1798633423.1826668,
+    "seen": 1798633640.0803149,
+    "ast_hash": "6911c54228c27acd0d719255ac35e636",
     "semantic_hash": ""
   },
   "package-lock.json": {

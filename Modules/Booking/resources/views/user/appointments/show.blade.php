@@ -492,7 +492,7 @@
                             @foreach($payments as $payment)
                                 @php
                                     $pStatusMeta = $paymentStatusMap[$payment->status] ?? ['label' => $payment->status, 'class' => 'bg-gray-100 text-gray-700'];
-                                    $pModeLabel = $availablePaymentMethods[$payment->type] ?? ($payment->type === 'manual' ? 'ثبت دستی (ادمین)' : ($payment->type === 'booking' ? 'درگاه آنلاین' : $payment->type));
+                                    $pModeLabel = $payment->paymentMethodLabel();
                                 @endphp
                                 <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-700/30 transition-colors">
                                     <td class="px-6 py-4 font-bold text-gray-900 dark:text-gray-100">

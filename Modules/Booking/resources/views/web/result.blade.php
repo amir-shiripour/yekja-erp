@@ -199,7 +199,7 @@
                                         <div
                                             class="text-sm text-gray-500 dark:text-gray-400 flex flex-wrap gap-x-5 gap-y-2">
                                             <span>نوع پرداخت: <span
-                                                    class="font-bold text-gray-700 dark:text-gray-300">{{ ($payment->mode ?? '') === 'REQUIRED' ? 'درگاه آنلاین' : 'پرداخت اختیاری/پیش‌پرداخت' }}</span></span>
+                                                    class="font-bold text-gray-700 dark:text-gray-300">{{ $payment->paymentMethodLabel() }}</span></span>
                                             @if($payment->transaction_ref)
                                                 <span class="flex items-center gap-1.5">کد پیگیری: <span
                                                         class="font-mono bg-white dark:bg-gray-800 px-2.5 py-1 rounded-md text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-gray-700 shadow-sm">{{ $payment->transaction_ref }}</span></span>

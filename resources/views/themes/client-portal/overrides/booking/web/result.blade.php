@@ -86,16 +86,7 @@
                                         'CANCELLED' => 'لغو شده',
                                         default => in_array($payment->type, ['transfer', 'pos', 'cod', 'installment'], true) ? 'در انتظار تایید رسید' : 'در انتظار پرداخت',
                                     };
-                                    $typeLabels = [
-                                        'booking' => 'درگاه پرداخت آنلاین',
-                                        'online' => 'درگاه پرداخت آنلاین',
-                                        'transfer' => 'کارت به کارت / انتقال بانکی',
-                                        'pos' => 'دستگاه کارتخوان',
-                                        'cod' => 'پرداخت در محل',
-                                        'installment' => 'پرداخت قسطی / چک',
-                                    ];
-                                    $paymentTypeLabel = $typeLabels[$payment->type ?? '']
-                                        ?? (($payment->mode ?? '') === 'REQUIRED' ? 'درگاه آنلاین' : 'پرداخت اختیاری/پیش‌پرداخت');
+                                    $paymentTypeLabel = $payment->paymentMethodLabel();
                                     $paymentMeta = is_array($payment->meta) ? $payment->meta : [];
                                 @endphp
                                 <div class="rounded-2xl bg-gray-50 p-4 dark:bg-gray-800">
@@ -107,9 +98,6 @@
                                             </div>
                                             <p class="mt-1.5 text-[11px] text-gray-500 dark:text-gray-400">
                                                 نوع پرداخت: {{ $paymentTypeLabel }}
-                                                @if(!empty($paymentMeta['sub_item_label']))
-                                                    <span class="text-gray-300 dark:text-gray-600">•</span> {{ $paymentMeta['sub_item_label'] }}
-                                                @endif
                                             </p>
                                             @if(!empty($paymentMeta['payer_name']))
                                                 <p class="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
