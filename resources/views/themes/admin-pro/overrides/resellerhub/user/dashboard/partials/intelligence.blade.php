@@ -224,6 +224,8 @@
                         </div>
                     @endforeach
                 </div>
+                {{-- Hidden for now (user, 2026-12-31), may come back: remove this if(false) and its endif to show it again --}}
+                @if(false)
                 {{-- Smart analysis: revealed on demand (short "analysing" beat, then the text types in word by word; instant with reduced motion) --}}
                 <div x-data="smartInsight()">
                     <button type="button" x-show="state !== 'done'" @click="run()" :disabled="state === 'loading'" :aria-busy="(state === 'loading').toString()"
@@ -256,6 +258,7 @@
                         <p x-ref="out" aria-live="polite" class="text-xs text-gray-600 dark:text-gray-300 leading-relaxed min-h-[2lh]"></p>
                     </div>
                 </div>
+                @endif
             </div>
         <x-slot:footer>
             <span class="text-gray-500 dark:text-gray-400">
