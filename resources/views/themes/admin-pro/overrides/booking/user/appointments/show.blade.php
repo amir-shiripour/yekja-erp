@@ -456,7 +456,7 @@
                                     @foreach($payments as $payment)
                                         @php
                                             $pStatusMeta = $paymentStatusMap[$payment->status] ?? ['label' => $payment->status, 'class' => 'bg-gray-100 text-gray-700'];
-                                            $pModeLabel = $availablePaymentMethods[$payment->type] ?? ($payment->type === 'manual' ? 'ثبت دستی (ادمین)' : ($payment->type === 'booking' ? 'درگاه آنلاین' : $payment->type));
+                                            $pModeLabel = $payment->paymentMethodLabel();
                                             $pBadgeVariant = match($payment->status) {
                                                 \Modules\Booking\Entities\BookingPayment::STATUS_PAID => 'emerald',
                                                 \Modules\Booking\Entities\BookingPayment::STATUS_PENDING => 'amber',

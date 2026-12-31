@@ -46,3 +46,4 @@ blob-report/
 /Modules/ResellerHub/Tests/Unit/OnboardingLockedStepTest.php
 /tests/ui-regression.sh
 /Modules/ResellerHub/Tests/Unit/OnboardingStepOrderTest.php
+/tests/Feature/DashboardWidgetsTest.php
