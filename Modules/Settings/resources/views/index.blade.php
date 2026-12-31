@@ -33,6 +33,13 @@
         ? json_decode($settings['bank_transfer_accounts'], true)
         : $settings['bank_transfer_accounts'])
     : [];
+
+ // First-step auth channel: safe when the setting row does not exist yet
+ // (fresh installs / servers that have not saved this setting).
+ $authChannel = $settings['auth_channel'] ?? 'mobile';
+ if (!in_array($authChannel, ['mobile', 'email', 'both'], true)) {
+     $authChannel = 'mobile';
+ }
 @endphp
 
 @section('content')
@@ -1019,7 +1026,7 @@
                      x-transition:enter-end="opacity-100 translate-y-0" class="space-y-8">
 
                     <div class="{{ $cardClass }}" x-data="{
-                            channel: '{{ in_array(($settings['auth_channel'] ?? 'mobile'), ['mobile', 'email', 'both'], true) ? $settings['auth_channel'] : 'mobile' }}',
+                            channel: '{{ $authChannel }}',
                             smsEnabled: {{ ($settings['auth_sms_enabled'] ?? '0') === '1' ? 'true' : 'false' }},
                             passwordEnabled: {{ ($settings['auth_password_enabled'] ?? '1') === '1' ? 'true' : 'false' }},
                             priorityMethod: '{{ $settings['auth_priority_method'] ?? 'password' }}'
@@ -1051,15 +1058,15 @@
                                                     @change="if (channel !== 'mobile') { passwordEnabled = true }"
                                                     class="{{ $selectClass }} !pl-10">
                                                 <option
-                                                    value="mobile" {{ ($settings['auth_channel'] ?? 'mobile') === 'mobile' ? 'selected' : '' }}>
+                                                    value="mobile" {{ $authChannel === 'mobile' ? 'selected' : '' }}>
                                                     شماره موبایل (پیش‌فرض)
                                                 </option>
                                                 <option
-                                                    value="email" {{ ($settings['auth_channel'] ?? 'mobile') === 'email' ? 'selected' : '' }}>
+                                                    value="email" {{ $authChannel === 'email' ? 'selected' : '' }}>
                                                     ایمیل
                                                 </option>
                                                 <option
-                                                    value="both" {{ ($settings['auth_channel'] ?? 'mobile') === 'both' ? 'selected' : '' }}>
+                                                    value="both" {{ $authChannel === 'both' ? 'selected' : '' }}>
                                                     هر دو (موبایل و ایمیل)
                                                 </option>
                                             </select>
