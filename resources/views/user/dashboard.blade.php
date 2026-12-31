@@ -6,6 +6,7 @@
     use App\Support\WidgetRegistry;
     use App\Models\WidgetSetting;
     use App\Models\UserDashboardSetting;
+    use App\Tenancy\Scopes\TenantScope;
     use App\Tenancy\TenantManager;
     use Modules\ResellerHub\App\Services\Onboarding\OnboardingStateService;
     use Modules\ResellerHub\App\Models\ResellerSetting;
@@ -23,7 +24,10 @@
             : collect();
 
         if ($roleIds->isNotEmpty()) {
-            $userWidgetsKeys = WidgetSetting::whereIn('role_id', $roleIds)
+            // rows without a tenant are meant for every sub-account, so the automatic tenant filter would hide them
+            $userWidgetsKeys = WidgetSetting::withoutGlobalScope(TenantScope::class)
+                ->where(fn ($q) => $q->whereNull('tenant_id')->orWhere('tenant_id', $user->tenant_id))
+                ->whereIn('role_id', $roleIds)
                 ->where('is_active', true)
                 ->pluck('widget_key')
                 ->unique()
