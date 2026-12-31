@@ -134,7 +134,6 @@
     // below xl these lists sit directly on the page, without the white frame
     $listFrame = 'max-xl:bg-transparent! max-xl:border-0! max-xl:shadow-none! max-xl:rounded-none!';
     $listHead = 'max-xl:px-0! max-xl:pt-0! max-xl:pb-3! max-xl:border-b-0!';
-    $hasSide = $invoice->payments->isNotEmpty() || $invoice->terms || $invoice->notes;
 @endphp
 
 @section('content')
@@ -232,6 +231,64 @@
                             class="rounded-2xl! items-center! py-2! [&>span]:size-5! [&>span]:bg-transparent! [&>button>span]:text-xs! max-sm:relative max-sm:gap-2! max-sm:pr-3! max-sm:pl-8! max-sm:[&>button>span]:text-[11px]! max-sm:[&>button:last-child]:absolute max-sm:[&>button:last-child]:top-1 max-sm:[&>button:last-child]:left-1 max-sm:[&>button:last-child]:size-6! max-sm:[&>button:last-child>svg]:size-3! {{ $tone === 'success' ? 'dark:bg-emerald-950/30! dark:text-emerald-300!' : 'dark:bg-rose-950/30! dark:text-rose-300!' }}" />
         @endforeach
 
+        {{-- Below xl: one column, summary first. From xl: the summary is a sticky column on the left, everything else beside it --}}
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 sm:gap-8 xl:gap-6 items-start">
+        {{-- Summary --}}
+        <x-ui.card title="خلاصه وضعیت فاکتور" header-class="flex-nowrap! xl:max-2xl:[&_h2]:text-sm!" class="min-w-0 xl:col-span-4 2xl:col-span-3 xl:col-start-9 2xl:col-start-10 xl:row-start-1 xl:sticky xl:top-24"
+                   body-class="p-4 sm:p-6 xl:p-5 text-sm grid grid-cols-1 gap-4 max-xl:md:grid-cols-2 max-xl:md:gap-8">
+            <x-slot:icon><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['chart'] }}"/></svg></x-slot:icon>
+            <x-slot:actions>
+                <x-ui.badge :variant="$statusVariant" class="shrink-0">{{ $statusLabel }}</x-ui.badge>
+            </x-slot:actions>
+                <div class="grid {{ $invoice->due_date ? 'grid-cols-2' : 'grid-cols-1' }} gap-2.5 text-xs content-start">
+                    <div class="rounded-xl p-2.5 sm:p-3 bg-gray-50/70 dark:bg-gray-900/30 border border-gray-100 dark:border-gray-700/50 flex items-start gap-2.5 min-w-0">
+                        <span class="text-indigo-600 dark:text-indigo-400 shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['cal'] }}"/></svg>
+                        </span>
+                        <div class="min-w-0">
+                            <span class="block text-[11px] text-gray-500 dark:text-gray-400 font-medium">تاریخ صدور</span>
+                            <span class="block tabular-nums text-xs sm:text-[13px] font-bold text-gray-800 dark:text-gray-200 mt-1.5">{{ $date($invoice->issue_date) }}</span>
+                        </div>
+                    </div>
+                    @if($invoice->due_date)
+                        <div class="rounded-xl p-2.5 sm:p-3 bg-gray-50/70 dark:bg-gray-900/30 border border-gray-100 dark:border-gray-700/50 flex items-start gap-2.5 min-w-0">
+                            <span class="text-amber-600 dark:text-amber-400 shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['clock'] }}"/></svg>
+                            </span>
+                            <div class="min-w-0">
+                                <span class="block text-[11px] text-gray-500 dark:text-gray-400 font-medium">تاریخ سررسید</span>
+                                <span class="block tabular-nums text-xs sm:text-[13px] font-bold text-gray-800 dark:text-gray-200 mt-1.5">{{ $date($invoice->due_date) }}</span>
+                            </div>
+                        </div>
+                    @endif
+                    @if($invoice->paid_at)
+                        <div class="{{ $invoice->due_date ? 'col-span-2' : '' }} rounded-xl px-3 py-2.5 bg-emerald-50/50 dark:bg-emerald-950/15 border border-emerald-100 dark:border-emerald-900/40 flex items-center justify-between gap-2 text-emerald-700 dark:text-emerald-300">
+                            <span class="flex items-center gap-2 text-[11px] font-bold">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['check'] }}"/></svg>
+                                تاریخ پرداخت
+                            </span>
+                            <span class="tabular-nums font-bold text-xs">{{ $date($invoice->paid_at) }}</span>
+                        </div>
+                    @endif
+                </div>
+
+                <dl class="space-y-3">
+                    <div class="flex justify-between items-center gap-3 text-gray-600 dark:text-gray-400">
+                        <dt class="font-medium">مبلغ کل:</dt>
+                        <dd class="font-bold text-gray-900 dark:text-gray-100"><x-ui.money :amount="$invoice->total" :currency="$currencyLabel" /></dd>
+                    </div>
+                    <div class="flex justify-between items-center gap-3 text-emerald-600 dark:text-emerald-400">
+                        <dt class="font-medium">پرداخت شده:</dt>
+                        <dd class="font-bold"><x-ui.money :amount="$invoice->paid_amount" :currency="$currencyLabel" /></dd>
+                    </div>
+                    <div class="pt-3 border-t-2 border-dashed border-gray-200 dark:border-gray-700 flex justify-between items-center gap-3">
+                        <dt class="font-black text-gray-900 dark:text-white">مانده بدهی:</dt>
+                        <dd class="font-black text-lg sm:text-xl {{ $remainingAmount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400' }}"><x-ui.money :amount="$remainingAmount" :currency="$currencyLabel" /></dd>
+                    </div>
+                </dl>
+        </x-ui.card>
+
+        <div class="min-w-0 xl:col-span-8 2xl:col-span-9 xl:row-start-1 space-y-6 sm:space-y-8">
         {{-- Related documents: connected order, base/previous invoice, later renewals; one row each --}}
         @if($invoice->order || $banners || $invoice->renewals->isNotEmpty())
             @php
@@ -443,7 +500,7 @@
 
             {{-- Desktop table (>= xl) --}}
             <div class="hidden xl:block overflow-x-auto scrollbar-thin">
-                <table class="w-full text-sm text-start">
+                <table class="w-full text-sm text-start xl:max-2xl:[&_:is(th,td)]:px-2.5!">
                     <thead class="bg-gray-50/80 dark:bg-gray-900/30 border-b border-gray-100 dark:border-gray-700/50">
                     <tr class="text-xs font-bold text-gray-500 dark:text-gray-400 whitespace-nowrap">
                         @if(!$isItemized)
@@ -715,168 +772,110 @@
             </div>
         @endif
 
-        {{-- Summary + payments + terms --}}
-        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-6 items-start">
-            <x-ui.card title="خلاصه وضعیت فاکتور" header-class="flex-nowrap!"
-                       :class="$hasSide ? 'max-xl:order-2 xl:col-span-4' : 'xl:col-span-12'"
-                       :body-class="'p-4 sm:p-6 text-sm grid grid-cols-1 gap-4 ' . ($hasSide ? 'max-xl:md:grid-cols-2 max-xl:md:gap-8' : 'md:grid-cols-2 md:gap-8')">
-                <x-slot:icon><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['chart'] }}"/></svg></x-slot:icon>
-                <x-slot:actions>
-                    <x-ui.badge :variant="$statusVariant" class="shrink-0">{{ $statusLabel }}</x-ui.badge>
-                </x-slot:actions>
-                    <div class="grid {{ $invoice->due_date ? 'grid-cols-2' : 'grid-cols-1' }} gap-2.5 text-xs content-start">
-                        <div class="rounded-xl p-2.5 sm:p-3 bg-gray-50/70 dark:bg-gray-900/30 border border-gray-100 dark:border-gray-700/50 flex items-start gap-2.5 min-w-0">
-                            <span class="text-indigo-600 dark:text-indigo-400 shrink-0">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['cal'] }}"/></svg>
-                            </span>
-                            <div class="min-w-0">
-                                <span class="block text-[11px] text-gray-500 dark:text-gray-400 font-medium">تاریخ صدور</span>
-                                <span class="block tabular-nums text-xs sm:text-[13px] font-bold text-gray-800 dark:text-gray-200 mt-1.5">{{ $date($invoice->issue_date) }}</span>
-                            </div>
-                        </div>
-                        @if($invoice->due_date)
-                            <div class="rounded-xl p-2.5 sm:p-3 bg-gray-50/70 dark:bg-gray-900/30 border border-gray-100 dark:border-gray-700/50 flex items-start gap-2.5 min-w-0">
-                                <span class="text-amber-600 dark:text-amber-400 shrink-0">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['clock'] }}"/></svg>
-                                </span>
-                                <div class="min-w-0">
-                                    <span class="block text-[11px] text-gray-500 dark:text-gray-400 font-medium">تاریخ سررسید</span>
-                                    <span class="block tabular-nums text-xs sm:text-[13px] font-bold text-gray-800 dark:text-gray-200 mt-1.5">{{ $date($invoice->due_date) }}</span>
+        {{-- Payments + terms --}}
+            @if($invoice->payments->isNotEmpty())
+                <x-ui.card title="اطلاعات پرداخت" icon-tone="emerald" body-class="flex-1" :header-class="$listHead" :class="$listFrame">
+                    <x-slot:icon><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['card'] }}"/></svg></x-slot:icon>
+                    @if(!$isCanceled && $remainingAmount > 0)
+                        <x-slot:actions>
+                            <x-ui.link-button variant="solid" tone="emerald" :arrow="false" :class="$lbIcon" :href="route('reseller.invoices.payment', $invoice->id)">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>ثبت پرداخت جدید
+                            </x-ui.link-button>
+                        </x-slot:actions>
+                    @endif
+
+                    {{-- Below xl: one card per payment, 2 per row from md --}}
+                    <x-ui.show-more :count="$invoice->payments->count()" button-class="md:col-span-2" class="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-3 [&>*]:min-w-0">
+                        @foreach($invoice->payments as $payment)
+                            @php [$payLabel, $payVariant] = $payBadge($payment->status); @endphp
+                            <div @if($loop->index >= 6) x-show="more" x-collapse x-cloak @endif
+                                 class="rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs bg-white dark:bg-gray-800">
+                            <div class="h-full p-3.5 flex flex-col gap-2.5">
+                                <div class="flex items-center justify-between gap-2 pb-2 border-b border-gray-100 dark:border-gray-700/50">
+                                    <span class="text-xs font-bold tabular-nums text-gray-700 dark:text-gray-300">{{ $date($payment->paid_at) }}</span>
+                                    <x-ui.badge :variant="$payVariant">{{ $payLabel }}</x-ui.badge>
                                 </div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs text-gray-500 dark:text-gray-400">مبلغ پرداختی:</span>
+                                    <span class="text-sm font-black text-gray-900 dark:text-white"><x-ui.money :amount="$payment->amount" :currency="$currencyLabel" /></span>
+                                </div>
+                                <dl class="space-y-2 text-xs">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <dt class="text-gray-500 dark:text-gray-400 shrink-0">روش پرداخت:</dt>
+                                        <dd class="font-bold text-gray-800 dark:text-gray-200 text-end">{{ ResellerInvoicePayment::formatMethodName($payment->method, $payment->gateway) }}</dd>
+                                    </div>
+                                    <div class="flex items-center justify-between gap-2">
+                                        <dt class="text-gray-500 dark:text-gray-400 shrink-0">کد رهگیری:</dt>
+                                        <dd class="font-medium tabular-nums text-gray-700 dark:text-gray-300 break-all" dir="ltr">{{ $payment->transaction_id ?: '—' }}</dd>
+                                    </div>
+                                    @if($payment->notes)
+                                        <dd class="pt-1.5 border-t border-gray-200/60 dark:border-gray-700/60 text-gray-600 dark:text-gray-400 leading-relaxed break-words">{{ $payment->notes }}</dd>
+                                    @endif
+                                </dl>
+                                @if($payment->status !== 'canceled' && !$isCanceled)
+                                    <div class="mt-auto flex justify-end">
+                                        <x-ui.action-button variant="rose" label="لغو تراکنش" x-on:click="askCancelPayment({{ $loop->index }})">
+                                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['ban'] }}"/></svg>
+                                        </x-ui.action-button>
+                                    </div>
+                                @endif
                             </div>
-                        @endif
-                        @if($invoice->paid_at)
-                            <div class="{{ $invoice->due_date ? 'col-span-2' : '' }} rounded-xl px-3 py-2.5 bg-emerald-50/50 dark:bg-emerald-950/15 border border-emerald-100 dark:border-emerald-900/40 flex items-center justify-between gap-2 text-emerald-700 dark:text-emerald-300">
-                                <span class="flex items-center gap-2 text-[11px] font-bold">
-                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['check'] }}"/></svg>
-                                    تاریخ پرداخت
-                                </span>
-                                <span class="tabular-nums font-bold text-xs">{{ $date($invoice->paid_at) }}</span>
                             </div>
-                        @endif
-                    </div>
+                        @endforeach
+                    </x-ui.show-more>
 
-                    <dl class="space-y-3">
-                        <div class="flex justify-between items-center gap-3 text-gray-600 dark:text-gray-400">
-                            <dt class="font-medium">مبلغ کل:</dt>
-                            <dd class="font-bold text-gray-900 dark:text-gray-100"><x-ui.money :amount="$invoice->total" :currency="$currencyLabel" /></dd>
-                        </div>
-                        <div class="flex justify-between items-center gap-3 text-emerald-600 dark:text-emerald-400">
-                            <dt class="font-medium">پرداخت شده:</dt>
-                            <dd class="font-bold"><x-ui.money :amount="$invoice->paid_amount" :currency="$currencyLabel" /></dd>
-                        </div>
-                        <div class="pt-3 border-t-2 border-dashed border-gray-200 dark:border-gray-700 flex justify-between items-center gap-3">
-                            <dt class="font-black text-gray-900 dark:text-white">مانده بدهی:</dt>
-                            <dd class="font-black text-lg sm:text-xl {{ $remainingAmount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400' }}"><x-ui.money :amount="$remainingAmount" :currency="$currencyLabel" /></dd>
-                        </div>
-                    </dl>
-            </x-ui.card>
-
-            @if($hasSide)
-                <div class="xl:col-span-8 space-y-4 sm:space-y-6 max-xl:order-1 min-w-0">
-                    @if($invoice->payments->isNotEmpty())
-                        <x-ui.card title="اطلاعات پرداخت" icon-tone="emerald" body-class="flex-1" :header-class="$listHead" :class="$listFrame">
-                            <x-slot:icon><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['card'] }}"/></svg></x-slot:icon>
-                            @if(!$isCanceled && $remainingAmount > 0)
-                                <x-slot:actions>
-                                    <x-ui.link-button variant="solid" tone="emerald" :arrow="false" :class="$lbIcon" :href="route('reseller.invoices.payment', $invoice->id)">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>ثبت پرداخت جدید
-                                    </x-ui.link-button>
-                                </x-slot:actions>
-                            @endif
-
-                            {{-- Below xl: one card per payment, 2 per row from md --}}
-                            <x-ui.show-more :count="$invoice->payments->count()" button-class="md:col-span-2" class="xl:hidden grid grid-cols-1 md:grid-cols-2 gap-3 [&>*]:min-w-0">
-                                @foreach($invoice->payments as $payment)
-                                    @php [$payLabel, $payVariant] = $payBadge($payment->status); @endphp
-                                    <div @if($loop->index >= 6) x-show="more" x-collapse x-cloak @endif
-                                         class="rounded-2xl border border-gray-100 dark:border-gray-700/50 shadow-xs bg-white dark:bg-gray-800">
-                                    <div class="h-full p-3.5 flex flex-col gap-2.5">
-                                        <div class="flex items-center justify-between gap-2 pb-2 border-b border-gray-100 dark:border-gray-700/50">
-                                            <span class="text-xs font-bold tabular-nums text-gray-700 dark:text-gray-300">{{ $date($payment->paid_at) }}</span>
-                                            <x-ui.badge :variant="$payVariant">{{ $payLabel }}</x-ui.badge>
-                                        </div>
-                                        <div class="flex items-center justify-between gap-2">
-                                            <span class="text-xs text-gray-500 dark:text-gray-400">مبلغ پرداختی:</span>
-                                            <span class="text-sm font-black text-gray-900 dark:text-white"><x-ui.money :amount="$payment->amount" :currency="$currencyLabel" /></span>
-                                        </div>
-                                        <dl class="space-y-2 text-xs">
-                                            <div class="flex items-center justify-between gap-2">
-                                                <dt class="text-gray-500 dark:text-gray-400 shrink-0">روش پرداخت:</dt>
-                                                <dd class="font-bold text-gray-800 dark:text-gray-200 text-end">{{ ResellerInvoicePayment::formatMethodName($payment->method, $payment->gateway) }}</dd>
-                                            </div>
-                                            <div class="flex items-center justify-between gap-2">
-                                                <dt class="text-gray-500 dark:text-gray-400 shrink-0">کد رهگیری:</dt>
-                                                <dd class="font-medium tabular-nums text-gray-700 dark:text-gray-300 break-all" dir="ltr">{{ $payment->transaction_id ?: '—' }}</dd>
-                                            </div>
-                                            @if($payment->notes)
-                                                <dd class="pt-1.5 border-t border-gray-200/60 dark:border-gray-700/60 text-gray-600 dark:text-gray-400 leading-relaxed break-words">{{ $payment->notes }}</dd>
-                                            @endif
-                                        </dl>
+                    <div class="hidden xl:block overflow-x-auto scrollbar-thin">
+                        <table class="w-full text-sm text-start [&_:is(th,td)]:px-2.5! 2xl:[&_:is(th,td)]:px-4! [&_:is(th,td):first-child]:ps-5! [&_:is(th,td):last-child]:pe-5!">
+                            <thead class="bg-gray-50/80 dark:bg-gray-900/30 border-b border-gray-100 dark:border-gray-700/50">
+                            <tr class="text-xs font-bold text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                                <th scope="col" class="px-4 py-3 text-start">تاریخ</th>
+                                <th scope="col" class="px-4 py-3 text-start">مبلغ</th>
+                                <th scope="col" class="px-4 py-3 text-start">وضعیت</th>
+                                <th scope="col" class="px-4 py-3 text-start">روش پرداخت</th>
+                                <th scope="col" class="px-4 py-3 text-start">کد رهگیری</th>
+                                <th scope="col" class="px-4 py-3 text-start">یادداشت</th>
+                                <th scope="col" class="px-4 py-3"><span class="sr-only">عملیات</span></th>
+                            </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 dark:divide-gray-700/50">
+                            @foreach($invoice->payments as $payment)
+                                @php [$payLabel, $payVariant] = $payBadge($payment->status); @endphp
+                                <tr class="hover:bg-gray-50/60 dark:hover:bg-gray-900/20 transition-colors">
+                                    <td class="px-4 py-3.5 tabular-nums text-gray-700 dark:text-gray-300 text-xs whitespace-nowrap">{{ $date($payment->paid_at) }}</td>
+                                    <td class="px-4 py-3.5 font-bold text-gray-900 dark:text-gray-100 whitespace-nowrap"><x-ui.money :amount="$payment->amount" :currency="$currencyLabel" /></td>
+                                    <td class="px-4 py-3.5 whitespace-nowrap">
+                                        <x-ui.badge :variant="$payVariant">{{ $payLabel }}</x-ui.badge>
+                                    </td>
+                                    <td class="px-4 py-3.5 text-gray-700 dark:text-gray-300 text-xs font-medium">{{ ResellerInvoicePayment::formatMethodName($payment->method, $payment->gateway) }}</td>
+                                    <td class="px-4 py-3.5 text-gray-600 dark:text-gray-400 tabular-nums text-xs" dir="ltr">{{ $payment->transaction_id ?: '—' }}</td>
+                                    <td class="px-4 py-3.5 text-gray-600 dark:text-gray-400 text-xs">
+                                        @if($payment->notes)<div class="max-w-[76px] min-[1400px]:max-w-[140px] 2xl:max-w-[240px]"><x-ui.clamp>{{ $payment->notes }}</x-ui.clamp></div>@else — @endif
+                                    </td>
+                                    <td class="px-4 py-3.5 whitespace-nowrap text-end">
                                         @if($payment->status !== 'canceled' && !$isCanceled)
-                                            <div class="mt-auto flex justify-end">
-                                                <x-ui.action-button variant="rose" label="لغو تراکنش" x-on:click="askCancelPayment({{ $loop->index }})">
-                                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['ban'] }}"/></svg>
-                                                </x-ui.action-button>
-                                            </div>
+                                            <x-ui.action-button variant="rose" title="لغو تراکنش" x-on:click="askCancelPayment({{ $loop->index }})">
+                                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['ban'] }}"/></svg>
+                                            </x-ui.action-button>
                                         @endif
-                                    </div>
-                                    </div>
-                                @endforeach
-                            </x-ui.show-more>
-
-                            <div class="hidden xl:block overflow-x-auto scrollbar-thin">
-                                <table class="w-full text-sm text-start [&_:is(th,td)]:px-2.5! 2xl:[&_:is(th,td)]:px-4! [&_:is(th,td):first-child]:ps-5! [&_:is(th,td):last-child]:pe-5!">
-                                    <thead class="bg-gray-50/80 dark:bg-gray-900/30 border-b border-gray-100 dark:border-gray-700/50">
-                                    <tr class="text-xs font-bold text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                                        <th scope="col" class="px-4 py-3 text-start">تاریخ</th>
-                                        <th scope="col" class="px-4 py-3 text-start">مبلغ</th>
-                                        <th scope="col" class="px-4 py-3 text-start">وضعیت</th>
-                                        <th scope="col" class="px-4 py-3 text-start">روش پرداخت</th>
-                                        <th scope="col" class="px-4 py-3 text-start">کد رهگیری</th>
-                                        <th scope="col" class="px-4 py-3 text-start">یادداشت</th>
-                                        <th scope="col" class="px-4 py-3"><span class="sr-only">عملیات</span></th>
-                                    </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-gray-100 dark:divide-gray-700/50">
-                                    @foreach($invoice->payments as $payment)
-                                        @php [$payLabel, $payVariant] = $payBadge($payment->status); @endphp
-                                        <tr class="hover:bg-gray-50/60 dark:hover:bg-gray-900/20 transition-colors">
-                                            <td class="px-4 py-3.5 tabular-nums text-gray-700 dark:text-gray-300 text-xs whitespace-nowrap">{{ $date($payment->paid_at) }}</td>
-                                            <td class="px-4 py-3.5 font-bold text-gray-900 dark:text-gray-100 whitespace-nowrap"><x-ui.money :amount="$payment->amount" :currency="$currencyLabel" /></td>
-                                            <td class="px-4 py-3.5 whitespace-nowrap">
-                                                <x-ui.badge :variant="$payVariant">{{ $payLabel }}</x-ui.badge>
-                                            </td>
-                                            <td class="px-4 py-3.5 text-gray-700 dark:text-gray-300 text-xs font-medium">{{ ResellerInvoicePayment::formatMethodName($payment->method, $payment->gateway) }}</td>
-                                            <td class="px-4 py-3.5 text-gray-600 dark:text-gray-400 tabular-nums text-xs" dir="ltr">{{ $payment->transaction_id ?: '—' }}</td>
-                                            <td class="px-4 py-3.5 text-gray-600 dark:text-gray-400 text-xs">
-                                                @if($payment->notes)<div class="max-w-[76px] min-[1400px]:max-w-[140px] 2xl:max-w-[240px]"><x-ui.clamp>{{ $payment->notes }}</x-ui.clamp></div>@else — @endif
-                                            </td>
-                                            <td class="px-4 py-3.5 whitespace-nowrap text-end">
-                                                @if($payment->status !== 'canceled' && !$isCanceled)
-                                                    <x-ui.action-button variant="rose" title="لغو تراکنش" x-on:click="askCancelPayment({{ $loop->index }})">
-                                                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['ban'] }}"/></svg>
-                                                    </x-ui.action-button>
-                                                @endif
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        </x-ui.card>
-                    @endif
-
-                    @if($invoice->terms || $invoice->notes)
-                        <x-ui.accordion-card title="شرایط، قوانین و یادداشت فاکتور">
-                            <x-slot:icon>
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['invoice'] }}"/></svg>
-                            </x-slot:icon>
-                            <p class="rounded-xl bg-gray-50/70 dark:bg-gray-900/30 border border-gray-100 dark:border-gray-700/50 p-3.5 sm:p-4 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 leading-relaxed sm:leading-loose whitespace-pre-line break-words">{{ trim(($invoice->terms ? $invoice->terms . "\n" : '') . ($invoice->notes ?? '')) }}</p>
-                        </x-ui.accordion-card>
-                    @endif
-                </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </x-ui.card>
             @endif
+
+            @if($invoice->terms || $invoice->notes)
+                <x-ui.accordion-card title="شرایط، قوانین و یادداشت فاکتور">
+                    <x-slot:icon>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon['invoice'] }}"/></svg>
+                    </x-slot:icon>
+                    <p class="rounded-xl bg-gray-50/70 dark:bg-gray-900/30 border border-gray-100 dark:border-gray-700/50 p-3.5 sm:p-4 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 leading-relaxed sm:leading-loose whitespace-pre-line break-words">{{ trim(($invoice->terms ? $invoice->terms . "\n" : '') . ($invoice->notes ?? '')) }}</p>
+                </x-ui.accordion-card>
+            @endif
+
+        </div>
         </div>
 
         {{-- Cancel invoice --}}
