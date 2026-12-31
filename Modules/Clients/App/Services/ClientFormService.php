@@ -2,6 +2,9 @@
 
 namespace Modules\Clients\App\Services;
 
+use App\Support\MobileNumber;
+use App\Tenancy\TenantManager;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
 use Modules\Clients\Entities\ClientForm;
 use Modules\Clients\Entities\ClientSetting;
@@ -16,7 +19,7 @@ class ClientFormService
     }
 
     /**
-     * Get the currently active client form.
+     * Get the currently active client form (tenant-scoped via TenantScope).
      */
     public function getActiveForm(): ?ClientForm
     {
@@ -37,12 +40,13 @@ class ClientFormService
     }
 
     /**
-     * Fields of the active client form that are shown on public registration.
+     * Fields of the current tenant's active form that are shown on public
+     * registration (including system fields such as national_code / email).
      */
     public function registrationFields(): array
     {
         try {
-            $form = ClientForm::active();
+            $form = $this->activeForm ??= $this->getActiveForm();
         } catch (\Throwable $e) {
             return [];
         }
@@ -58,7 +62,7 @@ class ClientFormService
     }
 
     /**
-     * Fields of the active client form ready for the public booking form.
+     * Fields of the active client form ready for public views.
      */
     public function registrationFieldsForView(): array
     {
@@ -76,10 +80,186 @@ class ClientFormService
                 'required' => ! empty($field['required']),
                 'placeholder' => $field['placeholder'] ?? '',
                 'options' => $this->fieldOptions($field),
+                'multiple' => $this->isMultipleField($field),
             ];
         }
 
         return $fields;
+    }
+
+    /**
+     * Whether a field accepts multiple values (checkbox group / multi select / multi file).
+     */
+    public function isMultipleField(array $field): bool
+    {
+        $type = $field['type'] ?? 'text';
+
+        if ($type === 'checkbox') {
+            return $this->fieldOptions($field) !== [];
+        }
+
+        return in_array($type, ['select', 'file'], true) && ! empty($field['multiple']);
+    }
+
+    /**
+     * Convert Persian/Arabic digits to English for known numeric system fields.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    public function normalizeRegistrationInput(array $input): array
+    {
+        foreach (['phone', 'national_code', 'case_number'] as $key) {
+            if (isset($input[$key]) && is_string($input[$key])) {
+                $input[$key] = trim(MobileNumber::toEnglish($input[$key]));
+            }
+        }
+
+        return $input;
+    }
+
+    /**
+     * Build validation rules and messages for the current tenant's registration fields.
+     *
+     * @param  array<int, string>  $except  Field ids to skip.
+     * @param  string  $prefix  Optional key prefix (e.g. "client_data.").
+     * @return array{rules: array<string, array<int, mixed>>, messages: array<string, string>}
+     */
+    public function registrationValidationRules(array $except = [], string $prefix = ''): array
+    {
+        $rules = [];
+        $messages = [];
+        $tenantId = app(TenantManager::class)->getTenantId();
+
+        foreach ($this->registrationFields() as $field) {
+            $fid = $field['id'];
+            if (in_array($fid, $except, true)) {
+                continue;
+            }
+
+            $key = $prefix . $fid;
+            $type = $field['type'] ?? 'text';
+            $options = $this->fieldOptions($field);
+            $isMultiple = $this->isMultipleField($field);
+            $isRequired = ! empty($field['required']);
+
+            $fieldRules = [$isRequired ? 'required' : 'nullable'];
+
+            if ($isMultiple) {
+                $fieldRules[] = 'array';
+                if ($isRequired) {
+                    $fieldRules[] = 'min:1';
+                }
+            }
+
+            if ($type === 'email') {
+                $fieldRules[] = 'email';
+            } elseif ($type === 'number') {
+                $fieldRules[] = 'numeric';
+            } elseif (in_array($type, ['file', 'profile-photo'], true)) {
+                $fieldRules[] = 'file';
+                $fieldRules[] = 'mimes:jpg,jpeg,png,webp,pdf';
+                $fieldRules[] = 'max:' . (! empty($field['max_mb']) ? (int) $field['max_mb'] * 1024 : 5120);
+            } elseif (in_array($type, ['select', 'radio'], true) && $options !== [] && empty($field['creatable'])) {
+                $fieldRules[] = Rule::in($options);
+            }
+
+            if (in_array($type, ['text', 'textarea', 'email', 'tel'], true)) {
+                $fieldRules[] = 'string';
+                if ($type !== 'textarea') {
+                    $fieldRules[] = 'max:255';
+                }
+            }
+
+            if (in_array($fid, ['email', 'phone', 'national_code'], true)) {
+                $uniqueRule = Rule::unique('clients', $fid);
+                if ($tenantId) {
+                    $uniqueRule->where('tenant_id', $tenantId);
+                } else {
+                    $uniqueRule->whereNull('tenant_id');
+                }
+                $fieldRules[] = $uniqueRule;
+            }
+
+            $rules[$key] = $fieldRules;
+
+            $label = $field['label'] ?? $fid;
+            $messages["{$key}.required"] = "فیلد {$label} الزامی است.";
+            $messages["{$key}.unique"] = "این {$label} قبلاً در سیستم ثبت شده است.";
+            $messages["{$key}.email"] = "فیلد {$label} باید ایمیل معتبر باشد.";
+            $messages["{$key}.numeric"] = "فیلد {$label} باید عدد باشد.";
+            $messages["{$key}.in"] = "مقدار فیلد {$label} معتبر نیست.";
+            $messages["{$key}.array"] = "مقدار فیلد {$label} نامعتبر است.";
+            $messages["{$key}.min"] = "حداقل یک گزینه برای {$label} انتخاب کنید.";
+            $messages["{$key}.max"] = in_array($type, ['file', 'profile-photo'], true)
+                ? "حجم فایل {$label} نباید بیشتر از ۵ مگابایت باشد."
+                : "فیلد {$label} نباید بیشتر از ۲۵۵ کاراکتر باشد.";
+            $messages["{$key}.mimes"] = "فرمت فایل {$label} نامعتبر است (فرمت‌های مجاز: jpg, jpeg, png, webp, pdf).";
+        }
+
+        return ['rules' => $rules, 'messages' => $messages];
+    }
+
+    /**
+     * Map submitted registration values into client table columns and custom meta.
+     *
+     * System fields (email / phone / national_code / full_name) go to their own
+     * column; every other field and uploaded file goes to the client's meta JSON.
+     *
+     * @param  array<string, mixed>  $values  Validated values keyed by field id.
+     * @param  array<string, mixed>  $files  Uploaded files keyed by field id.
+     * @param  array<int, string>  $except  Field ids to skip.
+     * @return array{columns: array<string, mixed>, meta: array<string, mixed>}
+     */
+    public function splitRegistrationData(array $values, array $files = [], array $except = []): array
+    {
+        $columns = [];
+        $meta = [];
+
+        foreach ($this->registrationFields() as $field) {
+            $fid = $field['id'];
+            if (in_array($fid, $except, true)) {
+                continue;
+            }
+
+            $type = $field['type'] ?? 'text';
+
+            if (in_array($type, ['file', 'profile-photo'], true)) {
+                $uploaded = $files[$fid] ?? null;
+                if ($uploaded instanceof UploadedFile) {
+                    $meta[$fid] = $uploaded->store('clients/uploads', 'public');
+                } elseif (is_array($uploaded)) {
+                    $paths = [];
+                    foreach ($uploaded as $file) {
+                        if ($file instanceof UploadedFile) {
+                            $paths[] = $file->store('clients/uploads', 'public');
+                        }
+                    }
+                    if ($paths !== []) {
+                        $meta[$fid] = $paths;
+                    }
+                }
+                continue;
+            }
+
+            if (! array_key_exists($fid, $values)) {
+                continue;
+            }
+
+            $value = $values[$fid];
+            if ($value === null || $value === '') {
+                continue;
+            }
+
+            $column = ClientForm::SYSTEM_FIELDS[$fid]['column'] ?? null;
+            if ($column && in_array($column, ['full_name', 'email', 'phone', 'national_code'], true)) {
+                $columns[$column] = $value;
+            } else {
+                $meta[$fid] = $value;
+            }
+        }
+
+        return ['columns' => $columns, 'meta' => $meta];
     }
 
     /**

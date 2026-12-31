@@ -4,10 +4,11 @@ import { execFileSync } from 'child_process';
 /**
  * Sub-account admin sign-in by phone number.
  *
- * A sub-account admin is provisioned with a random password they were never
- * shown. Entering their phone number at login must always send an OTP, never
- * ask for a password — even after a failed password attempt or with the
- * platform's default auth_priority_method = password.
+ * A sub-account admin is provisioned with a generated password they were never
+ * shown. With SMS and passwords both enabled, entering their phone number must
+ * go straight to the OTP code (no method choice, no password prompt): there is
+ * no password they could possibly know. A failed password attempt carrying the
+ * phone also routes back to the OTP path.
  *
  * Uses the seeded tenant `eceecce` (tenant 1151, sub-account admin 1154 with
  * mobile 09223112331) — no external paths, no real SMS gateway required.
@@ -29,7 +30,13 @@ function clearOtpState(): void {
     php(`require 'vendor/autoload.php'; $a=require 'bootstrap/app.php'; $a->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap(); Illuminate\\Support\\Facades\\DB::table('sms_otps')->where('phone','${MOBILE}')->delete(); Illuminate\\Support\\Facades\\Cache::forget('otp-send-ip:127.0.0.1');`);
 }
 
-test.describe('Sub-account admin OTP login', () => {
+async function submitMobile(page: import('@playwright/test').Page) {
+    await page.goto(LOGIN_URL, { waitUntil: 'networkidle' });
+    await page.locator('#identifier').fill(MOBILE);
+    await page.locator('button[type=submit]').first().click();
+}
+
+test.describe('Sub-account admin sign-in by phone', () => {
     test.beforeEach(() => {
         clearOtpState();
     });
@@ -41,13 +48,12 @@ test.describe('Sub-account admin OTP login', () => {
         await expect(page.getByText('کد تایید پیامکی').first()).toBeVisible();
     });
 
-    test('smoke: entering admin phone sends OTP, not a password prompt', async ({ page }) => {
-        await page.goto(LOGIN_URL, { waitUntil: 'networkidle' });
-        await page.locator('#identifier').fill(MOBILE);
-        await page.locator('button[type=submit]').first().click();
+    test('smoke: entering admin phone sends OTP directly, without a method choice or password prompt', async ({ page }) => {
+        await submitMobile(page);
 
         await expect(page.locator('#code')).toBeVisible({ timeout: 10000 });
         await expect(page.locator('input[type="password"]')).toHaveCount(0);
+        await expect(page.locator('#auth-method-password')).toHaveCount(0);
         await expect(page.getByText('کد تایید برای شما پیامک شد')).toBeVisible();
     });
 
@@ -64,30 +70,24 @@ test.describe('Sub-account admin OTP login', () => {
         await page.goto(LOGIN_URL, { waitUntil: 'networkidle' });
         await expect(page.locator('#identifier')).toBeVisible();
         await expect(page.locator('input[type="password"]')).toHaveCount(0);
-        await expect(page.getByText(/فقط با کد پیامکی/).first()).toBeVisible();
+        await expect(page.getByText(/کد پیامکی/).first()).toBeVisible();
 
-        // Now the normal OTP flow still works.
+        // Now the normal OTP flow still works: no choice step, straight to code.
         await page.locator('#identifier').fill(MOBILE);
         await page.locator('button[type=submit]').first().click();
         await expect(page.locator('#code')).toBeVisible({ timeout: 10000 });
     });
 
-    test('regression: clicking "ورود با رمز عبور" on OTP step does not bind phone to password form', async ({ page }) => {
-        await page.goto(LOGIN_URL, { waitUntil: 'networkidle' });
-        await page.locator('#identifier').fill(MOBILE);
-        await page.locator('button[type=submit]').first().click();
+    test('regression: OTP step offers no password switch for an account without a usable password', async ({ page }) => {
+        await submitMobile(page);
         await expect(page.locator('#code')).toBeVisible({ timeout: 10000 });
 
-        await page.getByRole('button', { name: 'ورود با رمز عبور' }).click();
-        await expect(page.locator('#identifier')).toBeVisible();
-        await expect(page.locator('input[type="password"]')).toHaveCount(0);
-        await expect(page.getByText(/برای ورود با رمز عبور، ایمیل خود را وارد کنید/)).toBeVisible();
+        await expect(page.locator('#auth-switch-password')).toHaveCount(0);
+        await expect(page.locator('#auth-method-password')).toHaveCount(0);
     });
 
     test('full flow: phone -> OTP -> verified -> sub-account dashboard', async ({ page }) => {
-        await page.goto(LOGIN_URL, { waitUntil: 'networkidle' });
-        await page.locator('#identifier').fill(MOBILE);
-        await page.locator('button[type=submit]').first().click();
+        await submitMobile(page);
         await expect(page.locator('#code')).toBeVisible({ timeout: 10000 });
 
         const body = await page.locator('body').innerText();

@@ -67,6 +67,8 @@ class SignupService
                 }
             }
 
+            $generatedPassword = empty($attributes['password']);
+
             $user = User::create([
                 'name' => trim((string) $attributes['name']),
                 'mobile' => $attributes['mobile'] ?? null,
@@ -74,6 +76,12 @@ class SignupService
                 'password' => $attributes['password'] ?? Hash::make(Str::random(40)),
                 'tenant_id' => $tenantId,
             ]);
+
+            // A generated password is unknown to its owner: they may set their
+            // own password later from the profile without the current one.
+            if ($generatedPassword) {
+                $user->forceFill(['password_generated' => true])->save();
+            }
 
             // Direct workspace sign-up starts with no role: provisioning then
             // gives the user the "admin" role inside the new workspace.
@@ -105,7 +113,6 @@ class SignupService
             'name' => trim($name),
             'mobile' => $mobile,
             'email' => $this->placeholderEmail($mobile),
-            'password' => Hash::make(Str::random(40)),
         ], $role);
     }
 

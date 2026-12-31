@@ -801,6 +801,7 @@ class TenantProvisioningService
                 'password' => Hash::make(Str::random(16)),
                 'tenant_id' => $tenant->id,
             ]);
+            $user->forceFill(['password_generated' => true])->save();
         } elseif (!$user->tenant_id) {
             if (!$boundary->canBindToTenant($user, (int) $tenant->id)) {
                 throw new ResellerHubException('حساب مدیر سامانه قابل تخصیص به فضای کاری نمی‌باشد.');

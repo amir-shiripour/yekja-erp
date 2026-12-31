@@ -4,11 +4,12 @@ namespace Modules\Clients\App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
 use App\Support\MobileNumber;
-use App\Tenancy\TenantManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Str;
+use Modules\Clients\App\Services\ClientFormService;
+use Modules\Clients\App\Services\PortalAuthMethod;
 use Modules\Clients\Entities\Client;
 use Modules\Clients\Entities\ClientSetting;
 use Modules\Sms\Entities\SmsOtp;
@@ -61,23 +62,21 @@ class ClientAuthController extends Controller
         return $digits;
     }
 
-    public function showLoginForm()
+    public function showLoginForm(ClientFormService $formService)
     {
-        $mode        = ClientSetting::getValue('auth.mode', 'password');        // password|otp|both
-        $defaultLogin= ClientSetting::getValue('auth.default', 'password');     // password|otp
+        $smsAvailable = PortalAuthMethod::smsAvailable();
+        $mode = PortalAuthMethod::mode();
+        $defaultLogin = PortalAuthMethod::defaultMethod();
 
         $otpLength         = (int) ClientSetting::getValue('auth.otp_length', 5);
         $otpTtl            = (int) ClientSetting::getValue('auth.otp_ttl', 5);
         $otpResendInterval = (int) ClientSetting::getValue('auth.otp_resend_interval', 60);
         $otpMaxRequests    = (int) ClientSetting::getValue('auth.otp_max_requests', 3);
 
-        // اگر sms نیست، اجباراً password
-        $smsAvailable = class_exists(\Modules\Sms\Services\SmsManager::class)
-            && \Illuminate\Support\Facades\Schema::hasTable('sms_gateway_settings');
-        if (! $smsAvailable) {
-            $mode = 'password';
-            $defaultLogin = 'password';
-        }
+        // Public registration fields are always read from the active form of
+        // the current tenant (never from another tenant or a hard-coded list).
+        $regFields = collect($formService->registrationFields());
+        $signupFields = $formService->registrationFieldsForView();
 
         return view('clients::portal.auth.login', compact(
             'mode',
@@ -86,15 +85,17 @@ class ClientAuthController extends Controller
             'otpTtl',
             'otpResendInterval',
             'otpMaxRequests',
-            'smsAvailable'
+            'smsAvailable',
+            'regFields',
+            'signupFields'
         ));
     }
 
     public function login(Request $request)
     {
-        $mode = ClientSetting::getValue('auth.mode', 'password');
-        if ($mode === 'otp') {
-            return back()->withErrors(['username' => 'ورود با رمز عبور غیرفعال است. لطفاً ورود با OTP را انتخاب کنید.'])
+        // OTP-only tenants must never sign in with a password.
+        if (! PortalAuthMethod::allowsPassword()) {
+            return back()->withErrors(['username' => 'ورود با رمز عبور غیرفعال است. لطفاً ورود با کد پیامکی را انتخاب کنید.'])
                 ->onlyInput('username');
         }
 
@@ -159,7 +160,7 @@ class ClientAuthController extends Controller
         }
 
         // اگر کاربر وجود نداشت و ثبت‌نام فعال بود
-        $registerEnabled = (bool) ClientSetting::getValue('auth.register_enabled', false);
+        $registerEnabled = PortalAuthMethod::registerEnabled();
         if ($registerEnabled) {
             return back()
                 ->with('register_mode', true)
@@ -197,6 +198,11 @@ class ClientAuthController extends Controller
 
     public function sendOtp(Request $request, SmsManager $sms)
     {
+        $denied = $this->otpDeniedResponse();
+        if ($denied !== null) {
+            return $denied;
+        }
+
         if ($request->has('username')) {
             $request->merge([
                 'username' => trim(self::toEnglishNumbers($request->input('username'))),
@@ -241,7 +247,7 @@ class ClientAuthController extends Controller
             default => 'نام کاربری',
         };
 
-        $registerEnabled = (bool) ClientSetting::getValue('auth.register_enabled', false);
+        $registerEnabled = PortalAuthMethod::registerEnabled();
         $isRegister = false;
 
         if (! $client) {
@@ -343,12 +349,19 @@ class ClientAuthController extends Controller
             ],
         ];
 
-        // اگر پترن ست شده → ارسال پترنی (ReplaceToken = [code])
-        if (!empty($patternId)) {
-            $sms->sendPattern($phone, (string) $patternId, [$code], $options);
-        } else {
-            // بدون پترن → متن ساده
-            $sms->sendText($phone, "کد ورود شما: {$code}", $options);
+        // On localhost (and in automated tests) no real SMS gateway is used:
+        // a random code is generated, returned as dev_hint and accepted by verifyOtp().
+        // Skipping the gateway also avoids its network timeout during development.
+        $isLocal = app()->runningUnitTests() || app()->environment('local');
+
+        if (! $isLocal) {
+            // اگر پترن ست شده → ارسال پترنی (ReplaceToken = [code])
+            if (!empty($patternId)) {
+                $sms->sendPattern($phone, (string) $patternId, [$code], $options);
+            } else {
+                // بدون پترن → متن ساده
+                $sms->sendText($phone, "کد ورود شما: {$code}", $options);
+            }
         }
 
         SmsOtp::create([
@@ -367,11 +380,17 @@ class ClientAuthController extends Controller
             'success' => true,
             'expires_in' => $otpTtl * 60,
             'resend_in'  => $otpResendInterval,
+            'dev_hint'   => $isLocal ? $code : null,
         ]);
     }
 
     public function verifyOtp(Request $request)
     {
+        $denied = $this->otpDeniedResponse();
+        if ($denied !== null) {
+            return $denied;
+        }
+
         if ($request->has('username')) {
             $request->merge([
                 'username' => trim(self::toEnglishNumbers($request->input('username'))),
@@ -413,7 +432,7 @@ class ClientAuthController extends Controller
             default => 'نام کاربری',
         };
 
-        $registerEnabled = (bool) ClientSetting::getValue('auth.register_enabled', false);
+        $registerEnabled = PortalAuthMethod::registerEnabled();
 
         if (! $client) {
             if (!$registerEnabled) {
@@ -444,9 +463,14 @@ class ClientAuthController extends Controller
 
             $otp->update(['used_at' => now()]);
 
+            $request->session()->put([
+                'client.signup.phone' => $phone,
+                'client.signup.verified_at' => now()->timestamp,
+            ]);
+
             return response()->json([
                 'success' => true,
-                'register_mode' => true,
+                'signup_step' => 'profile',
                 'phone' => $phone,
                 'username' => $phone,
             ]);
@@ -481,9 +505,9 @@ class ClientAuthController extends Controller
         ]);
     }
 
-    public function register(Request $request)
+    public function register(Request $request, ClientFormService $formService)
     {
-        $registerEnabled = (bool) ClientSetting::getValue('auth.register_enabled', false);
+        $registerEnabled = PortalAuthMethod::registerEnabled();
         if (!$registerEnabled) {
             abort(403, 'ثبت‌نام غیرفعال است.');
         }
@@ -500,9 +524,7 @@ class ClientAuthController extends Controller
             $request->merge($merged);
         }
 
-        $activeForm = \Modules\Clients\Entities\ClientForm::active();
-        $fields = $activeForm ? ($activeForm->schema['fields'] ?? []) : [];
-        $regFields = collect($fields)->where('show_in_registration', true);
+        $viaOtp = $request->boolean('via_otp');
 
         $rules = [
             'username' => ['required', 'string'],
@@ -512,8 +534,6 @@ class ClientAuthController extends Controller
             'username.required' => 'نام کاربری الزامی است.',
         ];
 
-        $viaOtp = $request->boolean('via_otp');
-
         if ($viaOtp) {
             $rules['phone'] = ['required', 'string'];
         } else {
@@ -522,74 +542,14 @@ class ClientAuthController extends Controller
             $messages['password.min'] = 'رمز عبور باید حداقل ۶ کاراکتر باشد.';
         }
 
-        foreach ($regFields as $field) {
-            $fid = $field['id'];
-            if ($fid === 'username' || $fid === 'password' || ($viaOtp && $fid === 'phone')) {
-                continue;
-            }
-
-            $fieldRules = [];
-            $fieldType = $field['type'] ?? 'text';
-            $isMultiple = !empty($field['multiple']) || ($fieldType === 'checkbox' && !empty($field['options_json']));
-
-            if (!empty($field['required'])) {
-                $fieldRules[] = 'required';
-                if ($isMultiple) {
-                    $fieldRules[] = 'array';
-                    $fieldRules[] = 'min:1';
-                }
-            } else {
-                $fieldRules[] = 'nullable';
-                if ($isMultiple) {
-                    $fieldRules[] = 'array';
-                }
-            }
-
-            $currentTenantId = app(TenantManager::class)->getTenantId();
-
-            if ($fieldType === 'email') {
-                $fieldRules[] = 'email';
-                if ($fid === 'email') {
-                    $uniqueRule = Rule::unique('clients', 'email');
-                    if ($currentTenantId) {
-                        $uniqueRule->where('tenant_id', $currentTenantId);
-                    } else {
-                        $uniqueRule->whereNull('tenant_id');
-                    }
-                    $fieldRules[] = $uniqueRule;
-                }
-            } elseif ($fieldType === 'number') {
-                $fieldRules[] = 'numeric';
-            } elseif ($fieldType === 'file' || $fieldType === 'profile-photo') {
-                $fieldRules[] = 'file';
-                $fieldRules[] = 'mimes:jpg,jpeg,png,webp,pdf';
-                $fieldRules[] = 'max:5120';
-            }
-
-            if ($fid === 'phone') {
-                $uniqueRule = Rule::unique('clients', 'phone');
-                if ($currentTenantId) {
-                    $uniqueRule->where('tenant_id', $currentTenantId);
-                } else {
-                    $uniqueRule->whereNull('tenant_id');
-                }
-                $fieldRules[] = $uniqueRule;
-            } elseif ($fid === 'national_code') {
-                $uniqueRule = Rule::unique('clients', 'national_code');
-                if ($currentTenantId) {
-                    $uniqueRule->where('tenant_id', $currentTenantId);
-                } else {
-                    $uniqueRule->whereNull('tenant_id');
-                }
-                $fieldRules[] = $uniqueRule;
-            }
-
-            $rules[$fid] = $fieldRules;
-            $messages["{$fid}.required"] = "فیلد {$field['label']} الزامی است.";
-            $messages["{$fid}.unique"] = "این {$field['label']} قبلاً در سیستم ثبت شده است.";
-            $messages["{$fid}.mimes"] = "فرمت فایل {$field['label']} نامعتبر است (فرمت‌های مجاز: jpg, jpeg, png, webp, pdf).";
-            $messages["{$fid}.max"] = "حجم فایل {$field['label']} نباید بیشتر از ۵ مگابایت باشد.";
+        // Registration field rules come from the current tenant's active form.
+        $except = ['username', 'password'];
+        if ($viaOtp) {
+            $except[] = 'phone';
         }
+        $fieldValidation = $formService->registrationValidationRules($except);
+        $rules = array_merge($rules, $fieldValidation['rules']);
+        $messages = array_merge($messages, $fieldValidation['messages']);
 
         $validated = $request->validate($rules, $messages);
 
@@ -655,31 +615,128 @@ class ClientAuthController extends Controller
             $clientData['password'] = Hash::make($validated['password']);
         }
 
-        $meta = [];
-        foreach ($regFields as $field) {
-            $fid = $field['id'];
-            if (\Modules\Clients\Entities\ClientForm::isSystemFieldId($fid)) {
-                continue;
-            }
-            $fieldType = $field['type'] ?? 'text';
-            if (($fieldType === 'file' || $fieldType === 'profile-photo') && $request->hasFile($fid)) {
-                $meta[$fid] = $request->file($fid)->store('clients/uploads', 'public');
-            } elseif ($request->has($fid)) {
-                $meta[$fid] = $request->input($fid);
-            }
-        }
+        // System columns were resolved above; everything else is a custom meta field.
+        $split = $formService->splitRegistrationData(
+            $validated,
+            $request->allFiles(),
+            ['username', 'password', 'full_name', 'phone', 'email', 'national_code']
+        );
+        $meta = $split['meta'];
         $clientData['meta'] = $meta;
 
         $client = Client::create($clientData);
 
-        if (class_exists(\Modules\Clients\App\Services\ClientFormService::class)) {
-            app(\Modules\Clients\App\Services\ClientFormService::class)->saveNewOptionsFromPayload($meta);
+        // OTP sign-up gives the client a random password they never saw, so
+        // they may set their own later without knowing the generated one.
+        if ($viaOtp) {
+            $client->forceFill(['password_generated' => true])->save();
         }
+
+        $formService->saveNewOptionsFromPayload($meta);
 
         Auth::guard('client')->login($client);
         $request->session()->regenerate();
 
         return redirect()->route('client.dashboard');
+    }
+
+    /**
+     * Finish an OTP-verified sign-up (mirrors the CRM /login profile step).
+     *
+     * The phone was already proven by verifyOtp(), which stores a short-lived
+     * session marker. Name, surname and the current tenant's public custom
+     * fields are collected here; the account gets a random password so the
+     * client sets their own from the Security tab.
+     */
+    public function completeOtpSignup(Request $request, ClientFormService $formService)
+    {
+        $denied = $this->otpDeniedResponse();
+        if ($denied !== null) {
+            return $denied;
+        }
+
+        if (! PortalAuthMethod::registerEnabled()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'ثبت‌نام در حال حاضر غیرفعال است.',
+            ], 422);
+        }
+
+        // Normalize Persian/Arabic digits in system fields before validation.
+        $request->merge($formService->normalizeRegistrationInput($request->input()));
+
+        // The phone is already verified and full_name is built from first/last
+        // name, so both are skipped here; every other tenant registration field
+        // (e.g. national_code and custom fields) is validated and stored.
+        $except = ['full_name', 'phone'];
+        $fieldValidation = $formService->registrationValidationRules($except);
+
+        $data = $request->validate(array_merge([
+            'first_name' => ['required', 'string', 'min:2', 'max:60'],
+            'last_name'  => ['required', 'string', 'min:2', 'max:60'],
+        ], $fieldValidation['rules']), array_merge([
+            'first_name.required' => 'نام الزامی است.',
+            'last_name.required'  => 'نام خانوادگی الزامی است.',
+            'first_name.min'      => 'نام باید حداقل ۲ حرف باشد.',
+            'last_name.min'       => 'نام خانوادگی باید حداقل ۲ حرف باشد.',
+        ], $fieldValidation['messages']));
+
+        $phone = (string) $request->session()->get('client.signup.phone', '');
+        $verifiedAt = (int) $request->session()->get('client.signup.verified_at', 0);
+        $ttl = (int) ClientSetting::getValue('auth.otp_ttl', 5) * 60;
+
+        if (!MobileNumber::isMobile($phone) || (time() - $verifiedAt) > max(300, $ttl)) {
+            $request->session()->forget(['client.signup.phone', 'client.signup.verified_at']);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'زمان تایید شماره به پایان رسید. دوباره تلاش کنید.',
+            ], 422);
+        }
+
+        $client = Client::query()
+            ->where('phone', $phone)
+            ->orWhere('username', $phone)
+            ->first();
+
+        if ($client) {
+            return response()->json([
+                'success' => false,
+                'message' => 'حساب کاربری با این شماره وجود دارد. وارد شوید.',
+            ], 422);
+        }
+
+        $username = $this->generateUsername(['phone' => $phone]);
+
+        if (Client::where('username', $username)->exists()) {
+            $username = $phone;
+        }
+
+        $fullName = trim($data['first_name'] . ' ' . $data['last_name']);
+
+        $split = $formService->splitRegistrationData($data, $request->allFiles(), $except);
+
+        $client = Client::create(array_merge([
+            'username'  => $username,
+            'full_name' => $fullName,
+            'phone'     => $phone,
+            'status_id' => \Modules\Clients\Entities\ClientStatus::active()->orderBy('sort_order')->first()?->id,
+            'password'  => Hash::make(\Illuminate\Support\Str::random(16)),
+            'meta'      => $split['meta'],
+        ], $split['columns']));
+
+        $client->forceFill(['password_generated' => true])->save();
+
+        $formService->saveNewOptionsFromPayload($split['meta']);
+
+        $request->session()->forget(['client.signup.phone', 'client.signup.verified_at']);
+        Auth::guard('client')->login($client);
+        $request->session()->regenerate();
+
+        return response()->json([
+            'success'  => true,
+            'redirect' => route('client.dashboard'),
+        ]);
     }
 
     public function checkUsername(Request $request)
@@ -719,20 +776,32 @@ class ClientAuthController extends Controller
         });
 
         $client = $clientQuery->first();
-        $registerEnabled = (bool) ClientSetting::getValue('auth.register_enabled', false);
-
-        if ($client) {
-            return response()->json([
-                'success' => true,
-                'exists' => true,
-            ]);
-        }
+        $methods = PortalAuthMethod::methodsFor($client);
 
         return response()->json([
             'success' => true,
-            'exists' => false,
-            'register_enabled' => $registerEnabled,
+            'exists' => $client !== null,
+            'register_enabled' => PortalAuthMethod::registerEnabled(),
+            'methods' => $methods,
+            'default_method' => PortalAuthMethod::defaultMethod(),
+            'can_use_password' => in_array(PortalAuthMethod::PASSWORD, $methods, true),
         ]);
+    }
+
+    /**
+     * OTP endpoints are only reachable when the tenant allows OTP sign-in and
+     * the SMS module is available.
+     */
+    protected function otpDeniedResponse(): ?\Illuminate\Http\JsonResponse
+    {
+        if (! PortalAuthMethod::allowsOtp()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'ورود با کد پیامکی در حال حاضر غیرفعال است.',
+            ], 422);
+        }
+
+        return null;
     }
 
     protected function generateUsername(array $data): string

@@ -37,6 +37,7 @@ class Client extends Authenticatable
 
     protected $casts = [
         'meta' => 'array',
+        'password_generated' => 'boolean',
     ];
 
     protected $hidden = [

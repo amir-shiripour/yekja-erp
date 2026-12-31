@@ -24,14 +24,15 @@ use Throwable;
 /**
  * The single entry for sign in and sign up.
  *
- * Mobile numbers use a verified OTP: the same code signs in an existing
- * account or proves ownership before a new account is created. Email addresses
- * use the existing password form. No step tells the visitor whether a number
- * already has an account.
+ * Mobile numbers can sign in with a verified OTP code (the same code signs in
+ * an existing account or proves ownership before a new account is created) or
+ * with a password, depending on the Settings › registration switches. When both
+ * are enabled the visitor chooses the method. Email addresses use the password
+ * form. No step tells the visitor whether a number already has an account.
  */
 class UnifiedAuth extends Component
 {
-    public string $step = 'identifier'; // identifier | code | profile | password
+    public string $step = 'identifier'; // identifier | method | code | profile | password
     public string $mode = 'otp';        // otp | password
     public string $identifier = '';
     public string $code = '';
@@ -43,6 +44,7 @@ class UnifiedAuth extends Component
     public int $resendIn = 0;
     public bool $smsAvailable = false;
     public bool $passwordAvailable = true;
+    public bool $canUsePassword = false; // the current identifier has a password its owner set
     public bool $isNew = false;          // no account yet for this identifier → sign-up form
     public string $method = '';          // '' | mobile | email: what the identifier field asks for
     public string $signupRole = '';      // public role posted to /register for e-mail sign-up
@@ -53,7 +55,10 @@ class UnifiedAuth extends Component
 
     public function mount(): void
     {
-        $this->smsAvailable = $this->smsEnabled();
+        $this->method = AuthMethod::emailChannel()
+            ? AuthMethod::CHANNEL_EMAIL
+            : (AuthMethod::mobileChannel() ? AuthMethod::CHANNEL_MOBILE : '');
+        $this->smsAvailable = $this->smsEnabled() && AuthMethod::allowsMobileLogin();
         $this->passwordAvailable = $this->passwordEnabled();
         $this->requestedRole = trim((string) request()->query('role', ''));
         $this->codeLength = app(OtpService::class)->codeLength();
@@ -129,13 +134,21 @@ class UnifiedAuth extends Component
      */
     protected function preferredMode(): string
     {
+        if (AuthMethod::emailChannel()) {
+            return AuthMethod::PASSWORD;
+        }
+
+        if (!$this->passwordAvailable) {
+            return AuthMethod::OTP;
+        }
+
         if (!$this->smsAvailable) {
-            return 'password';
+            return AuthMethod::PASSWORD;
         }
 
         $priority = function_exists('get_setting') ? get_setting('auth_priority_method', 'password') : 'password';
 
-        return $priority === 'sms' ? 'otp' : 'password';
+        return $priority === 'sms' ? AuthMethod::OTP : AuthMethod::PASSWORD;
     }
 
     /**
@@ -162,24 +175,91 @@ class UnifiedAuth extends Component
             return;
         }
 
-        // A phone number is an OTP identity, never a password identity. If a
-        // failed Fortify attempt flashed a mobile number, send the visitor back
-        // to the identifier step in OTP mode instead of trapping them on a
-        // password form whose password they were never given.
-        if (AuthMethod::requiresOtp($identifier)) {
-            $this->identifier = MobileNumber::normalize($identifier);
-            $this->mode = 'otp';
-            $this->step = 'identifier';
-            $this->error = $message !== ''
-                ? $message
-                : 'ورود با شماره موبایل با کد پیامکی انجام می‌شود. لطفاً «ادامه» را بزنید تا کد تایید ارسال شود.';
+        // E-mail channel: only an e-mail address has a password form.
+        if (AuthMethod::emailChannel()) {
+            if (!AuthMethod::isEmail($identifier)) {
+                $this->step = 'identifier';
+                $this->identifier = '';
+                return;
+            }
+
+            $this->identifier = Str::lower($identifier);
+            $this->mode = AuthMethod::PASSWORD;
+            $this->step = 'password';
+            $this->canUsePassword = true;
+
+            return;
+        }
+
+        // A phone number with no usable password (new number, generated
+        // password, or passwords switched off) must never be trapped on a
+        // password form: send the visitor back to the identifier step in OTP
+        // mode. Only accounts with an owner-set password stay on the password
+        // step, where they can also switch to the SMS code.
+        if (AuthMethod::isMobile($identifier)) {
+            $normalized = MobileNumber::normalize($identifier);
+            $this->identifier = $normalized;
+
+            if (! $this->passwordUsableFor($normalized)) {
+                $this->mode = AuthMethod::OTP;
+                $this->step = 'identifier';
+                $this->canUsePassword = false;
+                $this->error = AuthMethod::allowsOtp($normalized)
+                    ? 'ورود با شماره موبایل با کد پیامکی انجام می‌شود. لطفاً «ادامه» را بزنید تا کد تایید ارسال شود.'
+                    : ($message !== '' ? $message : 'ورود با شماره موبایل با کد پیامکی انجام می‌شود.');
+
+                return;
+            }
+
+            $this->mode = AuthMethod::PASSWORD;
+            $this->step = 'password';
+            $this->canUsePassword = true;
 
             return;
         }
 
         $this->identifier = $identifier;
-        $this->mode = 'password';
+        $this->mode = AuthMethod::PASSWORD;
         $this->step = 'password';
+        $this->canUsePassword = true;
+    }
+
+    /**
+     * Whether this identifier has a password its owner can actually use: the
+     * account must exist and must not carry a generated (unknown) password.
+     * A new mobile number signs up through OTP, so it has no password yet.
+     */
+    protected function passwordUsableFor(string $identifier): bool
+    {
+        if (! AuthMethod::allowsPassword($identifier)) {
+            return false;
+        }
+
+        if (! AuthMethod::isMobile($identifier)) {
+            return true;
+        }
+
+        $tenant = app(TenantManager::class)->getTenant();
+        $user = PostAuthRedirector::findUserByMobile(MobileNumber::normalize($identifier), $tenant?->id);
+
+        return $user !== null && ! $user->password_generated;
+    }
+
+    /**
+     * Sign-in methods actually usable for this mobile number: the password is
+     * only offered when the account exists and the owner has set a password.
+     *
+     * @return array<int, string>
+     */
+    protected function mobileMethods(string $mobile): array
+    {
+        $methods = AuthMethod::availableMethods($mobile);
+
+        if (in_array(AuthMethod::PASSWORD, $methods, true) && ! $this->passwordUsableFor($mobile)) {
+            $methods = array_values(array_diff($methods, [AuthMethod::PASSWORD]));
+        }
+
+        return $methods;
     }
 
     public function rules(): array
@@ -209,13 +289,28 @@ class UnifiedAuth extends Component
         $value = trim($this->identifier);
 
         if ($value === '') {
-            $this->error = 'شماره موبایل یا ایمیل خود را وارد کنید.';
+            $this->error = match (AuthMethod::channel()) {
+                AuthMethod::CHANNEL_EMAIL => 'ایمیل خود را وارد کنید.',
+                AuthMethod::CHANNEL_BOTH => 'شماره موبایل یا ایمیل خود را وارد کنید.',
+                default => 'شماره موبایل خود را وارد کنید.',
+            };
             return;
         }
 
+        // E-mail identifier: e-mail + password (when e-mail is an allowed channel).
         if (str_contains($value, '@')) {
-            if (!filter_var($value, FILTER_VALIDATE_EMAIL)) {
-                $this->error = 'ایمیل معتبر نیست.';
+            if (!AuthMethod::allowsEmailLogin()) {
+                $this->error = 'ورود با ایمیل در حال حاضر غیرفعال است. لطفاً با شماره موبایل وارد شوید.';
+                return;
+            }
+
+            if (!AuthMethod::isEmail($value)) {
+                $this->error = 'لطفاً ایمیل معتبر خود را وارد کنید.';
+                return;
+            }
+
+            if (!AuthMethod::allowsPassword($value)) {
+                $this->error = 'ورود با ایمیل و رمز عبور در حال حاضر غیرفعال است.';
                 return;
             }
 
@@ -226,14 +321,21 @@ class UnifiedAuth extends Component
                 $this->signupRole = $this->publicRoleName();
 
                 if ($this->signupRole === '') {
-                    $this->error = 'ورود یا ثبت‌نام با ایمیل در حال حاضر امکان‌پذیر نیست. لطفاً با شماره موبایل وارد شوید.';
+                    $this->error = 'ثبت‌نام با ایمیل در حال حاضر امکان‌پذیر نیست.';
                     return;
                 }
             }
 
             $this->identifier = $value;
-            $this->mode = 'password';
+            $this->mode = AuthMethod::PASSWORD;
             $this->step = 'password';
+            $this->canUsePassword = true;
+            return;
+        }
+
+        // Mobile channel is closed: only an e-mail address is accepted.
+        if (!AuthMethod::allowsMobileLogin()) {
+            $this->error = 'لطفاً ایمیل معتبر خود را وارد کنید.';
             return;
         }
 
@@ -245,26 +347,85 @@ class UnifiedAuth extends Component
         }
 
         $this->identifier = $mobile;
-        $this->isNew = PostAuthRedirector::findUserByMobile($mobile) === null;
+        // Mobile sign-up happens after the OTP step, never through the e-mail
+        // registration form, so a mobile identifier is never "a new e-mail".
+        $this->isNew = false;
 
-        // When SMS login is available a mobile number ALWAYS means OTP sign-in:
-        // never fall back to the password form. Workspace / sub-account admins
-        // are provisioned with a random password they were never shown, so a
-        // password prompt for their phone strands them at the login screen.
-        if (!$this->smsAvailable) {
-            if ($this->passwordAvailable) {
-                // SMS is switched off platform-wide: password is the only path
-                // left, so keep the legacy fallback for existing accounts.
-                $this->mode = 'password';
-                $this->step = 'password';
-                return;
-            }
+        $methods = $this->mobileMethods($mobile);
 
-            $this->error = 'ورود پیامکی در این سامانه فعال نیست. لطفاً با پشتیبانی تماس بگیرید.';
+        if ($methods === []) {
+            $this->error = 'ورود به سامانه در حال حاضر غیرفعال است. با پشتیبانی تماس بگیرید.';
             return;
         }
 
-        $result = $otp->send($mobile);
+        $this->canUsePassword = in_array(AuthMethod::PASSWORD, $methods, true);
+
+        // Both methods are usable for this number (the account exists and has a
+        // password): let the visitor choose. New numbers and accounts without a
+        // usable password go straight to the OTP code.
+        if (count($methods) > 1) {
+            $this->mode = $this->preferredMode();
+            $this->step = 'method';
+            return;
+        }
+
+        if ($methods[0] === AuthMethod::OTP) {
+            $this->sendOtpCode($otp);
+            return;
+        }
+
+        $this->mode = AuthMethod::PASSWORD;
+        $this->step = 'password';
+    }
+
+    /**
+     * Pick password or OTP after the visitor entered a mobile number.
+     */
+    public function chooseMethod(string $method, OtpService $otp): void
+    {
+        $this->resetFeedback();
+
+        if (!AuthMethod::allowsMobileLogin()) {
+            $this->error = 'در حالت ورود با ایمیل، ورود فقط با رمز عبور انجام می‌شود.';
+            return;
+        }
+
+        if ($method === AuthMethod::OTP) {
+            if (!AuthMethod::allowsOtp($this->identifier)) {
+                $this->error = 'ورود پیامکی برای این شناسه فعال نیست.';
+                return;
+            }
+
+            $this->sendOtpCode($otp);
+            return;
+        }
+
+        if ($method === AuthMethod::PASSWORD) {
+            if (! $this->canUsePassword || ! AuthMethod::allowsPassword($this->identifier)) {
+                $this->error = 'ورود با رمز عبور برای این شناسه در حال حاضر امکان‌پذیر نیست.';
+                return;
+            }
+
+            $this->mode = AuthMethod::PASSWORD;
+            $this->step = 'password';
+        }
+    }
+
+    /**
+     * Send the sign-in code to the normalized mobile number and open the code step.
+     */
+    protected function sendOtpCode(OtpService $otp): void
+    {
+        if (!AuthMethod::allowsOtp($this->identifier)) {
+            $this->step = 'identifier';
+            $this->mode = AuthMethod::PASSWORD;
+            $this->error = 'ورود با کد پیامکی در حال حاضر غیرفعال است.';
+            return;
+        }
+
+        $this->mode = AuthMethod::OTP;
+
+        $result = $otp->send($this->identifier);
 
         if (!$result['ok']) {
             $this->error = $result['message'];
@@ -272,7 +433,6 @@ class UnifiedAuth extends Component
             return;
         }
 
-        $this->mode = 'otp';
         $this->devHint = $result['dev_hint'] ?? null;
         $this->resendIn = (int) ($result['retry_after'] ?? 0);
         $this->sentCount++;
@@ -283,6 +443,11 @@ class UnifiedAuth extends Component
     public function resend(OtpService $otp): void
     {
         $this->resetFeedback();
+
+        if (!AuthMethod::allowsOtp($this->identifier)) {
+            $this->error = 'ارسال کد پیامکی در حال حاضر امکان‌پذیر نیست.';
+            return;
+        }
 
         $result = $otp->send($this->identifier);
 
@@ -301,6 +466,14 @@ class UnifiedAuth extends Component
     public function verifyCode(OtpService $otp, PostAuthRedirector $redirector)
     {
         $this->resetFeedback();
+
+        if (!AuthMethod::allowsOtp($this->identifier)) {
+            $this->step = 'identifier';
+            $this->code = '';
+            $this->error = 'ورود با کد پیامکی در حال حاضر غیرفعال است.';
+
+            return null;
+        }
 
         $result = $otp->verify($this->identifier, $this->code);
 
@@ -371,6 +544,15 @@ class UnifiedAuth extends Component
     public function completeSignup(PostAuthRedirector $redirector, SignupService $signup)
     {
         $this->resetFeedback();
+
+        // Mobile sign-up does not exist when mobile is not an allowed channel.
+        if (!AuthMethod::allowsMobileLogin()) {
+            session()->forget(['auth.verified_mobile', 'auth.verified_at']);
+            $this->step = 'identifier';
+            $this->error = 'ثبت‌نام با شماره موبایل در حال حاضر غیرفعال است.';
+
+            return null;
+        }
 
         $this->name = trim($this->name);
         $this->validateOnly('name');
@@ -520,39 +702,76 @@ class UnifiedAuth extends Component
 
         $this->resetFeedback();
 
-        // A mobile number is an OTP identity; never switch it to the password
-        // form. Password sign-in is reserved for e-mail identifiers.
-        if (AuthMethod::requiresOtp($this->identifier)) {
+        // E-mail channel: the password form only exists for an e-mail address.
+        if (AuthMethod::emailChannel()) {
+            if ($this->identifier === '' || !AuthMethod::isEmail($this->identifier)) {
+                $this->mode = AuthMethod::PASSWORD;
+                $this->step = 'identifier';
+                return;
+            }
+
+            $this->canUsePassword = true;
+            $this->mode = AuthMethod::PASSWORD;
+            $this->step = 'password';
+            return;
+        }
+
+        // A mobile number without a usable password (new number, generated
+        // password, or passwords switched off) must never open the password
+        // form. When OTP is available the visitor stays on the OTP path with a
+        // clear notice; otherwise fall back to the identifier step.
+        if ($this->identifier !== ''
+            && AuthMethod::isMobile($this->identifier)
+            && ! $this->passwordUsableFor($this->identifier)) {
+            $this->canUsePassword = false;
+            $this->mode = AuthMethod::OTP;
+
+            if (AuthMethod::allowsOtp($this->identifier)) {
+                if ($this->step !== 'code') {
+                    $this->step = 'identifier';
+                }
+                $this->notice = 'برای این شماره هنوز رمز عبوری تعیین نشده است؛ ورود با کد پیامکی انجام می‌شود.';
+
+                return;
+            }
+
             $this->identifier = '';
-            $this->mode = 'otp';
             $this->step = 'identifier';
             $this->notice = 'ورود با شماره موبایل با کد پیامکی است. برای ورود با رمز عبور، ایمیل خود را وارد کنید.';
 
             return;
         }
 
-        $this->mode = 'password';
+        if ($this->identifier === '') {
+            $this->mode = AuthMethod::PASSWORD;
+            $this->step = 'identifier';
+            return;
+        }
+
+        $this->canUsePassword = true;
+        $this->mode = AuthMethod::PASSWORD;
         $this->step = 'password';
     }
 
     public function useOtp(): void
     {
-        if (!$this->smsAvailable) {
+        if (!$this->smsAvailable || !AuthMethod::allowsMobileLogin() || !AuthMethod::smsEnabled()) {
             return;
         }
 
         $this->resetFeedback();
 
         if (!MobileNumber::isMobile($this->identifier)) {
-            $this->mode = 'otp';
+            $this->mode = AuthMethod::OTP;
             $this->step = 'identifier';
             $this->error = 'برای ورود پیامکی، شماره موبایل خود را وارد کنید.';
             return;
         }
 
-        $this->mode = 'otp';
-        $this->step = 'identifier';
-        $this->submitIdentifier(app(OtpService::class));
+        $this->identifier = MobileNumber::normalize($this->identifier);
+        $this->isNew = false;
+        $this->canUsePassword = $this->passwordUsableFor($this->identifier);
+        $this->sendOtpCode(app(OtpService::class));
     }
 
     public function backToIdentifier(): void
@@ -561,18 +780,12 @@ class UnifiedAuth extends Component
         $this->step = 'identifier';
         $this->code = '';
         $this->isNew = false;
+        $this->canUsePassword = false;
         $this->signupErrors = [];
+        $this->method = AuthMethod::emailChannel()
+            ? AuthMethod::CHANNEL_EMAIL
+            : (AuthMethod::mobileChannel() ? AuthMethod::CHANNEL_MOBILE : '');
         $this->mode = $this->preferredMode();
-    }
-
-    /**
-     * "ورود/ثبت نام با شماره|ایمیل": start over asking for the other identifier.
-     */
-    public function switchMethod(string $method): void
-    {
-        $this->backToIdentifier();
-        $this->identifier = '';
-        $this->method = in_array($method, ['mobile', 'email'], true) ? $method : '';
     }
 
     public function render()

@@ -38,12 +38,20 @@ class RegistrationRequestController extends Controller
             : [];
 
         try {
+            // Mobile OTP sign-up stores a placeholder e-mail and a random
+            // password; the approved account must be able to set its own.
+            $generatedPassword = str_ends_with((string) $registrationRequest->email, '@users.local');
+
             $user = $signup->createAccount([
                 'name' => $registrationRequest->name,
                 'email' => $registrationRequest->email,
                 'mobile' => $registrationRequest->mobile,
                 'password' => $registrationRequest->password,
             ], $role, $customFields);
+
+            if ($generatedPassword && ! $user->password_generated) {
+                $user->forceFill(['password_generated' => true])->save();
+            }
         } catch (Throwable $e) {
             Log::error('[registration-requests] Account creation failed: ' . $e->getMessage(), [
                 'request_id' => $registrationRequest->id,

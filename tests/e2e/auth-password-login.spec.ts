@@ -1,6 +1,47 @@
 import { test, expect } from '@playwright/test';
+import { execFileSync } from 'child_process';
 
 const PASSWORD = 'Admin@12345';
+
+function php(code: string): string {
+  return execFileSync('php', ['-r', code], { cwd: process.cwd(), encoding: 'utf8' }).trim();
+}
+
+function bootstrap(): string {
+  return "require 'vendor/autoload.php'; $a=require 'bootstrap/app.php'; $a->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap(); ";
+}
+
+function readChannel(): string {
+  return php(bootstrap() + `
+    $v = Illuminate\\Support\\Facades\\DB::table('settings')->whereNull('tenant_id')->where('key', 'auth_channel')->value('value');
+    echo $v === null ? '' : $v;
+  `);
+}
+
+function setChannel(value: string): void {
+  php(bootstrap() + `
+    if ('${value}' === '') {
+        Illuminate\\Support\\Facades\\DB::table('settings')->whereNull('tenant_id')->where('key', 'auth_channel')->delete();
+    } else {
+        Illuminate\\Support\\Facades\\DB::table('settings')->updateOrInsert(
+            ['tenant_id' => null, 'key' => 'auth_channel'],
+            ['value' => '${value}']
+        );
+    }
+  `);
+}
+
+// These flows cover the e-mail channel (first step asks for an e-mail address).
+let originalChannel = '';
+
+test.beforeAll(() => {
+  originalChannel = readChannel();
+  setChannel('email');
+});
+
+test.afterAll(() => {
+  setChannel(originalChannel);
+});
 
 async function openPasswordStep(page: import('@playwright/test').Page, email: string, startPath = '/login') {
   await page.goto(startPath);
@@ -67,7 +108,7 @@ test.describe('Password login', () => {
     await page.getByRole('button', { name: 'ورود به سیستم' }).click();
 
     await expect(page).toHaveURL(/\/login/);
-    await expect(page.getByText('ایمیل یا رمز عبور اشتباه است.')).toBeVisible();
+    await expect(page.getByText('ایمیل/شماره موبایل یا رمز عبور اشتباه است.')).toBeVisible();
     await expect(page.locator('#password')).toBeVisible();
     await expect(page.locator('input[name="email"]')).toHaveValue('tenant-admin@yekja.local');
   });

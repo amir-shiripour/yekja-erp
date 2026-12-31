@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Auth\AuthMethod;
 use App\Auth\PostAuthRedirector;
 use App\Auth\RegistrationSettings;
 use App\Auth\SignupService;
@@ -37,6 +38,11 @@ class RegisteredUserController extends Controller
      */
     public function create(Request $request)
     {
+        // E-mail sign-up only exists when e-mail is an allowed channel.
+        if (!AuthMethod::allowsEmailLogin()) {
+            abort(404, 'ثبت‌نام با ایمیل در حال حاضر غیرفعال است.');
+        }
+
         $roles = $this->registrationSettings()->enabledPublicRoles();
 
         if ($roles->isEmpty()) {
@@ -66,6 +72,10 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request)
     {
+        if (!AuthMethod::allowsEmailLogin()) {
+            abort(404, 'ثبت‌نام با ایمیل در حال حاضر غیرفعال است.');
+        }
+
         $rawMobile = trim((string) $request->input('mobile', ''));
         $normalizedMobile = MobileNumber::normalize($rawMobile);
 

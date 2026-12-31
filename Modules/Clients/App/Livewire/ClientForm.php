@@ -653,6 +653,7 @@ class ClientForm extends Component
         }
 
         $plainPassword = null;
+        $generatedPassword = false;
 
         if ($this->client && $this->client->exists) {
             if (!empty($this->password)) {
@@ -663,6 +664,7 @@ class ClientForm extends Component
                 $plainPassword = $this->password;
             } elseif ($this->auto_generate_password) {
                 $plainPassword = Str::random(12);
+                $generatedPassword = true;
                 $this->password = $plainPassword;
                 $this->password_confirmation = $plainPassword;
             }
@@ -699,6 +701,10 @@ class ClientForm extends Component
                 $this->client = $client;
                 $isNew = true;
                 Log::info('[Clients] create result', ['id' => $client?->id]);
+            }
+
+            if (!empty($plainPassword)) {
+                $client->forceFill(['password_generated' => $generatedPassword])->save();
             }
 
             // Save new dynamic select options globally if configured
